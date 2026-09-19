@@ -1,0 +1,80 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { APP_NAME } from "@/lib/constants";
+
+export function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError("");
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "");
+    const password = String(formData.get("password") ?? "");
+    const result = await signIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
+
+    if (result?.error) {
+      setError("Invalid email or password.");
+      setPending(false);
+      return;
+    }
+
+    const callbackUrl = searchParams.get("callbackUrl");
+    router.push(callbackUrl || "/");
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <div>
+        <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="email">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          required
+          defaultValue="admin@iti.local"
+          className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none ring-accent/30 focus:ring-2"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor="password">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          required
+          defaultValue="admin123"
+          className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none ring-accent/30 focus:ring-2"
+        />
+      </div>
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      <button
+        type="submit"
+        disabled={pending}
+        className="w-full rounded-xl bg-navy py-2.5 text-sm font-medium text-white hover:bg-navy/90 disabled:opacity-60"
+      >
+        {pending ? "Signing in..." : "Sign in"}
+      </button>
+      <p className="text-center text-xs text-slate-400">
+        {APP_NAME} · Admin: admin@iti.local / admin123 · Coordinator:
+        coordinator@iti.local / coord123
+      </p>
+    </form>
+  );
+}
