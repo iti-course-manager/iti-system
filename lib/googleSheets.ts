@@ -1,0 +1,130 @@
+import { google, sheets_v4, Auth } from "googleapis";
+
+let cachedSheetsClient: sheets_v4.Sheets | null = null;
+let cachedAuth: Auth.GoogleAuth | null = null;
+
+/**
+ * Authenticates and returns the Google Sheets API client.
+ */
+export async function getAuthClient() {
+  if (cachedSheetsClient) return cachedSheetsClient;
+
+  const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
+  // Handle newline characters in the private key from env variables
+  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+
+  if (!clientEmail || !privateKey) {
+    throw new Error("Missing Google credentials (GOOGLE_CLIENT_EMAIL or GOOGLE_PRIVATE_KEY) in environment variables.");
+  }
+
+  cachedAuth = new google.auth.GoogleAuth({
+    credentials: {
+      client_email: clientEmail,
+      private_key: privateKey,
+    },
+    // We request Drive scope as well to allow sharing the newly created spreadsheet
+    scopes: [
+      "https://www.googleapis.com/auth/spreadsheets",
+      "https://www.googleapis.com/auth/drive",
+    ],
+  });
+
+  cachedSheetsClient = google.sheets({ version: "v4", auth: cachedAuth });
+  return cachedSheetsClient;
+}
+
+/**
+ * Reads data from the Main Registration Sheet.
+ * @param spreadsheetId The ID of the Google Spreadsheet
+ * @param range The range to read (e.g., "Sheet1!A1:D100")
+ * @returns 2D array of strings representing the rows
+ */
+export async function readMainRegistrationSheet(spreadsheetId: string, range: string): Promise<string[][]> {
+  try {
+    const sheets = await getAuthClient();
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range,
+    });
+    return (response.data.values as string[][]) || [];
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error reading from Google Sheets:", errorMessage);
+    throw new Error("Failed to read Main Registration Sheet. Check console for details.");
+  }
+}
+
+/**
+ * Writes data to a specific Course Sheet.
+ * @param spreadsheetId The ID of the Google Spreadsheet
+ * @param range The range to update (e.g., "Python Basics!A1:F50")
+ * @param values 2D array of values to write
+ */
+export async function writeToCourseSheet(spreadsheetId: string, range: string, values: (string | number | boolean)[][]) {
+  try {
+    const sheets = await getAuthClient();
+    const response = await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values },
+    });
+    return response.data;
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error writing to Google Sheets:", errorMessage);
+    throw new Error("Failed to write to Course Sheet. Check console for details.");
+  }
+}
+
+/**
+ * Dynamically generates a new spreadsheet for a specific round and course,
+ * and shares it with the Admin's primary email.
+ * @param title The title of the new spreadsheet (e.g., "September - Python Basics")
+ * @returns The ID of the newly created spreadsheet
+ */
+export async function createNewCourseSheet(title: string): Promise<string> {
+  try {
+    const sheets = await getAuthClient();
+    
+    // 1. Create the Spreadsheet
+    const response = await sheets.spreadsheets.create({
+      requestBody: {
+        properties: {
+          title,
+        },
+      },
+    });
+
+    const spreadsheetId = response.data.spreadsheetId;
+    
+    if (!spreadsheetId) {
+      throw new Error("Spreadsheet ID was not returned by the API.");
+    }
+
+    // 2. Share the Spreadsheet with the Admin
+    const adminEmail = process.env.ADMIN_EMAIL;
+    if (adminEmail && cachedAuth) {
+      const drive = google.drive({ version: "v3", auth: cachedAuth });
+      await drive.permissions.create({
+        fileId: spreadsheetId,
+        requestBody: {
+          type: "user",
+          role: "writer", // Give admin edit access
+          emailAddress: adminEmail,
+        },
+        // We do not need to send an email notification if we don't want to spam, but sending is fine
+        sendNotificationEmail: false, 
+      });
+      console.log(`Successfully shared new sheet with ${adminEmail}`);
+    } else {
+      console.warn("ADMIN_EMAIL is not set in environment variables. The new sheet will not be shared and will only be accessible by the Service Account.");
+    }
+
+    return spreadsheetId;
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error creating new Google Sheet:", errorMessage);
+    throw new Error("Failed to create new Course Sheet. Check console for details.");
+  }
+}
