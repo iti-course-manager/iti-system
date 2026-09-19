@@ -63,10 +63,11 @@ export async function readMainRegistrationSheet(spreadsheetId: string, range: st
 export async function writeToCourseSheet(spreadsheetId: string, range: string, values: (string | number | boolean)[][]) {
   try {
     const sheets = await getAuthClient();
-    const response = await sheets.spreadsheets.values.update({
+    const response = await sheets.spreadsheets.values.append({
       spreadsheetId,
       range,
       valueInputOption: "USER_ENTERED",
+      insertDataOption: "INSERT_ROWS",
       requestBody: { values },
     });
     return response.data;
