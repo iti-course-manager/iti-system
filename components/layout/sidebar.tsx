@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
   Filter,
+  GraduationCap,
   LayoutDashboard,
   Settings,
   Users,
@@ -16,6 +17,7 @@ const adminLinks = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
+  { href: "/grades", label: "Final Grades", icon: GraduationCap },
   { href: "/admin/settings", label: "Admin Settings", icon: Settings },
 ];
 

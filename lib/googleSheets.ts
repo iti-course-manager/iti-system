@@ -76,6 +76,27 @@ export async function readCourseSheet(spreadsheetId: string, range: string): Pro
 }
 
 /**
+ * Reads data from the Project Grades Sheet.
+ * @param spreadsheetId The ID of the Google Spreadsheet
+ * @param range The range to read (e.g., "ProjectGrades!A:C")
+ * @returns 2D array of strings representing the rows
+ */
+export async function readProjectGradesSheet(spreadsheetId: string, range: string): Promise<string[][]> {
+  try {
+    const sheets = await getAuthClient();
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range,
+    });
+    return (response.data.values as string[][]) || [];
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error reading from Project Grades Sheet:", errorMessage);
+    throw new Error("Failed to read Project Grades Sheet. Check console for details.");
+  }
+}
+
+/**
  * Appends data to a specific Course Sheet (used for pushing new roster records).
  * @param spreadsheetId The ID of the Google Spreadsheet
  * @param range The range to append (e.g., "Python Basics!A1:D1")
