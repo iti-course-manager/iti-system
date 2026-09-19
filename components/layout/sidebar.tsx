@@ -14,14 +14,14 @@ import { APP_NAME } from "@/lib/constants";
 
 const adminLinks = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/interviews", label: "Interviews", icon: Filter },
-  { href: "/admin/classrooms", label: "Classrooms", icon: CalendarCheck },
+  { href: "/interviews", label: "Interviews", icon: Filter },
+  { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
   { href: "/admin/settings", label: "Admin Settings", icon: Settings },
 ];
 
 const coordinatorLinks = [
   { href: "/coordinator", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/coordinator/classroom", label: "Classrooms", icon: CalendarCheck },
+  { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
 ];
 
 export function Sidebar({ role }: { role: UserRole }) {

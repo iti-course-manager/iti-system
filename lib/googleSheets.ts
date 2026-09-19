@@ -55,12 +55,33 @@ export async function readMainRegistrationSheet(spreadsheetId: string, range: st
 }
 
 /**
- * Writes data to a specific Course Sheet.
+ * Reads data from a specific Course Sheet (roster, attendance, grades).
  * @param spreadsheetId The ID of the Google Spreadsheet
- * @param range The range to update (e.g., "Python Basics!A1:F50")
+ * @param range The range to read (e.g., "Python Basics!A:Z")
+ * @returns 2D array of strings representing the rows
+ */
+export async function readCourseSheet(spreadsheetId: string, range: string): Promise<string[][]> {
+  try {
+    const sheets = await getAuthClient();
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range,
+    });
+    return (response.data.values as string[][]) || [];
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error reading from Course Sheet:", errorMessage);
+    throw new Error("Failed to read Course Sheet. Check console for details.");
+  }
+}
+
+/**
+ * Appends data to a specific Course Sheet (used for pushing new roster records).
+ * @param spreadsheetId The ID of the Google Spreadsheet
+ * @param range The range to append (e.g., "Python Basics!A1:D1")
  * @param values 2D array of values to write
  */
-export async function writeToCourseSheet(spreadsheetId: string, range: string, values: (string | number | boolean)[][]) {
+export async function appendCourseSheet(spreadsheetId: string, range: string, values: (string | number | boolean)[][]) {
   try {
     const sheets = await getAuthClient();
     const response = await sheets.spreadsheets.values.append({
@@ -73,7 +94,30 @@ export async function writeToCourseSheet(spreadsheetId: string, range: string, v
     return response.data;
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Error writing to Google Sheets:", errorMessage);
+    console.error("Error appending to Google Sheets:", errorMessage);
+    throw new Error("Failed to append to Course Sheet. Check console for details.");
+  }
+}
+
+/**
+ * Updates an exact range in a Course Sheet (used for updating attendance or grades).
+ * @param spreadsheetId The ID of the Google Spreadsheet
+ * @param range The exact range to update (e.g., "Python Basics!C2:C2")
+ * @param values 2D array of values to write
+ */
+export async function writeToCourseSheet(spreadsheetId: string, range: string, values: (string | number | boolean)[][]) {
+  try {
+    const sheets = await getAuthClient();
+    const response = await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values },
+    });
+    return response.data;
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error writing/updating Google Sheets:", errorMessage);
     throw new Error("Failed to write to Course Sheet. Check console for details.");
   }
 }
