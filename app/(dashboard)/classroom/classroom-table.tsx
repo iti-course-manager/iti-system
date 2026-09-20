@@ -74,10 +74,10 @@ export function ClassroomTable({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+    <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm text-left text-slate-600">
-          <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+        <table className="w-full text-sm text-left text-slate-300">
+          <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
             <tr>
               <th className="px-4 py-3 font-medium">Student Name</th>
               <th className="px-4 py-3 font-medium">Phone</th>
@@ -97,14 +97,14 @@ export function ClassroomTable({
               return (
                 <tr 
                   key={student.id} 
-                  className={`border-b border-slate-100 last:border-0 transition-colors ${
-                    disqualified ? "bg-red-50 hover:bg-red-100" : "hover:bg-slate-50"
+                  className={`border-b border-slate-800 last:border-0 transition-colors ${
+                    disqualified ? "bg-red-950/30 hover:bg-red-900/30" : "hover:bg-slate-800/50"
                   }`}
                 >
-                  <td className="px-4 py-3 font-medium text-slate-900">
+                  <td className="px-4 py-3 font-medium text-slate-100">
                     {student.name}
                     {disqualified && (
-                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-900/50 border border-red-800 text-red-200">
                         Disqualified
                       </span>
                     )}
@@ -118,10 +118,10 @@ export function ClassroomTable({
                         value={student.attendance[day] || ""}
                         onChange={(e) => handleAttendanceChange(student.id, day, e.target.value)}
                         disabled={syncingId === student.id}
-                        className={`w-full border rounded-md py-1.5 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 ${
-                          student.attendance[day] === "Absent" ? "border-red-300 bg-red-50" : 
-                          student.attendance[day] === "Present" ? "border-green-300 bg-green-50" : 
-                          student.attendance[day] === "Excused" ? "border-yellow-300 bg-yellow-50" : "border-slate-300 bg-white"
+                        className={`w-full border rounded-md py-1.5 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 ${
+                          student.attendance[day] === "Absent" ? "border-red-800 bg-red-950 text-red-100" : 
+                          student.attendance[day] === "Present" ? "border-green-800 bg-green-950 text-green-100" : 
+                          student.attendance[day] === "Excused" ? "border-yellow-800 bg-yellow-950 text-yellow-100" : "border-slate-700 bg-slate-950 text-slate-100"
                         }`}
                       >
                         <option value="" disabled>-</option>
@@ -143,14 +143,14 @@ export function ClassroomTable({
                         onChange={(e) => handleTaskChange(student.id, task, e.target.value)}
                         disabled={syncingId === student.id}
                         placeholder="0"
-                        className="w-20 border border-slate-300 rounded-md py-1.5 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 bg-white"
+                        className="w-20 border border-slate-700 bg-slate-950 text-slate-100 rounded-md py-1.5 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
                       />
                     </td>
                   ))}
                   
                   <td className="px-4 py-3 text-right">
                     {syncingId === student.id && (
-                      <span className="text-xs text-slate-400 animate-pulse">Syncing...</span>
+                      <span className="text-xs text-slate-500 animate-pulse">Syncing...</span>
                     )}
                   </td>
                 </tr>

@@ -101,7 +101,7 @@ export default async function GradesPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Final Grades & Sync">
-      <div className="mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+      <div className="mb-6 rounded-xl border border-green-900/50 bg-green-900/20 px-4 py-3 text-sm text-green-200">
         Project Grades have been merged automatically. The final score is calculated on the server.
       </div>
       <GradesClient initialStudents={students} isAdmin={isAdmin} />

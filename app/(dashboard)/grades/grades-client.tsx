@@ -52,17 +52,17 @@ export function GradesClient({ initialStudents, isAdmin }: { initialStudents: St
           <button
             onClick={handleFinalize}
             disabled={isSyncing}
-            className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:pointer-events-none h-10 px-4 py-2"
+            className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent bg-accent text-white hover:bg-red-800 disabled:opacity-50 disabled:pointer-events-none h-10 px-4 py-2"
           >
             {isSyncing ? "Syncing to Sheets..." : "Finalize Course"}
           </button>
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left text-slate-600">
-            <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+          <table className="w-full text-sm text-left text-slate-300">
+            <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
               <tr>
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Phone</th>
@@ -71,20 +71,20 @@ export function GradesClient({ initialStudents, isAdmin }: { initialStudents: St
                 <th className="px-4 py-3 font-medium">Project</th>
                 <th className="px-4 py-3 font-medium">Exam</th>
                 <th className="px-4 py-3 font-medium">Bonus</th>
-                <th className="px-4 py-3 font-medium text-indigo-700">Total Score</th>
+                <th className="px-4 py-3 font-medium text-accent">Total Score</th>
               </tr>
             </thead>
             <tbody>
               {students.map(student => (
-                <tr key={student.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
-                  <td className="px-4 py-3 font-medium text-slate-900">{student.name}</td>
+                <tr key={student.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors">
+                  <td className="px-4 py-3 font-medium text-slate-100">{student.name}</td>
                   <td className="px-4 py-3">{student.phone}</td>
-                  <td className="px-4 py-3">{student.presentDays} <span className="text-xs text-slate-400">({student.presentDays * 10} pts)</span></td>
+                  <td className="px-4 py-3">{student.presentDays} <span className="text-xs text-slate-500">({student.presentDays * 10} pts)</span></td>
                   <td className="px-4 py-3">{student.taskSum}</td>
                   <td className="px-4 py-3">{student.projectGrade}</td>
                   <td className="px-4 py-3">{student.examGrade}</td>
-                  <td className="px-4 py-3">{student.bonus} <span className="text-xs text-slate-400">({student.bonus * 2} pts)</span></td>
-                  <td className="px-4 py-3 font-bold text-indigo-700">{student.totalScore}</td>
+                  <td className="px-4 py-3">{student.bonus} <span className="text-xs text-slate-500">({student.bonus * 2} pts)</span></td>
+                  <td className="px-4 py-3 font-bold text-accent">{student.totalScore}</td>
                 </tr>
               ))}
               {students.length === 0 && (

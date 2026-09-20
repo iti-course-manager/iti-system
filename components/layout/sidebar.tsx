@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
@@ -8,7 +9,6 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
-  Users,
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 import { APP_NAME } from "@/lib/constants";
@@ -33,12 +33,9 @@ export function Sidebar({ role }: { role: UserRole }) {
   return (
     <aside className="flex h-full w-64 flex-col bg-navy text-white">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent">
-          <Users className="h-5 w-5" />
-        </div>
+        <Image src="/ITI.png" alt="ITI Logo" width={40} height={40} className="object-contain" />
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-white/60">ITI</p>
-          <p className="text-sm font-semibold">{APP_NAME}</p>
+          <p className="text-sm font-semibold text-white tracking-wide">{APP_NAME}</p>
         </div>
       </div>
       <nav className="flex-1 space-y-1 px-3 py-4">
@@ -55,8 +52,8 @@ export function Sidebar({ role }: { role: UserRole }) {
               href={link.href}
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
                 active
-                  ? "bg-white/10 text-white"
-                  : "text-white/70 hover:bg-white/5 hover:text-white"
+                  ? "bg-red-800 text-white font-medium"
+                  : "text-white/70 hover:bg-red-950/50 hover:text-white"
               }`}
             >
               <Icon className="h-4 w-4" />

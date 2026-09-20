@@ -17,7 +17,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Admin Control Panel">
-      <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      <div className="mb-6 rounded-xl border border-amber-900/50 bg-amber-900/20 px-4 py-3 text-sm text-amber-200">
         {isConfigured
           ? "Google Sheets connected. Settings will update the headers of the active Course Roster sheet."
           : "Google Sheets is not configured yet. Add credentials in .env.local to enable sync."}
@@ -32,12 +32,12 @@ export default async function AdminDashboardPage() {
 
       <AdminSettings />
 
-      <section className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6">
-        <h2 className="text-base font-semibold text-navy">Scoring Engine Reference</h2>
-        <p className="mt-2 text-sm text-slate-600">
+      <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+        <h2 className="text-base font-semibold text-slate-100">Scoring Engine Reference</h2>
+        <p className="mt-2 text-sm text-slate-400">
           Total Score = (Bonus Points × 2) + (Attendance Days × 10) + Project Grade + Exam Grade + Σ(Task Grades)
         </p>
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
+        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-400">
           <li>Attendance states: Present, Absent, Excused.</li>
           <li>Rule 1: Absent ≥ 2 days automatically flags the student as Disqualified.</li>
           <li>Rule 2: Missed tasks (0 or empty) ≥ 2 automatically flags the student as Disqualified.</li>

@@ -72,7 +72,7 @@ export default async function ClassroomPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Classroom Management">
-      <div className="mb-6 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
+      <div className="mb-6 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
         Manage daily attendance and task grades. Disqualification rules apply immediately upon data entry.
       </div>
       <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} />
