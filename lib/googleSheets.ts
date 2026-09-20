@@ -48,8 +48,8 @@ export async function readMainRegistrationSheet(spreadsheetId: string, range: st
     return (response.data.values as string[][]) || [];
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Error reading from Google Sheets:", errorMessage);
-    throw new Error("Failed to read Main Registration Sheet. Check console for details.");
+    console.error("Error reading from Google Sheets (readMainRegistrationSheet):", errorMessage);
+    return [];
   }
 }
 

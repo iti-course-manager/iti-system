@@ -7,25 +7,18 @@ export default async function InterviewsPage() {
   const session = await getRequiredSession();
   let applicants: { id: string; name: string; phone: string; course: string; round: string; }[] = [];
   
-  const sheetId = process.env.MAIN_REGISTRATION_SHEET_ID;
+  const sheetId = process.env.MAIN_SPREADSHEET_ID;
   if (sheetId) {
     try {
-      const rows = await readMainRegistrationSheet(sheetId, "Registration!A:E");
-      if (rows.length > 1) {
-        const headers = rows[0].map((h: string) => h.toLowerCase().trim());
-        const nameIdx = headers.findIndex(h => h.includes("name"));
-        const phoneIdx = headers.findIndex(h => h.includes("phone"));
-        const courseIdx = headers.findIndex(h => h.includes("course") || h.includes("track"));
-        const roundIdx = headers.findIndex(h => h.includes("round"));
-
-        applicants = rows.slice(1).map((row, index) => ({
-          id: `applicant-${index}`,
-          name: row[nameIdx] || "Unknown",
-          phone: row[phoneIdx] || "Unknown",
-          course: row[courseIdx] || "Unknown",
-          round: row[roundIdx] || "Unknown",
-        }));
-      }
+      const rows = await readMainRegistrationSheet(sheetId, "'Form Responses 1'!A2:N");
+      
+      applicants = rows.map((row, index) => ({
+        id: `applicant-${index}`,
+        name: row[3] || row[2] || "Unknown",
+        phone: row[5] || "Unknown",
+        course: row[9] || "Unknown",
+        round: "Current", // No round column specified in the mapping
+      }));
     } catch (error) {
       console.error("Failed to fetch applicants:", error);
     }

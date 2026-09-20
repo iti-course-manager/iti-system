@@ -16,7 +16,7 @@ export default async function AdminDashboardPage() {
   const mainSpreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (mainSpreadsheetId) {
     try {
-      const rows = await readMainRegistrationSheet(mainSpreadsheetId, "'Form Responses 1'!A2:J");
+      const rows = await readMainRegistrationSheet(mainSpreadsheetId, "'Form Responses 1'!A2:N");
       registeredCount = rows.length;
       
       const courses = new Set<string>();
