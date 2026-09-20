@@ -4,6 +4,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { getRequiredSession } from "@/lib/session";
 import { readMainRegistrationSheet, readCourseSheet } from "@/lib/googleSheets";
 import { AdminSettings } from "./admin-settings";
+import { AdminAnalytics } from "./admin-analytics";
 
 export default async function AdminDashboardPage() {
   const session = await getRequiredSession();
@@ -12,11 +13,13 @@ export default async function AdminDashboardPage() {
   let activeCoursesCount = 0;
   let coursesList = "No active courses";
   let disqualifiedCount = 0;
+  let allRows: string[][] = [];
   
   const mainSpreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (mainSpreadsheetId) {
     try {
       const rows = await readMainRegistrationSheet(mainSpreadsheetId);
+      allRows = rows;
       registeredCount = rows.length;
       
       const uniqueCourses = Array.from(new Set(rows.map(r => r[9]).filter(Boolean)));
@@ -69,6 +72,8 @@ export default async function AdminDashboardPage() {
         <StatCard label="Disqualified" value={disqualifiedCount} hint="Absent ≥ 2 or missed tasks ≥ 2" icon={AlertTriangle} />
         <StatCard label="Configurable rules" value="Live" hint="Attendance, bonus, task count" icon={Settings} />
       </div>
+
+      <AdminAnalytics data={allRows} />
 
       <AdminSettings />
 

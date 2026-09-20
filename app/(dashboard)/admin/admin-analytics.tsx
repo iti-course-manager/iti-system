@@ -1,0 +1,156 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { 
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend, 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid 
+} from "recharts";
+
+export function AdminAnalytics({ data }: { data: string[][] }) {
+  const [selectedCourse, setSelectedCourse] = useState("All");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const applicants = useMemo(() => {
+    return data.map(row => ({
+      timestamp: row[0] || "",
+      university: row[6] || "Unknown",
+      faculty: row[7] || "Unknown",
+      course: row[9] || "Unknown"
+    }));
+  }, [data]);
+
+  const courses = useMemo(() => {
+    return Array.from(new Set(applicants.map(a => a.course).filter(Boolean)));
+  }, [applicants]);
+
+  const filteredData = useMemo(() => {
+    return applicants.filter(a => {
+      // Course Filter
+      if (selectedCourse !== "All" && a.course !== selectedCourse) return false;
+      
+      // Date Filter
+      if (startDate || endDate) {
+        // Assume timestamp is parseable
+        const date = new Date(a.timestamp);
+        if (isNaN(date.getTime())) return true;
+        
+        if (startDate && date < new Date(startDate)) return false;
+        if (endDate) {
+          const end = new Date(endDate);
+          end.setHours(23, 59, 59, 999);
+          if (date > end) return false;
+        }
+      }
+      
+      return true;
+    });
+  }, [applicants, selectedCourse, startDate, endDate]);
+
+  const universityData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filteredData.forEach(a => {
+      counts[a.university] = (counts[a.university] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value);
+  }, [filteredData]);
+
+  const facultyData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    filteredData.forEach(a => {
+      counts[a.faculty] = (counts[a.faculty] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value).slice(0, 10);
+  }, [filteredData]);
+
+  const COLORS = ['#b30000', '#0f172a', '#334155', '#475569', '#64748b', '#94a3b8'];
+
+  return (
+    <div className="space-y-6 mt-8">
+      {/* Global Filter Bar */}
+      <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-wrap gap-4 items-center shadow-sm">
+        <div className="flex flex-col">
+          <label className="text-xs text-slate-400 mb-1 font-medium">Course Filter</label>
+          <select 
+            className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
+            value={selectedCourse}
+            onChange={(e) => setSelectedCourse(e.target.value)}
+          >
+            <option value="All">All Courses</option>
+            {courses.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        
+        <div className="flex flex-col">
+          <label className="text-xs text-slate-400 mb-1 font-medium">Start Date</label>
+          <input 
+            type="date"
+            className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </div>
+        
+        <div className="flex flex-col">
+          <label className="text-xs text-slate-400 mb-1 font-medium">End Date</label>
+          <input 
+            type="date"
+            className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Pie Chart */}
+        <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-sm">
+          <h3 className="text-slate-100 font-semibold mb-4 text-sm">Distribution by University</h3>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie 
+                  data={universityData} 
+                  cx="50%" cy="50%" 
+                  innerRadius={60} 
+                  outerRadius={90} 
+                  paddingAngle={2}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {universityData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#09090b', borderColor: '#1e293b', borderRadius: '8px', color: '#f1f5f9' }} 
+                  itemStyle={{ color: '#f1f5f9' }}
+                />
+                <Legend wrapperStyle={{ fontSize: '12px', color: '#94a3b8' }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Bar Chart */}
+        <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-sm">
+          <h3 className="text-slate-100 font-semibold mb-4 text-sm">Distribution by Faculty (Top 10)</h3>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={facultyData} layout="vertical" margin={{ top: 0, right: 0, left: 40, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
+                <XAxis type="number" stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={12} width={100} tickLine={false} axisLine={false} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#09090b', borderColor: '#1e293b', borderRadius: '8px', color: '#f1f5f9' }} 
+                  cursor={{ fill: '#1e293b' }}
+                />
+                <Bar dataKey="value" fill="#b30000" radius={[0, 4, 4, 0]} barSize={20} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
