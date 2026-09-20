@@ -23,6 +23,13 @@ export function Header({
         </div>
       </div>
       <div className="flex items-center gap-4">
+        <div className="hidden md:flex items-center gap-2 mr-4 px-3 py-1.5 rounded-full bg-slate-800/50 border border-slate-700/50">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+          </span>
+          <span className="text-xs font-medium text-slate-300">Connected to Google Sheets</span>
+        </div>
         <div className="text-right">
           <p className="text-sm font-medium text-slate-200">{name}</p>
           <p className="text-xs text-slate-400">{role}</p>

@@ -2,31 +2,79 @@ import { AlertTriangle, GraduationCap, Settings, Users } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { StatCard } from "@/components/ui/stat-card";
 import { getRequiredSession } from "@/lib/session";
-import { MOCK_CLASSROOM, MOCK_REGISTRATION } from "@/lib/mock/data";
+import { readMainRegistrationSheet, readCourseSheet } from "@/lib/googleSheets";
 import { AdminSettings } from "./admin-settings";
 
 export default async function AdminDashboardPage() {
   const session = await getRequiredSession();
-  const disqualified = MOCK_CLASSROOM.filter((student) => student.status === "Disqualified").length;
 
-  // Server-side check for credentials to ensure Next.js evaluates this securely on the server
-  const isConfigured = Boolean(
-    process.env.GOOGLE_CLIENT_EMAIL && 
-    process.env.GOOGLE_PRIVATE_KEY
-  );
+  let registeredCount = 0;
+  let activeCoursesCount = 0;
+  let coursesList = "No active courses";
+  let disqualifiedCount = 0;
+  
+  const mainSpreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (mainSpreadsheetId) {
+    try {
+      const rows = await readMainRegistrationSheet(mainSpreadsheetId, "'Form Responses 1'!A2:J");
+      registeredCount = rows.length;
+      
+      const courses = new Set<string>();
+      rows.forEach(row => {
+        const course = row[9]; // Col J is index 9 (Course Selected)
+        if (course) courses.add(course.trim());
+      });
+      
+      if (courses.size > 0) {
+        activeCoursesCount = courses.size;
+        // Just show first 2 courses in hint to avoid overflow
+        const courseArray = Array.from(courses);
+        coursesList = courseArray.length > 2 
+          ? `${courseArray.slice(0, 2).join(", ")} +${courseArray.length - 2} more` 
+          : courseArray.join(", ");
+      }
+    } catch (e) {
+      console.error("Failed to fetch main registration sheet:", e);
+    }
+  }
+
+  const rosterSheetId = process.env.COURSE_ROSTER_SHEET_ID;
+  if (rosterSheetId) {
+    try {
+      const rosterRows = await readCourseSheet(rosterSheetId, "Sheet1!A:Z");
+      if (rosterRows.length > 1) {
+        const headers = rosterRows[0].map(h => h.toLowerCase().trim());
+        const attendanceColumns = headers.map((h, i) => h.includes("attendance") ? i : -1).filter(i => i !== -1);
+        const taskColumns = headers.map((h, i) => h.includes("task") ? i : -1).filter(i => i !== -1);
+        
+        rosterRows.slice(1).forEach(row => {
+          let absentCount = 0;
+          attendanceColumns.forEach(idx => {
+            if ((row[idx] || "").toLowerCase() === "absent") absentCount++;
+          });
+          
+          let missedTasksCount = 0;
+          taskColumns.forEach(idx => {
+            const val = row[idx];
+            if (!val || val.trim() === "" || val === "0") missedTasksCount++;
+          });
+          
+          if (absentCount >= 2 || missedTasksCount >= 2) {
+            disqualifiedCount++;
+          }
+        });
+      }
+    } catch (e) {
+      console.error("Failed to fetch roster for disqualified count:", e);
+    }
+  }
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Admin Control Panel">
-      <div className="mb-6 rounded-xl border border-amber-900/50 bg-amber-900/20 px-4 py-3 text-sm text-amber-200">
-        {isConfigured
-          ? "Google Sheets connected. Settings will update the headers of the active Course Roster sheet."
-          : "Google Sheets is not configured yet. Add credentials in .env.local to enable sync."}
-      </div>
-      
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Registered students" value={MOCK_REGISTRATION.length} icon={Users} />
-        <StatCard label="Active courses" value={1} hint="FS-Web Round 45" icon={GraduationCap} />
-        <StatCard label="Disqualified" value={disqualified} hint="Absent ≥ 2 or missed tasks ≥ 2" icon={AlertTriangle} />
+        <StatCard label="Registered students" value={registeredCount} icon={Users} />
+        <StatCard label="Active courses" value={activeCoursesCount} hint={coursesList} icon={GraduationCap} />
+        <StatCard label="Disqualified" value={disqualifiedCount} hint="Absent ≥ 2 or missed tasks ≥ 2" icon={AlertTriangle} />
         <StatCard label="Configurable rules" value="Live" hint="Attendance, bonus, task count" icon={Settings} />
       </div>
 
