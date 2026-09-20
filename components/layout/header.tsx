@@ -1,6 +1,7 @@
 "use client";
 
 import { signOut } from "next-auth/react";
+import Image from "next/image";
 import { LogOut } from "lucide-react";
 
 export function Header({
@@ -14,9 +15,12 @@ export function Header({
 }) {
   return (
     <header className="flex h-16 items-center justify-between border-b border-slate-800 bg-slate-900 px-6">
-      <div>
-        <h1 className="text-lg font-semibold text-slate-100">{title}</h1>
-        <p className="text-xs text-slate-400 capitalize">{role} workspace</p>
+      <div className="flex items-center gap-3">
+        <Image src="/ITI.png" alt="ITI Logo" width={32} height={32} className="object-contain" />
+        <div>
+          <h1 className="text-lg font-semibold text-slate-100">{title}</h1>
+          <p className="text-xs text-slate-400 capitalize">{role} workspace</p>
+        </div>
       </div>
       <div className="flex items-center gap-4">
         <div className="text-right">
