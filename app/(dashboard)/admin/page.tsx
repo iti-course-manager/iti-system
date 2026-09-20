@@ -5,6 +5,7 @@ import { getRequiredSession } from "@/lib/session";
 import { readMainRegistrationSheet, readCourseSheet } from "@/lib/googleSheets";
 import { AdminSettings } from "./admin-settings";
 import { AdminAnalytics } from "./admin-analytics";
+import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 export default async function AdminDashboardPage() {
   const session = await getRequiredSession();
@@ -22,7 +23,7 @@ export default async function AdminDashboardPage() {
       allRows = rows;
       registeredCount = rows.length;
       
-      const uniqueCourses = Array.from(new Set(rows.map(r => r[9]).filter(Boolean)));
+      const uniqueCourses = Array.from(new Set(rows.map(r => normalizeCourseName(r[9])).filter(Boolean)));
       
       if (uniqueCourses.length > 0) {
         activeCoursesCount = uniqueCourses.length;

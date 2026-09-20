@@ -27,18 +27,26 @@ function normalizeUniversity(name: string) {
   return name.trim();
 }
 
+import { normalizeCourseName } from "@/lib/normalizeCourse";
+
 export function AdminAnalytics({ data }: { data: string[][] }) {
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
   const applicants = useMemo(() => {
-    return data.map(row => ({
-      timestamp: row[0] || "",
-      university: normalizeUniversity(row[6]),
-      faculty: row[7] || "Unknown",
-      course: row[9] || "Unknown"
-    }));
+    return data.reduce((acc, row) => {
+      const course = normalizeCourseName(row[9] || "");
+      if (course) {
+        acc.push({
+          timestamp: row[0] || "",
+          university: normalizeUniversity(row[6]),
+          faculty: row[7] || "Unknown",
+          course
+        });
+      }
+      return acc;
+    }, [] as { timestamp: string; university: string; faculty: string; course: string; }[]);
   }, [data]);
 
   const courses = useMemo(() => {

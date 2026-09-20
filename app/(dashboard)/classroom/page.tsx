@@ -3,6 +3,7 @@ import { getRequiredSession } from "@/lib/session";
 import { readMainRegistrationSheet } from "@/lib/googleSheets";
 import { ClassroomTable } from "./classroom-table";
 import { ClassroomFilter } from "./classroom-filter";
+import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 export default async function ClassroomPage({ searchParams }: { searchParams: { course?: string } }) {
   const session = await getRequiredSession();
@@ -18,13 +19,16 @@ export default async function ClassroomPage({ searchParams }: { searchParams: { 
     }
   }
 
-  // Extract unique courses from Index 9 (Course to Enroll)
-  const uniqueCourses = Array.from(new Set(rows.map(r => r[9]).filter(Boolean)));
+  const validRows = rows.map(r => ({
+    originalRow: r,
+    normalizedCourse: normalizeCourseName(r[9] || "")
+  })).filter(r => r.normalizedCourse !== null);
+
+  const uniqueCourses = Array.from(new Set(validRows.map(r => r.normalizedCourse as string)));
   const selectedCourse = searchParams.course || uniqueCourses[0] || "";
 
-  // Filter rows
   const filteredRows = selectedCourse 
-    ? rows.filter(r => r[9] === selectedCourse) 
+    ? validRows.filter(r => r.normalizedCourse === selectedCourse).map(r => r.originalRow) 
     : [];
 
   // Generate dynamic columns matching typical Admin Settings

@@ -2,6 +2,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
 import { readMainRegistrationSheet } from "@/lib/googleSheets";
 import { InterviewTable } from "./interview-table";
+import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 export default async function InterviewsPage() {
   const session = await getRequiredSession();
@@ -12,13 +13,19 @@ export default async function InterviewsPage() {
     try {
       const rows = await readMainRegistrationSheet(sheetId);
       
-      applicants = rows.map((row, index) => ({
-        id: `applicant-${index}`,
-        name: row[3] || row[2] || "Unknown",
-        phone: row[5] || "Unknown",
-        course: row[9] || "Unknown",
-        round: "Current", // No round column specified in the mapping
-      }));
+      applicants = rows.reduce((acc, row, index) => {
+        const course = normalizeCourseName(row[9] || "");
+        if (course) {
+          acc.push({
+            id: `applicant-${index}`,
+            name: row[3] || row[2] || "Unknown",
+            phone: row[5] || "Unknown",
+            course,
+            round: "Current", // No round column specified in the mapping
+          });
+        }
+        return acc;
+      }, [] as { id: string; name: string; phone: string; course: string; round: string; }[]);
     } catch (error) {
       console.error("Failed to fetch applicants:", error);
     }
