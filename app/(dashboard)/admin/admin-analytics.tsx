@@ -6,6 +6,23 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid 
 } from "recharts";
 
+function normalizeUniversity(name: string) {
+  if (!name) return "Unknown";
+  const lower = name.toLowerCase();
+  // Catch East Port Said variants first
+  if (lower.includes("east port") || lower.includes("epnu") || lower.includes("شرق بورسعيد")) return "East Port Said National University";
+  // Catch all other Port Said variants
+  if (lower.includes("port said") || lower.includes("portsaid") || lower.includes("psu") || lower.includes("بورسعيد")) return "Port Said University";
+  // Catch Suez Canal variants
+  if (lower.includes("suez") || lower.includes("قناه السويس") || lower.includes("قناة السويس")) return "Suez Canal University";
+  // Catch Sadat Academy variants
+  if (lower.includes("sadat") || lower.includes("السادات")) return "Sadat Academy";
+  // Catch Mansoura variants
+  if (lower.includes("mansoura") || lower.includes("المنصوره") || lower.includes("المنصورة")) return "Mansoura University";
+
+  return name.trim();
+}
+
 export function AdminAnalytics({ data }: { data: string[][] }) {
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [startDate, setStartDate] = useState("");
@@ -14,7 +31,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
   const applicants = useMemo(() => {
     return data.map(row => ({
       timestamp: row[0] || "",
-      university: row[6] || "Unknown",
+      university: normalizeUniversity(row[6]),
       faculty: row[7] || "Unknown",
       course: row[9] || "Unknown"
     }));
@@ -52,7 +69,23 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
     filteredData.forEach(a => {
       counts[a.university] = (counts[a.university] || 0) + 1;
     });
-    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value);
+    
+    let otherCount = 0;
+    const finalData: { name: string; value: number }[] = [];
+    
+    Object.entries(counts).forEach(([name, value]) => {
+      if (value <= 2) {
+        otherCount += value;
+      } else {
+        finalData.push({ name, value });
+      }
+    });
+    
+    if (otherCount > 0) {
+      finalData.push({ name: "Other", value: otherCount });
+    }
+    
+    return finalData.sort((a,b) => b.value - a.value);
   }, [filteredData]);
 
   const facultyData = useMemo(() => {
@@ -106,7 +139,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
         {/* Pie Chart */}
         <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-sm">
           <h3 className="text-slate-100 font-semibold mb-4 text-sm">Distribution by University</h3>
-          <div className="h-72">
+          <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie 
@@ -135,7 +168,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
         {/* Bar Chart */}
         <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-sm">
           <h3 className="text-slate-100 font-semibold mb-4 text-sm">Distribution by Faculty (Top 10)</h3>
-          <div className="h-72">
+          <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={facultyData} layout="vertical" margin={{ top: 0, right: 0, left: 40, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
