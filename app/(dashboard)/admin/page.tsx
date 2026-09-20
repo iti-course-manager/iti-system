@@ -3,17 +3,22 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { StatCard } from "@/components/ui/stat-card";
 import { getRequiredSession } from "@/lib/session";
 import { MOCK_CLASSROOM, MOCK_REGISTRATION } from "@/lib/mock/data";
-import { isSheetsConfigured } from "@/lib/google/client";
 import { AdminSettings } from "./admin-settings";
 
 export default async function AdminDashboardPage() {
   const session = await getRequiredSession();
   const disqualified = MOCK_CLASSROOM.filter((student) => student.status === "Disqualified").length;
 
+  // Server-side check for credentials to ensure Next.js evaluates this securely on the server
+  const isConfigured = Boolean(
+    process.env.GOOGLE_CLIENT_EMAIL && 
+    process.env.GOOGLE_PRIVATE_KEY
+  );
+
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Admin Control Panel">
       <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-        {isSheetsConfigured()
+        {isConfigured
           ? "Google Sheets connected. Settings will update the headers of the active Course Roster sheet."
           : "Google Sheets is not configured yet. Add credentials in .env.local to enable sync."}
       </div>

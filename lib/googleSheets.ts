@@ -1,5 +1,4 @@
 import { google, sheets_v4, Auth } from "googleapis";
-
 let cachedSheetsClient: sheets_v4.Sheets | null = null;
 let cachedAuth: Auth.GoogleAuth | null = null;
 
