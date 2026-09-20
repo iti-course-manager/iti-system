@@ -19,6 +19,10 @@ function normalizeUniversity(name: string) {
   if (lower.includes("sadat") || lower.includes("السادات")) return "Sadat Academy";
   // Catch Mansoura variants
   if (lower.includes("mansoura") || lower.includes("المنصوره") || lower.includes("المنصورة")) return "Mansoura University";
+  // Catch Manzala variants
+  if (lower.includes("manzala") || lower.includes("منزلة") || lower.includes("منزله") || lower === "hie") return "Higher Institute of Engineering (Manzala)";
+  // Catch High School variants
+  if (lower.includes("high school") || lower.includes("school") || lower.includes("مدرسة") || lower.includes("مدرسه") || lower.includes("عمر بن الخطاب") || lower.includes("ثانوية") || lower.includes("ثانوي") || lower.includes("secondary")) return "High School";
 
   return name.trim();
 }
@@ -96,7 +100,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
     return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value).slice(0, 10);
   }, [filteredData]);
 
-  const COLORS = ['#b30000', '#0f172a', '#334155', '#475569', '#64748b', '#94a3b8'];
+  const COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
 
   return (
     <div className="space-y-6 mt-8">
@@ -159,7 +163,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
                   contentStyle={{ backgroundColor: '#09090b', borderColor: '#1e293b', borderRadius: '8px', color: '#f1f5f9' }} 
                   itemStyle={{ color: '#f1f5f9' }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px', color: '#94a3b8' }} />
+                <Legend wrapperStyle={{ fontSize: '12px', color: '#f3f4f6' }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
