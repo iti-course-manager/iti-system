@@ -6,6 +6,10 @@ export function normalizeCourseName(name: string): string | null {
     return null;
   }
   
+  if (lower.includes("database") || lower.includes("mysql")) {
+    return "Database using MySQL with Python";
+  }
+  
   if (lower.includes("python")) {
     if (lower.includes("3") || lower.includes("lvl 3") || lower.includes("level 3")) {
       return "Advanced Programming Using Python (Level 3)";
@@ -13,8 +17,10 @@ export function normalizeCourseName(name: string): string | null {
     if (lower.includes("2") || lower.includes("lvl 2") || lower.includes("level 2")) {
       return "Intermediate Programming Using Python (Level 2)";
     }
-    // Base/intro or explicitly level 1
-    return "Introduction to Programming Using Python (Level 1)";
+    // Introduction check
+    if (lower.includes("1") || lower.includes("lvl 1") || lower.includes("level 1") || lower.includes("intro") || lower === "introduction to programming using python") {
+      return "Introduction to Programming Using Python (Level 1)";
+    }
   }
   
   if (lower.includes("iot")) {
