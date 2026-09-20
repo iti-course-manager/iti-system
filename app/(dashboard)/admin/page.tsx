@@ -16,22 +16,14 @@ export default async function AdminDashboardPage() {
   const mainSpreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (mainSpreadsheetId) {
     try {
-      const rows = await readMainRegistrationSheet(mainSpreadsheetId, "'Form Responses 1'!A2:N");
+      const rows = await readMainRegistrationSheet(mainSpreadsheetId);
       registeredCount = rows.length;
       
-      const courses = new Set<string>();
-      rows.forEach(row => {
-        const course = row[9]; // Col J is index 9 (Course Selected)
-        if (course) courses.add(course.trim());
-      });
+      const uniqueCourses = Array.from(new Set(rows.map(r => r[9]).filter(Boolean)));
       
-      if (courses.size > 0) {
-        activeCoursesCount = courses.size;
-        // Just show first 2 courses in hint to avoid overflow
-        const courseArray = Array.from(courses);
-        coursesList = courseArray.length > 2 
-          ? `${courseArray.slice(0, 2).join(", ")} +${courseArray.length - 2} more` 
-          : courseArray.join(", ");
+      if (uniqueCourses.length > 0) {
+        activeCoursesCount = uniqueCourses.length;
+        coursesList = `${uniqueCourses.length} active tracks`;
       }
     } catch (e) {
       console.error("Failed to fetch main registration sheet:", e);

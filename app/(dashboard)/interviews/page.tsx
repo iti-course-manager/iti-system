@@ -10,7 +10,7 @@ export default async function InterviewsPage() {
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   if (sheetId) {
     try {
-      const rows = await readMainRegistrationSheet(sheetId, "'Form Responses 1'!A2:N");
+      const rows = await readMainRegistrationSheet(sheetId);
       
       applicants = rows.map((row, index) => ({
         id: `applicant-${index}`,

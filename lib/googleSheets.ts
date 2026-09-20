@@ -38,17 +38,20 @@ export async function getAuthClient() {
  * @param range The range to read (e.g., "Sheet1!A1:D100")
  * @returns 2D array of strings representing the rows
  */
-export async function readMainRegistrationSheet(spreadsheetId: string, range: string): Promise<string[][]> {
+export async function readMainRegistrationSheet(spreadsheetId: string): Promise<string[][]> {
   try {
     const sheets = await getAuthClient();
+    
+    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+    const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
+    
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range,
+      range: `'${tabTitle}'!A2:N`,
     });
     return (response.data.values as string[][]) || [];
   } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Error reading from Google Sheets (readMainRegistrationSheet):", errorMessage);
+    console.error("Sheets Fetch Error:", error);
     return [];
   }
 }
