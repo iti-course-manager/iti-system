@@ -195,12 +195,12 @@ export function RoundAllocator({ data }: { data: string[][] }) {
               </tr>
             </thead>
             <tbody>
-              {filteredStudents.slice(0, 50).map((student) => {
+              {filteredStudents.slice(0, 50).map((student, index) => {
                 const status = getStatus(student.id);
                 const isRejected = status === "Rejected";
 
                 return (
-                  <tr key={student.id} className={`border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors ${isRejected ? 'opacity-50' : ''}`}>
+                  <tr key={`${student.id}-${index}`} className={`border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors ${isRejected ? 'opacity-50' : ''}`}>
                     <td className={`px-4 py-3 font-medium text-slate-100 ${isRejected ? 'line-through text-slate-400' : ''}`}>{student.name}</td>
                     <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.phone}</td>
                     <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.course}</td>
