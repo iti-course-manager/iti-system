@@ -16,6 +16,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ITI Course Manager",
   description: "Course management dashboard powered by Google Sheets",
+  icons: {
+    icon: '/ITI_icon.png',
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
