@@ -147,16 +147,16 @@ export function DataManagerClient({
         </div>
       )}
 
-      <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+      <div className="bg-slate-900 rounded-xl shadow-sm">
+        <div className="overflow-auto max-h-[calc(100vh-250px)] relative border border-slate-800 rounded-md">
           <table className="w-full text-left text-slate-300 whitespace-nowrap">
-            <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
+            <thead className="sticky top-0 z-20 bg-slate-900 border-b border-slate-700 text-xs text-slate-400 uppercase">
               <tr>
                 <th className="px-4 py-3 font-medium w-16 text-center">Row</th>
                 {Array.from({ length: maxCols }).map((_, i) => (
                   <th key={i} className="px-4 py-3 font-medium">Col {String.fromCharCode(65 + i)}</th>
                 ))}
-                <th className="px-4 py-3 font-medium text-right sticky right-0 bg-slate-950 shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)]">Actions</th>
+                <th className="px-4 py-3 font-medium text-right sticky right-0 z-30 bg-slate-900 shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)]">Actions</th>
               </tr>
             </thead>
             <tbody>
