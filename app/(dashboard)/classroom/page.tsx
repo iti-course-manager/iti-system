@@ -49,12 +49,12 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
       quizGrade: "",
       bonusPoints: "",
     };
-  });
+  }).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم"));
 
   // Extract the original course name heuristically to pass to ClassroomTable for auto-pass logic
   // Assume if the round name includes "Python", it might trigger it, or we rely on the first student's course.
   // The prompt asks for Python Level 1 auto-pass. The allocator pushes normalized course names.
-  const inferredCourse = students.length > 0 ? normalizeCourseName(rows[0][9] || "") : "";
+  const inferredCourse = students.length > 0 ? normalizeCourseName(rows[1]?.[9] || "") : "";
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Classroom Management">
