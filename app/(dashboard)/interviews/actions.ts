@@ -24,3 +24,22 @@ export async function processApplicantStatus(applicant: { id: string; name: stri
     return { success: false, error: "Failed to save applicant to course sheet." };
   }
 }
+
+import { allocateToRound } from "@/lib/googleSheets";
+import { revalidatePath } from "next/cache";
+
+export async function allocateToRoundAction(roundName: string, studentData: (string | number | boolean)[][]) {
+  try {
+    await allocateToRound(roundName, studentData);
+    
+    // Refresh any pages that depend on this data
+    revalidatePath("/(dashboard)/classroom", "page");
+    revalidatePath("/(dashboard)/interviews", "page");
+
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Failed to allocate to round:", error);
+    const msg = error instanceof Error ? error.message : "Failed to allocate";
+    return { success: false, error: msg };
+  }
+}

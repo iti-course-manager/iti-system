@@ -1,44 +1,45 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
-import { readMainRegistrationSheet } from "@/lib/googleSheets";
+import { readCourseSheet, getMainSheetTabs } from "@/lib/googleSheets";
 import { ClassroomTable } from "./classroom-table";
 import { ClassroomFilter } from "./classroom-filter";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
-export default async function ClassroomPage({ searchParams }: { searchParams: { course?: string } }) {
+export default async function ClassroomPage({ searchParams }: { searchParams: { round?: string } }) {
   const session = await getRequiredSession();
   
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
+  let tabs: string[] = [];
   let rows: string[][] = [];
   
   if (sheetId) {
     try {
-      rows = await readMainRegistrationSheet(sheetId);
+      tabs = await getMainSheetTabs();
     } catch (error) {
-      console.error("Failed to fetch classroom data:", error);
+      console.error("Failed to fetch rounds:", error);
     }
   }
 
-  const validRows = rows.map(r => ({
-    originalRow: r,
-    normalizedCourse: normalizeCourseName(r[9] || "")
-  })).filter(r => r.normalizedCourse !== null);
+  const selectedRound = searchParams.round || tabs[0] || "";
 
-  const uniqueCourses = Array.from(new Set(validRows.map(r => r.normalizedCourse as string)));
-  const selectedCourse = searchParams.course || uniqueCourses[0] || "";
-
-  const filteredRows = selectedCourse 
-    ? validRows.filter(r => r.normalizedCourse === selectedCourse).map(r => r.originalRow) 
-    : [];
+  if (sheetId && selectedRound) {
+    try {
+      // Data in round tab doesn't have headers if appended directly by allocator, 
+      // but let's just fetch everything A:Z.
+      rows = await readCourseSheet(sheetId, `'${selectedRound}'!A:Z`);
+    } catch (error) {
+      console.error("Failed to fetch students for round:", error);
+    }
+  }
 
   // Generate dynamic columns matching typical Admin Settings
   const attendanceDays = Array.from({ length: 5 }, (_, i) => `day ${i + 1}`);
   const taskNames = Array.from({ length: 3 }, (_, i) => `task ${i + 1}`);
 
-  const students = filteredRows.map((row, index) => {
+  const students = rows.map((row, index) => {
     return {
       id: `student-${index}`,
-      rowNumber: index + 2, 
+      rowNumber: index + 1, 
       name: row[3] || row[2] || "Unknown",
       phone: row[5] || "Unknown",
       attendance: {}, 
@@ -49,13 +50,18 @@ export default async function ClassroomPage({ searchParams }: { searchParams: { 
     };
   });
 
+  // Extract the original course name heuristically to pass to ClassroomTable for auto-pass logic
+  // Assume if the round name includes "Python", it might trigger it, or we rely on the first student's course.
+  // The prompt asks for Python Level 1 auto-pass. The allocator pushes normalized course names.
+  const inferredCourse = students.length > 0 ? normalizeCourseName(rows[0][9] || "") : "";
+
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Classroom Management">
       <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
         <p>Manage daily attendance and task grades. Disqualification rules apply immediately upon data entry.</p>
-        <ClassroomFilter courses={uniqueCourses} selectedCourse={selectedCourse} />
+        <ClassroomFilter rounds={tabs} selectedRound={selectedRound} />
       </div>
-      <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} selectedCourse={selectedCourse} />
+      <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} selectedCourse={inferredCourse} />
     </DashboardShell>
   );
 }
