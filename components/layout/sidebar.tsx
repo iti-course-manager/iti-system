@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Settings,
   Database,
+  Sparkles
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 import { APP_NAME } from "@/lib/constants";
@@ -20,6 +21,7 @@ const adminLinks = [
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
   { href: "/grades", label: "Final Grades", icon: GraduationCap },
   { href: "/data-manager", label: "Data Manager", icon: Database },
+  { href: "/ai-cleaner", label: "AI Cleaner", icon: Sparkles },
   { href: "/admin/settings", label: "Admin Settings", icon: Settings },
 ];
 

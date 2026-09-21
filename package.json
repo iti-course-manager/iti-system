@@ -10,6 +10,7 @@
     "tunnel": "lt --port 3000"
   },
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "googleapis": "^181.0.0",
     "lucide-react": "^1.47.0",
     "next": "16.3.5",
