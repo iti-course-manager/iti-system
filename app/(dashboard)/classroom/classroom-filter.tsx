@@ -22,7 +22,7 @@ export function ClassroomFilter({ rounds, selectedRound }: { rounds: string[], s
         className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
       >
         <option value="" disabled>Select a round</option>
-        {rounds.map(r => (
+        {(rounds || []).map(r => (
           <option key={r} value={r}>{r}</option>
         ))}
       </select>

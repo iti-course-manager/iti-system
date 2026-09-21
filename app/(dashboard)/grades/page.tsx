@@ -7,7 +7,7 @@ import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 import type { StudentGrade } from "./grades-client";
 
-export default async function GradesPage({ searchParams }: { searchParams: { course?: string } }) {
+export default async function GradesPage({ searchParams }: { searchParams: { round?: string } }) {
   const session = await getRequiredSession();
   const isAdmin = session.user.role === "admin";
   
@@ -114,18 +114,18 @@ export default async function GradesPage({ searchParams }: { searchParams: { cou
     }
   }
 
-  const selectedCourse = searchParams.course || uniqueCourses[0] || "";
-  const filteredStudents = selectedCourse 
-    ? students.filter(s => s.course === selectedCourse)
+  const selectedRound = searchParams.round || uniqueCourses[0] || "";
+  const filteredStudents = selectedRound 
+    ? students.filter(s => s.course === selectedRound)
     : [];
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Final Grades & Sync">
       <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-green-900/50 bg-green-900/20 px-4 py-3 text-sm text-green-200">
         <p>Project Grades have been merged automatically. The final score is calculated on the server.</p>
-        <ClassroomFilter courses={uniqueCourses} selectedCourse={selectedCourse} />
+        <ClassroomFilter rounds={uniqueCourses} selectedRound={selectedRound} />
       </div>
-      <GradesClient initialStudents={filteredStudents} isAdmin={isAdmin} selectedCourse={selectedCourse} />
+      <GradesClient initialStudents={filteredStudents} isAdmin={isAdmin} selectedCourse={selectedRound} />
     </DashboardShell>
   );
 }
