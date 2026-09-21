@@ -156,10 +156,29 @@ export function ClassroomTable({
     return absentCount >= 2 || missedTasksCount >= 2;
   };
 
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredStudents = students.filter(student => {
+    if (!searchQuery) return true;
+    const formattedPhone = String(student.phone).padStart(11, '0');
+    const query = searchQuery.toLowerCase();
+    return student.name.toLowerCase().includes(query) || formattedPhone.includes(query);
+  });
+
   return (
-    <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm text-left text-slate-300">
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <input
+          type="text"
+          placeholder="Search by phone or name..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full md:w-72 bg-slate-900 border border-slate-700 text-white rounded-md py-2 px-3 text-sm focus:ring-2 focus:ring-accent focus:outline-none placeholder-slate-500 shadow-sm"
+        />
+      </div>
+      <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left text-slate-300">
           <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
             <tr>
               <th className="px-4 py-3 font-medium">Student Name</th>
@@ -177,8 +196,9 @@ export function ClassroomTable({
             </tr>
           </thead>
           <tbody>
-            {students.map(student => {
+            {filteredStudents.map(student => {
               const disqualified = isDisqualified(student);
+              const formattedPhone = String(student.phone).padStart(11, '0');
               
               return (
                 <tr 
@@ -196,7 +216,7 @@ export function ClassroomTable({
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3">{student.phone}</td>
+                  <td className="px-4 py-3 font-mono">{formattedPhone}</td>
                   
                   {/* Attendance Inputs */}
                   {attendanceDays.map(day => (
@@ -295,6 +315,7 @@ export function ClassroomTable({
           </tbody>
         </table>
       </div>
+    </div>
     </div>
   );
 }
