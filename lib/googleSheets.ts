@@ -268,3 +268,80 @@ export async function getMainSheetTabs(): Promise<string[]> {
     return [];
   }
 }
+
+export async function getAllTabsWithIds(): Promise<{title: string, sheetId: number}[]> {
+  try {
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) return [];
+
+    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+    const tabs = spreadsheet.data.sheets || [];
+    
+    return tabs.map(tab => ({
+      title: tab.properties?.title || "",
+      sheetId: tab.properties?.sheetId || 0
+    })).filter(t => t.title);
+  } catch (error) {
+    console.error("Error getting all tabs with ids:", error);
+    return [];
+  }
+}
+
+export async function updateSheetRow(tabName: string, rowNumber: number, rowData: (string|number|boolean)[]) {
+  const sheets = await getAuthClient();
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+  
+  // Use A to Z based on data length. Max 26 columns for this simple logic, which is fine for N columns.
+  const endCol = String.fromCharCode(65 + Math.max(0, rowData.length - 1));
+  const range = `'${tabName}'!A${rowNumber}:${endCol}${rowNumber}`;
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [rowData] },
+  });
+  return { success: true };
+}
+
+export async function deleteSheetRow(sheetId: number, startIndex: number) {
+  const sheets = await getAuthClient();
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId: sheetId,
+              dimension: "ROWS",
+              startIndex: startIndex,
+              endIndex: startIndex + 1,
+            }
+          }
+        }
+      ]
+    }
+  });
+  return { success: true };
+}
+
+export async function addSheetRow(tabName: string, rowData: (string|number|boolean)[]) {
+  const sheets = await getAuthClient();
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+
+  await sheets.spreadsheets.values.append({
+    spreadsheetId,
+    range: `'${tabName}'!A1`,
+    valueInputOption: "USER_ENTERED",
+    insertDataOption: "INSERT_ROWS",
+    requestBody: { values: [rowData] },
+  });
+  return { success: true };
+}

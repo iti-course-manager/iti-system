@@ -9,6 +9,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
+  Database,
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 import { APP_NAME } from "@/lib/constants";
@@ -18,6 +19,7 @@ const adminLinks = [
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
   { href: "/grades", label: "Final Grades", icon: GraduationCap },
+  { href: "/data-manager", label: "Data Manager", icon: Database },
   { href: "/admin/settings", label: "Admin Settings", icon: Settings },
 ];
 
