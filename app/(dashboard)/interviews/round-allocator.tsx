@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { allocateToRoundAction } from "./actions";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
@@ -13,17 +13,11 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   const [roundName, setRoundName] = useState("");
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
-  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>(() => {
-    const initialMap: Record<string, "Passed" | "Rejected"> = {};
-    data.forEach((row, index) => {
-      const course = normalizeCourseName(row[9] || "") || "Unknown";
-      if (!course.includes("Python (Level 1)")) {
-        const id = `applicant-${row[3] || row[2]}-${row[5] || index}`;
-        initialMap[id] = "Rejected";
-      }
-    });
-    return initialMap;
-  });
+  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>({});
+
+  // Sync rejected state when data (allStudents) changes
+  // We use useMemo for allStudents so we can depend on it
+
 
   const allStudents = useMemo(() => {
     return data.map((row, index) => {
@@ -39,6 +33,22 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       };
     });
   }, [data]);
+
+  useEffect(() => {
+    setStatusMap(prev => {
+      const newMap = { ...prev };
+      allStudents.forEach(student => {
+        // Only set them to rejected if they haven't been manually interacted with
+        // Wait, if data changes, we want to pre-fill new students.
+        // If we blindly overwrite, we erase admin's toggles!
+        // So we only set it if it's undefined.
+        if (newMap[student.id] === undefined && !student.course.includes("Python (Level 1)")) {
+          newMap[student.id] = "Rejected";
+        }
+      });
+      return newMap;
+    });
+  }, [allStudents]);
 
   const courses = useMemo(() => Array.from(new Set(allStudents.map(s => s.course).filter(Boolean))), [allStudents]);
   const universities = useMemo(() => Array.from(new Set(allStudents.map(s => s.university).filter(Boolean))), [allStudents]);
@@ -191,6 +201,36 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
         <div className="px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-950">
           <h4 className="text-sm font-medium text-slate-300">Live Preview ({filteredStudents.length} matches)</h4>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setStatusMap(prev => {
+                  const newMap = { ...prev };
+                  filteredStudents.forEach(student => {
+                    delete newMap[student.id];
+                  });
+                  return newMap;
+                });
+              }}
+              className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-800"
+            >
+              Pass All
+            </button>
+            <button
+              onClick={() => {
+                setStatusMap(prev => {
+                  const newMap = { ...prev };
+                  filteredStudents.forEach(student => {
+                    newMap[student.id] = "Rejected";
+                  });
+                  return newMap;
+                });
+              }}
+              className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 border border-rose-800"
+            >
+              Reject All
+            </button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left text-slate-300">
