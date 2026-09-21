@@ -7,7 +7,8 @@ import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 import type { StudentGrade } from "./grades-client";
 
-export default async function GradesPage({ searchParams }: { searchParams: { round?: string } }) {
+export default async function GradesPage({ searchParams }: { searchParams: Promise<{ round?: string }> }) {
+  const resolvedParams = await searchParams;
   const session = await getRequiredSession();
   const isAdmin = session.user.role === "admin";
   
@@ -114,7 +115,7 @@ export default async function GradesPage({ searchParams }: { searchParams: { rou
     }
   }
 
-  const selectedRound = searchParams.round || uniqueCourses[0] || "";
+  const selectedRound = resolvedParams.round || uniqueCourses[0] || "";
   const filteredStudents = selectedRound 
     ? students.filter(s => s.course === selectedRound)
     : [];

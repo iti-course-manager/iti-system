@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverActions: {
-    allowedOrigins: ['*.devtunnels.ms', '*.loca.lt'],
+  experimental: {
+    serverActions: {
+      allowedOrigins: ['*.devtunnels.ms', '*.loca.lt'],
+    },
   },
 };
 

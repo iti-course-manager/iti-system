@@ -5,7 +5,7 @@ import { ClassroomTable } from "./classroom-table";
 import { ClassroomFilter } from "./classroom-filter";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
-export default async function ClassroomPage({ searchParams }: { searchParams: { round?: string } }) {
+export default async function ClassroomPage({ searchParams }: { searchParams: Promise<{ round?: string }> }) {
   const session = await getRequiredSession();
   
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
@@ -20,7 +20,8 @@ export default async function ClassroomPage({ searchParams }: { searchParams: { 
     }
   }
 
-  const selectedRound = searchParams.round || tabs[0] || "";
+  const resolvedParams = await searchParams;
+  const selectedRound = resolvedParams.round || tabs[0] || "";
 
   if (sheetId && selectedRound) {
     try {

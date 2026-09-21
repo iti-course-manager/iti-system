@@ -3,7 +3,7 @@ import { getRequiredSession } from "@/lib/session";
 import { getAllTabsWithIds, readCourseSheet } from "@/lib/googleSheets";
 import { DataManagerClient } from "./data-manager-client";
 
-export default async function DataManagerPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function DataManagerPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await getRequiredSession();
   
   let tabsInfo: { title: string, sheetId: number }[] = [];
@@ -15,7 +15,8 @@ export default async function DataManagerPage({ searchParams }: { searchParams: 
     console.error("Failed to fetch tabs info:", error);
   }
 
-  const selectedTabTitle = searchParams.tab || (tabsInfo[0]?.title || "");
+  const resolvedParams = await searchParams;
+  const selectedTabTitle = resolvedParams.tab || (tabsInfo[0]?.title || "");
   const selectedTab = tabsInfo.find(t => t.title === selectedTabTitle);
 
   if (selectedTabTitle) {
