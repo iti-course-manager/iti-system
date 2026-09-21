@@ -163,14 +163,20 @@ export function DataManagerClient({
             <thead className="sticky top-0 z-10 bg-slate-900 border-b border-slate-700 text-xs text-slate-400 uppercase shadow-sm">
               <tr>
                 <th className="px-4 py-3 font-medium w-16 text-center">Row</th>
-                {Array.from({ length: maxCols }).map((_, i) => (
-                  <th key={i} className="px-4 py-3 font-medium">Col {String.fromCharCode(65 + i)}</th>
-                ))}
+                {Array.from({ length: maxCols }).map((_, i) => {
+                  const headerText = rows[0]?.data[i];
+                  const fallbackLabel = `Col ${String.fromCharCode(65 + i)}`;
+                  return (
+                    <th key={i} className="px-4 py-3 font-medium">
+                      {headerText || fallbackLabel}
+                    </th>
+                  );
+                })}
                 <th className="px-4 py-3 font-medium text-right sticky right-0 z-30 bg-slate-900 shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)]">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => {
+              {rows.slice(1).map((row, index) => {
                 const isEditing = editingRowId === row.id;
                 return (
                   <tr key={row.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors">
