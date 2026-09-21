@@ -355,7 +355,7 @@ export async function updateInterviewStatuses(payload: { status: "Passed" | "Rej
 
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: ''!1:1
+    range: `'${tabTitle}'!1:1`
   });
   const headers = headerRes.data.values?.[0] || [];
   let colIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "interview");
@@ -365,7 +365,7 @@ export async function updateInterviewStatuses(payload: { status: "Passed" | "Rej
     const colLetter = getColumnLetter(colIndex);
     await sheets.spreadsheets.values.update({
       spreadsheetId,
-      range: ''!1,
+      range: `'${tabTitle}'!${colLetter}1`,
       valueInputOption: "USER_ENTERED",
       requestBody: { values: [["Interview"]] }
     });
@@ -374,7 +374,7 @@ export async function updateInterviewStatuses(payload: { status: "Passed" | "Rej
   const colLetter = getColumnLetter(colIndex);
 
   const data = payload.map(p => ({
-    range: ''!,
+    range: `'${tabTitle}'!${colLetter}${p.rowNumber}`,
     values: [[p.status === "Passed" ? "Pass" : "Reject"]]
   }));
 

@@ -54,6 +54,7 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       return {
         id: `applicant-${row[3] || row[2]}-${row[5] || index}`,
         originalRow: row,
+        index: index,
         timestamp: row[0] || "",
         name: row[3] || row[2] || "Unknown",
         phone: row[5] || "Unknown",
@@ -118,13 +119,17 @@ export function RoundAllocator({ data }: { data: string[][] }) {
     setIsAllocating(true);
     setMessage(null);
 
-    // We pass the raw data representing these passed students
-    const studentData = passedStudents.map(s => s.originalRow);
+    const payload = filteredStudents.map(s => ({
+      originalRow: s.originalRow,
+      status: getStatus(s.id) as "Passed" | "Rejected",
+      rowNumber: s.index + 2 // A2 is row 2
+    }));
 
-    const result = await allocateToRoundAction(roundName, studentData);
+    const result = await allocateToRoundAction(roundName, payload);
 
     if (result.success) {
-      setMessage({ text: `Successfully allocated ${studentData.length} passed students to round '${roundName}'!`, type: "success" });
+      const passedCount = payload.filter(p => p.status === "Passed").length;
+      setMessage({ text: `Successfully allocated ${passedCount} passed students to round '${roundName}'!`, type: "success" });
       setRoundName("");
       setStatusMap({});
       

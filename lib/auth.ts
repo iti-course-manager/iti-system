@@ -56,6 +56,7 @@ export const authOptions: NextAuthOptions = {
   ],
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
+  // @ts-expect-error NextAuth v4 types don't include trustHost but the runtime uses it
   trustHost: true,
   callbacks: {
     async jwt({ token, user }) {

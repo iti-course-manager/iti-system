@@ -61,7 +61,7 @@ export default async function ClassroomPage({ searchParams }: { searchParams: { 
         <p>Manage daily attendance and task grades. Disqualification rules apply immediately upon data entry.</p>
         <ClassroomFilter rounds={tabs} selectedRound={selectedRound} />
       </div>
-      <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} selectedCourse={inferredCourse} />
+      <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} selectedCourse={inferredCourse || undefined} />
     </DashboardShell>
   );
 }
