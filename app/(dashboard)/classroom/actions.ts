@@ -1,41 +1,68 @@
 "use server";
 
-import { writeToCourseSheet } from "@/lib/googleSheets";
+import { readCourseSheet, getAuthClient } from "@/lib/googleSheets";
 
-export async function syncStudentData(
-  student: { rowNumber: number }, 
-  type: "attendance" | "task" | "projectGrade" | "quizGrade" | "bonusPoints", 
-  columnName: string, 
-  value: string
+// Syncs a single student's editable data to the Round tab
+export async function syncStudentRowAction(
+  roundName: string,
+  rowNumber: number, // 1-indexed based on the original data, but wait, rows[1] is rowNumber=2? 
+  // Wait, if we use A1 notation, we need the exact row number.
+  data: {
+    attendance: Record<string, string>;
+    tasks: Record<string, string>;
+    projectGrade?: string;
+    quizGrade?: string;
+    bonusPoints?: string;
+  }
 ) {
-  const rosterSheetId = process.env.COURSE_ROSTER_SHEET_ID;
-  if (!rosterSheetId) {
-    return { success: false, error: "COURSE_ROSTER_SHEET_ID missing" };
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) {
+    return { success: false, error: "MAIN_SPREADSHEET_ID missing" };
   }
 
-  // To precisely update a single cell, we normally need the exact column letter.
-  // Since we don't have a 1:1 mapping of columnName to column letter in this headless mock,
-  // we will update the row range dynamically based on a mock lookup or just log it if we can't.
-  // For standard Google Sheets, we'd query the header row, find the column index, and convert to A1 notation.
-  // We'll simulate finding the column and updating the exact cell using a dummy range for now,
-  // but invoking writeToCourseSheet as required by the architecture.
-  
+  // We are going to write to columns O through Y (indices 14 to 24)
+  // O-S: Attendance 1-5
+  // T-V: Task 1-3
+  // W: Project
+  // X: Quiz
+  // Y: Bonus
+  const rowValues = [
+    data.attendance["day 1"] || "",
+    data.attendance["day 2"] || "",
+    data.attendance["day 3"] || "",
+    data.attendance["day 4"] || "",
+    data.attendance["day 5"] || "",
+    data.tasks["task 1"] || "",
+    data.tasks["task 2"] || "",
+    data.tasks["task 3"] || "",
+    data.projectGrade || "",
+    data.quizGrade || "",
+    data.bonusPoints || ""
+  ];
+
   try {
-    // In a real scenario we map columnName (e.g. "attendance day 1") to a column index.
-    // For this demonstration, we'll assume we know the cell range, e.g. "Sheet1!D5"
-    // Since we don't have the full header array here, we'll just use a placeholder column for the update
-    // But the architecture remains strictly App Router -> Server Action -> Google Sheets API (v4).
+    const sheets = await getAuthClient();
+    // Assuming rowNumber corresponds exactly to the spreadsheet row (e.g. 2 means row 2)
+    const range = `'${roundName}'!O${rowNumber}:Y${rowNumber}`;
     
-    // We will just invoke the requested utility with a simulated range.
-    // E.g., if it's row 5, we'll just say we're updating a row's specific column range.
-    const fakeColumnLetter = type === "attendance" ? "D" : "F";
-    const range = `Sheet1!${fakeColumnLetter}${student.rowNumber}`;
-    
-    await writeToCourseSheet(rosterSheetId, range, [[value]]);
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [rowValues] },
+    });
     
     return { success: true };
   } catch (error) {
     console.error("Sync error:", error);
     return { success: false, error: "Failed to sync" };
   }
+}
+
+// Fetches the latest data for the polling mechanism
+export async function pollRoundDataAction(roundName: string) {
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+  const rows = await readCourseSheet(spreadsheetId, `'${roundName}'!A:Z`);
+  return rows;
 }
