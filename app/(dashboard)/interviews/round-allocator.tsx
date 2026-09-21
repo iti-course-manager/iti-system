@@ -13,11 +13,12 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   const [roundName, setRoundName] = useState("");
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>({});
 
-  // Parse students using indices
   const allStudents = useMemo(() => {
-    return data.map(row => {
+    return data.map((row, index) => {
       return {
+        id: `applicant-${row[3] || row[2]}-${row[5] || index}`,
         originalRow: row,
         timestamp: row[0] || "",
         name: row[3] || row[2] || "Unknown",
@@ -54,26 +55,29 @@ export function RoundAllocator({ data }: { data: string[][] }) {
     });
   }, [allStudents, selectedCourse, selectedUniversity, selectedFaculty, startDate, endDate]);
 
+  const getStatus = (id: string) => statusMap[id] || "Passed";
+
   const handleAllocate = async () => {
     if (!roundName.trim()) {
       setMessage({ text: "Please provide a Target Round Name.", type: "error" });
       return;
     }
-    if (filteredStudents.length === 0) {
-      setMessage({ text: "No students match the current filters.", type: "error" });
+    const passedStudents = filteredStudents.filter(s => getStatus(s.id) === "Passed");
+    if (passedStudents.length === 0) {
+      setMessage({ text: "No students are marked as Passed.", type: "error" });
       return;
     }
 
     setIsAllocating(true);
     setMessage(null);
 
-    // We pass the raw data representing these students
-    const studentData = filteredStudents.map(s => s.originalRow);
+    // We pass the raw data representing these passed students
+    const studentData = passedStudents.map(s => s.originalRow);
 
     const result = await allocateToRoundAction(roundName, studentData);
 
     if (result.success) {
-      setMessage({ text: `Successfully allocated ${studentData.length} students to round '${roundName}'!`, type: "success" });
+      setMessage({ text: `Successfully allocated ${studentData.length} passed students to round '${roundName}'!`, type: "success" });
       setRoundName("");
     } else {
       setMessage({ text: result.error || "Failed to allocate.", type: "error" });
@@ -169,7 +173,7 @@ export function RoundAllocator({ data }: { data: string[][] }) {
           disabled={isAllocating || filteredStudents.length === 0}
           className="w-full md:w-auto inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors bg-accent text-white hover:bg-red-800 disabled:opacity-50 h-10 px-6 py-2 whitespace-nowrap"
         >
-          {isAllocating ? "Allocating..." : `Allocate ${filteredStudents.length} Students to Round`}
+          {isAllocating ? "Allocating..." : `Allocate ${filteredStudents.filter(s => getStatus(s.id) === "Passed").length} Passed Students to Round`}
         </button>
       </div>
 
@@ -187,21 +191,43 @@ export function RoundAllocator({ data }: { data: string[][] }) {
                 <th className="px-4 py-3 font-medium">Course</th>
                 <th className="px-4 py-3 font-medium">University</th>
                 <th className="px-4 py-3 font-medium">Faculty</th>
+                <th className="px-4 py-3 font-medium text-right">Interview Action</th>
               </tr>
             </thead>
             <tbody>
-              {filteredStudents.slice(0, 50).map((student, i) => (
-                <tr key={i} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/50">
-                  <td className="px-4 py-3 font-medium text-slate-100">{student.name}</td>
-                  <td className="px-4 py-3">{student.phone}</td>
-                  <td className="px-4 py-3">{student.course}</td>
-                  <td className="px-4 py-3">{student.university}</td>
-                  <td className="px-4 py-3">{student.faculty}</td>
-                </tr>
-              ))}
+              {filteredStudents.slice(0, 50).map((student) => {
+                const status = getStatus(student.id);
+                const isRejected = status === "Rejected";
+
+                return (
+                  <tr key={student.id} className={`border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors ${isRejected ? 'opacity-50' : ''}`}>
+                    <td className={`px-4 py-3 font-medium text-slate-100 ${isRejected ? 'line-through text-slate-400' : ''}`}>{student.name}</td>
+                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.phone}</td>
+                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.course}</td>
+                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.university}</td>
+                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.faculty}</td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => setStatusMap(prev => ({ ...prev, [student.id]: "Passed" }))}
+                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Passed" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+                        >
+                          Pass
+                        </button>
+                        <button
+                          onClick={() => setStatusMap(prev => ({ ...prev, [student.id]: "Rejected" }))}
+                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Rejected" ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
               {filteredStudents.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                     No students match the current filters.
                   </td>
                 </tr>
