@@ -209,7 +209,11 @@ export function RoundAllocator({ data }: { data: string[][] }) {
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => setStatusMap(prev => ({ ...prev, [student.id]: "Passed" }))}
+                          onClick={() => setStatusMap(prev => {
+                            const newMap = { ...prev };
+                            delete newMap[student.id];
+                            return newMap;
+                          })}
                           className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Passed" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
                         >
                           Pass
