@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverActions: {
+    allowedOrigins: ['*.devtunnels.ms', '*.loca.lt'],
+  },
 };
 
 export default nextConfig;
