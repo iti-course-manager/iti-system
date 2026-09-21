@@ -13,41 +13,61 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   const [roundName, setRoundName] = useState("");
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
-  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>({});
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>(() => {
+    // Initialize with the default logic (Python Level 1)
+    const initialMap: Record<string, "Passed" | "Rejected"> = {};
+    data.forEach((row, index) => {
+      const course = normalizeCourseName(row[9] || "") || "Unknown";
+      if (!course.includes("Python (Level 1)")) {
+        const id = `applicant-${row[3] || row[2]}-${row[5] || index}`;
+        initialMap[id] = "Rejected";
+      }
+    });
+    return initialMap;
+  });
 
+  // Load from sessionStorage on mount (overriding the default if data exists)
   useEffect(() => {
-    try {
-      const savedCourse = sessionStorage.getItem("allocator_course");
-      if (savedCourse) setSelectedCourse(savedCourse);
-      const savedUni = sessionStorage.getItem("allocator_university");
-      if (savedUni) setSelectedUniversity(savedUni);
-      const savedFac = sessionStorage.getItem("allocator_faculty");
-      if (savedFac) setSelectedFaculty(savedFac);
-      const savedStart = sessionStorage.getItem("allocator_start");
-      if (savedStart) setStartDate(savedStart);
-      const savedEnd = sessionStorage.getItem("allocator_end");
-      if (savedEnd) setEndDate(savedEnd);
-      const savedRound = sessionStorage.getItem("allocator_roundName");
-      if (savedRound) setRoundName(savedRound);
-      const savedStatusMap = sessionStorage.getItem("allocator_statusMap");
-      if (savedStatusMap) setStatusMap(JSON.parse(savedStatusMap));
-    } catch (e) {
-      console.error("Failed to parse sessionStorage", e);
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCourse = sessionStorage.getItem("allocator_course");
+        if (savedCourse) setSelectedCourse(savedCourse);
+        
+        const savedUni = sessionStorage.getItem("allocator_university");
+        if (savedUni) setSelectedUniversity(savedUni);
+        
+        const savedFac = sessionStorage.getItem("allocator_faculty");
+        if (savedFac) setSelectedFaculty(savedFac);
+        
+        const savedStart = sessionStorage.getItem("allocator_start");
+        if (savedStart) setStartDate(savedStart);
+        
+        const savedEnd = sessionStorage.getItem("allocator_end");
+        if (savedEnd) setEndDate(savedEnd);
+        
+        const savedRound = sessionStorage.getItem("allocator_roundName");
+        if (savedRound) setRoundName(savedRound);
+        
+        const savedStatusMap = sessionStorage.getItem("allocator_statusMap");
+        if (savedStatusMap) setStatusMap(JSON.parse(savedStatusMap));
+      } catch (e) {
+        console.error("Failed to parse sessionStorage", e);
+      }
     }
-    setIsLoaded(true);
   }, []);
 
+  // Sync to sessionStorage when state changes
   useEffect(() => {
-    if (!isLoaded) return;
-    sessionStorage.setItem("allocator_course", selectedCourse);
-    sessionStorage.setItem("allocator_university", selectedUniversity);
-    sessionStorage.setItem("allocator_faculty", selectedFaculty);
-    sessionStorage.setItem("allocator_start", startDate);
-    sessionStorage.setItem("allocator_end", endDate);
-    sessionStorage.setItem("allocator_roundName", roundName);
-    sessionStorage.setItem("allocator_statusMap", JSON.stringify(statusMap));
-  }, [isLoaded, selectedCourse, selectedUniversity, selectedFaculty, startDate, endDate, roundName, statusMap]);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem("allocator_course", selectedCourse);
+      sessionStorage.setItem("allocator_university", selectedUniversity);
+      sessionStorage.setItem("allocator_faculty", selectedFaculty);
+      sessionStorage.setItem("allocator_start", startDate);
+      sessionStorage.setItem("allocator_end", endDate);
+      sessionStorage.setItem("allocator_roundName", roundName);
+      sessionStorage.setItem("allocator_statusMap", JSON.stringify(statusMap));
+    }
+  }, [selectedCourse, selectedUniversity, selectedFaculty, startDate, endDate, roundName, statusMap]);
 
   const allStudents = useMemo(() => {
     return data.map((row, index) => {
@@ -65,18 +85,20 @@ export function RoundAllocator({ data }: { data: string[][] }) {
     });
   }, [data]);
 
+  // Sync rejected state when data (allStudents) changes (e.g. on new server fetch)
   useEffect(() => {
-    if (!isLoaded) return;
     setStatusMap(prev => {
       const newMap = { ...prev };
+      let changed = false;
       allStudents.forEach(student => {
         if (newMap[student.id] === undefined && !student.course.includes("Python (Level 1)")) {
           newMap[student.id] = "Rejected";
+          changed = true;
         }
       });
-      return newMap;
+      return changed ? newMap : prev;
     });
-  }, [allStudents, isLoaded]);
+  }, [allStudents]);
 
   const courses = useMemo(() => Array.from(new Set(allStudents.map(s => s.course).filter(Boolean))), [allStudents]);
   const universities = useMemo(() => Array.from(new Set(allStudents.map(s => s.university).filter(Boolean))), [allStudents]);
@@ -248,7 +270,7 @@ export function RoundAllocator({ data }: { data: string[][] }) {
                 setStatusMap(prev => {
                   const newMap = { ...prev };
                   filteredStudents.forEach(student => {
-                    delete newMap[student.id];
+                    newMap[student.id] = "Passed";
                   });
                   return newMap;
                 });
@@ -302,7 +324,7 @@ export function RoundAllocator({ data }: { data: string[][] }) {
                         <button
                           onClick={() => setStatusMap(prev => {
                             const newMap = { ...prev };
-                            delete newMap[student.id];
+                            newMap[student.id] = "Passed";
                             return newMap;
                           })}
                           className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Passed" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
