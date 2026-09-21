@@ -345,3 +345,54 @@ export async function addSheetRow(tabName: string, rowData: (string|number|boole
   });
   return { success: true };
 }
+export async function updateInterviewStatuses(payload: { status: "Passed" | "Rejected", rowNumber: number }[]) {
+  const sheets = await getAuthClient();
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+
+  const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
+
+  const headerRes = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: ''!1:1
+  });
+  const headers = headerRes.data.values?.[0] || [];
+  let colIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "interview");
+  
+  if (colIndex === -1) {
+    colIndex = headers.length; 
+    const colLetter = getColumnLetter(colIndex);
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: ''!1,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [["Interview"]] }
+    });
+  }
+
+  const colLetter = getColumnLetter(colIndex);
+
+  const data = payload.map(p => ({
+    range: ''!,
+    values: [[p.status === "Passed" ? "Pass" : "Reject"]]
+  }));
+
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      valueInputOption: "USER_ENTERED",
+      data
+    }
+  });
+}
+
+function getColumnLetter(colIndex: number) {
+  let temp, letter = '';
+  while (colIndex >= 0) {
+    temp = colIndex % 26;
+    letter = String.fromCharCode(temp + 65) + letter;
+    colIndex = Math.floor(colIndex / 26) - 1;
+  }
+  return letter;
+}
