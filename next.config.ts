@@ -9,9 +9,6 @@ const tunnelOrigins = [
 ];
 
 const nextConfig: NextConfig = {
-  serverActions: {
-    allowedOrigins: tunnelOrigins,
-  },
   experimental: {
     serverActions: {
       allowedOrigins: tunnelOrigins,
