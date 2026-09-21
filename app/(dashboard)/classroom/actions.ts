@@ -4,7 +4,7 @@ import { writeToCourseSheet } from "@/lib/googleSheets";
 
 export async function syncStudentData(
   student: { rowNumber: number }, 
-  type: "attendance" | "task", 
+  type: "attendance" | "task" | "projectGrade" | "quizGrade" | "bonusPoints", 
   columnName: string, 
   value: string
 ) {

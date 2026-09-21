@@ -43,6 +43,9 @@ export default async function ClassroomPage({ searchParams }: { searchParams: { 
       phone: row[5] || "Unknown",
       attendance: {}, 
       tasks: {},
+      projectGrade: "",
+      quizGrade: "",
+      bonusPoints: "",
     };
   });
 

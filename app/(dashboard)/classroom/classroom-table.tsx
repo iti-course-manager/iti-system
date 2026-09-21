@@ -10,6 +10,9 @@ export type Student = {
   phone: string;
   attendance: Record<string, string>;
   tasks: Record<string, string>;
+  projectGrade?: string;
+  quizGrade?: string;
+  bonusPoints?: string;
 };
 
 export function ClassroomTable({ 
@@ -58,6 +61,21 @@ export function ClassroomTable({
     setSyncingId(null);
   };
 
+  const handleGradeChange = async (studentId: string, field: "projectGrade" | "quizGrade" | "bonusPoints", value: string) => {
+    const student = students.find(s => s.id === studentId);
+    if (!student) return;
+
+    const newStudent = { ...student, [field]: value };
+    
+    // Optimistic UI Update
+    setStudents(prev => prev.map(s => s.id === studentId ? newStudent : s));
+    
+    // Sync to Server (assuming syncStudentData handles generic fields if adapted, otherwise it will just simulate)
+    setSyncingId(studentId);
+    await syncStudentData(newStudent, field, field, value);
+    setSyncingId(null);
+  };
+
   const isAutoPass = selectedCourse === "Introduction to Programming Using Python (Level 1)";
 
   const isDisqualified = (student: Student) => {
@@ -93,6 +111,9 @@ export function ClassroomTable({
               {taskNames.map(task => (
                 <th key={task} className="px-4 py-3 font-medium capitalize">{task}</th>
               ))}
+              <th className="px-4 py-3 font-medium">Project</th>
+              <th className="px-4 py-3 font-medium">Quiz</th>
+              <th className="px-4 py-3 font-medium">Bonus</th>
               <th className="px-4 py-3 font-medium text-right w-32">Status</th>
             </tr>
           </thead>
@@ -154,6 +175,48 @@ export function ClassroomTable({
                       />
                     </td>
                   ))}
+
+                  {/* Project Input */}
+                  <td className="px-4 py-3">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={student.projectGrade || ""}
+                      onChange={(e) => handleGradeChange(student.id, "projectGrade", e.target.value)}
+                      disabled={syncingId === student.id}
+                      placeholder="0"
+                      className="w-20 border border-slate-700 bg-slate-950 text-slate-100 rounded-md py-1.5 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
+                    />
+                  </td>
+
+                  {/* Quiz Input */}
+                  <td className="px-4 py-3">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={student.quizGrade || ""}
+                      onChange={(e) => handleGradeChange(student.id, "quizGrade", e.target.value)}
+                      disabled={syncingId === student.id}
+                      placeholder="0"
+                      className="w-20 border border-slate-700 bg-slate-950 text-slate-100 rounded-md py-1.5 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
+                    />
+                  </td>
+
+                  {/* Bonus Input */}
+                  <td className="px-4 py-3">
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      value={student.bonusPoints || ""}
+                      onChange={(e) => handleGradeChange(student.id, "bonusPoints", e.target.value)}
+                      disabled={syncingId === student.id}
+                      placeholder="0"
+                      className="w-20 border border-slate-700 bg-slate-950 text-slate-100 rounded-md py-1.5 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
+                    />
+                  </td>
                   
                   <td className="px-4 py-3 text-right">
                     <div className="flex flex-col items-end gap-1">
