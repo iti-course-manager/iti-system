@@ -13,7 +13,17 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   const [roundName, setRoundName] = useState("");
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
-  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>({});
+  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>(() => {
+    const initialMap: Record<string, "Passed" | "Rejected"> = {};
+    data.forEach((row, index) => {
+      const course = normalizeCourseName(row[9] || "") || "Unknown";
+      if (!course.includes("Python (Level 1)")) {
+        const id = `applicant-${row[3] || row[2]}-${row[5] || index}`;
+        initialMap[id] = "Rejected";
+      }
+    });
+    return initialMap;
+  });
 
   const allStudents = useMemo(() => {
     return data.map((row, index) => {
