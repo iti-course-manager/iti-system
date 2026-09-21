@@ -27,6 +27,26 @@ function normalizeUniversity(name: string) {
   return name.trim();
 }
 
+function normalizeFaculty(faculty: string): string {
+  if (!faculty) return "Unknown";
+  const cleaned = faculty.trim().toLowerCase();
+  
+  // Minor standardizations for common acronyms/abbreviations
+  if (cleaned === "cs" || cleaned === "fci" || cleaned.includes("computer science") || cleaned.includes("computer and informatics") || cleaned.includes("حاسبات")) {
+    return "Computer and Informatics";
+  }
+  if (cleaned === "mtis" || cleaned.includes("management technology and information")) {
+    return "MTIS";
+  }
+
+  // Convert to clean Title Case
+  return cleaned
+    .split(" ")
+    .filter(Boolean)
+    .map(word => ["and", "of", "the", "in", "for"].includes(word) ? word : word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 export function AdminAnalytics({ data }: { data: string[][] }) {
@@ -41,7 +61,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
         acc.push({
           timestamp: row[0] || "",
           university: normalizeUniversity(row[6]),
-          faculty: row[7] || "Unknown",
+          faculty: normalizeFaculty(row[7]),
           course
         });
       }
