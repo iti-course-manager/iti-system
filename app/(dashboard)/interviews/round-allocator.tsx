@@ -14,10 +14,40 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>({});
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Sync rejected state when data (allStudents) changes
-  // We use useMemo for allStudents so we can depend on it
+  useEffect(() => {
+    try {
+      const savedCourse = sessionStorage.getItem("allocator_course");
+      if (savedCourse) setSelectedCourse(savedCourse);
+      const savedUni = sessionStorage.getItem("allocator_university");
+      if (savedUni) setSelectedUniversity(savedUni);
+      const savedFac = sessionStorage.getItem("allocator_faculty");
+      if (savedFac) setSelectedFaculty(savedFac);
+      const savedStart = sessionStorage.getItem("allocator_start");
+      if (savedStart) setStartDate(savedStart);
+      const savedEnd = sessionStorage.getItem("allocator_end");
+      if (savedEnd) setEndDate(savedEnd);
+      const savedRound = sessionStorage.getItem("allocator_roundName");
+      if (savedRound) setRoundName(savedRound);
+      const savedStatusMap = sessionStorage.getItem("allocator_statusMap");
+      if (savedStatusMap) setStatusMap(JSON.parse(savedStatusMap));
+    } catch (e) {
+      console.error("Failed to parse sessionStorage", e);
+    }
+    setIsLoaded(true);
+  }, []);
 
+  useEffect(() => {
+    if (!isLoaded) return;
+    sessionStorage.setItem("allocator_course", selectedCourse);
+    sessionStorage.setItem("allocator_university", selectedUniversity);
+    sessionStorage.setItem("allocator_faculty", selectedFaculty);
+    sessionStorage.setItem("allocator_start", startDate);
+    sessionStorage.setItem("allocator_end", endDate);
+    sessionStorage.setItem("allocator_roundName", roundName);
+    sessionStorage.setItem("allocator_statusMap", JSON.stringify(statusMap));
+  }, [isLoaded, selectedCourse, selectedUniversity, selectedFaculty, startDate, endDate, roundName, statusMap]);
 
   const allStudents = useMemo(() => {
     return data.map((row, index) => {
@@ -35,20 +65,17 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   }, [data]);
 
   useEffect(() => {
+    if (!isLoaded) return;
     setStatusMap(prev => {
       const newMap = { ...prev };
       allStudents.forEach(student => {
-        // Only set them to rejected if they haven't been manually interacted with
-        // Wait, if data changes, we want to pre-fill new students.
-        // If we blindly overwrite, we erase admin's toggles!
-        // So we only set it if it's undefined.
         if (newMap[student.id] === undefined && !student.course.includes("Python (Level 1)")) {
           newMap[student.id] = "Rejected";
         }
       });
       return newMap;
     });
-  }, [allStudents]);
+  }, [allStudents, isLoaded]);
 
   const courses = useMemo(() => Array.from(new Set(allStudents.map(s => s.course).filter(Boolean))), [allStudents]);
   const universities = useMemo(() => Array.from(new Set(allStudents.map(s => s.university).filter(Boolean))), [allStudents]);
@@ -99,6 +126,15 @@ export function RoundAllocator({ data }: { data: string[][] }) {
     if (result.success) {
       setMessage({ text: `Successfully allocated ${studentData.length} passed students to round '${roundName}'!`, type: "success" });
       setRoundName("");
+      setStatusMap({});
+      
+      sessionStorage.removeItem("allocator_course");
+      sessionStorage.removeItem("allocator_university");
+      sessionStorage.removeItem("allocator_faculty");
+      sessionStorage.removeItem("allocator_start");
+      sessionStorage.removeItem("allocator_end");
+      sessionStorage.removeItem("allocator_roundName");
+      sessionStorage.removeItem("allocator_statusMap");
     } else {
       setMessage({ text: result.error || "Failed to allocate.", type: "error" });
     }
