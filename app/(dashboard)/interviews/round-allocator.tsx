@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
@@ -5,69 +6,17 @@ import { allocateToRoundAction } from "./actions";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 export function RoundAllocator({ data }: { data: string[][] }) {
-  const [selectedCourse, setSelectedCourse] = useState("All");
-  const [selectedUniversity, setSelectedUniversity] = useState("All");
-  const [selectedFaculty, setSelectedFaculty] = useState("All");
+  const [courseFilter, setCourseFilter] = useState("All");
+  const [universityFilter, setUniversityFilter] = useState("All");
+  const [facultyFilter, setFacultyFilter] = useState("All");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [roundName, setRoundName] = useState("");
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
-  const [statusMap, setStatusMap] = useState<Record<string, "Passed" | "Rejected">>(() => {
-    // Initialize with the default logic (Python Level 1)
-    const initialMap: Record<string, "Passed" | "Rejected"> = {};
-    data.forEach((row, index) => {
-      const course = normalizeCourseName(row[9] || "") || "Unknown";
-      if (!course.includes("Python (Level 1)")) {
-        const id = `applicant-${row[3] || row[2]}-${row[5] || index}`;
-        initialMap[id] = "Rejected";
-      }
-    });
-    return initialMap;
-  });
-
-  // Load from sessionStorage on mount (overriding the default if data exists)
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const savedCourse = sessionStorage.getItem("allocator_course");
-        if (savedCourse) setSelectedCourse(savedCourse);
-        
-        const savedUni = sessionStorage.getItem("allocator_university");
-        if (savedUni) setSelectedUniversity(savedUni);
-        
-        const savedFac = sessionStorage.getItem("allocator_faculty");
-        if (savedFac) setSelectedFaculty(savedFac);
-        
-        const savedStart = sessionStorage.getItem("allocator_start");
-        if (savedStart) setStartDate(savedStart);
-        
-        const savedEnd = sessionStorage.getItem("allocator_end");
-        if (savedEnd) setEndDate(savedEnd);
-        
-        const savedRound = sessionStorage.getItem("allocator_roundName");
-        if (savedRound) setRoundName(savedRound);
-        
-        const savedStatusMap = sessionStorage.getItem("allocator_statusMap");
-        if (savedStatusMap) setStatusMap(JSON.parse(savedStatusMap));
-      } catch (e) {
-        console.error("Failed to parse sessionStorage", e);
-      }
-    }
-  }, []);
-
-  // Sync to sessionStorage when state changes
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem("allocator_course", selectedCourse);
-      sessionStorage.setItem("allocator_university", selectedUniversity);
-      sessionStorage.setItem("allocator_faculty", selectedFaculty);
-      sessionStorage.setItem("allocator_start", startDate);
-      sessionStorage.setItem("allocator_end", endDate);
-      sessionStorage.setItem("allocator_roundName", roundName);
-      sessionStorage.setItem("allocator_statusMap", JSON.stringify(statusMap));
-    }
-  }, [selectedCourse, selectedUniversity, selectedFaculty, startDate, endDate, roundName, statusMap]);
+  
+  const [rejectedIds, setRejectedIds] = useState<Set<string>>(new Set());
+  const [isMounted, setIsMounted] = useState(false);
 
   const allStudents = useMemo(() => {
     return data.map((row, index) => {
@@ -85,20 +34,60 @@ export function RoundAllocator({ data }: { data: string[][] }) {
     });
   }, [data]);
 
-  // Sync rejected state when data (allStudents) changes (e.g. on new server fetch)
+  // Unified Load Effect
   useEffect(() => {
-    setStatusMap(prev => {
-      const newMap = { ...prev };
-      let changed = false;
-      allStudents.forEach(student => {
-        if (newMap[student.id] === undefined && !student.course.includes("Python (Level 1)")) {
-          newMap[student.id] = "Rejected";
-          changed = true;
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCourse = sessionStorage.getItem("allocator_course");
+        if (savedCourse) setCourseFilter(savedCourse);
+        
+        const savedUni = sessionStorage.getItem("allocator_university");
+        if (savedUni) setUniversityFilter(savedUni);
+        
+        const savedFac = sessionStorage.getItem("allocator_faculty");
+        if (savedFac) setFacultyFilter(savedFac);
+        
+        const savedStart = sessionStorage.getItem("allocator_start");
+        if (savedStart) setStartDate(savedStart);
+        
+        const savedEnd = sessionStorage.getItem("allocator_end");
+        if (savedEnd) setEndDate(savedEnd);
+        
+        const savedRound = sessionStorage.getItem("allocator_roundName");
+        if (savedRound) setRoundName(savedRound);
+        
+        const savedRejectedIds = sessionStorage.getItem("allocator_rejectedIds");
+        if (savedRejectedIds) {
+          setRejectedIds(new Set(JSON.parse(savedRejectedIds)));
+        } else {
+          // Default Logic
+          const initialSet = new Set<string>();
+          allStudents.forEach(student => {
+            if (!student.course.includes("Python (Level 1)")) {
+              initialSet.add(student.id);
+            }
+          });
+          setRejectedIds(initialSet);
         }
-      });
-      return changed ? newMap : prev;
-    });
+      } catch (e) {
+        console.error("Failed to parse sessionStorage", e);
+      }
+      setIsMounted(true);
+    }
   }, [allStudents]);
+
+  // Unified Save Effect
+  useEffect(() => {
+    if (isMounted) {
+      sessionStorage.setItem("allocator_course", courseFilter);
+      sessionStorage.setItem("allocator_university", universityFilter);
+      sessionStorage.setItem("allocator_faculty", facultyFilter);
+      sessionStorage.setItem("allocator_start", startDate);
+      sessionStorage.setItem("allocator_end", endDate);
+      sessionStorage.setItem("allocator_roundName", roundName);
+      sessionStorage.setItem("allocator_rejectedIds", JSON.stringify(Array.from(rejectedIds)));
+    }
+  }, [isMounted, courseFilter, universityFilter, facultyFilter, startDate, endDate, roundName, rejectedIds]);
 
   const courses = useMemo(() => Array.from(new Set(allStudents.map(s => s.course).filter(Boolean))), [allStudents]);
   const universities = useMemo(() => Array.from(new Set(allStudents.map(s => s.university).filter(Boolean))), [allStudents]);
@@ -106,9 +95,9 @@ export function RoundAllocator({ data }: { data: string[][] }) {
 
   const filteredStudents = useMemo(() => {
     return allStudents.filter(s => {
-      if (selectedCourse !== "All" && s.course !== selectedCourse) return false;
-      if (selectedUniversity !== "All" && s.university !== selectedUniversity) return false;
-      if (selectedFaculty !== "All" && s.faculty !== selectedFaculty) return false;
+      if (courseFilter !== "All" && s.course !== courseFilter) return false;
+      if (universityFilter !== "All" && s.university !== universityFilter) return false;
+      if (facultyFilter !== "All" && s.faculty !== facultyFilter) return false;
       
       if (startDate || endDate) {
         const date = new Date(s.timestamp);
@@ -123,9 +112,9 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       }
       return true;
     });
-  }, [allStudents, selectedCourse, selectedUniversity, selectedFaculty, startDate, endDate]);
+  }, [allStudents, courseFilter, universityFilter, facultyFilter, startDate, endDate]);
 
-  const getStatus = (id: string) => statusMap[id] || "Passed";
+  const getStatus = (id: string) => rejectedIds.has(id) ? "Rejected" : "Passed";
 
   const handleAllocate = async () => {
     if (!roundName.trim()) {
@@ -153,21 +142,24 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       const passedCount = payload.filter(p => p.status === "Passed").length;
       setMessage({ text: `Successfully allocated ${passedCount} passed students to round '${roundName}'!`, type: "success" });
       setRoundName("");
-      setStatusMap({});
       
+      // Cleanup
+      setRejectedIds(new Set());
       sessionStorage.removeItem("allocator_course");
       sessionStorage.removeItem("allocator_university");
       sessionStorage.removeItem("allocator_faculty");
       sessionStorage.removeItem("allocator_start");
       sessionStorage.removeItem("allocator_end");
       sessionStorage.removeItem("allocator_roundName");
-      sessionStorage.removeItem("allocator_statusMap");
+      sessionStorage.removeItem("allocator_rejectedIds");
     } else {
       setMessage({ text: result.error || "Failed to allocate.", type: "error" });
     }
 
     setIsAllocating(false);
   };
+
+  if (!isMounted) return null; // Block Early Render
 
   return (
     <div className="space-y-6">
@@ -186,8 +178,8 @@ export function RoundAllocator({ data }: { data: string[][] }) {
             <label className="text-xs text-slate-400 mb-1 font-medium">Course</label>
             <select 
               className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
-              value={selectedCourse}
-              onChange={(e) => setSelectedCourse(e.target.value)}
+              value={courseFilter}
+              onChange={(e) => setCourseFilter(e.target.value)}
             >
               <option value="All">All Courses</option>
               {courses.map(c => <option key={c} value={c}>{c}</option>)}
@@ -198,8 +190,8 @@ export function RoundAllocator({ data }: { data: string[][] }) {
             <label className="text-xs text-slate-400 mb-1 font-medium">University</label>
             <select 
               className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
-              value={selectedUniversity}
-              onChange={(e) => setSelectedUniversity(e.target.value)}
+              value={universityFilter}
+              onChange={(e) => setUniversityFilter(e.target.value)}
             >
               <option value="All">All Universities</option>
               {universities.map(u => <option key={u} value={u}>{u}</option>)}
@@ -210,8 +202,8 @@ export function RoundAllocator({ data }: { data: string[][] }) {
             <label className="text-xs text-slate-400 mb-1 font-medium">Faculty</label>
             <select 
               className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent"
-              value={selectedFaculty}
-              onChange={(e) => setSelectedFaculty(e.target.value)}
+              value={facultyFilter}
+              onChange={(e) => setFacultyFilter(e.target.value)}
             >
               <option value="All">All Faculties</option>
               {faculties.map(f => <option key={f} value={f}>{f}</option>)}
@@ -267,12 +259,12 @@ export function RoundAllocator({ data }: { data: string[][] }) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                setStatusMap(prev => {
-                  const newMap = { ...prev };
+                setRejectedIds(prev => {
+                  const newSet = new Set(prev);
                   filteredStudents.forEach(student => {
-                    newMap[student.id] = "Passed";
+                    newSet.delete(student.id);
                   });
-                  return newMap;
+                  return newSet;
                 });
               }}
               className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-800"
@@ -281,12 +273,12 @@ export function RoundAllocator({ data }: { data: string[][] }) {
             </button>
             <button
               onClick={() => {
-                setStatusMap(prev => {
-                  const newMap = { ...prev };
+                setRejectedIds(prev => {
+                  const newSet = new Set(prev);
                   filteredStudents.forEach(student => {
-                    newMap[student.id] = "Rejected";
+                    newSet.add(student.id);
                   });
-                  return newMap;
+                  return newSet;
                 });
               }}
               className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 border border-rose-800"
@@ -322,17 +314,21 @@ export function RoundAllocator({ data }: { data: string[][] }) {
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => setStatusMap(prev => {
-                            const newMap = { ...prev };
-                            newMap[student.id] = "Passed";
-                            return newMap;
+                          onClick={() => setRejectedIds(prev => {
+                            const newSet = new Set(prev);
+                            newSet.delete(student.id);
+                            return newSet;
                           })}
                           className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Passed" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
                         >
                           Pass
                         </button>
                         <button
-                          onClick={() => setStatusMap(prev => ({ ...prev, [student.id]: "Rejected" }))}
+                          onClick={() => setRejectedIds(prev => {
+                            const newSet = new Set(prev);
+                            newSet.add(student.id);
+                            return newSet;
+                          })}
                           className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Rejected" ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
                         >
                           Reject
