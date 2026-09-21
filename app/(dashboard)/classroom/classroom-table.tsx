@@ -15,11 +15,13 @@ export type Student = {
 export function ClassroomTable({ 
   initialStudents, 
   attendanceDays, 
-  taskNames 
+  taskNames,
+  selectedCourse
 }: { 
   initialStudents: Student[];
   attendanceDays: string[];
   taskNames: string[];
+  selectedCourse?: string;
 }) {
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [syncingId, setSyncingId] = useState<string | null>(null);
@@ -56,7 +58,11 @@ export function ClassroomTable({
     setSyncingId(null);
   };
 
+  const isAutoPass = selectedCourse === "Introduction to Programming Using Python (Level 1)";
+
   const isDisqualified = (student: Student) => {
+    if (isAutoPass) return false;
+
     // Rule 1: Absent >= 2 days
     let absentCount = 0;
     for (const day of attendanceDays) {
@@ -87,7 +93,7 @@ export function ClassroomTable({
               {taskNames.map(task => (
                 <th key={task} className="px-4 py-3 font-medium capitalize">{task}</th>
               ))}
-              <th className="px-4 py-3 font-medium text-right">Status</th>
+              <th className="px-4 py-3 font-medium text-right w-32">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -98,7 +104,8 @@ export function ClassroomTable({
                 <tr 
                   key={student.id} 
                   className={`border-b border-slate-800 last:border-0 transition-colors ${
-                    disqualified ? "bg-red-950/30 hover:bg-red-900/30" : "hover:bg-slate-800/50"
+                    disqualified ? "bg-red-950/30 hover:bg-red-900/30" : 
+                    isAutoPass ? "bg-green-950/20 hover:bg-green-900/20" : "hover:bg-slate-800/50"
                   }`}
                 >
                   <td className="px-4 py-3 font-medium text-slate-100">
@@ -149,9 +156,16 @@ export function ClassroomTable({
                   ))}
                   
                   <td className="px-4 py-3 text-right">
-                    {syncingId === student.id && (
-                      <span className="text-xs text-slate-500 animate-pulse">Syncing...</span>
-                    )}
+                    <div className="flex flex-col items-end gap-1">
+                      {isAutoPass && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-900/50 border border-green-800 text-green-200">
+                          Passed
+                        </span>
+                      )}
+                      {syncingId === student.id && (
+                        <span className="text-xs text-slate-500 animate-pulse">Syncing...</span>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );

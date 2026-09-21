@@ -8,15 +8,17 @@ export type StudentGrade = {
   rowNumber: number;
   name: string;
   phone: string;
+  course?: string;
   projectGrade: number;
   examGrade: number;
   bonus: number;
   presentDays: number;
   taskSum: number;
   totalScore: number;
+  isDisqualified?: boolean;
 };
 
-export function GradesClient({ initialStudents, isAdmin }: { initialStudents: StudentGrade[], isAdmin: boolean }) {
+export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { initialStudents: StudentGrade[], isAdmin: boolean, selectedCourse?: string }) {
   const [students] = useState<StudentGrade[]>(initialStudents);
   const [isSyncing, setIsSyncing] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -24,9 +26,6 @@ export function GradesClient({ initialStudents, isAdmin }: { initialStudents: St
   const handleFinalize = async () => {
     setIsSyncing(true);
     setMessage(null);
-    
-    // In a full implementation, you might let Admins edit examGrade/bonus here before syncing.
-    // For now, we push the calculated snapshot back to Sheets.
     
     const result = await finalizeCourseSync(students);
     
@@ -38,6 +37,8 @@ export function GradesClient({ initialStudents, isAdmin }: { initialStudents: St
     
     setIsSyncing(false);
   };
+
+  const isAutoPass = selectedCourse === "Introduction to Programming Using Python (Level 1)";
 
   return (
     <div className="space-y-4">
@@ -72,24 +73,47 @@ export function GradesClient({ initialStudents, isAdmin }: { initialStudents: St
                 <th className="px-4 py-3 font-medium">Exam</th>
                 <th className="px-4 py-3 font-medium">Bonus</th>
                 <th className="px-4 py-3 font-medium text-accent">Total Score</th>
+                <th className="px-4 py-3 font-medium text-right w-32">Status</th>
               </tr>
             </thead>
             <tbody>
-              {students.map(student => (
-                <tr key={student.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors">
-                  <td className="px-4 py-3 font-medium text-slate-100">{student.name}</td>
-                  <td className="px-4 py-3">{student.phone}</td>
-                  <td className="px-4 py-3">{student.presentDays} <span className="text-xs text-slate-500">({student.presentDays * 10} pts)</span></td>
-                  <td className="px-4 py-3">{student.taskSum}</td>
-                  <td className="px-4 py-3">{student.projectGrade}</td>
-                  <td className="px-4 py-3">{student.examGrade}</td>
-                  <td className="px-4 py-3">{student.bonus} <span className="text-xs text-slate-500">({student.bonus * 2} pts)</span></td>
-                  <td className="px-4 py-3 font-bold text-accent">{student.totalScore}</td>
-                </tr>
-              ))}
+              {students.map(student => {
+                const disqualified = isAutoPass ? false : student.isDisqualified;
+
+                return (
+                  <tr 
+                    key={student.id} 
+                    className={`border-b border-slate-800 last:border-0 transition-colors ${
+                      disqualified ? "bg-red-950/30 hover:bg-red-900/30" : 
+                      isAutoPass ? "bg-green-950/20 hover:bg-green-900/20" : "hover:bg-slate-800/50"
+                    }`}
+                  >
+                    <td className="px-4 py-3 font-medium text-slate-100">{student.name}</td>
+                    <td className="px-4 py-3">{student.phone}</td>
+                    <td className="px-4 py-3">{student.presentDays} <span className="text-xs text-slate-500">({student.presentDays * 10} pts)</span></td>
+                    <td className="px-4 py-3">{student.taskSum}</td>
+                    <td className="px-4 py-3">{student.projectGrade}</td>
+                    <td className="px-4 py-3">{student.examGrade}</td>
+                    <td className="px-4 py-3">{student.bonus} <span className="text-xs text-slate-500">({student.bonus * 2} pts)</span></td>
+                    <td className="px-4 py-3 font-bold text-accent">{student.totalScore}</td>
+                    <td className="px-4 py-3 text-right">
+                      {isAutoPass && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-900/50 border border-green-800 text-green-200">
+                          Passed
+                        </span>
+                      )}
+                      {disqualified && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-900/50 border border-red-800 text-red-200">
+                          Disqualified
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
               {students.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={9} className="px-4 py-8 text-center text-slate-500">
                     No data available.
                   </td>
                 </tr>

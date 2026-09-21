@@ -1,23 +1,39 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
-import { readCourseSheet, readProjectGradesSheet } from "@/lib/googleSheets";
+import { readCourseSheet, readProjectGradesSheet, readMainRegistrationSheet } from "@/lib/googleSheets";
 import { GradesClient } from "./grades-client";
+import { ClassroomFilter } from "../classroom/classroom-filter";
+import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 import type { StudentGrade } from "./grades-client";
 
-export default async function GradesPage() {
+export default async function GradesPage({ searchParams }: { searchParams: { course?: string } }) {
   const session = await getRequiredSession();
   const isAdmin = session.user.role === "admin";
   
   let students: StudentGrade[] = [];
+  let uniqueCourses: string[] = [];
   
   const courseSheetId = process.env.COURSE_ROSTER_SHEET_ID;
-  const projectSheetId = process.env.PROJECT_GRADES_SHEET_ID; // Usually can be the same sheet, different tab
+  const projectSheetId = process.env.PROJECT_GRADES_SHEET_ID;
+  const mainSheetId = process.env.MAIN_SPREADSHEET_ID;
   
-  if (courseSheetId && projectSheetId) {
+  if (courseSheetId && projectSheetId && mainSheetId) {
     try {
       const rosterRows = await readCourseSheet(courseSheetId, "Sheet1!A:Z");
       const projectRows = await readProjectGradesSheet(projectSheetId, "ProjectGrades!A:C");
+      const mainRows = await readMainRegistrationSheet(mainSheetId);
+      
+      const courseMap = new Map<string, string>();
+      mainRows.forEach(row => {
+        const phone = (row[5] || "").trim();
+        const course = normalizeCourseName(row[9] || "");
+        if (phone && course) {
+          courseMap.set(phone, course);
+        }
+      });
+      
+      uniqueCourses = Array.from(new Set(Array.from(courseMap.values())));
       
       const projectGradesMap = new Map<string, number>();
       if (projectRows.length > 1) {
@@ -41,7 +57,6 @@ export default async function GradesPage() {
         const nameIdx = headers.findIndex(h => h.includes("name"));
         const phoneIdx = headers.findIndex(h => h.includes("phone"));
         
-        // Dynamic columns mapping
         const attendanceColumns = headers.map((h, i) => h.includes("attendance") ? i : -1).filter(i => i !== -1);
         const taskColumns = headers.map((h, i) => h.includes("task") ? i : -1).filter(i => i !== -1);
         const bonusIdx = headers.findIndex(h => h.includes("bonus"));
@@ -49,40 +64,48 @@ export default async function GradesPage() {
 
         students = rosterRows.slice(1).map((row, index) => {
           const name = row[nameIdx] || "Unknown";
-          const phone = row[phoneIdx] || "Unknown";
+          const phone = (row[phoneIdx] || "").trim();
           
-          const key = `${name.trim().toLowerCase()}-${phone.trim()}`;
+          const key = `${name.trim().toLowerCase()}-${phone}`;
           const projectGrade = projectGradesMap.get(key) || 0;
+          const course = courseMap.get(phone) || "Unknown";
           
           let presentDays = 0;
+          let absentCount = 0;
           attendanceColumns.forEach(idx => {
-            if ((row[idx] || "").toLowerCase() === "present") presentDays++;
+            const val = (row[idx] || "").toLowerCase();
+            if (val === "present") presentDays++;
+            if (val === "absent") absentCount++;
           });
           
           let taskSum = 0;
+          let missedTasksCount = 0;
           taskColumns.forEach(idx => {
-            const val = parseFloat(row[idx]);
+            const rawVal = row[idx];
+            if (!rawVal || rawVal.trim() === "" || rawVal === "0") missedTasksCount++;
+            const val = parseFloat(rawVal);
             if (!isNaN(val)) taskSum += val;
           });
 
           const bonus = bonusIdx !== -1 ? parseFloat(row[bonusIdx] || "0") : 0;
           const examGrade = examIdx !== -1 ? parseFloat(row[examIdx] || "0") : 0;
 
-          // The Grading Formula Engine
-          // Total = (Bonus * 2) + (Attendance * 10) + Project Grade + Exam Grade + Sum of Task Grades
           const totalScore = (bonus * 2) + (presentDays * 10) + projectGrade + examGrade + taskSum;
+          const isDisqualified = absentCount >= 2 || missedTasksCount >= 2;
 
           return {
             id: `student-${index + 2}`,
             rowNumber: index + 2,
             name,
             phone,
+            course,
             projectGrade,
             examGrade,
             bonus,
             presentDays,
             taskSum,
             totalScore,
+            isDisqualified,
           };
         });
       }
@@ -91,20 +114,18 @@ export default async function GradesPage() {
     }
   }
 
-  // Dummy fallback for UI display if empty
-  if (students.length === 0) {
-    students = [
-      { id: "s1", rowNumber: 2, name: "Ahmed", phone: "01000000000", projectGrade: 85, examGrade: 90, bonus: 5, presentDays: 5, taskSum: 40, totalScore: 275 },
-      { id: "s2", rowNumber: 3, name: "Ali", phone: "01111111111", projectGrade: 0, examGrade: 0, bonus: 0, presentDays: 0, taskSum: 0, totalScore: 0 },
-    ];
-  }
+  const selectedCourse = searchParams.course || uniqueCourses[0] || "";
+  const filteredStudents = selectedCourse 
+    ? students.filter(s => s.course === selectedCourse)
+    : [];
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Final Grades & Sync">
-      <div className="mb-6 rounded-xl border border-green-900/50 bg-green-900/20 px-4 py-3 text-sm text-green-200">
-        Project Grades have been merged automatically. The final score is calculated on the server.
+      <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-green-900/50 bg-green-900/20 px-4 py-3 text-sm text-green-200">
+        <p>Project Grades have been merged automatically. The final score is calculated on the server.</p>
+        <ClassroomFilter courses={uniqueCourses} selectedCourse={selectedCourse} />
       </div>
-      <GradesClient initialStudents={students} isAdmin={isAdmin} />
+      <GradesClient initialStudents={filteredStudents} isAdmin={isAdmin} selectedCourse={selectedCourse} />
     </DashboardShell>
   );
 }
