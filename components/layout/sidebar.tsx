@@ -35,7 +35,7 @@ export function Sidebar({ role }: { role: UserRole }) {
   return (
     <aside className="flex h-screen sticky top-0 w-64 flex-col bg-navy text-white">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
-        <Image src="/ITI.png" alt="ITI Logo" width={40} height={40} className="object-contain" />
+        <Image src="/ITI.png" alt="ITI Logo" width={40} height={40} style={{ width: 'auto', height: 'auto' }} className="object-contain" />
         <div>
           <p className="text-sm font-semibold text-white tracking-wide">{APP_NAME}</p>
         </div>
