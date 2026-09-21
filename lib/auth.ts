@@ -56,6 +56,7 @@ export const authOptions: NextAuthOptions = {
   ],
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
+  trustHost: true,
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
