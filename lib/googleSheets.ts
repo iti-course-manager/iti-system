@@ -211,8 +211,12 @@ export async function allocateToRound(roundName: string, studentData: (string | 
     const tabs = spreadsheet.data.sheets || [];
     const tabExists = tabs.some(tab => tab.properties?.title === roundName);
 
+    let isNewSheet = false;
+    let newSheetId = 0;
+
     if (!tabExists) {
-      await sheets.spreadsheets.batchUpdate({
+      isNewSheet = true;
+      const response = await sheets.spreadsheets.batchUpdate({
         spreadsheetId,
         requestBody: {
           requests: [
@@ -220,12 +224,60 @@ export async function allocateToRound(roundName: string, studentData: (string | 
               addSheet: {
                 properties: {
                   title: roundName,
+                  gridProperties: {
+                    frozenRowCount: 1,
+                  }
                 },
               },
             },
           ],
         },
       });
+      newSheetId = response.data.replies?.[0]?.addSheet?.properties?.sheetId || 0;
+    }
+
+    if (isNewSheet) {
+      const mainTabTitle = tabs[0]?.properties?.title || 'Form Responses 1';
+      const headerRes = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'${mainTabTitle}'!1:1`
+      });
+      const headers = headerRes.data.values?.[0] || [];
+
+      if (headers.length > 0) {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'${roundName}'!A1`,
+          valueInputOption: "USER_ENTERED",
+          requestBody: { values: [headers] }
+        });
+
+        if (newSheetId !== 0) {
+          await sheets.spreadsheets.batchUpdate({
+            spreadsheetId,
+            requestBody: {
+              requests: [
+                {
+                  repeatCell: {
+                    range: {
+                      sheetId: newSheetId,
+                      startRowIndex: 0,
+                      endRowIndex: 1,
+                    },
+                    cell: {
+                      userEnteredFormat: {
+                        textFormat: { bold: true },
+                        backgroundColor: { red: 0.9, green: 0.9, blue: 0.9 }
+                      },
+                    },
+                    fields: "userEnteredFormat(textFormat,backgroundColor)",
+                  },
+                },
+              ],
+            },
+          });
+        }
+      }
     }
 
     // Append the studentData to the specific round tab
