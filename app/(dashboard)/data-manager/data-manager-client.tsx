@@ -44,6 +44,16 @@ export function DataManagerClient({
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    setRows(
+      initialRows.map((r, i) => ({
+        id: `row-${i}-${Date.now()}`,
+        sheetRowNumber: i + 1,
+        data: Array.from({ length: maxCols }, (_, colIdx) => r[colIdx] || "")
+      }))
+    );
+  }, [initialRows, maxCols]);
+
   const handleTabChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", e.target.value);
@@ -125,7 +135,7 @@ export function DataManagerClient({
         <div className="flex items-center gap-3 bg-slate-800/50 p-3 rounded-lg border border-slate-700/50">
           <label className="font-medium text-slate-300">Target Sheet Tab:</label>
           <select
-            value={selectedTab}
+            value={searchParams.get("tab") || tabs[0]?.title || ""}
             onChange={handleTabChange}
             className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 focus:ring-2 focus:ring-accent"
           >
@@ -148,9 +158,9 @@ export function DataManagerClient({
       )}
 
       <div className="bg-slate-900 rounded-xl shadow-sm">
-        <div className="overflow-auto max-h-[calc(100vh-250px)] relative border border-slate-800 rounded-md">
+        <div className="overflow-y-auto max-h-[70vh] relative border border-slate-800 rounded-md">
           <table className="w-full text-left text-slate-300 whitespace-nowrap">
-            <thead className="sticky top-0 z-20 bg-slate-900 border-b border-slate-700 text-xs text-slate-400 uppercase">
+            <thead className="sticky top-0 z-10 bg-slate-900 border-b border-slate-700 text-xs text-slate-400 uppercase shadow-sm">
               <tr>
                 <th className="px-4 py-3 font-medium w-16 text-center">Row</th>
                 {Array.from({ length: maxCols }).map((_, i) => (
