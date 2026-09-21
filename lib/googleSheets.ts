@@ -196,3 +196,75 @@ export async function createNewCourseSheet(title: string): Promise<string> {
     throw new Error("Failed to create new Course Sheet. Check console for details.");
   }
 }
+
+/**
+ * Allocates students to a specific round in the MAIN_SPREADSHEET_ID.
+ */
+export async function allocateToRound(roundName: string, studentData: (string | number | boolean)[][]) {
+  try {
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID is missing.");
+
+    // Check if the tab exists
+    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+    const tabs = spreadsheet.data.sheets || [];
+    const tabExists = tabs.some(tab => tab.properties?.title === roundName);
+
+    if (!tabExists) {
+      await sheets.spreadsheets.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          requests: [
+            {
+              addSheet: {
+                properties: {
+                  title: roundName,
+                },
+              },
+            },
+          ],
+        },
+      });
+    }
+
+    // Append the studentData to the specific round tab
+    await sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range: `'${roundName}'!A1`,
+      valueInputOption: "USER_ENTERED",
+      insertDataOption: "INSERT_ROWS",
+      requestBody: { values: studentData },
+    });
+
+    return { success: true };
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Error allocating to round:", errorMessage);
+    throw new Error("Failed to allocate to round. Check console for details.");
+  }
+}
+
+/**
+ * Gets all tab names from the Main Registration Sheet, excluding the main 'Form Responses 1' tab.
+ */
+export async function getMainSheetTabs(): Promise<string[]> {
+  try {
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) return [];
+
+    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+    const tabs = spreadsheet.data.sheets || [];
+    
+    // We typically exclude the very first tab which is the Form Responses
+    const firstTabTitle = tabs[0]?.properties?.title || "Form Responses 1";
+    
+    return tabs
+      .map(tab => tab.properties?.title || "")
+      .filter(title => title && title !== firstTabTitle);
+  } catch (error) {
+    console.error("Error getting main sheet tabs:", error);
+    return [];
+  }
+}
