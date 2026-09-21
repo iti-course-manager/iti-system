@@ -43,11 +43,21 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
       rowNumber: index + 1, 
       name: row[3] || row[2] || "Unknown",
       phone: row[5] || "Unknown",
-      attendance: {}, 
-      tasks: {},
-      projectGrade: "",
-      quizGrade: "",
-      bonusPoints: "",
+      attendance: {
+        "day 1": row[14] || "",
+        "day 2": row[15] || "",
+        "day 3": row[16] || "",
+        "day 4": row[17] || "",
+        "day 5": row[18] || "",
+      }, 
+      tasks: {
+        "task 1": row[19] || "",
+        "task 2": row[20] || "",
+        "task 3": row[21] || "",
+      },
+      projectGrade: row[22] || "",
+      quizGrade: row[23] || "",
+      bonusPoints: row[24] || "",
     };
   }).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم"));
 
@@ -62,7 +72,7 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
         <p>Manage daily attendance and task grades. Disqualification rules apply immediately upon data entry.</p>
         <ClassroomFilter rounds={tabs} selectedRound={selectedRound} />
       </div>
-      <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} selectedCourse={inferredCourse || undefined} />
+      <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} selectedCourse={inferredCourse || undefined} selectedRound={selectedRound} />
     </DashboardShell>
   );
 }

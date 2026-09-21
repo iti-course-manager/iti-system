@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { syncStudentData } from "./actions";
+import { useState, useEffect, useRef } from "react";
+import { syncStudentRowAction, pollRoundDataAction } from "./actions";
 
 export type Student = {
   id: string;
@@ -19,62 +19,121 @@ export function ClassroomTable({
   initialStudents, 
   attendanceDays, 
   taskNames,
-  selectedCourse
+  selectedCourse,
+  selectedRound
 }: { 
   initialStudents: Student[];
   attendanceDays: string[];
   taskNames: string[];
   selectedCourse?: string;
+  selectedRound?: string;
 }) {
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
-  const handleAttendanceChange = async (studentId: string, day: string, value: string) => {
-    const student = students.find(s => s.id === studentId);
-    if (!student) return;
+  const saveTimeouts = useRef<Record<string, NodeJS.Timeout>>({});
+  const pendingSaves = useRef<Set<string>>(new Set());
 
-    const newAttendance = { ...student.attendance, [day]: value };
-    const newStudent = { ...student, attendance: newAttendance };
+  const triggerSave = (student: Student) => {
+    setSyncingId(student.id);
+    pendingSaves.current.add(student.id);
     
-    // Optimistic UI Update
-    setStudents(prev => prev.map(s => s.id === studentId ? newStudent : s));
+    if (saveTimeouts.current[student.id]) {
+      clearTimeout(saveTimeouts.current[student.id]);
+    }
     
-    // Sync to Server
-    setSyncingId(studentId);
-    await syncStudentData(newStudent, "attendance", day, value);
-    setSyncingId(null);
+    saveTimeouts.current[student.id] = setTimeout(async () => {
+      if (selectedRound) {
+        await syncStudentRowAction(selectedRound, student.rowNumber, {
+          attendance: student.attendance,
+          tasks: student.tasks,
+          projectGrade: student.projectGrade,
+          quizGrade: student.quizGrade,
+          bonusPoints: student.bonusPoints
+        });
+      }
+      pendingSaves.current.delete(student.id);
+      setSyncingId(null);
+    }, 1000);
   };
 
-  const handleTaskChange = async (studentId: string, task: string, value: string) => {
-    const student = students.find(s => s.id === studentId);
-    if (!student) return;
-
-    const newTasks = { ...student.tasks, [task]: value };
-    const newStudent = { ...student, tasks: newTasks };
-    
-    // Optimistic UI Update
-    setStudents(prev => prev.map(s => s.id === studentId ? newStudent : s));
-    
-    // Sync to Server
-    setSyncingId(studentId);
-    await syncStudentData(newStudent, "task", task, value);
-    setSyncingId(null);
+  const handleAttendanceChange = (studentId: string, day: string, value: string) => {
+    setStudents(prev => prev.map(s => {
+      if (s.id === studentId) {
+        const newStudent = { ...s, attendance: { ...s.attendance, [day]: value } };
+        triggerSave(newStudent);
+        return newStudent;
+      }
+      return s;
+    }));
   };
 
-  const handleGradeChange = async (studentId: string, field: "projectGrade" | "quizGrade" | "bonusPoints", value: string) => {
-    const student = students.find(s => s.id === studentId);
-    if (!student) return;
-
-    const newStudent = { ...student, [field]: value };
-    
-    // Optimistic UI Update
-    setStudents(prev => prev.map(s => s.id === studentId ? newStudent : s));
-    
-    // Sync to Server (assuming syncStudentData handles generic fields if adapted, otherwise it will just simulate)
-    setSyncingId(studentId);
-    await syncStudentData(newStudent, field, field, value);
-    setSyncingId(null);
+  const handleTaskChange = (studentId: string, task: string, value: string) => {
+    setStudents(prev => prev.map(s => {
+      if (s.id === studentId) {
+        const newStudent = { ...s, tasks: { ...s.tasks, [task]: value } };
+        triggerSave(newStudent);
+        return newStudent;
+      }
+      return s;
+    }));
   };
+
+  const handleGradeChange = (studentId: string, field: "projectGrade" | "quizGrade" | "bonusPoints", value: string) => {
+    setStudents(prev => prev.map(s => {
+      if (s.id === studentId) {
+        const newStudent = { ...s, [field]: value };
+        triggerSave(newStudent);
+        return newStudent;
+      }
+      return s;
+    }));
+  };
+
+  // Background Polling
+  useEffect(() => {
+    if (!selectedRound) return;
+    
+    const interval = setInterval(async () => {
+      try {
+        const latestRows = await pollRoundDataAction(selectedRound);
+        
+        const latestStudents = latestRows.map((row, index) => ({
+          id: `student-${index}`,
+          rowNumber: index + 1, 
+          name: row[3] || row[2] || "Unknown",
+          phone: row[5] || "Unknown",
+          attendance: {
+            "day 1": row[14] || "",
+            "day 2": row[15] || "",
+            "day 3": row[16] || "",
+            "day 4": row[17] || "",
+            "day 5": row[18] || "",
+          }, 
+          tasks: {
+            "task 1": row[19] || "",
+            "task 2": row[20] || "",
+            "task 3": row[21] || "",
+          },
+          projectGrade: row[22] || "",
+          quizGrade: row[23] || "",
+          bonusPoints: row[24] || "",
+        })).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم"));
+
+        setStudents(prev => prev.map(currentStudent => {
+          const updatedStudent = latestStudents.find(ls => ls.id === currentStudent.id);
+          if (updatedStudent && !pendingSaves.current.has(currentStudent.id)) {
+             return updatedStudent;
+          }
+          return currentStudent;
+        }));
+      } catch (e) {
+        console.error("Polling error", e);
+      }
+    }, 10000);
+    
+    return () => clearInterval(interval);
+  }, [selectedRound]);
 
   const isAutoPass = selectedCourse === "Introduction to Programming Using Python (Level 1)";
 

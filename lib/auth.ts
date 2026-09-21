@@ -1,33 +1,8 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import type { UserRole } from "@/lib/types";
-
-interface AppUser {
-  id: string;
-  name: string;
-  email: string;
-  password: string;
-  role: UserRole;
-}
-
-function configuredUsers(): AppUser[] {
-  return [
-    {
-      id: "admin",
-      name: "ITI Admin",
-      email: process.env.ADMIN_EMAIL ?? "admin@iti.local",
-      password: process.env.ADMIN_PASSWORD ?? "admin123",
-      role: "admin",
-    },
-    {
-      id: "coordinator",
-      name: "Course Coordinator",
-      email: process.env.COORDINATOR_EMAIL ?? "coordinator@iti.local",
-      password: process.env.COORDINATOR_PASSWORD ?? "coord123",
-      role: "coordinator",
-    },
-  ];
-}
+import { getSystemUsers } from "@/lib/users";
+import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -39,17 +14,20 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials.password) return null;
-        const user = configuredUsers().find(
-          (entry) =>
-            entry.email.toLowerCase() === credentials.email.toLowerCase() &&
-            entry.password === credentials.password,
-        );
+        
+        const users = await getSystemUsers();
+        const user = users.find((entry) => entry.email === credentials.email.toLowerCase().trim());
+        
         if (!user) return null;
+        
+        const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
+        if (!isValid) return null;
+        
         return {
-          id: user.id,
-          name: user.name,
+          id: user.email, // using email as ID
+          name: user.email.split("@")[0],
           email: user.email,
-          role: user.role,
+          role: user.role as UserRole,
         };
       },
     }),

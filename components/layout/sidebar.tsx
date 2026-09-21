@@ -17,6 +17,7 @@ import { APP_NAME } from "@/lib/constants";
 
 const adminLinks = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/users", label: "System Users", icon: Settings },
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
   { href: "/grades", label: "Final Grades", icon: GraduationCap },
