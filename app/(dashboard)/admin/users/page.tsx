@@ -20,9 +20,7 @@ export default async function AdminUsersPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="User Management">
-      <div className="mb-6 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
-        Manage ITI System users. Admins have full access. Coordinators have limited access. Instructors only manage their assigned rounds.
-      </div>
+
       <UsersClient initialUsers={users} availableRounds={rounds} currentUserRole={session.user.role} />
     </DashboardShell>
   );
