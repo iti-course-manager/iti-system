@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { APP_NAME } from "@/lib/constants";
+import Link from "next/link";
 
 export function LoginForm() {
   const router = useRouter();
@@ -51,9 +52,14 @@ export function LoginForm() {
         />
       </div>
       <div>
-        <label className="mb-1 block text-sm font-medium text-slate-300" htmlFor="password">
-          Password
-        </label>
+        <div className="flex justify-between items-center mb-1">
+          <label className="block text-sm font-medium text-slate-300" htmlFor="password">
+            Password
+          </label>
+          <Link href="/forgot-password" className="text-xs text-accent hover:text-red-400 transition-colors">
+            Forgot Password?
+          </Link>
+        </div>
         <input
           id="password"
           name="password"

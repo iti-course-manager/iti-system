@@ -105,7 +105,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
               <th className="px-4 py-3 font-medium">Email</th>
               <th className="px-4 py-3 font-medium">Role</th>
               {currentUserRole === "system_admin" && (
-                <th className="px-4 py-3 font-medium">Password Hash</th>
+                <th className="px-4 py-3 font-medium">Password Status</th>
               )}
               <th className="px-4 py-3 font-medium text-right">Actions</th>
             </tr>
@@ -125,8 +125,11 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                   </span>
                 </td>
                 {currentUserRole === "system_admin" && (
-                  <td className="px-4 py-3 font-mono text-xs text-slate-500 truncate max-w-[150px]">
-                    {user.passwordHash}
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-slate-800/80 text-slate-400 border border-slate-700">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                      Encrypted
+                    </span>
                   </td>
                 )}
                 <td className="px-4 py-3 text-right">
@@ -183,11 +186,11 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
               
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-1">
-                  Password {modalMode === "edit" && <span className="text-xs text-slate-500">(Leave blank to keep current)</span>}
+                  Set / Reset Password {modalMode === "edit" && <span className="text-xs text-slate-500">(Leave blank to keep current)</span>}
                 </label>
                 {currentUserRole === "system_admin" ? (
                   <input
-                    type={modalMode === "edit" ? "password" : "text"}
+                    type="text"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 text-white rounded-md py-2 px-3 focus:ring-2 focus:ring-accent focus:outline-none"
