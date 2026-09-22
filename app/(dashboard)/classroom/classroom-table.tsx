@@ -250,6 +250,8 @@ export function ClassroomTable({
     } finally {
       setIsManipulating(false);
     }
+  };
+
   const handleKick = async (phone: string, name: string) => {
     if (!selectedRound) return;
     if (!window.confirm(`Are you sure you want to kick ${name} from ${selectedRound}? They will be returned to the interview pool.`)) return;
