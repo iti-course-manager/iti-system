@@ -19,7 +19,7 @@ export default async function InterviewsPage() {
       // First get headers to find the Round column dynamically
       const { getAuthClient } = await import("@/lib/googleSheets");
       const sheets = await getAuthClient();
-      const tabTitle = 'Form _Responses_1';
+      const tabTitle = 'Form Responses 1';
       
       const headerRes = await sheets.spreadsheets.values.get({
         spreadsheetId: sheetId,

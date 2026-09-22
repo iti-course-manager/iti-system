@@ -13,7 +13,7 @@ export async function getRawDataValues() {
   const sheets = await getAuthClient();
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `'Form _Responses_1'!A:Z`,
+    range: `'Form Responses 1'!A:Z`,
   });
   const rows = (response.data.values as string[][]) || [];
   
@@ -89,7 +89,7 @@ export async function applyCleanMappingAction(column: "University" | "Faculty", 
   const sheets = await getAuthClient();
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `'Form _Responses_1'!A:Z`,
+    range: `'Form Responses 1'!A:Z`,
   });
   const rows = (response.data.values as string[][]) || [];
   if (rows.length < 2) return { success: true, updatedCount: 0 };
@@ -108,7 +108,7 @@ export async function applyCleanMappingAction(column: "University" | "Faculty", 
     const val = (row[colIndex] || "").trim();
     if (val && mapping[val] && mapping[val] !== val) {
       dataToUpdate.push({
-        range: `'Form _Responses_1'!${colLetter}${idx + 2}`,
+        range: `'Form Responses 1'!${colLetter}${idx + 2}`,
         values: [[mapping[val]]],
       });
     }

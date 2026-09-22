@@ -44,7 +44,7 @@ export const readMainRegistrationSheet = unstable_cache(
     try {
       const sheets = await getAuthClient();
       
-      const tabTitle = 'Form _Responses_1'; // Hardcoded to avoid extra metadata API call
+      const tabTitle = 'Form Responses 1'; // Hardcoded to avoid extra metadata API call
       
       const response = await sheets.spreadsheets.values.get({
         spreadsheetId,

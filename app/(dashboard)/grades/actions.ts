@@ -57,8 +57,8 @@ export async function finalizeCourseSync(students: StudentGrade[], activeRound: 
       });
     }
 
-    // ── Part 2: Write status to Form _Responses_1 Column R ──
-    const tabTitle = "Form _Responses_1";
+    // ── Part 2: Write status to Form Responses 1 Column R ──
+    const tabTitle = "Form Responses 1";
 
     // Fetch headers to find Phone column dynamically
     const headerRes = await sheets.spreadsheets.values.get({
@@ -149,7 +149,7 @@ export async function unfinalizeCourseSync(activeRound: string) {
 
   try {
     const sheets = await getAuthClient();
-    const tabTitle = "Form _Responses_1";
+    const tabTitle = "Form Responses 1";
 
     // 1. Fetch headers to dynamically locate the Phone and Round columns
     const headerRes = await sheets.spreadsheets.values.get({
