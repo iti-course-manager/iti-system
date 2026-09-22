@@ -63,7 +63,7 @@ export async function finalizeCourseSync(students: StudentGrade[], activeRound: 
     // Fetch headers to find Phone column dynamically
     const headerRes = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: `'${tabTitle}'!1:1`,
+      range: `'${tabTitle}'!A1:Z1`,
     });
     const headers = (headerRes.data.values?.[0] || []).map((h: string) =>
       String(h).toLowerCase().trim()
@@ -84,11 +84,11 @@ export async function finalizeCourseSync(students: StudentGrade[], activeRound: 
 
     // Build a map of phone → status from the finalized students
     const statusMap = new Map<string, string>();
-    const PASSING_THRESHOLD = 60; // Standard passing score
+    const PASSING_THRESHOLD = 5; // Standard passing score
     for (const student of students) {
       const phone = student.phone.trim();
       if (phone) {
-        if (student.isDisqualified || student.totalScore < PASSING_THRESHOLD) {
+        if (student.isDisqualified || student.totalScore < PASSING_THRESHOLD || student.totalScore === 0) {
           statusMap.set(phone, "Disqualified");
         } else {
           statusMap.set(phone, "Succeeded");
@@ -154,7 +154,7 @@ export async function unfinalizeCourseSync(activeRound: string) {
     // 1. Fetch headers to dynamically locate the Phone and Round columns
     const headerRes = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: `'${tabTitle}'!1:1`,
+      range: `'${tabTitle}'!A1:Z1`,
     });
     const headers = (headerRes.data.values?.[0] || []).map((h: string) =>
       String(h).toLowerCase().trim()
