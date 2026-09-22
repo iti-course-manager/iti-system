@@ -21,7 +21,7 @@ export async function syncStudentRowAction(
 
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
+    if (!session || (session.user.role !== "admin" && session.user.role !== "system_admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
       throw new Error("Unauthorized: Cannot modify data for this round");
     }
 
@@ -54,7 +54,7 @@ export async function syncStudentRowAction(
 export async function addRoundColumnAction(roundName: string, insertIndex: number, newHeaderText: string) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
+    if (!session || (session.user.role !== "admin" && session.user.role !== "system_admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
       throw new Error("Unauthorized: Cannot modify structure for this round");
     }
 
@@ -74,7 +74,7 @@ export async function addRoundColumnAction(roundName: string, insertIndex: numbe
 export async function removeRoundColumnAction(roundName: string, deleteIndex: number) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
+    if (!session || (session.user.role !== "admin" && session.user.role !== "system_admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
       throw new Error("Unauthorized: Cannot modify structure for this round");
     }
 
@@ -94,7 +94,7 @@ export async function removeRoundColumnAction(roundName: string, deleteIndex: nu
 export async function deleteRoundAction(roundName: string) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || (session.user.role !== "admin" && session.user.role !== "system_admin")) {
       throw new Error("Unauthorized: Only admins can delete rounds");
     }
 
@@ -130,7 +130,7 @@ export async function deleteRoundAction(roundName: string) {
 export async function kickStudentFromRoundAction(phone: string, activeRound: string) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || (session.user.role !== "admin" && session.user.role !== "system_admin")) {
       throw new Error("Unauthorized: Only admins can kick students");
     }
 
@@ -211,7 +211,7 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
 export async function toggleStaffForRound(email: string, roundName: string, assign: boolean) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== "admin") {
+    if (!session || (session.user.role !== "admin" && session.user.role !== "system_admin")) {
       throw new Error("Unauthorized: Only admins can assign staff");
     }
 

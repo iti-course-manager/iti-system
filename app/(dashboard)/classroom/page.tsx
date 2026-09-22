@@ -103,7 +103,7 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
   const inferredCourse = students.length > 0 ? normalizeCourseName(rows[1]?.[9] || "") : "";
 
   let staffList: { email: string; name: string; isAssigned: boolean }[] = [];
-  if (session.user.role === "admin") {
+  if (session.user.role === "admin" || session.user.role === "system_admin") {
     const { getSystemUsers } = await import("@/lib/users");
     const allUsers = await getSystemUsers();
     staffList = allUsers
@@ -128,8 +128,8 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
         selectedCourse={inferredCourse || undefined} 
         selectedRound={selectedRound} 
         startColIndex={startColIndex}
-        canManageStructure={session.user.role === "admin" || (session.user.role === "instructor" && !!session.user.assignedRounds?.includes(selectedRound))}
-        isAdmin={session.user.role === "admin"}
+        canManageStructure={session.user.role === "admin" || session.user.role === "system_admin" || (session.user.role === "instructor" && !!session.user.assignedRounds?.includes(selectedRound))}
+        isAdmin={session.user.role === "admin" || session.user.role === "system_admin"}
         staffList={staffList}
       />
     </DashboardShell>

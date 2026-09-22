@@ -5,7 +5,7 @@ import { addUserAction, updateUserAction, deleteUserAction } from "./actions";
 import type { SystemUser } from "@/lib/users";
 import { Trash, Edit2, UserPlus, X } from "lucide-react";
 
-export function UsersClient({ initialUsers, availableRounds }: { initialUsers: SystemUser[], availableRounds: string[] }) {
+export function UsersClient({ initialUsers, availableRounds, currentUserRole }: { initialUsers: SystemUser[], availableRounds: string[], currentUserRole: string }) {
   const [users, setUsers] = useState<SystemUser[]>(initialUsers);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -51,13 +51,12 @@ export function UsersClient({ initialUsers, availableRounds }: { initialUsers: S
       const roundsStr = assignedRounds.join(", ");
       
       if (modalMode === "add") {
-        if (!password) {
+        if (!password && currentUserRole === "system_admin") {
           throw new Error("Password is required for new users");
         }
-        const res = await addUserAction(email, password, role, roundsStr);
+        const res = await addUserAction(email, password || "default123", role, roundsStr); // Provide default if not sys admin
         if (!res.success) throw new Error(res.error);
         
-        // Optimistic refresh logic usually better handled by next/navigation router.refresh, but we just reload window for simplicity
         window.location.reload();
       } else {
         if (!activeUser) return;
@@ -105,6 +104,9 @@ export function UsersClient({ initialUsers, availableRounds }: { initialUsers: S
             <tr>
               <th className="px-4 py-3 font-medium">Email</th>
               <th className="px-4 py-3 font-medium">Role</th>
+              {currentUserRole === "system_admin" && (
+                <th className="px-4 py-3 font-medium">Password Hash</th>
+              )}
               <th className="px-4 py-3 font-medium text-right">Actions</th>
             </tr>
           </thead>
@@ -114,11 +116,19 @@ export function UsersClient({ initialUsers, availableRounds }: { initialUsers: S
                 <td className="px-4 py-3 font-medium text-slate-200">{user.email}</td>
                 <td className="px-4 py-3">
                   <span className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${
-                    user.role === 'admin' ? 'bg-purple-900/50 text-purple-200 border border-purple-800' : 'bg-blue-900/50 text-blue-200 border border-blue-800'
+                    user.role === 'system_admin' ? 'bg-red-900 text-red-200 border border-red-700 font-bold' :
+                    user.role === 'admin' ? 'bg-purple-900/50 text-purple-200 border border-purple-800' : 
+                    user.role === 'instructor' ? 'bg-emerald-900 text-emerald-200 border border-emerald-700' :
+                    'bg-blue-900/50 text-blue-200 border border-blue-800'
                   }`}>
                     {user.role}
                   </span>
                 </td>
+                {currentUserRole === "system_admin" && (
+                  <td className="px-4 py-3 font-mono text-xs text-slate-500 truncate max-w-[150px]">
+                    {user.passwordHash}
+                  </td>
+                )}
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-3">
                     <button onClick={() => openEditModal(user)} className="text-slate-400 hover:text-white transition-colors">
@@ -175,13 +185,22 @@ export function UsersClient({ initialUsers, availableRounds }: { initialUsers: S
                 <label className="block text-sm font-medium text-slate-300 mb-1">
                   Password {modalMode === "edit" && <span className="text-xs text-slate-500">(Leave blank to keep current)</span>}
                 </label>
-                <input
-                  type={modalMode === "edit" ? "password" : "text"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 text-white rounded-md py-2 px-3 focus:ring-2 focus:ring-accent focus:outline-none"
-                  placeholder={modalMode === "add" ? "Enter a strong password" : "••••••••"}
-                />
+                {currentUserRole === "system_admin" ? (
+                  <input
+                    type={modalMode === "edit" ? "password" : "text"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-700 text-white rounded-md py-2 px-3 focus:ring-2 focus:ring-accent focus:outline-none"
+                    placeholder={modalMode === "add" ? "Enter a strong password" : "••••••••"}
+                  />
+                ) : (
+                  <input
+                    type="password"
+                    disabled
+                    value="********"
+                    className="w-full bg-slate-900 border border-slate-700 text-slate-500 rounded-md py-2 px-3 cursor-not-allowed opacity-70"
+                  />
+                )}
               </div>
 
               <div>
@@ -194,6 +213,9 @@ export function UsersClient({ initialUsers, availableRounds }: { initialUsers: S
                   <option value="coordinator">Coordinator</option>
                   <option value="instructor">Instructor</option>
                   <option value="admin">Admin</option>
+                  {currentUserRole === "system_admin" && (
+                    <option value="system_admin">System Admin</option>
+                  )}
                 </select>
               </div>
 

@@ -128,7 +128,7 @@ export function assertAttendanceWriteAllowed(
   day: string,
   now = new Date(),
 ): void {
-  if (role === "admin") return;
+  if (role === "admin" || role === "system_admin") return;
   if (day !== todayISODate(now)) {
     throw new Error("Coordinators can only record attendance for today's date.");
   }

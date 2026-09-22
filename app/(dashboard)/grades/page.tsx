@@ -10,7 +10,7 @@ import type { StudentGrade } from "./grades-client";
 export default async function GradesPage({ searchParams }: { searchParams: Promise<{ round?: string }> }) {
   const resolvedParams = await searchParams;
   const session = await getRequiredSession();
-  const isAdmin = session.user.role === "admin";
+  const isAdmin = session.user.role === "admin" || session.user.role === "system_admin";
   
   let students: StudentGrade[] = [];
   let uniqueCourses: string[] = [];

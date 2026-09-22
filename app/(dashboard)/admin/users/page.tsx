@@ -7,7 +7,7 @@ import { getSystemUsers } from "@/lib/users";
 export default async function AdminUsersPage() {
   const session = await getRequiredSession();
   
-  if (session.user.role !== "admin") {
+  if (session.user.role !== "admin" && session.user.role !== "system_admin") {
     const { homePathForRole } = await import("@/lib/auth");
     redirect(homePathForRole(session.user.role));
   }
@@ -23,7 +23,7 @@ export default async function AdminUsersPage() {
       <div className="mb-6 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
         Manage ITI System users. Admins have full access. Coordinators have limited access. Instructors only manage their assigned rounds.
       </div>
-      <UsersClient initialUsers={users} availableRounds={rounds} />
+      <UsersClient initialUsers={users} availableRounds={rounds} currentUserRole={session.user.role} />
     </DashboardShell>
   );
 }
