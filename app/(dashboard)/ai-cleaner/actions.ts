@@ -1,7 +1,7 @@
 "use server";
 
 import { getRequiredSession } from "@/lib/session";
-import { readMainRegistrationSheet, getAuthClient } from "@/lib/googleSheets";
+import { getAuthClient } from "@/lib/googleSheets";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { revalidatePath } from "next/cache";
 
@@ -10,16 +10,31 @@ export async function getRawDataValues() {
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID is missing.");
   
-  const rows = await readMainRegistrationSheet(spreadsheetId);
+  const sheets = await getAuthClient();
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `'Form _Responses_1'!A:Z`,
+  });
+  const rows = (response.data.values as string[][]) || [];
   
+  if (rows.length < 2) return { universities: [], faculties: [] };
+
+  const headers = rows[0].map(h => h.trim().toLowerCase());
+  const uniIdx = headers.findIndex(h => h === "university" || h.includes("جامعة"));
+  const facIdx = headers.findIndex(h => h === "faculty" || h.includes("كلية"));
+
   const universities = new Set<string>();
   const faculties = new Set<string>();
 
-  rows.forEach((row) => {
-    const uni = (row[6] || "").trim();
-    const fac = (row[7] || "").trim();
-    if (uni) universities.add(uni);
-    if (fac) faculties.add(fac);
+  rows.slice(1).forEach((row) => {
+    if (uniIdx !== -1) {
+      const uni = (row[uniIdx] || "").trim();
+      if (uni) universities.add(uni);
+    }
+    if (facIdx !== -1) {
+      const fac = (row[facIdx] || "").trim();
+      if (fac) faculties.add(fac);
+    }
   });
 
   return {
@@ -71,22 +86,29 @@ export async function applyCleanMappingAction(column: "University" | "Faculty", 
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID is missing.");
 
-  const rows = await readMainRegistrationSheet(spreadsheetId);
   const sheets = await getAuthClient();
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `'Form _Responses_1'!A:Z`,
+  });
+  const rows = (response.data.values as string[][]) || [];
+  if (rows.length < 2) return { success: true, updatedCount: 0 };
 
-  const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
-
-  const colIndex = column === "University" ? 6 : 7;
-  const colLetter = column === "University" ? "G" : "H";
+  const headers = rows[0].map(h => h.trim().toLowerCase());
+  const uniIdx = headers.findIndex(h => h === "university" || h.includes("جامعة"));
+  const facIdx = headers.findIndex(h => h === "faculty" || h.includes("كلية"));
   
+  const colIndex = column === "University" ? uniIdx : facIdx;
+  if (colIndex === -1) return { success: false, error: "Column not found in headers" };
+  
+  const colLetter = String.fromCharCode(65 + colIndex); // Assumes index < 26
   const dataToUpdate: { range: string; values: string[][] }[] = [];
 
-  rows.forEach((row, idx) => {
+  rows.slice(1).forEach((row, idx) => {
     const val = (row[colIndex] || "").trim();
     if (val && mapping[val] && mapping[val] !== val) {
       dataToUpdate.push({
-        range: `'${tabTitle}'!${colLetter}${idx + 2}`,
+        range: `'Form _Responses_1'!${colLetter}${idx + 2}`,
         values: [[mapping[val]]],
       });
     }
