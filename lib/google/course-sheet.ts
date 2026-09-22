@@ -142,7 +142,7 @@ export async function writeAttendanceCell(
   role: UserRole,
 ): Promise<void> {
   assertAttendanceWriteAllowed(role, day);
-  const headers = (await getSheetValues(`'${title}'!1:1`))[0] ?? [];
+  const headers = (await getSheetValues(`'${title}'!A1:ZZ1`))[0] ?? [];
   const columnIndex = headers.indexOf(`Attendance ${day}`);
   if (columnIndex === -1) {
     throw new Error(`Attendance column for ${day} was not found.`);
@@ -159,7 +159,7 @@ export async function writeTaskGrade(
   taskNumber: number,
   value: number | "",
 ): Promise<void> {
-  const headers = (await getSheetValues(`'${title}'!1:1`))[0] ?? [];
+  const headers = (await getSheetValues(`'${title}'!A1:ZZ1`))[0] ?? [];
   const columnIndex = headers.indexOf(`Task ${taskNumber}`);
   if (columnIndex === -1) {
     throw new Error(`Task ${taskNumber} column was not found.`);

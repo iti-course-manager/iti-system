@@ -213,7 +213,7 @@ export async function createCourseSheet(
 }
 
 export async function addCourseDay(title: string, day: string): Promise<void> {
-  const headers = (await getSheetValues(`'${title}'!1:1`))[0] ?? [];
+  const headers = (await getSheetValues(`'${title}'!A1:ZZ1`))[0] ?? [];
   if (headers.includes(`Attendance ${day}`)) return;
 
   const sheetId = await getSheetIdByTitle(title);
@@ -246,7 +246,7 @@ export async function addCourseDay(title: string, day: string): Promise<void> {
     },
   });
 
-  await updateSheetValues(`'${title}'!1:1`, [nextHeaders]);
+  await updateSheetValues(`'${title}'!A1:ZZ1`, [nextHeaders]);
 }
 
 async function getSheetIdByTitle(title: string): Promise<number | null> {

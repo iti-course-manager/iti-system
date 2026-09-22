@@ -267,7 +267,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
       const mainTabTitle = tabs[0]?.properties?.title || 'Form Responses 1';
       const headerRes = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${mainTabTitle}'!1:1`
+        range: `'${mainTabTitle}'!A1:ZZ1`
       });
       let baseHeaders = headerRes.data.values?.[0] || [];
       while (baseHeaders.length < 14) {
@@ -466,7 +466,7 @@ export async function updateInterviewStatuses(payload: { status: "Passed" | "Rej
 
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `'${tabTitle}'!1:1`
+    range: `'${tabTitle}'!A1:ZZ1`
   });
   const headers = headerRes.data.values?.[0] || [];
   let colIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "interview");
@@ -508,7 +508,7 @@ export async function updateRoundStatuses(roundName: string, payload: { rowNumbe
 
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `'${tabTitle}'!1:1`
+    range: `'${tabTitle}'!A1:ZZ1`
   });
   const headers = headerRes.data.values?.[0] || [];
   let colIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "round");

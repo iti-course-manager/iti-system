@@ -23,7 +23,7 @@ export default async function InterviewsPage() {
       
       const headerRes = await sheets.spreadsheets.values.get({
         spreadsheetId: sheetId,
-        range: `'${tabTitle}'!1:1`
+        range: `'${tabTitle}'!A1:ZZ1`
       });
       const headers = headerRes.data.values?.[0] || [];
       const roundColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "round");
