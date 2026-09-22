@@ -14,7 +14,9 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
   
   if (sheetId) {
     try {
-      tabs = await getMainSheetTabs();
+      const allTabs = await getMainSheetTabs();
+      const excludedTabs = ['SystemUsers', 'Form Responses 1', 'Form_Responses_1', 'Form _Responses_1'];
+      tabs = allTabs.filter(tab => !excludedTabs.includes(tab));
     } catch (error) {
       console.error("Failed to fetch rounds:", error);
     }

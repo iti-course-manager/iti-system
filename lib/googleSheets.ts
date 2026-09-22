@@ -242,14 +242,23 @@ export async function allocateToRound(roundName: string, studentData: (string | 
         spreadsheetId,
         range: `'${mainTabTitle}'!1:1`
       });
-      const headers = headerRes.data.values?.[0] || [];
+      let baseHeaders = headerRes.data.values?.[0] || [];
+      while (baseHeaders.length < 14) {
+        baseHeaders.push("");
+      }
+      const finalHeaders = [
+        ...baseHeaders.slice(0, 14),
+        "Attendance Day 1", "Attendance Day 2", "Attendance Day 3", "Attendance Day 4", "Attendance Day 5",
+        "Task 1", "Task 2", "Task 3",
+        "Project Grade", "Quiz Grade", "Bonus Points"
+      ];
 
-      if (headers.length > 0) {
+      if (finalHeaders.length > 0) {
         await sheets.spreadsheets.values.update({
           spreadsheetId,
           range: `'${roundName}'!A1`,
           valueInputOption: "USER_ENTERED",
-          requestBody: { values: [headers] }
+          requestBody: { values: [finalHeaders] }
         });
 
         if (newSheetId !== 0) {
