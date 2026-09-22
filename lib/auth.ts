@@ -59,7 +59,7 @@ export const authOptions: NextAuthOptions = {
 };
 
 export function homePathForRole(role: UserRole): string {
-  if (role === "system_admin" || role === "admin") return "/admin";
+  if (['admin', 'system_admin'].includes(role)) return "/admin";
   if (role === "instructor") return "/classroom";
   return "/coordinator";
 }

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 export default async function SettingsPage() {
   const session = await getRequiredSession();
-  if (session.user.role !== "admin" && session.user.role !== "system_admin") {
+  if (!['admin', 'system_admin'].includes(session.user.role)) {
     redirect("/classroom");
   }
   const settings = DEFAULT_SETTINGS;

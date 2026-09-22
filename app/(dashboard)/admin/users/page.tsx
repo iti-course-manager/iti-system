@@ -7,7 +7,7 @@ import { getSystemUsers } from "@/lib/users";
 export default async function AdminUsersPage() {
   const session = await getRequiredSession();
   
-  if (session.user.role !== "admin" && session.user.role !== "system_admin") {
+  if (!['admin', 'system_admin'].includes(session.user.role)) {
     const { homePathForRole } = await import("@/lib/auth");
     redirect(homePathForRole(session.user.role));
   }

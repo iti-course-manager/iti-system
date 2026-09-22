@@ -9,7 +9,7 @@ import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 export default async function AdminDashboardPage() {
   const session = await getRequiredSession();
-  if (session.user.role !== "admin" && session.user.role !== "system_admin") {
+  if (!['admin', 'system_admin'].includes(session.user.role)) {
     const { redirect } = await import("next/navigation");
     const { homePathForRole } = await import("@/lib/auth");
     redirect(homePathForRole(session.user.role));

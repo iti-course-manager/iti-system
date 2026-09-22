@@ -8,13 +8,13 @@ import { revalidatePath } from "next/cache";
 
 export async function getUsersAction() {
   const session = await getRequiredSession();
-  if (session.user.role !== "admin" && session.user.role !== "system_admin") throw new Error("Unauthorized");
+  if (!['admin', 'system_admin'].includes(session.user.role)) throw new Error("Unauthorized");
   return await getSystemUsers();
 }
 
 export async function addUserAction(email: string, passwordPlain: string, role: string, assignedRounds: string = "") {
   const session = await getRequiredSession();
-  if (session.user.role !== "admin" && session.user.role !== "system_admin") throw new Error("Unauthorized");
+  if (!['admin', 'system_admin'].includes(session.user.role)) throw new Error("Unauthorized");
 
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
@@ -42,7 +42,7 @@ export async function addUserAction(email: string, passwordPlain: string, role: 
 
 export async function updateUserAction(rowIndex: number, currentEmail: string, newEmail: string, newPasswordPlain: string | null, newRole: string, newAssignedRounds: string = "") {
   const session = await getRequiredSession();
-  if (session.user.role !== "admin" && session.user.role !== "system_admin") throw new Error("Unauthorized");
+  if (!['admin', 'system_admin'].includes(session.user.role)) throw new Error("Unauthorized");
 
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
@@ -75,7 +75,7 @@ export async function updateUserAction(rowIndex: number, currentEmail: string, n
 
 export async function deleteUserAction(rowIndex: number, email: string) {
   const session = await getRequiredSession();
-  if (session.user.role !== "admin" && session.user.role !== "system_admin") throw new Error("Unauthorized");
+  if (!['admin', 'system_admin'].includes(session.user.role)) throw new Error("Unauthorized");
 
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");

@@ -5,6 +5,12 @@ import { RoundAllocator } from "./round-allocator";
 
 export default async function InterviewsPage() {
   const session = await getRequiredSession();
+  
+  if (!['admin', 'system_admin'].includes(session.user.role)) {
+    const { redirect } = await import("next/navigation");
+    const { homePathForRole } = await import("@/lib/auth");
+    redirect(homePathForRole(session.user.role));
+  }
   let rows: string[][] = [];
   
   const sheetId = process.env.MAIN_SPREADSHEET_ID;

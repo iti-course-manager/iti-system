@@ -20,12 +20,12 @@ export async function proxy(request: NextRequest) {
   }
 
   if (token && pathname === "/login") {
-    const dest = token.role === "admin" ? "/admin" : "/coordinator";
+    const dest = ['admin', 'system_admin'].includes(token.role as string) ? "/admin" : (token.role === "instructor" ? "/classroom" : "/coordinator");
     return NextResponse.redirect(new URL(dest, request.url));
   }
 
-  if (token?.role === "coordinator" && pathname.startsWith("/admin")) {
-    return NextResponse.redirect(new URL("/coordinator", request.url));
+  if ((token?.role === "coordinator" || token?.role === "instructor") && pathname.startsWith("/admin")) {
+    return NextResponse.redirect(new URL(token?.role === "instructor" ? "/classroom" : "/coordinator", request.url));
   }
 
   return NextResponse.next();

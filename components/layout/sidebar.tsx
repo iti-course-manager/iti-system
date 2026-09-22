@@ -33,7 +33,7 @@ const coordinatorLinks = [
 
 export function Sidebar({ role }: { role: UserRole }) {
   const pathname = usePathname();
-  const links = role === "admin" ? adminLinks : coordinatorLinks;
+  const links = ['admin', 'system_admin'].includes(role) ? adminLinks : coordinatorLinks;
 
   return (
     <aside className="flex h-screen sticky top-0 w-64 flex-col bg-navy text-white">
