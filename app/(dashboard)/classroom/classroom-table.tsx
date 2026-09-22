@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { syncStudentRowAction, pollRoundDataAction } from "./actions";
+import { syncStudentRowAction } from "./actions";
 
 export type Student = {
   id: string;
@@ -90,49 +90,41 @@ export function ClassroomTable({
     }));
   };
 
-  // Background Polling
+  // Real-time SSE Sync
   useEffect(() => {
     if (!selectedRound) return;
-    
-    const interval = setInterval(async () => {
-      try {
-        const latestRows = await pollRoundDataAction(selectedRound);
-        
-        const latestStudents = latestRows.map((row, index) => ({
-          id: `student-${index}`,
-          rowNumber: index + 1, 
-          name: row[3] || row[2] || "Unknown",
-          phone: row[5] || "Unknown",
-          attendance: {
-            "day 1": row[14] || "",
-            "day 2": row[15] || "",
-            "day 3": row[16] || "",
-            "day 4": row[17] || "",
-            "day 5": row[18] || "",
-          }, 
-          tasks: {
-            "task 1": row[19] || "",
-            "task 2": row[20] || "",
-            "task 3": row[21] || "",
-          },
-          projectGrade: row[22] || "",
-          quizGrade: row[23] || "",
-          bonusPoints: row[24] || "",
-        })).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم"));
 
-        setStudents(prev => prev.map(currentStudent => {
-          const updatedStudent = latestStudents.find(ls => ls.id === currentStudent.id);
-          if (updatedStudent && !pendingSaves.current.has(currentStudent.id)) {
-             return updatedStudent;
-          }
-          return currentStudent;
-        }));
+    const eventSource = new EventSource('/api/stream');
+
+    eventSource.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.ping) return;
+        
+        if (payload.roundName === selectedRound && payload.rowNumber && payload.data) {
+          setStudents((prev) => prev.map((currentStudent) => {
+            if (currentStudent.rowNumber === payload.rowNumber && !pendingSaves.current.has(currentStudent.id)) {
+              return {
+                ...currentStudent,
+                ...payload.data
+              };
+            }
+            return currentStudent;
+          }));
+        }
       } catch (e) {
-        console.error("Polling error", e);
+        console.error("SSE parse error", e);
       }
-    }, 10000);
-    
-    return () => clearInterval(interval);
+    };
+
+    eventSource.onerror = (e) => {
+      console.error("SSE connection error", e);
+      // EventSource automatically reconnects
+    };
+
+    return () => {
+      eventSource.close();
+    };
   }, [selectedRound]);
 
   const isAutoPass = selectedCourse === "Introduction to Programming Using Python (Level 1)";

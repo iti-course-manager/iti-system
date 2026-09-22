@@ -1,6 +1,7 @@
 "use server";
 
 import { readCourseSheet, getAuthClient } from "@/lib/googleSheets";
+import { emitter } from "@/lib/emitter";
 
 // Syncs a single student's editable data to the Round tab
 export async function syncStudentRowAction(
@@ -50,6 +51,13 @@ export async function syncStudentRowAction(
       range,
       valueInputOption: "USER_ENTERED",
       requestBody: { values: [rowValues] },
+    });
+    
+    // Broadcast the update via SSE
+    emitter.emit('sync-update', {
+      roundName,
+      rowNumber,
+      data
     });
     
     return { success: true };
