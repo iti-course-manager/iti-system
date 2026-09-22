@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction } from "./actions";
+import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction } from "./actions";
 
 export type Student = {
   id: string;
@@ -23,6 +23,7 @@ export function ClassroomTable({
   selectedCourse,
   selectedRound,
   startColIndex,
+  canManageStructure,
   isAdmin
 }: { 
   initialStudents: Student[];
@@ -31,6 +32,7 @@ export function ClassroomTable({
   selectedCourse?: string;
   selectedRound?: string;
   startColIndex: number;
+  canManageStructure: boolean;
   isAdmin: boolean;
 }) {
   const router = useRouter();
@@ -232,19 +234,46 @@ export function ClassroomTable({
     }
   };
 
+  const handleDeleteRound = async () => {
+    if (!selectedRound) return;
+    if (!window.confirm(`Are you sure you want to completely delete the round "${selectedRound}"? This cannot be undone.`)) return;
+    
+    setIsManipulating(true);
+    try {
+      const result = await deleteRoundAction(selectedRound);
+      if (result.success) {
+        router.push("/classroom");
+        router.refresh();
+      } else {
+        alert(result.error || "Failed to delete round");
+      }
+    } finally {
+      setIsManipulating(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row justify-between items-end gap-4">
-        {isAdmin && (
-          <div className="flex flex-wrap items-center gap-2 bg-slate-900 border border-slate-700 p-2 rounded-lg shadow-sm">
-            <span className="text-xs text-slate-400 font-medium px-2 uppercase tracking-wider">Manage Structure</span>
-            <button onClick={handleAddDay} disabled={isManipulating} className="bg-blue-900/50 hover:bg-blue-800 text-blue-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">+ Add Day</button>
-            <button onClick={handleRemoveDay} disabled={isManipulating || attendanceDays.length === 0} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">- Remove Day</button>
-            <div className="w-px h-6 bg-slate-700 mx-1"></div>
-            <button onClick={handleAddTask} disabled={isManipulating} className="bg-green-900/50 hover:bg-green-800 text-green-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">+ Add Task</button>
-            <button onClick={handleRemoveTask} disabled={isManipulating || taskNames.length === 0} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">- Remove Task</button>
-          </div>
-        )}
+        <div className="flex flex-col gap-2">
+          {canManageStructure && (
+            <div className="flex flex-wrap items-center gap-2 bg-slate-900 border border-slate-700 p-2 rounded-lg shadow-sm">
+              <span className="text-xs text-slate-400 font-medium px-2 uppercase tracking-wider">Manage Structure</span>
+              <button onClick={handleAddDay} disabled={isManipulating} className="bg-blue-900/50 hover:bg-blue-800 text-blue-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">+ Add Day</button>
+              <button onClick={handleRemoveDay} disabled={isManipulating || attendanceDays.length === 0} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">- Remove Day</button>
+              <div className="w-px h-6 bg-slate-700 mx-1"></div>
+              <button onClick={handleAddTask} disabled={isManipulating} className="bg-green-900/50 hover:bg-green-800 text-green-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">+ Add Task</button>
+              <button onClick={handleRemoveTask} disabled={isManipulating || taskNames.length === 0} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">- Remove Task</button>
+            </div>
+          )}
+          {isAdmin && (
+            <div className="flex">
+              <button onClick={handleDeleteRound} disabled={isManipulating} className="bg-red-950/80 border border-red-900 hover:bg-red-900 text-red-200 text-xs px-4 py-1.5 rounded shadow-sm disabled:opacity-50 transition-colors">
+                Delete Round
+              </button>
+            </div>
+          )}
+        </div>
         <input
           type="text"
           placeholder="Search by phone or name..."

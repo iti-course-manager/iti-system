@@ -14,12 +14,13 @@ export function ClassroomFilter({ rounds, selectedRound }: { rounds: string[], s
       <select
         id="round-select"
         value={selectedRound}
+        disabled={rounds.length <= 1}
         onChange={(e) => {
           const params = new URLSearchParams(searchParams.toString());
           params.set("round", e.target.value);
           router.push(`?${params.toString()}`);
         }}
-        className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+        className="bg-slate-950 border border-slate-700 text-slate-100 rounded-md py-1.5 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
       >
         <option value="" disabled>Select a round</option>
         {(rounds || []).map(r => (

@@ -28,6 +28,7 @@ export const authOptions: NextAuthOptions = {
           name: user.email.split("@")[0],
           email: user.email,
           role: user.role as UserRole,
+          assignedRound: user.assignedRound,
         };
       },
     }),
@@ -41,13 +42,15 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.role = user.role;
         token.id = user.id;
+        token.assignedRound = user.assignedRound;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.role = token.role;
-        session.user.id = token.id;
+        session.user.id = token.id as string;
+        session.user.assignedRound = token.assignedRound as string | undefined;
       }
       return session;
     },
@@ -56,5 +59,7 @@ export const authOptions: NextAuthOptions = {
 };
 
 export function homePathForRole(role: UserRole): string {
-  return role === "admin" ? "/admin" : "/coordinator";
+  if (role === "admin") return "/admin";
+  if (role === "instructor") return "/classroom";
+  return "/coordinator";
 }

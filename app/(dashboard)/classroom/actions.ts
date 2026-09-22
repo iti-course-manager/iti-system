@@ -3,6 +3,8 @@
 import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds } from "@/lib/googleSheets";
 import { emitter } from "@/lib/emitter";
 import { revalidatePath } from "next/cache";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 // Syncs a single student's editable data to the Round tab
 export async function syncStudentRowAction(
@@ -18,6 +20,11 @@ export async function syncStudentRowAction(
   }
 
   try {
+    const session = await getServerSession(authOptions);
+    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRound === roundName))) {
+      throw new Error("Unauthorized: Cannot modify data for this round");
+    }
+
     const sheets = await getAuthClient();
     const startColLetter = getColumnLetter(startColIndex);
     const endColLetter = getColumnLetter(startColIndex + values.length - 1);
@@ -46,6 +53,11 @@ export async function syncStudentRowAction(
 
 export async function addRoundColumnAction(roundName: string, insertIndex: number, newHeaderText: string) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRound === roundName))) {
+      throw new Error("Unauthorized: Cannot modify structure for this round");
+    }
+
     const tabs = await getAllTabsWithIds();
     const tab = tabs.find(t => t.title === roundName);
     if (!tab) throw new Error("Round tab not found");
@@ -61,6 +73,11 @@ export async function addRoundColumnAction(roundName: string, insertIndex: numbe
 
 export async function removeRoundColumnAction(roundName: string, deleteIndex: number) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRound === roundName))) {
+      throw new Error("Unauthorized: Cannot modify structure for this round");
+    }
+
     const tabs = await getAllTabsWithIds();
     const tab = tabs.find(t => t.title === roundName);
     if (!tab) throw new Error("Round tab not found");
@@ -71,5 +88,41 @@ export async function removeRoundColumnAction(roundName: string, deleteIndex: nu
   } catch (error: unknown) {
     console.error("Remove column error:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to remove column" };
+  }
+}
+
+export async function deleteRoundAction(roundName: string) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "admin") {
+      throw new Error("Unauthorized: Only admins can delete rounds");
+    }
+
+    const tabs = await getAllTabsWithIds();
+    const tab = tabs.find(t => t.title === roundName);
+    if (!tab) throw new Error("Round tab not found");
+
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [
+          {
+            deleteSheet: {
+              sheetId: tab.sheetId,
+            }
+          }
+        ]
+      }
+    });
+
+    revalidatePath("/classroom");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Delete round error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to delete round" };
   }
 }

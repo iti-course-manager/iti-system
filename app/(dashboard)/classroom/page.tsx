@@ -17,13 +17,23 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
       const allTabs = await getMainSheetTabs();
       const excludedTabs = ['SystemUsers', 'Form Responses 1', 'Form_Responses_1', 'Form _Responses_1'];
       tabs = allTabs.filter(tab => !excludedTabs.includes(tab));
+      
+      if (session.user.role === "instructor") {
+        if (session.user.assignedRound) {
+          tabs = tabs.filter(tab => tab === session.user.assignedRound);
+        } else {
+          tabs = [];
+        }
+      }
     } catch (error) {
       console.error("Failed to fetch rounds:", error);
     }
   }
 
   const resolvedParams = await searchParams;
-  const selectedRound = resolvedParams.round || tabs[0] || "";
+  const selectedRound = (session.user.role === "instructor" && session.user.assignedRound) 
+    ? session.user.assignedRound 
+    : (resolvedParams.round || tabs[0] || "");
 
   if (sheetId && selectedRound) {
     try {
@@ -102,6 +112,7 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
         selectedCourse={inferredCourse || undefined} 
         selectedRound={selectedRound} 
         startColIndex={startColIndex}
+        canManageStructure={session.user.role === "admin" || (session.user.role === "instructor" && session.user.assignedRound === selectedRound)}
         isAdmin={session.user.role === "admin"}
       />
     </DashboardShell>

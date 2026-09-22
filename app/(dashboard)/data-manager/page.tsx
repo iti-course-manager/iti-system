@@ -6,6 +6,12 @@ import { DataManagerClient } from "./data-manager-client";
 export default async function DataManagerPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await getRequiredSession();
   
+  if (session.user.role !== "admin") {
+    const { homePathForRole } = await import("@/lib/auth");
+    const { redirect } = await import("next/navigation");
+    redirect(homePathForRole(session.user.role));
+  }
+  
   let tabsInfo: { title: string, sheetId: number }[] = [];
   let rows: string[][] = [];
   

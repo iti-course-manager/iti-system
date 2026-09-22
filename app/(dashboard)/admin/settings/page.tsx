@@ -1,9 +1,13 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { getRequiredSession } from "@/lib/session";
+import { redirect } from "next/navigation";
 
 export default async function SettingsPage() {
   const session = await getRequiredSession();
+  if (session.user.role !== "admin") {
+    redirect("/classroom");
+  }
   const settings = DEFAULT_SETTINGS;
 
   return (

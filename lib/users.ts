@@ -4,6 +4,7 @@ export type SystemUser = {
   email: string;
   passwordHash: string;
   role: string;
+  assignedRound?: string;
   rowIndex: number; // 0-indexed mapped to row in sheet
 };
 
@@ -50,8 +51,8 @@ export async function getSystemUsers(): Promise<SystemUser[]> {
         valueInputOption: "USER_ENTERED",
         requestBody: {
           values: [
-            ["Email", "PasswordHash", "Role"],
-            [defaultAdminEmail, defaultAdminPass, "admin"]
+            ["Email", "PasswordHash", "Role", "AssignedRound"],
+            [defaultAdminEmail, defaultAdminPass, "admin", ""]
           ]
         }
       });
@@ -67,7 +68,7 @@ export async function getSystemUsers(): Promise<SystemUser[]> {
     // Read the tab
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: "'SystemUsers'!A:C"
+      range: "'SystemUsers'!A:D"
     });
     
     const rows = response.data.values || [];
@@ -77,6 +78,7 @@ export async function getSystemUsers(): Promise<SystemUser[]> {
       email: row[0]?.toLowerCase().trim() || "",
       passwordHash: row[1] || "",
       role: row[2]?.toLowerCase().trim() || "coordinator",
+      assignedRound: row[3]?.trim() || undefined,
       rowIndex: index + 1 // +1 for skipping header row
     })).filter(u => u.email);
 

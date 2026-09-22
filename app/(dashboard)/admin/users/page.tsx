@@ -8,7 +8,8 @@ export default async function AdminUsersPage() {
   const session = await getRequiredSession();
   
   if (session.user.role !== "admin") {
-    redirect("/coordinator");
+    const { homePathForRole } = await import("@/lib/auth");
+    redirect(homePathForRole(session.user.role));
   }
 
   const users = await getSystemUsers();

@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "coordinator";
+export type UserRole = "admin" | "coordinator" | "instructor";
 
 export type AttendanceState = "Attended" | "Absent" | "Excused";
 
