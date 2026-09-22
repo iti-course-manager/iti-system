@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { finalizeCourseSync } from "./actions";
+import { finalizeCourseSync, unfinalizeCourseSync } from "./actions";
 import { useRouter } from "next/navigation";
 
 export type StudentGrade = {
@@ -22,6 +22,7 @@ export type StudentGrade = {
 export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { initialStudents: StudentGrade[], isAdmin: boolean, selectedCourse?: string }) {
   const [students] = useState<StudentGrade[]>(initialStudents);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isUnfinalizing, setIsUnfinalizing] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const router = useRouter();
 
@@ -46,6 +47,27 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { ini
     setIsSyncing(false);
   };
 
+  const handleUnfinalize = async () => {
+    if (!selectedCourse) return;
+    if (!window.confirm(
+      `Are you sure you want to unfinalize "${selectedCourse}"?\n\nThis will clear the Succeeded/Disqualified statuses in the Master Sheet for students in this round.`
+    )) return;
+
+    setIsUnfinalizing(true);
+    setMessage(null);
+    
+    const result = await unfinalizeCourseSync(selectedCourse);
+    
+    if (result.success) {
+      setMessage({ text: result.message || "Successfully unfinalized course!", type: "success" });
+      router.refresh();
+    } else {
+      setMessage({ text: result.error || "Failed to unfinalize.", type: "error" });
+    }
+    
+    setIsUnfinalizing(false);
+  };
+
   const isAutoPass = selectedCourse === "Introduction to Programming Using Python (Level 1)";
 
   return (
@@ -57,10 +79,17 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { ini
       )}
 
       {isAdmin && (
-        <div className="flex justify-end mb-4">
+        <div className="flex justify-end gap-3 mb-4">
+          <button
+            onClick={handleUnfinalize}
+            disabled={isUnfinalizing || isSyncing || !selectedCourse}
+            className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent border border-red-800 text-red-400 hover:bg-red-900/30 disabled:opacity-50 disabled:pointer-events-none h-10 px-4 py-2"
+          >
+            {isUnfinalizing ? "Unfinalizing..." : "Unfinalize Course"}
+          </button>
           <button
             onClick={handleFinalize}
-            disabled={isSyncing || !selectedCourse}
+            disabled={isSyncing || isUnfinalizing || !selectedCourse}
             className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent bg-accent text-white hover:bg-red-800 disabled:opacity-50 disabled:pointer-events-none h-10 px-4 py-2"
           >
             {isSyncing ? "Finalizing..." : "Finalize Course"}
