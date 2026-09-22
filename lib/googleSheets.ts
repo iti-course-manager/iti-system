@@ -275,7 +275,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
       }
       const finalHeaders = [
         ...baseHeaders.slice(0, 14),
-        "Attendance Day 1", "Attendance Day 2", "Attendance Day 3", "Attendance Day 4", "Attendance Day 5",
+        "Day 1", "Day 2", "Day 3", "Day 4", "Day 5",
         "Task 1", "Task 2", "Task 3",
         "Project Grade", "Quiz Grade", "Bonus Points"
       ];
@@ -316,13 +316,23 @@ export async function allocateToRound(roundName: string, studentData: (string | 
       }
     }
 
+    // Sanitize student data to prevent trailing columns (like Interview/Round) from bleeding into Day/Task cells
+    const sanitizedStudentData = studentData.map(row => {
+      const sanitizedRow = row.slice(0, 14);
+      // Pad with empty strings if the original row was somehow shorter than 14 columns
+      while (sanitizedRow.length < 14) {
+        sanitizedRow.push("");
+      }
+      return sanitizedRow;
+    });
+
     // Append the studentData to the specific round tab
     await sheets.spreadsheets.values.append({
       spreadsheetId,
       range: `'${roundName}'!A1`,
       valueInputOption: "USER_ENTERED",
       insertDataOption: "INSERT_ROWS",
-      requestBody: { values: studentData },
+      requestBody: { values: sanitizedStudentData },
     });
 
     return { success: true };
