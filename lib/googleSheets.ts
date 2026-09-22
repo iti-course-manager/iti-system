@@ -49,8 +49,19 @@ export const readMainRegistrationSheet = unstable_cache(
       const response = await sheets.spreadsheets.values.get({
         spreadsheetId,
         range: `'${tabTitle}'!A2:N`,
+        valueRenderOption: "FORMATTED_VALUE"
       });
-      return (response.data.values as string[][]) || [];
+      const rows = (response.data.values as string[][]) || [];
+      
+      // Strip leading apostrophes
+      return rows.map(row => 
+        row.map(cell => {
+          if (typeof cell === 'string' && cell.startsWith("'")) {
+            return cell.substring(1);
+          }
+          return cell;
+        })
+      );
     } catch (error: unknown) {
       console.error("Sheets Fetch Error:", error);
       return [];
@@ -72,8 +83,20 @@ export async function readCourseSheet(spreadsheetId: string, range: string): Pro
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId,
       range,
+      valueRenderOption: "FORMATTED_VALUE", // To ensure strings stay as strings where possible
     });
-    return (response.data.values as string[][]) || [];
+    
+    const rows = (response.data.values as string[][]) || [];
+    
+    // Strip leading apostrophes for Data Manager display
+    return rows.map(row => 
+      row.map(cell => {
+        if (typeof cell === 'string' && cell.startsWith("'")) {
+          return cell.substring(1);
+        }
+        return cell;
+      })
+    );
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error("Error reading from Course Sheet:", errorMessage);
@@ -358,15 +381,21 @@ export async function updateSheetRow(tabName: string, rowNumber: number, rowData
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
   
-  // Use A to Z based on data length. Max 26 columns for this simple logic, which is fine for N columns.
-  const endCol = String.fromCharCode(65 + Math.max(0, rowData.length - 1));
+  const processedRowData = rowData.map(val => {
+    if (typeof val === 'string' && /^\d{10,}$/.test(val)) {
+      return "'" + val;
+    }
+    return val;
+  });
+
+  const endCol = String.fromCharCode(65 + Math.max(0, processedRowData.length - 1));
   const range = `'${tabName}'!A${rowNumber}:${endCol}${rowNumber}`;
 
   await sheets.spreadsheets.values.update({
     spreadsheetId,
     range,
     valueInputOption: "USER_ENTERED",
-    requestBody: { values: [rowData] },
+    requestBody: { values: [processedRowData] },
   });
   return { success: true };
 }
@@ -401,12 +430,19 @@ export async function addSheetRow(tabName: string, rowData: (string|number|boole
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
 
+  const processedRowData = rowData.map(val => {
+    if (typeof val === 'string' && /^\d{10,}$/.test(val)) {
+      return "'" + val;
+    }
+    return val;
+  });
+
   await sheets.spreadsheets.values.append({
     spreadsheetId,
     range: `'${tabName}'!A1`,
     valueInputOption: "USER_ENTERED",
     insertDataOption: "INSERT_ROWS",
-    requestBody: { values: [rowData] },
+    requestBody: { values: [processedRowData] },
   });
   return { success: true };
 }
