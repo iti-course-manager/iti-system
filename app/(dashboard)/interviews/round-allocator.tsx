@@ -162,15 +162,15 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   if (!isMounted) return null; // Block Early Render
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col h-[calc(100vh-13rem)] space-y-4">
       {message && (
-        <div className={`p-4 rounded-md text-sm ${message.type === "success" ? "bg-green-900/50 text-green-200 border border-green-800" : "bg-red-900/50 text-red-200 border border-red-800"}`}>
+        <div className={`shrink-0 p-4 rounded-md text-sm ${message.type === "success" ? "bg-green-900/50 text-green-200 border border-green-800" : "bg-red-900/50 text-red-200 border border-red-800"}`}>
           {message.text}
         </div>
       )}
 
       {/* Rule Builder */}
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-sm space-y-4">
+      <div className="shrink-0 bg-slate-900 border border-slate-800 p-4 md:p-6 rounded-xl shadow-sm space-y-4">
         <h3 className="text-slate-100 font-semibold text-lg">Rule Builder</h3>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -232,7 +232,7 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       </div>
 
       {/* Round Creation */}
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-sm flex flex-col md:flex-row items-end gap-4">
+      <div className="shrink-0 bg-slate-900 border border-slate-800 p-4 md:p-6 rounded-xl shadow-sm flex flex-col md:flex-row items-end gap-4">
         <div className="flex-1 w-full">
           <label className="text-xs text-slate-400 mb-1 font-medium block">Target Round Name</label>
           <input 
@@ -253,8 +253,8 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       </div>
 
       {/* Live Preview Table */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
-        <div className="px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-950">
+      <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm flex flex-col flex-1 min-h-0">
+        <div className="px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-950 shrink-0 rounded-t-xl">
           <h4 className="text-sm font-medium text-slate-300">Live Preview ({filteredStudents.length} matches)</h4>
           <div className="flex items-center gap-2">
             <button
@@ -287,16 +287,16 @@ export function RoundAllocator({ data }: { data: string[][] }) {
             </button>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-y-auto flex-1 min-h-0 relative rounded-b-xl">
           <table className="w-full text-sm text-left text-slate-300">
-            <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
+            <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800 sticky top-0 z-10 shadow-md">
               <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Phone</th>
-                <th className="px-4 py-3 font-medium">Course</th>
-                <th className="px-4 py-3 font-medium">University</th>
-                <th className="px-4 py-3 font-medium">Faculty</th>
-                <th className="px-4 py-3 font-medium text-right">Interview Action</th>
+                <th className="px-4 py-3 font-medium bg-slate-950">Name</th>
+                <th className="px-4 py-3 font-medium bg-slate-950">Phone</th>
+                <th className="px-4 py-3 font-medium bg-slate-950">Course</th>
+                <th className="px-4 py-3 font-medium bg-slate-950">University</th>
+                <th className="px-4 py-3 font-medium bg-slate-950">Faculty</th>
+                <th className="px-4 py-3 font-medium text-right bg-slate-950">Interview Action</th>
               </tr>
             </thead>
             <tbody>

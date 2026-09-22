@@ -35,33 +35,54 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
     }
   }
 
-  // Generate dynamic columns matching typical Admin Settings
-  const attendanceDays = Array.from({ length: 5 }, (_, i) => `day ${i + 1}`);
-  const taskNames = Array.from({ length: 3 }, (_, i) => `task ${i + 1}`);
+  // Dynamic Columns parsing
+  let startColIndex = 14; // Default fallback (Column O)
+  let attendanceDays: string[] = [];
+  let taskNames: string[] = [];
+  
+  if (rows.length > 0) {
+    const headers = rows[0].map(h => String(h).toLowerCase().trim());
+    const firstDayIdx = headers.findIndex(h => h.includes("day 1") || h.includes("attendance day"));
+    if (firstDayIdx !== -1) {
+      startColIndex = firstDayIdx;
+    }
+    
+    attendanceDays = headers
+      .filter(h => h.includes("day ") || h.includes("attendance day"))
+      .map(h => h.replace("attendance", "").trim());
+    taskNames = headers
+      .filter(h => h.includes("task ") || (h.includes("task") && /\d/.test(h)));
+  }
+
+  // Fallbacks if headers are totally missing
+  if (attendanceDays.length === 0) attendanceDays = Array.from({ length: 5 }, (_, i) => `day ${i + 1}`);
+  if (taskNames.length === 0) taskNames = Array.from({ length: 3 }, (_, i) => `task ${i + 1}`);
 
   const students = rows.map((row, index) => {
+    const attendance: Record<string, string> = {};
+    attendanceDays.forEach((day, i) => {
+      attendance[day] = row[startColIndex + i] || "";
+    });
+
+    const tasks: Record<string, string> = {};
+    taskNames.forEach((task, i) => {
+      tasks[task] = row[startColIndex + attendanceDays.length + i] || "";
+    });
+
+    const projectIdx = startColIndex + attendanceDays.length + taskNames.length;
+
     return {
       id: `student-${index}`,
       rowNumber: index + 1, 
       name: row[3] || row[2] || "Unknown",
       phone: row[5] || "Unknown",
-      attendance: {
-        "day 1": row[14] || "",
-        "day 2": row[15] || "",
-        "day 3": row[16] || "",
-        "day 4": row[17] || "",
-        "day 5": row[18] || "",
-      }, 
-      tasks: {
-        "task 1": row[19] || "",
-        "task 2": row[20] || "",
-        "task 3": row[21] || "",
-      },
-      projectGrade: row[22] || "",
-      quizGrade: row[23] || "",
-      bonusPoints: row[24] || "",
+      attendance, 
+      tasks,
+      projectGrade: row[projectIdx] || "",
+      quizGrade: row[projectIdx + 1] || "",
+      bonusPoints: row[projectIdx + 2] || "",
     };
-  }).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم"));
+  }).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم") && !s.name.toLowerCase().includes("name"));
 
   // Extract the original course name heuristically to pass to ClassroomTable for auto-pass logic
   // Assume if the round name includes "Python", it might trigger it, or we rely on the first student's course.
@@ -74,7 +95,15 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
         <p>Manage daily attendance and task grades. Disqualification rules apply immediately upon data entry.</p>
         <ClassroomFilter rounds={tabs} selectedRound={selectedRound} />
       </div>
-      <ClassroomTable initialStudents={students} attendanceDays={attendanceDays} taskNames={taskNames} selectedCourse={inferredCourse || undefined} selectedRound={selectedRound} />
+      <ClassroomTable 
+        initialStudents={students} 
+        attendanceDays={attendanceDays} 
+        taskNames={taskNames} 
+        selectedCourse={inferredCourse || undefined} 
+        selectedRound={selectedRound} 
+        startColIndex={startColIndex}
+        isAdmin={session.user.role === "admin"}
+      />
     </DashboardShell>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { syncStudentRowAction } from "./actions";
+import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction } from "./actions";
 
 export type Student = {
   id: string;
@@ -20,13 +20,17 @@ export function ClassroomTable({
   attendanceDays, 
   taskNames,
   selectedCourse,
-  selectedRound
+  selectedRound,
+  startColIndex,
+  isAdmin
 }: { 
   initialStudents: Student[];
   attendanceDays: string[];
   taskNames: string[];
   selectedCourse?: string;
   selectedRound?: string;
+  startColIndex: number;
+  isAdmin: boolean;
 }) {
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [syncingId, setSyncingId] = useState<string | null>(null);
@@ -44,13 +48,27 @@ export function ClassroomTable({
     
     saveTimeouts.current[student.id] = setTimeout(async () => {
       if (selectedRound) {
-        await syncStudentRowAction(selectedRound, student.rowNumber, {
-          attendance: student.attendance,
-          tasks: student.tasks,
-          projectGrade: student.projectGrade,
-          quizGrade: student.quizGrade,
-          bonusPoints: student.bonusPoints
-        });
+        // Compute dynamically
+        const values: string[] = [];
+        attendanceDays.forEach(day => values.push(student.attendance[day] || ""));
+        taskNames.forEach(task => values.push(student.tasks[task] || ""));
+        values.push(student.projectGrade || "");
+        values.push(student.quizGrade || "");
+        values.push(student.bonusPoints || "");
+
+        await syncStudentRowAction(
+          selectedRound, 
+          student.rowNumber, 
+          startColIndex, 
+          values, 
+          {
+            attendance: student.attendance,
+            tasks: student.tasks,
+            projectGrade: student.projectGrade,
+            quizGrade: student.quizGrade,
+            bonusPoints: student.bonusPoints
+          }
+        );
       }
       pendingSaves.current.delete(student.id);
       setSyncingId(null);
@@ -127,6 +145,10 @@ export function ClassroomTable({
     };
   }, [selectedRound]);
 
+  useEffect(() => {
+    setStudents(initialStudents);
+  }, [initialStudents]);
+
   const isAutoPass = selectedCourse === "Introduction to Programming Using Python (Level 1)";
 
   const isDisqualified = (student: Student) => {
@@ -149,6 +171,7 @@ export function ClassroomTable({
   };
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [isManipulating, setIsManipulating] = useState(false);
 
   const filteredStudents = students.filter(student => {
     if (!searchQuery) return true;
@@ -157,15 +180,59 @@ export function ClassroomTable({
     return student.name.toLowerCase().includes(query) || formattedPhone.includes(query);
   });
 
+  const handleAddDay = async () => {
+    if (!selectedRound) return;
+    setIsManipulating(true);
+    const insertIdx = startColIndex + attendanceDays.length;
+    const headerName = `Attendance Day ${attendanceDays.length + 1}`;
+    await addRoundColumnAction(selectedRound, insertIdx, headerName);
+    setIsManipulating(false);
+  };
+
+  const handleRemoveDay = async () => {
+    if (!selectedRound || attendanceDays.length === 0) return;
+    setIsManipulating(true);
+    const deleteIdx = startColIndex + attendanceDays.length - 1;
+    await removeRoundColumnAction(selectedRound, deleteIdx);
+    setIsManipulating(false);
+  };
+
+  const handleAddTask = async () => {
+    if (!selectedRound) return;
+    setIsManipulating(true);
+    const insertIdx = startColIndex + attendanceDays.length + taskNames.length;
+    const headerName = `Task ${taskNames.length + 1}`;
+    await addRoundColumnAction(selectedRound, insertIdx, headerName);
+    setIsManipulating(false);
+  };
+
+  const handleRemoveTask = async () => {
+    if (!selectedRound || taskNames.length === 0) return;
+    setIsManipulating(true);
+    const deleteIdx = startColIndex + attendanceDays.length + taskNames.length - 1;
+    await removeRoundColumnAction(selectedRound, deleteIdx);
+    setIsManipulating(false);
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-col md:flex-row justify-between items-end gap-4">
+        {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2 bg-slate-900 border border-slate-700 p-2 rounded-lg shadow-sm">
+            <span className="text-xs text-slate-400 font-medium px-2 uppercase tracking-wider">Manage Structure</span>
+            <button onClick={handleAddDay} disabled={isManipulating} className="bg-blue-900/50 hover:bg-blue-800 text-blue-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">+ Add Day</button>
+            <button onClick={handleRemoveDay} disabled={isManipulating || attendanceDays.length === 0} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">- Remove Day</button>
+            <div className="w-px h-6 bg-slate-700 mx-1"></div>
+            <button onClick={handleAddTask} disabled={isManipulating} className="bg-green-900/50 hover:bg-green-800 text-green-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">+ Add Task</button>
+            <button onClick={handleRemoveTask} disabled={isManipulating || taskNames.length === 0} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">- Remove Task</button>
+          </div>
+        )}
         <input
           type="text"
           placeholder="Search by phone or name..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full md:w-72 bg-slate-900 border border-slate-700 text-white rounded-md py-2 px-3 text-sm focus:ring-2 focus:ring-accent focus:outline-none placeholder-slate-500 shadow-sm"
+          className="w-full md:w-72 bg-slate-900 border border-slate-700 text-white rounded-md py-2 px-3 text-sm focus:ring-2 focus:ring-accent focus:outline-none placeholder-slate-500 shadow-sm ml-auto"
         />
       </div>
       <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">

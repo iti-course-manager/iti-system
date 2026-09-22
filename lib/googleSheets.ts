@@ -532,7 +532,7 @@ export async function updateRoundStatuses(roundName: string, payload: { rowNumbe
   }
 }
 
-function getColumnLetter(colIndex: number) {
+export function getColumnLetter(colIndex: number) {
   let temp, letter = '';
   while (colIndex >= 0) {
     temp = colIndex % 26;
@@ -540,4 +540,66 @@ function getColumnLetter(colIndex: number) {
     colIndex = Math.floor(colIndex / 26) - 1;
   }
   return letter;
+}
+
+export async function insertRoundColumn(sheetId: number, tabName: string, insertIndex: number, newHeaderText: string) {
+  const sheets = await getAuthClient();
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+
+  // Insert the column dimension
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      requests: [
+        {
+          insertDimension: {
+            range: {
+              sheetId: sheetId,
+              dimension: "COLUMNS",
+              startIndex: insertIndex,
+              endIndex: insertIndex + 1,
+            },
+            inheritFromBefore: true,
+          }
+        }
+      ]
+    }
+  });
+
+  // Update the header text for the newly inserted column
+  const colLetter = getColumnLetter(insertIndex);
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${tabName}'!${colLetter}1`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[newHeaderText]] }
+  });
+  
+  return { success: true };
+}
+
+export async function removeRoundColumn(sheetId: number, deleteIndex: number) {
+  const sheets = await getAuthClient();
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId: sheetId,
+              dimension: "COLUMNS",
+              startIndex: deleteIndex,
+              endIndex: deleteIndex + 1,
+            }
+          }
+        }
+      ]
+    }
+  });
+  return { success: true };
 }
