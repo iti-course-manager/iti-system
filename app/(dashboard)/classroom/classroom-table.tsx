@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction } from "./actions";
 
 export type Student = {
@@ -32,6 +33,7 @@ export function ClassroomTable({
   startColIndex: number;
   isAdmin: boolean;
 }) {
+  const router = useRouter();
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
@@ -183,35 +185,51 @@ export function ClassroomTable({
   const handleAddDay = async () => {
     if (!selectedRound) return;
     setIsManipulating(true);
-    const insertIdx = startColIndex + attendanceDays.length;
-    const headerName = `Attendance Day ${attendanceDays.length + 1}`;
-    await addRoundColumnAction(selectedRound, insertIdx, headerName);
-    setIsManipulating(false);
+    try {
+      const insertIdx = startColIndex + attendanceDays.length;
+      const headerName = `Day ${attendanceDays.length + 1}`;
+      await addRoundColumnAction(selectedRound, insertIdx, headerName);
+      router.refresh();
+    } finally {
+      setIsManipulating(false);
+    }
   };
 
   const handleRemoveDay = async () => {
     if (!selectedRound || attendanceDays.length === 0) return;
     setIsManipulating(true);
-    const deleteIdx = startColIndex + attendanceDays.length - 1;
-    await removeRoundColumnAction(selectedRound, deleteIdx);
-    setIsManipulating(false);
+    try {
+      const deleteIdx = startColIndex + attendanceDays.length - 1;
+      await removeRoundColumnAction(selectedRound, deleteIdx);
+      router.refresh();
+    } finally {
+      setIsManipulating(false);
+    }
   };
 
   const handleAddTask = async () => {
     if (!selectedRound) return;
     setIsManipulating(true);
-    const insertIdx = startColIndex + attendanceDays.length + taskNames.length;
-    const headerName = `Task ${taskNames.length + 1}`;
-    await addRoundColumnAction(selectedRound, insertIdx, headerName);
-    setIsManipulating(false);
+    try {
+      const insertIdx = startColIndex + attendanceDays.length + taskNames.length;
+      const headerName = `Task ${taskNames.length + 1}`;
+      await addRoundColumnAction(selectedRound, insertIdx, headerName);
+      router.refresh();
+    } finally {
+      setIsManipulating(false);
+    }
   };
 
   const handleRemoveTask = async () => {
     if (!selectedRound || taskNames.length === 0) return;
     setIsManipulating(true);
-    const deleteIdx = startColIndex + attendanceDays.length + taskNames.length - 1;
-    await removeRoundColumnAction(selectedRound, deleteIdx);
-    setIsManipulating(false);
+    try {
+      const deleteIdx = startColIndex + attendanceDays.length + taskNames.length - 1;
+      await removeRoundColumnAction(selectedRound, deleteIdx);
+      router.refresh();
+    } finally {
+      setIsManipulating(false);
+    }
   };
 
   return (

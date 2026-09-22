@@ -51,7 +51,7 @@ export async function addRoundColumnAction(roundName: string, insertIndex: numbe
     if (!tab) throw new Error("Round tab not found");
 
     await insertRoundColumn(tab.sheetId, roundName, insertIndex, newHeaderText);
-    revalidatePath("/(dashboard)/classroom", "page");
+    revalidatePath("/classroom");
     return { success: true };
   } catch (error: unknown) {
     console.error("Add column error:", error);
@@ -66,7 +66,7 @@ export async function removeRoundColumnAction(roundName: string, deleteIndex: nu
     if (!tab) throw new Error("Round tab not found");
 
     await removeRoundColumn(tab.sheetId, deleteIndex);
-    revalidatePath("/(dashboard)/classroom", "page");
+    revalidatePath("/classroom");
     return { success: true };
   } catch (error: unknown) {
     console.error("Remove column error:", error);
