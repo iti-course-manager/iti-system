@@ -488,6 +488,50 @@ export async function updateInterviewStatuses(payload: { status: "Passed" | "Rej
   });
 }
 
+export async function updateRoundStatuses(roundName: string, payload: { rowNumber: number }[]) {
+  const sheets = await getAuthClient();
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+
+  const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
+
+  const headerRes = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `'${tabTitle}'!1:1`
+  });
+  const headers = headerRes.data.values?.[0] || [];
+  let colIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "round");
+  
+  if (colIndex === -1) {
+    colIndex = headers.length; 
+    const colLetter = getColumnLetter(colIndex);
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'${tabTitle}'!${colLetter}1`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [["Round"]] }
+    });
+  }
+
+  const colLetter = getColumnLetter(colIndex);
+
+  const data = payload.map(p => ({
+    range: `'${tabTitle}'!${colLetter}${p.rowNumber}`,
+    values: [[roundName]]
+  }));
+
+  if (data.length > 0) {
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        valueInputOption: "USER_ENTERED",
+        data
+      }
+    });
+  }
+}
+
 function getColumnLetter(colIndex: number) {
   let temp, letter = '';
   while (colIndex >= 0) {

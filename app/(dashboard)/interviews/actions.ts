@@ -25,15 +25,19 @@ export async function processApplicantStatus(applicant: { id: string; name: stri
   }
 }
 
-import { allocateToRound, updateInterviewStatuses } from "@/lib/googleSheets";
+import { allocateToRound, updateInterviewStatuses, updateRoundStatuses } from "@/lib/googleSheets";
 import { revalidatePath } from "next/cache";
 
 export async function allocateToRoundAction(roundName: string, payload: { originalRow: (string | number | boolean)[], status: "Passed" | "Rejected", rowNumber: number }[]) {
   try {
-    const passedRows = payload.filter(p => p.status === "Passed").map(p => p.originalRow);
+    const passedPayload = payload.filter(p => p.status === "Passed");
+    const passedRows = passedPayload.map(p => p.originalRow);
     
     if (passedRows.length > 0) {
       await allocateToRound(roundName, passedRows);
+      
+      // Update the "Round" column for passed students on the Main Registration Sheet
+      await updateRoundStatuses(roundName, passedPayload.map(p => ({ rowNumber: p.rowNumber })));
     }
     
     // Update the interview column on the Main Registration Sheet
