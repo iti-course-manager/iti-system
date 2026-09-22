@@ -113,7 +113,7 @@ export function CleanerClient({
           disabled={isProcessing || isApplying || activeData.length === 0}
           className="bg-accent text-white px-5 py-2 rounded-md font-medium hover:bg-red-800 transition-colors disabled:opacity-50"
         >
-          {isProcessing ? "Processing with AI..." : `Clean ${activeTab}s`}
+          {isProcessing ? "Processing with AI..." : `Clean ${activeTab === "Faculty" ? "Faculties" : "Universities"}`}
         </button>
       </div>
 
