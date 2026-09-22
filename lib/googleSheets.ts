@@ -44,7 +44,7 @@ export const readMainRegistrationSheet = unstable_cache(
     try {
       const sheets = await getAuthClient();
       
-      const tabTitle = 'Form Responses 1'; // Hardcoded to avoid extra metadata API call
+      const tabTitle = 'Form_Responses_1'; // Hardcoded to avoid extra metadata API call
       
       const response = await sheets.spreadsheets.values.get({
         spreadsheetId,
@@ -264,7 +264,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
     }
 
     if (isNewSheet) {
-      const mainTabTitle = tabs[0]?.properties?.title || 'Form Responses 1';
+      const mainTabTitle = tabs[0]?.properties?.title || 'Form_Responses_1';
       const headerRes = await sheets.spreadsheets.values.get({
         spreadsheetId,
         range: `'${mainTabTitle}'!A1:ZZ1`
@@ -344,7 +344,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
 }
 
 /**
- * Gets all tab names from the Main Registration Sheet, excluding the main 'Form Responses 1' tab.
+ * Gets all tab names from the Main Registration Sheet, excluding the main 'Form_Responses_1' tab.
  */
 export async function getMainSheetTabs(): Promise<string[]> {
   try {
@@ -356,7 +356,7 @@ export async function getMainSheetTabs(): Promise<string[]> {
     const tabs = spreadsheet.data.sheets || [];
     
     // We typically exclude the very first tab which is the Form Responses
-    const firstTabTitle = tabs[0]?.properties?.title || "Form Responses 1";
+    const firstTabTitle = tabs[0]?.properties?.title || "Form_Responses_1";
     
     return tabs
       .map(tab => tab.properties?.title || "")
@@ -462,7 +462,7 @@ export async function updateInterviewStatuses(payload: { status: "Passed" | "Rej
   if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
 
   const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
+  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form_Responses_1';
 
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId,
@@ -504,7 +504,7 @@ export async function updateRoundStatuses(roundName: string, payload: { rowNumbe
   if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
 
   const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
+  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form_Responses_1';
 
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId,

@@ -173,7 +173,7 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     }
 
     // Step B: Reset Master Sheet
-    const mainTabTitle = 'Form Responses 1';
+    const mainTabTitle = 'Form_Responses_1';
     const mainDataRes = await sheets.spreadsheets.values.get({
       spreadsheetId,
       range: `'${mainTabTitle}'!A:Z`,
