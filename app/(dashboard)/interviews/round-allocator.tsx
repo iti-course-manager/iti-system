@@ -253,8 +253,8 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       </div>
 
       {/* Live Preview Table */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-950">
+      <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-sm">
+        <div className="sticky top-0 z-20 px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-950 rounded-t-xl">
           <h4 className="text-sm font-medium text-slate-300">Live Preview ({filteredStudents.length} matches)</h4>
           <div className="flex items-center gap-2">
             <button
@@ -287,9 +287,9 @@ export function RoundAllocator({ data }: { data: string[][] }) {
             </button>
           </div>
         </div>
-        <div className="overflow-x-auto relative">
+        <div className="relative">
           <table className="w-full text-sm text-left text-slate-300">
-            <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800 sticky top-0 z-10 shadow-md">
+            <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800 sticky top-[53px] z-10 shadow-md">
               <tr>
                 <th className="px-4 py-3 font-medium bg-slate-950">Name</th>
                 <th className="px-4 py-3 font-medium bg-slate-950">Phone</th>
