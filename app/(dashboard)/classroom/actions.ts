@@ -126,3 +126,85 @@ export async function deleteRoundAction(roundName: string) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to delete round" };
   }
 }
+
+export async function kickStudentFromRoundAction(phone: string, activeRound: string) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "admin") {
+      throw new Error("Unauthorized: Only admins can kick students");
+    }
+
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+
+    // Step A: Remove from Classroom
+    const tabs = await getAllTabsWithIds();
+    const roundTab = tabs.find(t => t.title === activeRound);
+    if (!roundTab) throw new Error("Round tab not found");
+
+    const roundDataRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'${activeRound}'!A:Z`,
+      valueRenderOption: "UNFORMATTED_VALUE"
+    });
+    
+    const roundRows = roundDataRes.data.values || [];
+    const roundRowIndex = roundRows.findIndex(row => String(row[1]).trim() === String(phone).trim() || String(row[5]).trim() === String(phone).trim() || (row.some(c => String(c).trim() === String(phone).trim()))); // Assuming phone is in col 1 or 5
+    
+    if (roundRowIndex !== -1) {
+      await sheets.spreadsheets.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          requests: [
+            {
+              deleteDimension: {
+                range: {
+                  sheetId: roundTab.sheetId,
+                  dimension: "ROWS",
+                  startIndex: roundRowIndex,
+                  endIndex: roundRowIndex + 1
+                }
+              }
+            }
+          ]
+        }
+      });
+    }
+
+    // Step B: Reset Master Sheet
+    const mainTabTitle = 'Form _Responses_1';
+    const mainDataRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'${mainTabTitle}'!A:Z`,
+      valueRenderOption: "UNFORMATTED_VALUE"
+    });
+    const mainRows = mainDataRes.data.values || [];
+    
+    const headers = mainRows[0] || [];
+    const roundColIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "round");
+    
+    if (roundColIndex !== -1) {
+      // Find row in main sheet by phone (usually col 5 is Phone based on standard ITI sheet layout, but check anywhere)
+      const mainRowIndex = mainRows.findIndex(row => row.some(cell => String(cell).trim() === String(phone).trim()));
+      
+      if (mainRowIndex !== -1) {
+        const colLetter = getColumnLetter(roundColIndex);
+        await sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'${mainTabTitle}'!${colLetter}${mainRowIndex + 1}`,
+          valueInputOption: "USER_ENTERED",
+          requestBody: { values: [[""]] }
+        });
+      }
+    }
+
+    // Step C: Revalidate
+    revalidatePath("/classroom");
+    revalidatePath("/interviews");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Kick student error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to kick student" };
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction } from "./actions";
+import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction, kickStudentFromRoundAction } from "./actions";
 
 export type Student = {
   id: string;
@@ -250,6 +250,21 @@ export function ClassroomTable({
     } finally {
       setIsManipulating(false);
     }
+  const handleKick = async (phone: string, name: string) => {
+    if (!selectedRound) return;
+    if (!window.confirm(`Are you sure you want to kick ${name} from ${selectedRound}? They will be returned to the interview pool.`)) return;
+    
+    setIsManipulating(true);
+    try {
+      const result = await kickStudentFromRoundAction(phone, selectedRound);
+      if (result.success) {
+        router.refresh();
+      } else {
+        alert(result.error || "Failed to kick student");
+      }
+    } finally {
+      setIsManipulating(false);
+    }
   };
 
   return (
@@ -408,6 +423,15 @@ export function ClassroomTable({
                       )}
                       {syncingId === student.id && (
                         <span className="text-xs text-slate-500 animate-pulse">Syncing...</span>
+                      )}
+                      {isAdmin && (
+                        <button
+                          onClick={() => handleKick(student.phone, student.name)}
+                          disabled={isManipulating}
+                          className="mt-1 bg-red-950/80 border border-red-900 hover:bg-red-900 text-red-200 text-[10px] px-2 py-0.5 rounded shadow-sm disabled:opacity-50 transition-colors"
+                        >
+                          Kick
+                        </button>
                       )}
                     </div>
                   </td>

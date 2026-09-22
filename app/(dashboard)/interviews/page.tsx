@@ -10,9 +10,27 @@ export default async function InterviewsPage() {
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   if (sheetId) {
     try {
-      // Exclude header row if readMainRegistrationSheet includes it?
-      // Actually readMainRegistrationSheet fetches 'Form Responses 1'!A2:N so it excludes header.
-      rows = await readMainRegistrationSheet(sheetId);
+      // First get headers to find the Round column dynamically
+      const { getAuthClient } = await import("@/lib/googleSheets");
+      const sheets = await getAuthClient();
+      const tabTitle = 'Form _Responses_1';
+      
+      const headerRes = await sheets.spreadsheets.values.get({
+        spreadsheetId: sheetId,
+        range: `'${tabTitle}'!1:1`
+      });
+      const headers = headerRes.data.values?.[0] || [];
+      const roundColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "round");
+
+      // Fetch all rows (excluding header)
+      const allRows = await readMainRegistrationSheet(sheetId);
+      
+      // Filter out students who already have a round assigned
+      if (roundColIndex !== -1) {
+        rows = allRows.filter(row => !row[roundColIndex] || String(row[roundColIndex]).trim() === "");
+      } else {
+        rows = allRows;
+      }
     } catch (error) {
       console.error("Failed to fetch applicants:", error);
     }

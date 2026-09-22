@@ -16,7 +16,7 @@ export async function processApplicantStatus(applicant: { id: string; name: stri
 
   try {
     const values = [[applicant.name, applicant.phone, applicant.course, applicant.round]];
-    await appendCourseSheet(rosterSheetId, `${applicant.course}!A:D`, values);
+    await appendCourseSheet(rosterSheetId, `'${applicant.course}'!A:D`, values);
     
     return { success: true, message: `Applicant ${applicant.name} passed and was added to the roster.` };
   } catch (error: unknown) {
