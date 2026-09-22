@@ -28,7 +28,7 @@ export const authOptions: NextAuthOptions = {
           name: user.email.split("@")[0],
           email: user.email,
           role: user.role as UserRole,
-          assignedRound: user.assignedRound,
+          assignedRounds: user.assignedRounds,
         };
       },
     }),
@@ -42,7 +42,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.role = user.role;
         token.id = user.id;
-        token.assignedRound = user.assignedRound;
+        token.assignedRounds = user.assignedRounds;
       }
       return token;
     },
@@ -50,7 +50,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.role = token.role;
         session.user.id = token.id as string;
-        session.user.assignedRound = token.assignedRound as string | undefined;
+        session.user.assignedRounds = token.assignedRounds as string[] | undefined;
       }
       return session;
     },

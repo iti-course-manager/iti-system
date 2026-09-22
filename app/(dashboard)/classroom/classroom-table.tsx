@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction, kickStudentFromRoundAction } from "./actions";
+import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction, kickStudentFromRoundAction, toggleStaffForRound } from "./actions";
 
 export type Student = {
   id: string;
@@ -24,7 +24,8 @@ export function ClassroomTable({
   selectedRound,
   startColIndex,
   canManageStructure,
-  isAdmin
+  isAdmin,
+  staffList
 }: { 
   initialStudents: Student[];
   attendanceDays: string[];
@@ -34,6 +35,7 @@ export function ClassroomTable({
   startColIndex: number;
   canManageStructure: boolean;
   isAdmin: boolean;
+  staffList?: { email: string; name: string; isAssigned: boolean }[];
 }) {
   const router = useRouter();
   const [students, setStudents] = useState<Student[]>(initialStudents);
@@ -269,6 +271,22 @@ export function ClassroomTable({
     }
   };
 
+  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+  const handleToggleStaff = async (email: string, currentAssignStatus: boolean) => {
+    if (!selectedRound) return;
+    setIsManipulating(true);
+    try {
+      const result = await toggleStaffForRound(email, selectedRound, !currentAssignStatus);
+      if (result.success) {
+        router.refresh();
+      } else {
+        alert(result.error || "Failed to toggle staff");
+      }
+    } finally {
+      setIsManipulating(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-4">
@@ -281,9 +299,14 @@ export function ClassroomTable({
             <button onClick={handleAddTask} disabled={isManipulating} className="bg-green-900/50 hover:bg-green-800 text-green-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">+ Add Task</button>
             <button onClick={handleRemoveTask} disabled={isManipulating || taskNames.length === 0} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded disabled:opacity-50">- Remove Task</button>
             {isAdmin && (
-              <button onClick={handleDeleteRound} disabled={isManipulating} className="bg-red-900/50 hover:bg-red-800 text-red-200 border border-red-700 ml-4 text-xs px-3 py-1.5 rounded shadow-sm disabled:opacity-50 transition-colors">
-                Delete Round
-              </button>
+              <>
+                <button onClick={() => setIsStaffModalOpen(true)} disabled={isManipulating} className="bg-purple-900/50 hover:bg-purple-800 text-purple-200 border border-purple-700 ml-4 text-xs px-3 py-1.5 rounded shadow-sm disabled:opacity-50 transition-colors">
+                  Assign Staff
+                </button>
+                <button onClick={handleDeleteRound} disabled={isManipulating} className="bg-red-900/50 hover:bg-red-800 text-red-200 border border-red-700 ml-2 text-xs px-3 py-1.5 rounded shadow-sm disabled:opacity-50 transition-colors">
+                  Delete Round
+                </button>
+              </>
             )}
           </div>
         )}
@@ -295,6 +318,40 @@ export function ClassroomTable({
           className="w-full md:w-72 bg-slate-900 border border-slate-700 text-white rounded-md py-2 px-3 text-sm focus:ring-2 focus:ring-accent focus:outline-none placeholder-slate-500 shadow-sm ml-auto"
         />
       </div>
+
+      {isStaffModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-[#0f172a] rounded-xl border border-slate-800 shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
+              <h2 className="text-lg font-semibold text-white">Assign Staff to {selectedRound}</h2>
+              <button onClick={() => setIsStaffModalOpen(false)} className="text-slate-400 hover:text-white transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1">
+              {staffList && staffList.length > 0 ? (
+                <ul className="space-y-3">
+                  {staffList.map(staff => (
+                    <li key={staff.email} className="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-800">
+                      <div>
+                        <div className="text-sm font-medium text-slate-200">{staff.name}</div>
+                        <div className="text-xs text-slate-500">{staff.email}</div>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" className="sr-only peer" checked={staff.isAssigned} onChange={() => handleToggleStaff(staff.email, staff.isAssigned)} disabled={isManipulating} />
+                        <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent disabled:opacity-50"></div>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-slate-400 text-center py-4">No instructors or coordinators found.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left text-slate-300">

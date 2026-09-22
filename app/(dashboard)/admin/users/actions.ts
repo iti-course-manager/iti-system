@@ -12,7 +12,7 @@ export async function getUsersAction() {
   return await getSystemUsers();
 }
 
-export async function addUserAction(email: string, passwordPlain: string, role: string) {
+export async function addUserAction(email: string, passwordPlain: string, role: string, assignedRounds: string = "") {
   const session = await getRequiredSession();
   if (session.user.role !== "admin") throw new Error("Unauthorized");
 
@@ -32,7 +32,7 @@ export async function addUserAction(email: string, passwordPlain: string, role: 
     range: "'SystemUsers'!A1",
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [[email.toLowerCase().trim(), hash, role.toLowerCase().trim()]],
+      values: [[email.toLowerCase().trim(), hash, role.toLowerCase().trim(), assignedRounds]],
     },
   });
 
@@ -40,7 +40,7 @@ export async function addUserAction(email: string, passwordPlain: string, role: 
   return { success: true };
 }
 
-export async function updateUserAction(rowIndex: number, currentEmail: string, newEmail: string, newPasswordPlain: string | null, newRole: string) {
+export async function updateUserAction(rowIndex: number, currentEmail: string, newEmail: string, newPasswordPlain: string | null, newRole: string, newAssignedRounds: string = "") {
   const session = await getRequiredSession();
   if (session.user.role !== "admin") throw new Error("Unauthorized");
 
@@ -62,10 +62,10 @@ export async function updateUserAction(rowIndex: number, currentEmail: string, n
   const sheets = await getAuthClient();
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `'SystemUsers'!A${rowIndex + 1}:C${rowIndex + 1}`,
+    range: `'SystemUsers'!A${rowIndex + 1}:D${rowIndex + 1}`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [[newEmail.toLowerCase().trim(), finalHash, newRole.toLowerCase().trim()]],
+      values: [[newEmail.toLowerCase().trim(), finalHash, newRole.toLowerCase().trim(), newAssignedRounds]],
     },
   });
 

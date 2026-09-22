@@ -18,9 +18,9 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
       const excludedTabs = ['SystemUsers', 'Form Responses 1', 'Form_Responses_1', 'Form _Responses_1'];
       tabs = allTabs.filter(tab => !excludedTabs.includes(tab));
       
-      if (session.user.role === "instructor") {
-        if (session.user.assignedRound) {
-          tabs = tabs.filter(tab => tab === session.user.assignedRound);
+      if (session.user.role === "instructor" || session.user.role === "coordinator") {
+        if (session.user.assignedRounds && session.user.assignedRounds.length > 0) {
+          tabs = tabs.filter(tab => session.user.assignedRounds!.includes(tab));
         } else {
           tabs = [];
         }
@@ -31,8 +31,11 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
   }
 
   const resolvedParams = await searchParams;
-  const selectedRound = (session.user.role === "instructor" && session.user.assignedRound) 
-    ? session.user.assignedRound 
+  const isStaff = session.user.role === "instructor" || session.user.role === "coordinator";
+  const staffHasRounds = session.user.assignedRounds && session.user.assignedRounds.length > 0;
+  
+  const selectedRound = (isStaff && staffHasRounds)
+    ? (resolvedParams.round && session.user.assignedRounds!.includes(resolvedParams.round) ? resolvedParams.round : session.user.assignedRounds![0])
     : (resolvedParams.round || tabs[0] || "");
 
   if (sheetId && selectedRound) {
@@ -99,6 +102,19 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
   // The prompt asks for Python Level 1 auto-pass. The allocator pushes normalized course names.
   const inferredCourse = students.length > 0 ? normalizeCourseName(rows[1]?.[9] || "") : "";
 
+  let staffList: { email: string; name: string; isAssigned: boolean }[] = [];
+  if (session.user.role === "admin") {
+    const { getSystemUsers } = await import("@/lib/users");
+    const allUsers = await getSystemUsers();
+    staffList = allUsers
+      .filter(u => u.role === "instructor" || u.role === "coordinator")
+      .map(u => ({
+        email: u.email,
+        name: u.email.split('@')[0],
+        isAssigned: u.assignedRounds?.includes(selectedRound) || false
+      }));
+  }
+
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Classroom Management">
       <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
@@ -112,8 +128,9 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
         selectedCourse={inferredCourse || undefined} 
         selectedRound={selectedRound} 
         startColIndex={startColIndex}
-        canManageStructure={session.user.role === "admin" || (session.user.role === "instructor" && session.user.assignedRound === selectedRound)}
+        canManageStructure={session.user.role === "admin" || (session.user.role === "instructor" && !!session.user.assignedRounds?.includes(selectedRound))}
         isAdmin={session.user.role === "admin"}
+        staffList={staffList}
       />
     </DashboardShell>
   );

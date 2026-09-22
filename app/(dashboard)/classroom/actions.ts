@@ -21,7 +21,7 @@ export async function syncStudentRowAction(
 
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRound === roundName))) {
+    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
       throw new Error("Unauthorized: Cannot modify data for this round");
     }
 
@@ -54,7 +54,7 @@ export async function syncStudentRowAction(
 export async function addRoundColumnAction(roundName: string, insertIndex: number, newHeaderText: string) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRound === roundName))) {
+    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
       throw new Error("Unauthorized: Cannot modify structure for this round");
     }
 
@@ -74,7 +74,7 @@ export async function addRoundColumnAction(roundName: string, insertIndex: numbe
 export async function removeRoundColumnAction(roundName: string, deleteIndex: number) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRound === roundName))) {
+    if (!session || (session.user.role !== "admin" && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
       throw new Error("Unauthorized: Cannot modify structure for this round");
     }
 
@@ -206,5 +206,50 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
   } catch (error: unknown) {
     console.error("Kick student error:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to kick student" };
+  }
+}
+export async function toggleStaffForRound(email: string, roundName: string, assign: boolean) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "admin") {
+      throw new Error("Unauthorized: Only admins can assign staff");
+    }
+
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+
+    const { getSystemUsers } = await import("@/lib/users");
+    const users = await getSystemUsers();
+    const targetUser = users.find(u => u.email === email.toLowerCase().trim());
+
+    if (!targetUser) throw new Error("Staff member not found");
+
+    let currentRounds = targetUser.assignedRounds || [];
+    
+    if (assign) {
+      if (!currentRounds.includes(roundName)) {
+        currentRounds.push(roundName);
+      }
+    } else {
+      currentRounds = currentRounds.filter(r => r !== roundName);
+    }
+
+    const newRoundsStr = currentRounds.join(", ");
+    
+    const sheets = await getAuthClient();
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'SystemUsers'!D${targetUser.rowIndex + 1}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: {
+        values: [[newRoundsStr]],
+      },
+    });
+
+    revalidatePath("/classroom");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Assign staff error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to assign staff" };
   }
 }

@@ -5,7 +5,7 @@ import { addUserAction, updateUserAction, deleteUserAction } from "./actions";
 import type { SystemUser } from "@/lib/users";
 import { Trash, Edit2, UserPlus, X } from "lucide-react";
 
-export function UsersClient({ initialUsers }: { initialUsers: SystemUser[] }) {
+export function UsersClient({ initialUsers, availableRounds }: { initialUsers: SystemUser[], availableRounds: string[] }) {
   const [users, setUsers] = useState<SystemUser[]>(initialUsers);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -15,6 +15,7 @@ export function UsersClient({ initialUsers }: { initialUsers: SystemUser[] }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("coordinator");
+  const [assignedRounds, setAssignedRounds] = useState<string[]>([]);
   
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -25,6 +26,7 @@ export function UsersClient({ initialUsers }: { initialUsers: SystemUser[] }) {
     setEmail("");
     setPassword("");
     setRole("coordinator");
+    setAssignedRounds([]);
     setErrorMsg(null);
     setIsModalOpen(true);
   };
@@ -35,6 +37,7 @@ export function UsersClient({ initialUsers }: { initialUsers: SystemUser[] }) {
     setEmail(user.email);
     setPassword(""); // Keep blank unless they want to change it
     setRole(user.role);
+    setAssignedRounds(user.assignedRounds || []);
     setErrorMsg(null);
     setIsModalOpen(true);
   };
@@ -45,18 +48,20 @@ export function UsersClient({ initialUsers }: { initialUsers: SystemUser[] }) {
     setErrorMsg(null);
 
     try {
+      const roundsStr = assignedRounds.join(", ");
+      
       if (modalMode === "add") {
         if (!password) {
           throw new Error("Password is required for new users");
         }
-        const res = await addUserAction(email, password, role);
+        const res = await addUserAction(email, password, role, roundsStr);
         if (!res.success) throw new Error(res.error);
         
         // Optimistic refresh logic usually better handled by next/navigation router.refresh, but we just reload window for simplicity
         window.location.reload();
       } else {
         if (!activeUser) return;
-        const res = await updateUserAction(activeUser.rowIndex, activeUser.email, email, password || null, role);
+        const res = await updateUserAction(activeUser.rowIndex, activeUser.email, email, password || null, role, roundsStr);
         if (!res.success) throw new Error(res.error);
         
         window.location.reload();
@@ -187,9 +192,35 @@ export function UsersClient({ initialUsers }: { initialUsers: SystemUser[] }) {
                   className="w-full bg-slate-950 border border-slate-700 text-white rounded-md py-2 px-3 focus:ring-2 focus:ring-accent focus:outline-none"
                 >
                   <option value="coordinator">Coordinator</option>
+                  <option value="instructor">Instructor</option>
                   <option value="admin">Admin</option>
                 </select>
               </div>
+
+              {(role === "instructor" || role === "coordinator") && availableRounds.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">Assigned Rounds</label>
+                  <div className="space-y-2 max-h-40 overflow-y-auto bg-slate-950 border border-slate-700 rounded-md p-3">
+                    {availableRounds.map(round => (
+                      <label key={round} className="flex items-center gap-2 text-sm text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={assignedRounds.includes(round)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setAssignedRounds(prev => [...prev, round]);
+                            } else {
+                              setAssignedRounds(prev => prev.filter(r => r !== round));
+                            }
+                          }}
+                          className="rounded border-slate-600 bg-slate-800 text-accent focus:ring-accent"
+                        />
+                        {round}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="pt-4 flex justify-end gap-3">
                 <button

@@ -10,14 +10,14 @@ declare module "next-auth" {
       email?: string | null;
       image?: string | null;
       role: UserRole;
-      assignedRound?: string;
+      assignedRounds?: string[];
     };
   }
 
   interface User {
     id: string;
     role: UserRole;
-    assignedRound?: string;
+    assignedRounds?: string[];
   }
 }
 
@@ -25,6 +25,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id: string;
     role: UserRole;
-    assignedRound?: string;
+    assignedRounds?: string[];
   }
 }
