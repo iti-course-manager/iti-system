@@ -48,19 +48,17 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
     setErrorMsg(null);
 
     try {
-      const roundsStr = assignedRounds.join(", ");
-      
       if (modalMode === "add") {
         if (!password && currentUserRole === "system_admin") {
           throw new Error("Password is required for new users");
         }
-        const res = await addUserAction(email, password || "default123", role, roundsStr); // Provide default if not sys admin
+        const res = await addUserAction(email, password || "default123", role, assignedRounds); // Provide default if not sys admin
         if (!res.success) throw new Error(res.error);
         
         window.location.reload();
       } else {
         if (!activeUser) return;
-        const res = await updateUserAction(activeUser.rowIndex, activeUser.email, email, password || null, role, roundsStr);
+        const res = await updateUserAction(activeUser.rowIndex, activeUser.email, email, password || null, role, assignedRounds);
         if (!res.success) throw new Error(res.error);
         
         window.location.reload();

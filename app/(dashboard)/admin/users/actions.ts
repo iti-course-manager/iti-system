@@ -12,7 +12,7 @@ export async function getUsersAction() {
   return await getSystemUsers();
 }
 
-export async function addUserAction(email: string, passwordPlain: string, role: string, assignedRounds: string = "") {
+export async function addUserAction(email: string, passwordPlain: string, role: string, assignedRounds: string[] = []) {
   const session = await getRequiredSession();
   if (!['admin', 'system_admin'].includes(session.user.role)) throw new Error("Unauthorized");
 
@@ -32,7 +32,7 @@ export async function addUserAction(email: string, passwordPlain: string, role: 
     range: "'SystemUsers'!A1",
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [[email.toLowerCase().trim(), hash, role.toLowerCase().trim(), assignedRounds]],
+      values: [[email.toLowerCase().trim(), hash, role.toLowerCase().trim(), assignedRounds.join(',')]],
     },
   });
 
@@ -40,7 +40,7 @@ export async function addUserAction(email: string, passwordPlain: string, role: 
   return { success: true };
 }
 
-export async function updateUserAction(rowIndex: number, currentEmail: string, newEmail: string, newPasswordPlain: string | null, newRole: string, newAssignedRounds: string = "") {
+export async function updateUserAction(rowIndex: number, currentEmail: string, newEmail: string, newPasswordPlain: string | null, newRole: string, newAssignedRounds: string[] = []) {
   const session = await getRequiredSession();
   if (!['admin', 'system_admin'].includes(session.user.role)) throw new Error("Unauthorized");
 
@@ -65,7 +65,7 @@ export async function updateUserAction(rowIndex: number, currentEmail: string, n
     range: `'SystemUsers'!A${rowIndex + 1}:D${rowIndex + 1}`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [[newEmail.toLowerCase().trim(), finalHash, newRole.toLowerCase().trim(), newAssignedRounds]],
+      values: [[newEmail.toLowerCase().trim(), finalHash, newRole.toLowerCase().trim(), newAssignedRounds.join(',')]],
     },
   });
 

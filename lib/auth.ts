@@ -23,12 +23,15 @@ export const authOptions: NextAuthOptions = {
         const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!isValid) return null;
         
+        const userFromSheet = { ...user, AssignedRounds: user.assignedRounds?.join(',') || "" };
+        const roundsArray = userFromSheet.AssignedRounds ? userFromSheet.AssignedRounds.split(',').map((r: string) => r.trim()).filter(Boolean) : [];
+        
         return {
-          id: user.email, // using email as ID
+          id: user.email,
           name: user.email.split("@")[0],
           email: user.email,
           role: user.role as UserRole,
-          assignedRounds: user.assignedRounds,
+          assignedRounds: roundsArray,
         };
       },
     }),
