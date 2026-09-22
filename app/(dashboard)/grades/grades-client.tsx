@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { finalizeCourseSync } from "./actions";
+import { useRouter } from "next/navigation";
 
 export type StudentGrade = {
   id: string;
@@ -22,15 +23,22 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { ini
   const [students] = useState<StudentGrade[]>(initialStudents);
   const [isSyncing, setIsSyncing] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const router = useRouter();
 
   const handleFinalize = async () => {
+    if (!selectedCourse) return;
+    if (!window.confirm(
+      `Are you sure you want to finalize "${selectedCourse}"?\n\nThis will:\n• Revoke all staff access to this round\n• Write Succeeded/Disqualified status to the Master Sheet\n\nThis action cannot be undone.`
+    )) return;
+
     setIsSyncing(true);
     setMessage(null);
     
-    const result = await finalizeCourseSync(students);
+    const result = await finalizeCourseSync(students, selectedCourse);
     
     if (result.success) {
-      setMessage({ text: "Successfully finalized course and synced to Google Sheets!", type: "success" });
+      setMessage({ text: result.message || "Successfully finalized course!", type: "success" });
+      router.refresh();
     } else {
       setMessage({ text: result.error || "Failed to sync.", type: "error" });
     }
@@ -43,7 +51,7 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { ini
   return (
     <div className="space-y-4">
       {message && (
-        <div className={`p-4 rounded-md text-sm ${message.type === "success" ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+        <div className={`p-4 rounded-md text-sm ${message.type === "success" ? "bg-green-900/50 border border-green-800 text-green-200" : "bg-red-900/50 border border-red-800 text-red-200"}`}>
           {message.text}
         </div>
       )}
@@ -52,18 +60,18 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { ini
         <div className="flex justify-end mb-4">
           <button
             onClick={handleFinalize}
-            disabled={isSyncing}
+            disabled={isSyncing || !selectedCourse}
             className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent bg-accent text-white hover:bg-red-800 disabled:opacity-50 disabled:pointer-events-none h-10 px-4 py-2"
           >
-            {isSyncing ? "Syncing to Sheets..." : "Finalize Course"}
+            {isSyncing ? "Finalizing..." : "Finalize Course"}
           </button>
         </div>
       )}
 
       <div className="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[70vh] overflow-y-auto relative">
           <table className="w-full text-sm text-left text-slate-300">
-            <thead className="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
+            <thead className="text-xs text-slate-400 uppercase bg-[#0f172a] border-b border-slate-800 sticky top-0 z-10 shadow-md">
               <tr>
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Phone</th>
@@ -107,6 +115,11 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { ini
                           Disqualified
                         </span>
                       )}
+                      {!isAutoPass && !disqualified && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-900/50 border border-green-800 text-green-200">
+                          Succeeded
+                        </span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -114,7 +127,7 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse }: { ini
               {students.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-4 py-8 text-center text-slate-500">
-                    No data available.
+                    No data available. Select a round from the dropdown.
                   </td>
                 </tr>
               )}

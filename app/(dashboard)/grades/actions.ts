@@ -1,38 +1,129 @@
 "use server";
 
-import { writeToCourseSheet } from "@/lib/googleSheets";
+import { getAuthClient } from "@/lib/googleSheets";
+import { getSystemUsers } from "@/lib/users";
+import { getRequiredSession } from "@/lib/session";
+import { revalidatePath } from "next/cache";
 
 import type { StudentGrade } from "./grades-client";
 
-export async function finalizeCourseSync(students: StudentGrade[]) {
-  const rosterSheetId = process.env.COURSE_ROSTER_SHEET_ID;
-  if (!rosterSheetId) {
-    return { success: false, error: "COURSE_ROSTER_SHEET_ID missing" };
+export async function finalizeCourseSync(students: StudentGrade[], activeRound: string) {
+  const session = await getRequiredSession();
+  if (!['admin', 'system_admin'].includes(session.user.role)) {
+    return { success: false, error: "Unauthorized: Only admins can finalize courses." };
+  }
+
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) {
+    return { success: false, error: "MAIN_SPREADSHEET_ID missing." };
+  }
+  if (!activeRound) {
+    return { success: false, error: "No active round specified." };
   }
 
   try {
-    // In a production setup we might update a specific range for all these students
-    // e.g., mapping exactly which column is Project Grade, Exam, Bonus, Total.
-    // For this simulation we will invoke writeToCourseSheet iteratively for each student,
-    // or ideally in batch. We'll use writeToCourseSheet for each as requested by architecture.
-    
-    for (const student of students) {
-      // Fake column range mapping for the merged values
-      const range = `Sheet1!G${student.rowNumber}:J${student.rowNumber}`;
-      
-      const values = [[
-        student.projectGrade, 
-        student.examGrade, 
-        student.bonus, 
-        student.totalScore
-      ]];
-      
-      await writeToCourseSheet(rosterSheetId, range, values);
+    const sheets = await getAuthClient();
+
+    // ── Part 1: Revoke staff access for this round ──
+    const users = await getSystemUsers();
+    const staffToUpdate: { rowIndex: number; newRoundsStr: string }[] = [];
+
+    for (const user of users) {
+      if (user.role === "instructor" || user.role === "coordinator") {
+        const currentRounds = user.assignedRounds || [];
+        if (currentRounds.includes(activeRound)) {
+          const updatedRounds = currentRounds.filter(r => r !== activeRound);
+          staffToUpdate.push({
+            rowIndex: user.rowIndex,
+            newRoundsStr: updatedRounds.join(','),
+          });
+        }
+      }
     }
-    
-    return { success: true };
-  } catch (error) {
-    console.error("Finalize Sync error:", error);
-    return { success: false, error: "Failed to finalize sync" };
+
+    // Batch update AssignedRounds (Column D) for affected staff
+    if (staffToUpdate.length > 0) {
+      const data = staffToUpdate.map(item => ({
+        range: `'SystemUsers'!D${item.rowIndex + 1}`,
+        values: [[item.newRoundsStr]],
+      }));
+
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          valueInputOption: "USER_ENTERED",
+          data,
+        },
+      });
+    }
+
+    // ── Part 2: Write status to Form _Responses_1 Column R ──
+    const tabTitle = "Form _Responses_1";
+
+    // Fetch headers to find Phone column dynamically
+    const headerRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'${tabTitle}'!1:1`,
+    });
+    const headers = (headerRes.data.values?.[0] || []).map((h: string) =>
+      String(h).toLowerCase().trim()
+    );
+    const phoneColIdx = headers.findIndex(
+      (h: string) => h.includes("phone") || h.includes("mobile")
+    );
+    if (phoneColIdx === -1) {
+      return { success: false, error: "Could not find Phone column in registration sheet." };
+    }
+
+    // Fetch all rows from the registration sheet
+    const allRowsRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'${tabTitle}'!A:Z`,
+    });
+    const allRows = allRowsRes.data.values || [];
+
+    // Build a map of phone → status from the finalized students
+    const statusMap = new Map<string, string>();
+    for (const student of students) {
+      const phone = student.phone.trim();
+      if (phone) {
+        statusMap.set(phone, student.isDisqualified ? "Disqualified" : "Succeeded");
+      }
+    }
+
+    // Match and write to Column R (index 17, so column letter = R)
+    const statusUpdates: { range: string; values: string[][] }[] = [];
+    for (let i = 1; i < allRows.length; i++) {
+      const row = allRows[i];
+      const phone = (row[phoneColIdx] || "").trim();
+      if (phone && statusMap.has(phone)) {
+        statusUpdates.push({
+          range: `'${tabTitle}'!R${i + 1}`,
+          values: [[statusMap.get(phone)!]],
+        });
+      }
+    }
+
+    if (statusUpdates.length > 0) {
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          valueInputOption: "USER_ENTERED",
+          data: statusUpdates,
+        },
+      });
+    }
+
+    revalidatePath("/grades");
+    revalidatePath("/classroom");
+
+    return {
+      success: true,
+      message: `Finalized "${activeRound}": ${staffToUpdate.length} staff access(es) revoked, ${statusUpdates.length} student status(es) written.`,
+    };
+  } catch (error: unknown) {
+    console.error("Finalize course error:", error);
+    const msg = error instanceof Error ? error.message : "Failed to finalize course.";
+    return { success: false, error: msg };
   }
 }
