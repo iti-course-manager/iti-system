@@ -1,4 +1,6 @@
 import { google, sheets_v4, Auth } from "googleapis";
+import { unstable_cache } from "next/cache";
+
 let cachedSheetsClient: sheets_v4.Sheets | null = null;
 let cachedAuth: Auth.GoogleAuth | null = null;
 
@@ -35,26 +37,28 @@ export async function getAuthClient() {
 /**
  * Reads data from the Main Registration Sheet.
  * @param spreadsheetId The ID of the Google Spreadsheet
- * @param range The range to read (e.g., "Sheet1!A1:D100")
  * @returns 2D array of strings representing the rows
  */
-export async function readMainRegistrationSheet(spreadsheetId: string): Promise<string[][]> {
-  try {
-    const sheets = await getAuthClient();
-    
-    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-    const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form Responses 1';
-    
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${tabTitle}'!A2:N`,
-    });
-    return (response.data.values as string[][]) || [];
-  } catch (error: unknown) {
-    console.error("Sheets Fetch Error:", error);
-    return [];
-  }
-}
+export const readMainRegistrationSheet = unstable_cache(
+  async (spreadsheetId: string): Promise<string[][]> => {
+    try {
+      const sheets = await getAuthClient();
+      
+      const tabTitle = 'Form Responses 1'; // Hardcoded to avoid extra metadata API call
+      
+      const response = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'${tabTitle}'!A2:N`,
+      });
+      return (response.data.values as string[][]) || [];
+    } catch (error: unknown) {
+      console.error("Sheets Fetch Error:", error);
+      return [];
+    }
+  },
+  ['main-registration-sheet'],
+  { revalidate: 60 }
+);
 
 /**
  * Reads data from a specific Course Sheet (roster, attendance, grades).
