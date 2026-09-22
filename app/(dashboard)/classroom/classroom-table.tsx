@@ -166,14 +166,14 @@ export function ClassroomTable({
       if (student.attendance[day] === "Absent") absentCount++;
     }
 
-    // Rule 2: Missed tasks >= 2 (empty or 0)
+    // Rule 2: Missed tasks >= 3 (empty or 0)
     let missedTasksCount = 0;
     for (const task of taskNames) {
       const val = student.tasks[task];
       if (!val || val.trim() === "" || val === "0") missedTasksCount++;
     }
 
-    return absentCount >= 2 || missedTasksCount >= 2;
+    return absentCount >= 2 || missedTasksCount >= 3;
   };
 
   const [searchQuery, setSearchQuery] = useState("");

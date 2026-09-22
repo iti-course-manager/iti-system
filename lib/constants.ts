@@ -5,7 +5,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   bonusMultiplier: 2,
   tasksPerCourse: 4,
   disqualifyAfterAbsences: 2,
-  disqualifyAfterMissedTasks: 2,
+  disqualifyAfterMissedTasks: 3,
 };
 
 export const ATTENDANCE_STATES = ["Attended", "Absent", "Excused"] as const;
