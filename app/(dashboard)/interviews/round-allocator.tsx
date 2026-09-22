@@ -94,24 +94,74 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   const faculties = useMemo(() => Array.from(new Set(allStudents.map(s => s.faculty).filter(Boolean))), [allStudents]);
 
   const filteredStudents = useMemo(() => {
-    return allStudents.filter(s => {
-      if (courseFilter !== "All" && s.course !== courseFilter) return false;
-      if (universityFilter !== "All" && s.university !== universityFilter) return false;
-      if (facultyFilter !== "All" && s.faculty !== facultyFilter) return false;
+    const filtered = allStudents.filter(s => {
+      const isCourseFilterActive = courseFilter && courseFilter !== "All" && courseFilter !== "All Courses" && courseFilter.toLowerCase() !== "all";
+      if (isCourseFilterActive) {
+        const sf = courseFilter.trim().toLowerCase();
+        const sc = s.course.trim().toLowerCase();
+        if (!sc.includes(sf) && !sf.includes(sc)) return false;
+      }
+
+      const isUniFilterActive = universityFilter && universityFilter !== "All" && universityFilter !== "All Universities" && universityFilter.toLowerCase() !== "all";
+      if (isUniFilterActive) {
+        const sf = universityFilter.trim().toLowerCase();
+        const su = s.university.trim().toLowerCase();
+        if (!su.includes(sf) && !sf.includes(su)) return false;
+      }
+
+      const isFacFilterActive = facultyFilter && facultyFilter !== "All" && facultyFilter !== "All Faculties" && facultyFilter.toLowerCase() !== "all";
+      if (isFacFilterActive) {
+        const sf = facultyFilter.trim().toLowerCase();
+        const sfVal = s.faculty.trim().toLowerCase();
+        
+        let match = false;
+        if (sfVal.includes(sf) || sf.includes(sfVal)) match = true;
+        
+        // Aliases
+        if ((sf.includes("law") || sf.includes("حقوق")) && (sfVal.includes("law") || sfVal.includes("حقوق"))) match = true;
+        if ((sf.includes("engineering") || sf.includes("هندسة")) && (sfVal.includes("engineering") || sfVal.includes("هندسة"))) match = true;
+        if ((sf.includes("commerce") || sf.includes("تجارة")) && (sfVal.includes("commerce") || sfVal.includes("تجارة"))) match = true;
+        if ((sf.includes("science") || sf.includes("علوم")) && (sfVal.includes("science") || sfVal.includes("علوم"))) match = true;
+        if ((sf.includes("arts") || sf.includes("اداب") || sf.includes("آداب")) && (sfVal.includes("arts") || sfVal.includes("اداب") || sfVal.includes("آداب"))) match = true;
+        if ((sf.includes("computer") || sf.includes("حاسبات")) && (sfVal.includes("computer") || sfVal.includes("حاسبات"))) match = true;
+        
+        if (!match) return false;
+      }
       
       if (startDate || endDate) {
-        const date = new Date(s.timestamp);
+        let dateVal = s.timestamp;
+        // Basic handling for common Google Sheets date formats
+        if (dateVal.includes("/")) {
+          const parts = dateVal.split(" ")[0].split("/");
+          if (parts.length === 3 && parts[0].length <= 2) {
+            // Assume DD/MM/YYYY or MM/DD/YYYY, native Date parser usually handles MM/DD/YYYY.
+            // If it's DD/MM/YYYY we might have issues, but let's just let Date() try it first
+          }
+        }
+        
+        const date = new Date(dateVal);
         if (isNaN(date.getTime())) return true;
         
-        if (startDate && date < new Date(startDate)) return false;
+        if (startDate) {
+          const start = new Date(startDate);
+          if (!isNaN(start.getTime()) && date < start) return false;
+        }
         if (endDate) {
           const end = new Date(endDate);
           end.setHours(23, 59, 59, 999);
-          if (date > end) return false;
+          if (!isNaN(end.getTime()) && date > end) return false;
         }
       }
       return true;
     });
+    
+    console.log({
+      totalStudents: allStudents.length,
+      filteredCount: filtered.length,
+      activeFilters: { courseFilter, universityFilter, facultyFilter, startDate, endDate }
+    });
+    
+    return filtered;
   }, [allStudents, courseFilter, universityFilter, facultyFilter, startDate, endDate]);
 
   const getStatus = (id: string) => rejectedIds.has(id) ? "Rejected" : "Passed";
