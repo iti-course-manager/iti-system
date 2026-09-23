@@ -27,16 +27,19 @@ export default async function InterviewsPage() {
       });
       const headers = headerRes.data.values?.[0] || [];
       const roundColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "round");
+      const interviewStatusColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "interview_status");
 
       // Fetch all rows (excluding header)
-      const allRows = await readMainRegistrationSheet(sheetId);
+      rows = await readMainRegistrationSheet(sheetId);
       
-      // Filter out students who already have a round assigned
-      if (roundColIndex !== -1) {
-        rows = allRows.filter(row => !row[roundColIndex] || String(row[roundColIndex]).trim() === "");
-      } else {
-        rows = allRows;
-      }
+      return (
+        <DashboardShell role={session.user.role} name={session.user.name} title="Round Allocation Center">
+          <div className="mb-6 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
+            Filter applicants from the Main Registration Sheet, set their Interview Status, and allocate passed students to specific rounds.
+          </div>
+          <RoundAllocator data={rows} interviewStatusColIndex={interviewStatusColIndex} />
+        </DashboardShell>
+      );
     } catch (error) {
       console.error("Failed to fetch applicants:", error);
     }
@@ -44,10 +47,9 @@ export default async function InterviewsPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Round Allocation Center">
-      <div className="mb-6 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
-        Filter applicants from the Main Registration Sheet and allocate them to specific course rounds.
+      <div className="mb-6 rounded-xl border-red-900/50 bg-red-900/20 px-4 py-3 text-sm text-red-200">
+        Error loading data.
       </div>
-      <RoundAllocator data={rows} />
     </DashboardShell>
   );
 }

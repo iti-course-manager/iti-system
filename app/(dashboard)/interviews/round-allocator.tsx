@@ -2,10 +2,10 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { allocateToRoundAction } from "./actions";
+import { allocateToRoundAction, updateInterviewStatusAction } from "./actions";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
-export function RoundAllocator({ data }: { data: string[][] }) {
+export function RoundAllocator({ data, interviewStatusColIndex }: { data: string[][], interviewStatusColIndex: number }) {
   const [courseFilter, setCourseFilter] = useState("All");
   const [universityFilter, setUniversityFilter] = useState("All");
   const [facultyFilter, setFacultyFilter] = useState("All");
@@ -15,7 +15,6 @@ export function RoundAllocator({ data }: { data: string[][] }) {
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   
-  const [rejectedIds, setRejectedIds] = useState<Set<string>>(new Set());
   const [isMounted, setIsMounted] = useState(false);
 
   const allStudents = useMemo(() => {
@@ -30,9 +29,10 @@ export function RoundAllocator({ data }: { data: string[][] }) {
         university: (row[6] || "Unknown").trim(),
         faculty: (row[7] || "Unknown").trim(),
         course: normalizeCourseName(row[9] || "") || "Unknown",
+        interviewStatus: interviewStatusColIndex !== -1 ? (row[interviewStatusColIndex] || "Pending").trim() : "Pending",
       };
     });
-  }, [data]);
+  }, [data, interviewStatusColIndex]);
 
   // Unified Load Effect
   useEffect(() => {
@@ -56,19 +56,6 @@ export function RoundAllocator({ data }: { data: string[][] }) {
         const savedRound = sessionStorage.getItem("allocator_roundName");
         if (savedRound) setRoundName(savedRound);
         
-        const savedRejectedIds = sessionStorage.getItem("allocator_rejectedIds");
-        if (savedRejectedIds) {
-          setRejectedIds(new Set(JSON.parse(savedRejectedIds)));
-        } else {
-          // Default Logic
-          const initialSet = new Set<string>();
-          allStudents.forEach(student => {
-            if (!student.course.includes("Python (Level 1)")) {
-              initialSet.add(student.id);
-            }
-          });
-          setRejectedIds(initialSet);
-        }
       } catch (e) {
         console.error("Failed to parse sessionStorage", e);
       }
@@ -85,9 +72,8 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       sessionStorage.setItem("allocator_start", startDate);
       sessionStorage.setItem("allocator_end", endDate);
       sessionStorage.setItem("allocator_roundName", roundName);
-      sessionStorage.setItem("allocator_rejectedIds", JSON.stringify(Array.from(rejectedIds)));
     }
-  }, [isMounted, courseFilter, universityFilter, facultyFilter, startDate, endDate, roundName, rejectedIds]);
+  }, [isMounted, courseFilter, universityFilter, facultyFilter, startDate, endDate, roundName]);
 
   const courses = useMemo(() => Array.from(new Set(allStudents.map(s => s.course).filter(Boolean))), [allStudents]);
   const universities = useMemo(() => Array.from(new Set(allStudents.map(s => s.university).filter(Boolean))), [allStudents]);
@@ -164,26 +150,25 @@ export function RoundAllocator({ data }: { data: string[][] }) {
     return filtered;
   }, [allStudents, courseFilter, universityFilter, facultyFilter, startDate, endDate]);
 
-  const getStatus = (id: string) => rejectedIds.has(id) ? "Rejected" : "Passed";
 
   const handleAllocate = async () => {
     if (!roundName.trim()) {
       setMessage({ text: "Please provide a Target Round Name.", type: "error" });
       return;
     }
-    const passedStudents = filteredStudents.filter(s => getStatus(s.id) === "Passed");
+    const passedStudents = filteredStudents.filter(s => s.interviewStatus === "Pass");
     if (passedStudents.length === 0) {
-      setMessage({ text: "No students are marked as Passed.", type: "error" });
+      setMessage({ text: "No students are currently marked as 'Pass'.", type: "error" });
       return;
     }
 
     setIsAllocating(true);
     setMessage(null);
 
-    const payload = filteredStudents.map(s => ({
+    const payload = passedStudents.map(s => ({
       originalRow: s.originalRow,
-      status: getStatus(s.id) as "Passed" | "Rejected",
-      rowNumber: s.index + 2 // A2 is row 2
+      status: "Passed" as const,
+      rowNumber: s.index + 2
     }));
 
     const result = await allocateToRoundAction(roundName, payload);
@@ -194,14 +179,12 @@ export function RoundAllocator({ data }: { data: string[][] }) {
       setRoundName("");
       
       // Cleanup
-      setRejectedIds(new Set());
       sessionStorage.removeItem("allocator_course");
       sessionStorage.removeItem("allocator_university");
       sessionStorage.removeItem("allocator_faculty");
       sessionStorage.removeItem("allocator_start");
       sessionStorage.removeItem("allocator_end");
       sessionStorage.removeItem("allocator_roundName");
-      sessionStorage.removeItem("allocator_rejectedIds");
     } else {
       setMessage({ text: result.error || "Failed to allocate.", type: "error" });
     }
@@ -298,7 +281,7 @@ export function RoundAllocator({ data }: { data: string[][] }) {
           disabled={isAllocating || filteredStudents.length === 0}
           className="w-full md:w-auto inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors bg-accent text-white hover:bg-red-800 disabled:opacity-50 h-10 px-6 py-2 whitespace-nowrap"
         >
-          {isAllocating ? "Allocating..." : `Allocate ${filteredStudents.filter(s => getStatus(s.id) === "Passed").length} Passed Students to Round`}
+          {isAllocating ? "Allocating..." : `Allocate ${filteredStudents.filter(s => s.interviewStatus === "Pass").length} Passed Students to Round`}
         </button>
       </div>
 
@@ -307,34 +290,7 @@ export function RoundAllocator({ data }: { data: string[][] }) {
         <div className="sticky top-0 z-20 px-4 py-3 border-b border-slate-800 flex justify-between items-center bg-slate-950 rounded-t-xl">
           <h4 className="text-sm font-medium text-slate-300">Live Preview ({filteredStudents.length} matches)</h4>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setRejectedIds(prev => {
-                  const newSet = new Set(prev);
-                  filteredStudents.forEach(student => {
-                    newSet.delete(student.id);
-                  });
-                  return newSet;
-                });
-              }}
-              className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 border border-emerald-800"
-            >
-              Pass All
-            </button>
-            <button
-              onClick={() => {
-                setRejectedIds(prev => {
-                  const newSet = new Set(prev);
-                  filteredStudents.forEach(student => {
-                    newSet.add(student.id);
-                  });
-                  return newSet;
-                });
-              }}
-              className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 border border-rose-800"
-            >
-              Reject All
-            </button>
+            <span className="text-xs text-slate-400 mr-2">Status Actions (Saving instantly to Sheet):</span>
           </div>
         </div>
         <div className="relative">
@@ -351,8 +307,8 @@ export function RoundAllocator({ data }: { data: string[][] }) {
             </thead>
             <tbody>
               {filteredStudents.slice(0, 50).map((student, index) => {
-                const status = getStatus(student.id);
-                const isRejected = status === "Rejected";
+                const status = student.interviewStatus;
+                const isRejected = status === "Reject";
 
                 return (
                   <tr key={`${student.id}-${index}`} className={`border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors ${isRejected ? 'opacity-50' : ''}`}>
@@ -362,24 +318,25 @@ export function RoundAllocator({ data }: { data: string[][] }) {
                     <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.university}</td>
                     <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.faculty}</td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => setRejectedIds(prev => {
-                            const newSet = new Set(prev);
-                            newSet.delete(student.id);
-                            return newSet;
-                          })}
-                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Passed" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+                          disabled={interviewStatusColIndex === -1}
+                          onClick={() => updateInterviewStatusAction(student.index + 2, interviewStatusColIndex, "Pass")}
+                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Pass" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
                         >
                           Pass
                         </button>
                         <button
-                          onClick={() => setRejectedIds(prev => {
-                            const newSet = new Set(prev);
-                            newSet.add(student.id);
-                            return newSet;
-                          })}
-                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Rejected" ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+                          disabled={interviewStatusColIndex === -1}
+                          onClick={() => updateInterviewStatusAction(student.index + 2, interviewStatusColIndex, "Waitlist")}
+                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Waitlist" ? "bg-amber-500 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
+                        >
+                          Waitlist
+                        </button>
+                        <button
+                          disabled={interviewStatusColIndex === -1}
+                          onClick={() => updateInterviewStatusAction(student.index + 2, interviewStatusColIndex, "Reject")}
+                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Reject" ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
                         >
                           Reject
                         </button>

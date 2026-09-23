@@ -25,8 +25,44 @@ export async function processApplicantStatus(applicant: { id: string; name: stri
   }
 }
 
-import { allocateToRound, updateInterviewStatuses, updateRoundStatuses } from "@/lib/googleSheets";
+import { allocateToRound, updateRoundStatuses } from "@/lib/googleSheets";
+import { getAuthClient } from "@/lib/googleSheets";
 import { revalidatePath } from "next/cache";
+
+function getColumnLetter(colIndex: number) {
+  let temp, letter = '';
+  let idx = colIndex;
+  while (idx >= 0) {
+    temp = idx % 26;
+    letter = String.fromCharCode(temp + 65) + letter;
+    idx = (idx - temp - 26) / 26;
+  }
+  return letter;
+}
+
+export async function updateInterviewStatusAction(rowNumber: number, colIndex: number, status: string) {
+  try {
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+    const sheets = await getAuthClient();
+    const colLetter = getColumnLetter(colIndex);
+    
+    // Write directly to Form_Responses_1
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'Form_Responses_1'!${colLetter}${rowNumber}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[status]] },
+    });
+    
+    revalidatePath("/(dashboard)/interviews");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Failed to update status:", error);
+    return { success: false, error: "Failed to update status" };
+  }
+}
+
 
 export async function allocateToRoundAction(roundName: string, payload: { originalRow: (string | number | boolean)[], status: "Passed" | "Rejected", rowNumber: number }[]) {
   try {
@@ -39,9 +75,6 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       // Update the "Round" column for passed students on the Main Registration Sheet
       await updateRoundStatuses(roundName, passedPayload.map(p => ({ rowNumber: p.rowNumber })));
     }
-    
-    // Update the interview column on the Main Registration Sheet
-    await updateInterviewStatuses(payload);
     
     // Refresh any pages that depend on this data
     revalidatePath("/(dashboard)/classroom", "page");

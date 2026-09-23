@@ -48,7 +48,7 @@ export const readMainRegistrationSheet = unstable_cache(
       
       const response = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${tabTitle}'!A2:Z`,
+        range: `'${tabTitle}'!A2:ZZ`,
         valueRenderOption: "FORMATTED_VALUE"
       });
       const rows = (response.data.values as string[][]) || [];
