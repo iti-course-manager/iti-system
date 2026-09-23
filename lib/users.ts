@@ -1,4 +1,5 @@
 import { getAuthClient } from "@/lib/googleSheets";
+import { cache } from "react";
 
 export type SystemUser = {
   email: string;
@@ -10,7 +11,7 @@ export type SystemUser = {
   rowIndex: number; // 0-indexed mapped to row in sheet
 };
 
-export async function getSystemUsers(): Promise<SystemUser[]> {
+export const getSystemUsers = cache(async (): Promise<SystemUser[]> => {
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) {
     console.error("MAIN_SPREADSHEET_ID missing");
@@ -88,4 +89,4 @@ export async function getSystemUsers(): Promise<SystemUser[]> {
     console.error("Error getting system users:", error);
     return [];
   }
-}
+});

@@ -91,9 +91,10 @@ export async function deleteUserAction(rowIndex: number, email: string) {
   }
 
   const sheets = await getAuthClient();
-  const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-  const sheet = spreadsheet.data.sheets?.find(s => s.properties?.title === "SystemUsers");
-  if (!sheet?.properties?.sheetId) throw new Error("Sheet not found");
+  const { getAllTabsWithIds } = await import("@/lib/googleSheets");
+  const tabs = await getAllTabsWithIds();
+  const sheetId = tabs.find(s => s.title === "SystemUsers")?.sheetId;
+  if (sheetId === undefined) throw new Error("Sheet not found");
 
   await sheets.spreadsheets.batchUpdate({
     spreadsheetId,
@@ -102,7 +103,7 @@ export async function deleteUserAction(rowIndex: number, email: string) {
         {
           deleteDimension: {
             range: {
-              sheetId: sheet.properties.sheetId,
+              sheetId: sheetId,
               dimension: "ROWS",
               startIndex: rowIndex, // 0-indexed in API, so rowIndex 1 (Row 2) is startIndex 1
               endIndex: rowIndex + 1,

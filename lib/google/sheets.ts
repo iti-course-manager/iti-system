@@ -1,5 +1,6 @@
 import { COURSE_FIXED_HEADERS, DEFAULT_SETTINGS, SHEET_TABS } from "@/lib/constants";
 import { getSheetsClient, getSpreadsheetId } from "@/lib/google/client";
+import { cache } from "react";
 import type {
   CourseSheetMeta,
   ProjectGradeRecord,
@@ -34,14 +35,14 @@ function pick(record: Record<string, string>, keys: string[]): string {
   return "";
 }
 
-export async function getSheetValues(range: string): Promise<string[][]> {
+export const getSheetValues = cache(async (range: string): Promise<string[][]> => {
   const sheets = getSheetsClient();
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: getSpreadsheetId(),
     range,
   });
   return (response.data.values as string[][] | undefined) ?? [];
-}
+});
 
 export async function updateSheetValues(
   range: string,
@@ -70,9 +71,9 @@ export async function appendSheetValues(
   });
 }
 
-export async function listSheetTitles(): Promise<
+export const listSheetTitles = cache(async (): Promise<
   { title: string; sheetId: number }[]
-> {
+> => {
   const sheets = getSheetsClient();
   const response = await sheets.spreadsheets.get({
     spreadsheetId: getSpreadsheetId(),
@@ -87,10 +88,10 @@ export async function listSheetTitles(): Promise<
       }))
       .filter((sheet) => sheet.title) ?? []
   );
-}
+});
 
 /** Read-only: main registration workbook tab. */
-export async function getRegistrationStudents(): Promise<RegistrationStudent[]> {
+export const getRegistrationStudents = cache(async (): Promise<RegistrationStudent[]> => {
   const values = await getSheetValues(`'${SHEET_TABS.registration}'`);
   return rowsToObjects(values).map((raw) => ({
     name: pick(raw, ["Name", "Full Name", "Student Name"]),
@@ -102,17 +103,17 @@ export async function getRegistrationStudents(): Promise<RegistrationStudent[]> 
     year: pick(raw, ["Year"]),
     raw,
   }));
-}
+});
 
 /** Read-only: imported project grades matched later by Name/Phone. */
-export async function getProjectGrades(): Promise<ProjectGradeRecord[]> {
+export const getProjectGrades = cache(async (): Promise<ProjectGradeRecord[]> => {
   const values = await getSheetValues(`'${SHEET_TABS.projectGrades}'`);
   return rowsToObjects(values).map((raw) => ({
     name: pick(raw, ["Name", "Full Name", "Student Name"]),
     phone: pick(raw, ["Phone", "Phone Number", "Mobile"]),
     projectGrade: Number(pick(raw, ["Project Grade", "Grade", "Score"]) || 0),
   }));
-}
+});
 
 export function matchProjectGrade(
   student: { name: string; phone: string },
@@ -128,7 +129,7 @@ export function matchProjectGrade(
   return match?.projectGrade ?? 0;
 }
 
-export async function getSystemSettings(): Promise<SystemSettings> {
+export const getSystemSettings = cache(async (): Promise<SystemSettings> => {
   try {
     const values = await getSheetValues(`'${SHEET_TABS.settings}'!A1:B20`);
     const map = Object.fromEntries(
@@ -150,7 +151,7 @@ export async function getSystemSettings(): Promise<SystemSettings> {
   } catch {
     return DEFAULT_SETTINGS;
   }
-}
+});
 
 export async function saveSystemSettings(settings: SystemSettings): Promise<void> {
   await updateSheetValues(`'${SHEET_TABS.settings}'!A1:B6`, [

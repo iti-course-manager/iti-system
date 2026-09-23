@@ -78,7 +78,7 @@ export const readMainRegistrationSheet = unstable_cache(
  * @param range The range to read (e.g., "Python Basics!A:Z")
  * @returns 2D array of strings representing the rows
  */
-export async function readCourseSheet(spreadsheetId: string, range: string): Promise<string[][]> {
+export const readCourseSheet = cache(async (spreadsheetId: string, range: string): Promise<string[][]> => {
   try {
     const sheets = await getAuthClient();
     const response = await sheets.spreadsheets.values.get({
@@ -101,9 +101,9 @@ export async function readCourseSheet(spreadsheetId: string, range: string): Pro
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error("Error reading from Course Sheet:", errorMessage);
-    throw new Error("Failed to read Course Sheet. Check console for details.");
+    return [];
   }
-}
+});
 
 /**
  * Reads data from the Project Grades Sheet.
@@ -111,7 +111,7 @@ export async function readCourseSheet(spreadsheetId: string, range: string): Pro
  * @param range The range to read (e.g., "ProjectGrades!A:C")
  * @returns 2D array of strings representing the rows
  */
-export async function readProjectGradesSheet(spreadsheetId: string, range: string): Promise<string[][]> {
+export const readProjectGradesSheet = cache(async (spreadsheetId: string, range: string): Promise<string[][]> => {
   try {
     const sheets = await getAuthClient();
     const response = await sheets.spreadsheets.values.get({
@@ -122,9 +122,9 @@ export async function readProjectGradesSheet(spreadsheetId: string, range: strin
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error("Error reading from Project Grades Sheet:", errorMessage);
-    throw new Error("Failed to read Project Grades Sheet. Check console for details.");
+    return [];
   }
-}
+});
 
 /**
  * Appends data to a specific Course Sheet (used for pushing new roster records).
@@ -234,10 +234,9 @@ export async function allocateToRound(roundName: string, studentData: (string | 
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID is missing.");
 
-    // Check if the tab exists
-    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-    const tabs = spreadsheet.data.sheets || [];
-    const tabExists = tabs.some(tab => tab.properties?.title === roundName);
+    // Check if the tab exists using the cached function
+    const tabs = await getAllTabsWithIds();
+    const tabExists = tabs.some(tab => tab.title === roundName);
 
     let isNewSheet = false;
     let newSheetId = 0;
@@ -265,7 +264,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
     }
 
     if (isNewSheet) {
-      const mainTabTitle = tabs[0]?.properties?.title || 'Form_Responses_1';
+      const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
       const headerRes = await sheets.spreadsheets.values.get({
         spreadsheetId,
         range: `'${mainTabTitle}'!A1:ZZ1`
@@ -368,7 +367,7 @@ export const getMainSheetTabs = cache(async (): Promise<string[]> => {
   }
 });
 
-export async function getAllTabsWithIds(): Promise<{title: string, sheetId: number}[]> {
+export const getAllTabsWithIds = cache(async (): Promise<{title: string, sheetId: number}[]> => {
   try {
     const sheets = await getAuthClient();
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
@@ -385,7 +384,7 @@ export async function getAllTabsWithIds(): Promise<{title: string, sheetId: numb
     console.error("Error getting all tabs with ids:", error);
     return [];
   }
-}
+});
 
 export async function updateSheetRow(tabName: string, rowNumber: number, rowData: (string|number|boolean)[]) {
   const sheets = await getAuthClient();
@@ -462,8 +461,7 @@ export async function updateInterviewStatuses(payload: { status: "Passed" | "Rej
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
 
-  const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form_Responses_1';
+  const tabTitle = 'Form_Responses_1';
 
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId,
@@ -504,8 +502,7 @@ export async function updateRoundStatuses(roundName: string, payload: { rowNumbe
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
 
-  const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-  const tabTitle = spreadsheet.data.sheets?.[0]?.properties?.title || 'Form_Responses_1';
+  const tabTitle = 'Form_Responses_1';
 
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId,
