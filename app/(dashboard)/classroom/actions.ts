@@ -237,12 +237,16 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
     const newRoundsStr = currentRounds.join(", ");
     
     const sheets = await getAuthClient();
-    await sheets.spreadsheets.values.update({
+    await sheets.spreadsheets.values.batchUpdate({
       spreadsheetId,
-      range: `'SystemUsers'!D${targetUser.rowIndex + 1}`,
-      valueInputOption: "USER_ENTERED",
       requestBody: {
-        values: [[newRoundsStr]],
+        valueInputOption: "USER_ENTERED",
+        data: [
+          {
+            range: `'SystemUsers'!D${targetUser.rowIndex + 1}`,
+            values: [[newRoundsStr]],
+          }
+        ]
       },
     });
 

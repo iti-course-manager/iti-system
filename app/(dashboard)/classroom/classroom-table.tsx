@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction, kickStudentFromRoundAction, toggleStaffForRound } from "./actions";
 
@@ -272,19 +272,45 @@ export function ClassroomTable({
   };
 
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
-  const handleToggleStaff = async (email: string, currentAssignStatus: boolean) => {
-    if (!selectedRound) return;
-    setIsManipulating(true);
-    try {
-      const result = await toggleStaffForRound(email, selectedRound, !currentAssignStatus);
-      if (result.success) {
-        router.refresh();
-      } else {
-        alert(result.error || "Failed to toggle staff");
-      }
-    } finally {
-      setIsManipulating(false);
-    }
+
+  const StaffToggleItem = ({ staff, selectedRound }: { staff: { email: string; name: string; isAssigned: boolean }, selectedRound: string }) => {
+    const [isAssigned, setIsAssigned] = useState(staff.isAssigned);
+    const [isPending, startTransition] = useTransition();
+
+    const handleToggle = () => {
+      if (!selectedRound) return;
+      const newStatus = !isAssigned;
+      setIsAssigned(newStatus); // Optimistic UI
+      
+      startTransition(async () => {
+        const result = await toggleStaffForRound(staff.email, selectedRound, newStatus);
+        if (!result.success) {
+          setIsAssigned(!newStatus); // Revert on failure
+          alert(result.error || "Failed to toggle staff");
+        } else {
+          router.refresh();
+        }
+      });
+    };
+
+    return (
+      <li className="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-800">
+        <div>
+          <div className="text-sm font-medium text-slate-200">{staff.name}</div>
+          <div className="text-xs text-slate-500">{staff.email}</div>
+        </div>
+        <label className="relative inline-flex items-center cursor-pointer">
+          <input 
+            type="checkbox" 
+            className="sr-only peer" 
+            checked={isAssigned} 
+            onChange={handleToggle} 
+            disabled={isPending || isManipulating} 
+          />
+          <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent disabled:opacity-50"></div>
+        </label>
+      </li>
+    );
   };
 
   return (
@@ -332,16 +358,7 @@ export function ClassroomTable({
               {staffList && staffList.length > 0 ? (
                 <ul className="space-y-3">
                   {staffList.map(staff => (
-                    <li key={staff.email} className="flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-800">
-                      <div>
-                        <div className="text-sm font-medium text-slate-200">{staff.name}</div>
-                        <div className="text-xs text-slate-500">{staff.email}</div>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" checked={staff.isAssigned} onChange={() => handleToggleStaff(staff.email, staff.isAssigned)} disabled={isManipulating} />
-                        <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent disabled:opacity-50"></div>
-                      </label>
-                    </li>
+                    <StaffToggleItem key={staff.email} staff={staff} selectedRound={selectedRound || ""} />
                   ))}
                 </ul>
               ) : (
