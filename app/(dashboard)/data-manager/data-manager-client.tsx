@@ -21,7 +21,7 @@ function AddRecordModal({
   activeTab: string; 
   headers: string[]; 
   onClose: () => void;
-  onSuccess: (newRowData: string[], newSheetRowNumber: number) => void;
+  onSuccess: (newRowData: string[]) => void;
 }) {
   const [formData, setFormData] = useState<string[]>(Array(headers.length).fill(""));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -32,12 +32,7 @@ function AddRecordModal({
     startTransition(async () => {
       const res = await addRowAction(activeTab, formData);
       if (res.success) {
-        // We do not have the exact new sheetRowNumber easily without fetching, 
-        // but it will be appended to the end. The parent will handle assigning the ID.
-        // We'll just pass a placeholder 9999 or let parent calculate it from rows.length.
-        // Actually, the server action append might not return the row index.
-        // Let's just pass the row data and the parent will calculate length + 1.
-        onSuccess(formData, 9999); 
+        onSuccess(formData);  
       } else {
         setErrorMsg(res.error || "Failed to add record");
       }
@@ -214,11 +209,14 @@ export function DataManagerClient({
           activeTab={selectedTab} 
           headers={rows[0]?.data || Array.from({ length: maxCols }, (_, i) => `Col ${String.fromCharCode(65 + i)}`)}
           onClose={() => setIsAddModalOpen(false)}
-          onSuccess={(newRowData, newSheetRowNumber) => {
-            setRows(prev => [
-              ...prev, 
-              { id: `new-${Date.now()}`, sheetRowNumber: newSheetRowNumber, data: newRowData }
-            ]);
+          onSuccess={(newRowData) => {
+            setRows(prev => {
+              const newSheetRowNumber = prev.length > 0 ? prev[prev.length - 1].sheetRowNumber + 1 : 1;
+              return [
+                ...prev, 
+                { id: `new-${Date.now()}`, sheetRowNumber: newSheetRowNumber, data: newRowData }
+              ];
+            });
             setIsAddModalOpen(false);
           }}
         />
