@@ -40,13 +40,50 @@ function getColumnLetter(colIndex: number) {
   return letter;
 }
 
-export async function updateInterviewStatusAction(rowNumber: number, colIndex: number, status: string) {
+export async function updateInterviewStatusAction(phone: string, status: string) {
   try {
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
     const sheets = await getAuthClient();
-    const colLetter = getColumnLetter(colIndex);
     
+    // 1. Fetch headers to find Interview_Status and Phone column indexes
+    const headerRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'Form_Responses_1'!A1:ZZ1`,
+    });
+    const headers = headerRes.data.values?.[0] || [];
+    const statusColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "interview_status");
+    const phoneColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "phone");
+
+    if (statusColIndex === -1) {
+      return { success: false, error: "Interview_Status column not found in Google Sheet." };
+    }
+    if (phoneColIndex === -1) {
+      return { success: false, error: "Phone column not found in Google Sheet." };
+    }
+
+    // 2. Fetch all data to find the matching phone number
+    const dataRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'Form_Responses_1'!A:ZZ`,
+    });
+    const rows = dataRes.data.values || [];
+    
+    let targetRowIndex = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i][phoneColIndex] && String(rows[i][phoneColIndex]).trim() === phone.trim()) {
+        targetRowIndex = i;
+        break;
+      }
+    }
+
+    if (targetRowIndex === -1) {
+      return { success: false, error: "Student not found by phone number." };
+    }
+
+    const colLetter = getColumnLetter(statusColIndex);
+    const rowNumber = targetRowIndex + 1; // +1 because array is 0-indexed and Google Sheets is 1-indexed
+
     // Write directly to Form_Responses_1
     await sheets.spreadsheets.values.update({
       spreadsheetId,

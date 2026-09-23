@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useTransition } from "react";
 import { allocateToRoundAction, updateInterviewStatusAction } from "./actions";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
@@ -15,6 +15,7 @@ export function RoundAllocator({ data, interviewStatusColIndex }: { data: string
   const [isAllocating, setIsAllocating] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   
+  const [isPending, startTransition] = useTransition();
   const [isMounted, setIsMounted] = useState(false);
 
   const allStudents = useMemo(() => {
@@ -320,22 +321,34 @@ export function RoundAllocator({ data, interviewStatusColIndex }: { data: string
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
-                          disabled={interviewStatusColIndex === -1}
-                          onClick={() => updateInterviewStatusAction(student.index + 2, interviewStatusColIndex, "Pass")}
+                          disabled={isPending}
+                          onClick={() => {
+                            startTransition(() => {
+                              updateInterviewStatusAction(student.phone, "Pass");
+                            });
+                          }}
                           className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Pass" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
                         >
                           Pass
                         </button>
                         <button
-                          disabled={interviewStatusColIndex === -1}
-                          onClick={() => updateInterviewStatusAction(student.index + 2, interviewStatusColIndex, "Waitlist")}
+                          disabled={isPending}
+                          onClick={() => {
+                            startTransition(() => {
+                              updateInterviewStatusAction(student.phone, "Waitlist");
+                            });
+                          }}
                           className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Waitlist" ? "bg-amber-500 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
                         >
                           Waitlist
                         </button>
                         <button
-                          disabled={interviewStatusColIndex === -1}
-                          onClick={() => updateInterviewStatusAction(student.index + 2, interviewStatusColIndex, "Reject")}
+                          disabled={isPending}
+                          onClick={() => {
+                            startTransition(() => {
+                              updateInterviewStatusAction(student.phone, "Reject");
+                            });
+                          }}
                           className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Reject" ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
                         >
                           Reject
