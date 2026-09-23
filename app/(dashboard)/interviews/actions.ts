@@ -124,18 +124,20 @@ export async function syncEmptyInterviewStatuses(spreadsheetId: string) {
     // Loop through all data rows (skip header)
     for (let i = 1; i < rows.length; i++) {
       const row = rows[i];
-      const currentStatus = row[interviewColIndex] ? String(row[interviewColIndex]).trim() : "";
+      const currentStatus = row.length > interviewColIndex ? row[interviewColIndex] : undefined;
       
-      if (!currentStatus) {
-        const course = String(row[courseColIndex] || "").toLowerCase();
-        const isPython1 = course.includes('python') && (course.includes('lvl 1') || course.includes('level 1') || course.includes('lvl1') || course.includes('1'));
-        const newStatus = isPython1 ? "Pass" : "Waitlist";
-        
-        updates.push({
-          range: `'Form_Responses_1'!${colLetter}${i + 1}`,
-          values: [[newStatus]]
-        });
+      if (currentStatus !== undefined && currentStatus !== null && currentStatus.toString().trim() !== '') {
+        continue;
       }
+      
+      const course = String(row[courseColIndex] || "").toLowerCase();
+      const isPython1 = course.includes('python') && (course.includes('lvl 1') || course.includes('level 1') || course.includes('lvl1') || course.includes('1'));
+      const newStatus = isPython1 ? "Pass" : "Waitlist";
+      
+      updates.push({
+        range: `'Form_Responses_1'!${colLetter}${i + 1}`,
+        values: [[newStatus]]
+      });
     }
 
     if (updates.length > 0) {
