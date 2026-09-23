@@ -53,7 +53,7 @@ export async function updateInterviewStatusAction(phone: string, status: string)
     });
     const headers = headerRes.data.values?.[0] || [];
     const statusColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "interview");
-    const phoneColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "phone");
+    const phoneColIndex = headers.findIndex((h: any) => String(h).toLowerCase().includes('phone') || String(h).includes('رقم') || String(h).toLowerCase().includes('whatsapp'));
 
     if (statusColIndex === -1) {
       return { success: false, error: "Interview column not found in Google Sheet." };
