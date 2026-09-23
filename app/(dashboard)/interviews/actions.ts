@@ -52,11 +52,11 @@ export async function updateInterviewStatusAction(phone: string, status: string)
       range: `'Form_Responses_1'!A1:ZZ1`,
     });
     const headers = headerRes.data.values?.[0] || [];
-    const statusColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "interview_status");
+    const statusColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "interview");
     const phoneColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "phone");
 
     if (statusColIndex === -1) {
-      return { success: false, error: "Interview_Status column not found in Google Sheet." };
+      return { success: false, error: "Interview column not found in Google Sheet." };
     }
     if (phoneColIndex === -1) {
       return { success: false, error: "Phone column not found in Google Sheet." };

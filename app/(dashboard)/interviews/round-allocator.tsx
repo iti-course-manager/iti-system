@@ -5,6 +5,62 @@ import { useState, useMemo, useEffect, useTransition } from "react";
 import { allocateToRoundAction, updateInterviewStatusAction } from "./actions";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 
+function InterviewTableRow({ student, isParentPending }: { student: any, isParentPending: boolean }) {
+  const [localStatus, setLocalStatus] = useState(student.interviewStatus);
+  const [isPending, startTransition] = useTransition();
+
+  const handleUpdate = (newStatus: string) => {
+    const oldStatus = localStatus;
+    setLocalStatus(newStatus); // Optimistic UI
+    
+    startTransition(async () => {
+      const res = await updateInterviewStatusAction(student.phone, newStatus);
+      if (!res.success) {
+        console.error(res.error);
+        setLocalStatus(oldStatus); // Revert
+      }
+    });
+  };
+
+  const isRejected = localStatus === "Reject";
+  const disabled = isPending || isParentPending;
+
+  return (
+    <tr className={`border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors ${isRejected ? 'opacity-50' : ''}`}>
+      <td className={`px-4 py-3 font-medium text-slate-100 ${isRejected ? 'line-through text-slate-400' : ''}`}>{student.name}</td>
+      <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.phone}</td>
+      <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.course}</td>
+      <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.university}</td>
+      <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.faculty}</td>
+      <td className="px-4 py-3 text-right">
+        <div className="flex items-center justify-end gap-1.5">
+          <button
+            disabled={disabled}
+            onClick={() => handleUpdate("Pass")}
+            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${localStatus === "Pass" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
+          >
+            Pass
+          </button>
+          <button
+            disabled={disabled}
+            onClick={() => handleUpdate("Waitlist")}
+            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${localStatus === "Waitlist" ? "bg-amber-500 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
+          >
+            Waitlist
+          </button>
+          <button
+            disabled={disabled}
+            onClick={() => handleUpdate("Reject")}
+            className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${localStatus === "Reject" ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
+          >
+            Reject
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 export function RoundAllocator({ data, interviewStatusColIndex }: { data: string[][], interviewStatusColIndex: number }) {
   const [courseFilter, setCourseFilter] = useState("All");
   const [universityFilter, setUniversityFilter] = useState("All");
@@ -20,6 +76,16 @@ export function RoundAllocator({ data, interviewStatusColIndex }: { data: string
 
   const allStudents = useMemo(() => {
     return data.map((row, index) => {
+      const c = normalizeCourseName(row[9] || "") || "Unknown";
+      let defaultStatus = c.toLowerCase().includes('python lvl 1') ? "Pass" : "Waitlist";
+      
+      let fetchedStatus = interviewStatusColIndex !== -1 ? row[interviewStatusColIndex] : "";
+      if (!fetchedStatus || String(fetchedStatus).trim() === "") {
+        fetchedStatus = defaultStatus;
+      } else {
+        fetchedStatus = String(fetchedStatus).trim();
+      }
+
       return {
         id: `applicant-${row[3] || row[2]}-${row[5] || index}`,
         originalRow: row,
@@ -29,8 +95,8 @@ export function RoundAllocator({ data, interviewStatusColIndex }: { data: string
         phone: row[5] || "Unknown",
         university: (row[6] || "Unknown").trim(),
         faculty: (row[7] || "Unknown").trim(),
-        course: normalizeCourseName(row[9] || "") || "Unknown",
-        interviewStatus: interviewStatusColIndex !== -1 ? (row[interviewStatusColIndex] || "Pending").trim() : "Pending",
+        course: c,
+        interviewStatus: fetchedStatus,
       };
     });
   }, [data, interviewStatusColIndex]);
@@ -307,57 +373,9 @@ export function RoundAllocator({ data, interviewStatusColIndex }: { data: string
               </tr>
             </thead>
             <tbody>
-              {filteredStudents.slice(0, 50).map((student, index) => {
-                const status = student.interviewStatus;
-                const isRejected = status === "Reject";
-
-                return (
-                  <tr key={`${student.id}-${index}`} className={`border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors ${isRejected ? 'opacity-50' : ''}`}>
-                    <td className={`px-4 py-3 font-medium text-slate-100 ${isRejected ? 'line-through text-slate-400' : ''}`}>{student.name}</td>
-                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.phone}</td>
-                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.course}</td>
-                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.university}</td>
-                    <td className={`px-4 py-3 ${isRejected ? 'line-through' : ''}`}>{student.faculty}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          disabled={isPending}
-                          onClick={() => {
-                            startTransition(() => {
-                              updateInterviewStatusAction(student.phone, "Pass");
-                            });
-                          }}
-                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Pass" ? "bg-green-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
-                        >
-                          Pass
-                        </button>
-                        <button
-                          disabled={isPending}
-                          onClick={() => {
-                            startTransition(() => {
-                              updateInterviewStatusAction(student.phone, "Waitlist");
-                            });
-                          }}
-                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Waitlist" ? "bg-amber-500 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
-                        >
-                          Waitlist
-                        </button>
-                        <button
-                          disabled={isPending}
-                          onClick={() => {
-                            startTransition(() => {
-                              updateInterviewStatusAction(student.phone, "Reject");
-                            });
-                          }}
-                          className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${status === "Reject" ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"} disabled:opacity-50`}
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+              {filteredStudents.slice(0, 50).map((student, index) => (
+                <InterviewTableRow key={`${student.id}-${index}`} student={student} isParentPending={isPending} />
+              ))}
               {filteredStudents.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
