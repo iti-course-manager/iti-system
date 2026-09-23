@@ -30,12 +30,10 @@ import { getAuthClient } from "@/lib/googleSheets";
 import { revalidatePath } from "next/cache";
 
 function getColumnLetter(colIndex: number) {
-  let temp, letter = '';
-  let idx = colIndex;
-  while (idx >= 0) {
-    temp = idx % 26;
-    letter = String.fromCharCode(temp + 65) + letter;
-    idx = (idx - temp - 26) / 26;
+  let letter = '';
+  while (colIndex >= 0) {
+    letter = String.fromCharCode((colIndex % 26) + 65) + letter;
+    colIndex = Math.floor(colIndex / 26) - 1;
   }
   return letter;
 }
@@ -100,6 +98,64 @@ export async function updateInterviewStatusAction(phone: string, status: string)
   }
 }
 
+export async function syncEmptyInterviewStatuses(spreadsheetId: string) {
+  try {
+    const sheets = await getAuthClient();
+    
+    // Fetch all data
+    const dataRes = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'Form_Responses_1'!A:ZZ`,
+    });
+    const rows = dataRes.data.values || [];
+    if (rows.length === 0) return { success: true };
+    
+    const headers = rows[0];
+    const interviewColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "interview");
+    const courseColIndex = headers.findIndex((h: any) => String(h).toLowerCase().includes("course"));
+    
+    if (interviewColIndex === -1 || courseColIndex === -1) {
+      return { success: false, error: "Missing Interview or Course column" };
+    }
+
+    const colLetter = getColumnLetter(interviewColIndex);
+    const updates = [];
+
+    // Loop through all data rows (skip header)
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const currentStatus = row[interviewColIndex] ? String(row[interviewColIndex]).trim() : "";
+      
+      if (!currentStatus) {
+        const course = String(row[courseColIndex] || "").toLowerCase();
+        const isPython1 = course.includes('python') && (course.includes('lvl 1') || course.includes('level 1') || course.includes('lvl1') || course.includes('1'));
+        const newStatus = isPython1 ? "Pass" : "Waitlist";
+        
+        updates.push({
+          range: `'Form_Responses_1'!${colLetter}${i + 1}`,
+          values: [[newStatus]]
+        });
+      }
+    }
+
+    if (updates.length > 0) {
+      // Use batchUpdate
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          valueInputOption: "USER_ENTERED",
+          data: updates
+        }
+      });
+      console.log(`Synced ${updates.length} empty interview statuses.`);
+    }
+    
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Failed to sync interview statuses:", error);
+    return { success: false, error: "Failed to sync statuses" };
+  }
+}
 
 export async function allocateToRoundAction(roundName: string, payload: { originalRow: (string | number | boolean)[], status: "Passed" | "Rejected", rowNumber: number }[]) {
   try {

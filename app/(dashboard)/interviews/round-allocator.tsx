@@ -77,15 +77,8 @@ export function RoundAllocator({ data, interviewStatusColIndex }: { data: string
   const allStudents = useMemo(() => {
     return data.map((row, index) => {
       const c = normalizeCourseName(row[9] || "") || "Unknown";
-      const normalizedCourse = c.toLowerCase();
-      const isPython1 = normalizedCourse.includes('python') && (normalizedCourse.includes('lvl 1') || normalizedCourse.includes('level 1') || normalizedCourse.includes('lvl1') || normalizedCourse.includes('1'));
-      
       let fetchedStatus = interviewStatusColIndex !== -1 ? row[interviewStatusColIndex] : "";
-      if (!fetchedStatus || String(fetchedStatus).trim() === "") {
-        fetchedStatus = isPython1 ? 'Pass' : 'Waitlist';
-      } else {
-        fetchedStatus = String(fetchedStatus).trim();
-      }
+      fetchedStatus = String(fetchedStatus || "").trim();
 
       return {
         id: `applicant-${row[3] || row[2]}-${row[5] || index}`,

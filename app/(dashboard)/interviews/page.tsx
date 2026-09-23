@@ -28,6 +28,9 @@ export default async function InterviewsPage() {
       const headers = headerRes.data.values?.[0] || [];
       const roundColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "round");
       const interviewStatusColIndex = headers.findIndex((h: any) => String(h).toLowerCase().trim() === "interview");
+      
+      const { syncEmptyInterviewStatuses } = await import("./actions");
+      await syncEmptyInterviewStatuses(sheetId);
 
       // Fetch all rows (excluding header)
       rows = await readMainRegistrationSheet(sheetId);
