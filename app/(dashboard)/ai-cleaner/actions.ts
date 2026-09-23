@@ -72,10 +72,11 @@ ${JSON.stringify(rawStrings)}`;
     const result = await model.generateContent(prompt);
     let rawText = result.response.text();
     const cleanJsonText = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
-    return JSON.parse(cleanJsonText) as Record<string, string>;
+    const parsedData = JSON.parse(cleanJsonText) as Record<string, string>;
+    return { success: true, data: parsedData };
   } catch (error: unknown) {
-    console.error("Gemini AI Error details:", error);
-    throw new Error("Failed to process data with AI. Ensure GEMINI_API_KEY is correct.");
+    console.error("AI Cleaner Failed:", error);
+    return { success: false, error: error instanceof Error ? error.message : "An unknown AI error occurred." };
   }
 }
 

@@ -27,11 +27,17 @@ export function CleanerClient({
     
     try {
       const result = await cleanWithAI(activeData);
-      setMapping(result);
+      
+      if (!result.success || !result.data) {
+        setMessage({ text: result.error || "Unknown AI error", type: "error" });
+        return;
+      }
+      
+      setMapping(result.data);
       
       // By default, approve all mappings where the proposed value is different from the original
       const defaultApproved = new Set<string>();
-      Object.entries(result).forEach(([original, proposed]) => {
+      Object.entries(result.data).forEach(([original, proposed]) => {
         if (original !== proposed) {
           defaultApproved.add(original);
         }
