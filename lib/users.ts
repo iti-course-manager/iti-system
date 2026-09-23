@@ -20,58 +20,56 @@ export async function getSystemUsers(): Promise<SystemUser[]> {
   try {
     const sheets = await getAuthClient();
     
-    // Ensure tab exists
-    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-    const tabs = spreadsheet.data.sheets || [];
-    const tabExists = tabs.some(tab => tab.properties?.title === "SystemUsers");
-    
-    if (!tabExists) {
-      // Create the tab if it doesn't exist
-      await sheets.spreadsheets.batchUpdate({
+    let response;
+    try {
+      response = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        requestBody: {
-          requests: [
-            {
-              addSheet: {
-                properties: {
-                  title: "SystemUsers",
-                  gridProperties: { frozenRowCount: 1 }
+        range: "'SystemUsers'!A:F"
+      });
+    } catch (error: any) {
+      if (error.code === 400 || (error.message && error.message.includes("Unable to parse range"))) {
+        // Create the tab if it doesn't exist
+        await sheets.spreadsheets.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            requests: [
+              {
+                addSheet: {
+                  properties: {
+                    title: "SystemUsers",
+                    gridProperties: { frozenRowCount: 1 }
+                  }
                 }
               }
-            }
-          ]
-        }
-      });
-      // Add headers and initial admin user
-      const bcrypt = require('bcryptjs');
-      const defaultAdminPass = await bcrypt.hash(process.env.ADMIN_PASSWORD || "admin123", 10);
-      const defaultAdminEmail = process.env.ADMIN_EMAIL || "admin@iti.local";
-      
-      await sheets.spreadsheets.values.append({
-        spreadsheetId,
-        range: "'SystemUsers'!A1",
-        valueInputOption: "USER_ENTERED",
-        requestBody: {
-          values: [
-            ["Email", "PasswordHash", "Role", "AssignedRounds", "ResetToken", "TokenExpiry"],
-            [defaultAdminEmail, defaultAdminPass, "admin", "", "", ""]
-          ]
-        }
-      });
-      
-      return [{
-        email: defaultAdminEmail,
-        passwordHash: defaultAdminPass,
-        role: "admin",
-        rowIndex: 1
-      }];
+            ]
+          }
+        });
+        // Add headers and initial admin user
+        const bcrypt = require('bcryptjs');
+        const defaultAdminPass = await bcrypt.hash(process.env.ADMIN_PASSWORD || "admin123", 10);
+        const defaultAdminEmail = process.env.ADMIN_EMAIL || "admin@iti.local";
+        
+        await sheets.spreadsheets.values.append({
+          spreadsheetId,
+          range: "'SystemUsers'!A1",
+          valueInputOption: "USER_ENTERED",
+          requestBody: {
+            values: [
+              ["Email", "PasswordHash", "Role", "AssignedRounds", "ResetToken", "TokenExpiry"],
+              [defaultAdminEmail, defaultAdminPass, "admin", "", "", ""]
+            ]
+          }
+        });
+        
+        return [{
+          email: defaultAdminEmail,
+          passwordHash: defaultAdminPass,
+          role: "admin",
+          rowIndex: 1
+        }];
+      }
+      throw error;
     }
-    
-    // Read the tab
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: "'SystemUsers'!A:F"
-    });
     
     const rows = response.data.values || [];
     if (rows.length <= 1) return []; // Only headers or empty

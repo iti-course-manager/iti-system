@@ -62,7 +62,7 @@ Standardize them by:
 3. Translating Arabic to English (e.g., "اداب" -> "Arts", "حاسبات ومعلومات" -> "Computer Science", "جامعة القاهرة" -> "Cairo University").
 4. Making it formal and uniform.
 
-You MUST return a strict JSON object mapping the EXACT original string to the new standardized string. DO NOT wrap it in any markdown blocks. Just return the raw JSON object.
+Return ONLY a raw, valid JSON object mapping the EXACT original string to the new standardized string. Do not include any markdown formatting, backticks, or explanatory text. Just the JSON.
 Example: {"Computer science": "Computer Science", "اداب": "Arts"}
 
 Input strings:
@@ -70,13 +70,11 @@ ${JSON.stringify(rawStrings)}`;
 
   try {
     const result = await model.generateContent(prompt);
-    const text = result.response.text();
-    // Sometimes the model might wrap in ```json despite instructions, so we clean it
-    const cleanText = text.replace(/```json/g, "").replace(/```/g, "").trim();
-    return JSON.parse(cleanText) as Record<string, string>;
+    let rawText = result.response.text();
+    const cleanJsonText = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
+    return JSON.parse(cleanJsonText) as Record<string, string>;
   } catch (error: unknown) {
-    const errorMsg = error instanceof Error ? error.message : "Unknown error";
-    console.error("AI Cleaning error:", errorMsg);
+    console.error("Gemini AI Error details:", error);
     throw new Error("Failed to process data with AI. Ensure GEMINI_API_KEY is correct.");
   }
 }

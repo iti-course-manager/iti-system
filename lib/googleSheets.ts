@@ -1,5 +1,6 @@
 import { google, sheets_v4, Auth } from "googleapis";
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 
 let cachedSheetsClient: sheets_v4.Sheets | null = null;
 let cachedAuth: Auth.GoogleAuth | null = null;
@@ -346,7 +347,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
 /**
  * Gets all tab names from the Main Registration Sheet, excluding the main 'Form_Responses_1' tab.
  */
-export async function getMainSheetTabs(): Promise<string[]> {
+export const getMainSheetTabs = cache(async (): Promise<string[]> => {
   try {
     const sheets = await getAuthClient();
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
@@ -365,7 +366,7 @@ export async function getMainSheetTabs(): Promise<string[]> {
     console.error("Error getting main sheet tabs:", error);
     return [];
   }
-}
+});
 
 export async function getAllTabsWithIds(): Promise<{title: string, sheetId: number}[]> {
   try {

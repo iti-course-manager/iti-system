@@ -142,7 +142,7 @@ export function ClassroomTable({
     };
 
     eventSource.onerror = (e) => {
-      console.error("SSE connection error", e);
+      console.warn("SSE connection reconnecting...");
       // EventSource automatically reconnects
     };
 
@@ -359,11 +359,11 @@ export function ClassroomTable({
             <tr>
               <th className="px-4 py-3 font-medium">Student Name</th>
               <th className="px-4 py-3 font-medium">Phone</th>
-              {attendanceDays.map(day => (
-                <th key={day} className="px-4 py-3 font-medium capitalize">{day}</th>
+              {attendanceDays.map((day, index) => (
+                <th key={`attendance-header-${day}-${index}`} className="px-4 py-3 font-medium capitalize">{day}</th>
               ))}
-              {taskNames.map(task => (
-                <th key={task} className="px-4 py-3 font-medium capitalize">{task}</th>
+              {taskNames.map((task, index) => (
+                <th key={`task-header-${task}-${index}`} className="px-4 py-3 font-medium capitalize">{task}</th>
               ))}
               <th className="px-4 py-3 font-medium">Project</th>
               <th className="px-4 py-3 font-medium">Quiz</th>
@@ -395,8 +395,8 @@ export function ClassroomTable({
                   <td className="px-4 py-3 font-mono">{formattedPhone}</td>
                   
                   {/* Attendance Inputs */}
-                  {attendanceDays.map(day => (
-                    <td key={day} className="px-4 py-3">
+                  {attendanceDays.map((day, index) => (
+                    <td key={`attendance-cell-${student.id}-${day}-${index}`} className="px-4 py-3">
                       <select
                         value={student.attendance[day] || ""}
                         onChange={(e) => handleAttendanceChange(student.id, day, e.target.value)}
@@ -416,8 +416,8 @@ export function ClassroomTable({
                   ))}
 
                   {/* Task Inputs */}
-                  {taskNames.map(task => (
-                    <td key={task} className="px-4 py-3">
+                  {taskNames.map((task, index) => (
+                    <td key={`task-cell-${student.id}-${task}-${index}`} className="px-4 py-3">
                       <input
                         type="number"
                         min="0"
