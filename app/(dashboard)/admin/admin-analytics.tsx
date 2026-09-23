@@ -102,22 +102,18 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
       counts[a.university] = (counts[a.university] || 0) + 1;
     });
     
-    let otherCount = 0;
-    const finalData: { name: string; value: number }[] = [];
+    const sorted = Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value);
     
-    Object.entries(counts).forEach(([name, value]) => {
-      if (value <= 2) {
-        otherCount += value;
-      } else {
-        finalData.push({ name, value });
-      }
-    });
+    if (sorted.length <= 6) return sorted;
+    
+    const top6 = sorted.slice(0, 6);
+    const otherCount = sorted.slice(6).reduce((acc, curr) => acc + curr.value, 0);
     
     if (otherCount > 0) {
-      finalData.push({ name: "Other", value: otherCount });
+      top6.push({ name: "Other", value: otherCount });
     }
     
-    return finalData.sort((a,b) => b.value - a.value);
+    return top6;
   }, [filteredData]);
 
   const facultyData = useMemo(() => {
@@ -176,7 +172,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
               <PieChart>
                 <Pie 
                   data={universityData} 
-                  cx="50%" cy="50%" 
+                  cx="50%" cy="45%" 
                   innerRadius={60} 
                   outerRadius={90} 
                   paddingAngle={2}
@@ -191,7 +187,12 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
                   contentStyle={{ backgroundColor: '#09090b', borderColor: '#1e293b', borderRadius: '8px', color: '#f1f5f9' }} 
                   itemStyle={{ color: '#f1f5f9' }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px', color: '#f3f4f6' }} />
+                <Legend 
+                  layout="horizontal" 
+                  verticalAlign="bottom" 
+                  align="center" 
+                  wrapperStyle={{ fontSize: '11px', color: '#f3f4f6', paddingTop: '20px' }} 
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -202,10 +203,10 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
           <h3 className="text-slate-100 font-semibold mb-4 text-sm">Distribution by Faculty (Top 10)</h3>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={facultyData} layout="vertical" margin={{ top: 0, right: 0, left: 40, bottom: 0 }}>
+              <BarChart data={facultyData} layout="vertical" margin={{ top: 0, right: 20, left: 100, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
                 <XAxis type="number" stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={12} width={100} tickLine={false} axisLine={false} />
+                <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={11} width={130} tickLine={false} axisLine={false} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#09090b', borderColor: '#1e293b', borderRadius: '8px', color: '#f1f5f9' }} 
                   cursor={{ fill: '#1e293b' }}
