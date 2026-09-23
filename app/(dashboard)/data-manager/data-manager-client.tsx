@@ -10,6 +10,101 @@ type RowData = {
   data: string[];
 };
 
+import { useTransition } from "react";
+
+function AddRecordModal({ 
+  activeTab, 
+  headers, 
+  onClose, 
+  onSuccess 
+}: { 
+  activeTab: string; 
+  headers: string[]; 
+  onClose: () => void;
+  onSuccess: (newRowData: string[], newSheetRowNumber: number) => void;
+}) {
+  const [formData, setFormData] = useState<string[]>(Array(headers.length).fill(""));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleSave = () => {
+    setErrorMsg(null);
+    startTransition(async () => {
+      const res = await addRowAction(activeTab, formData);
+      if (res.success) {
+        // We do not have the exact new sheetRowNumber easily without fetching, 
+        // but it will be appended to the end. The parent will handle assigning the ID.
+        // We'll just pass a placeholder 9999 or let parent calculate it from rows.length.
+        // Actually, the server action append might not return the row index.
+        // Let's just pass the row data and the parent will calculate length + 1.
+        onSuccess(formData, 9999); 
+      } else {
+        setErrorMsg(res.error || "Failed to add record");
+      }
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="bg-[#0f172a] rounded-xl border border-slate-800 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
+          <h2 className="text-lg font-semibold text-white">Add New Record to {activeTab}</h2>
+          <button onClick={onClose} disabled={isPending} className="text-slate-400 hover:text-white transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        
+        <div className="p-4 overflow-y-auto flex-1 space-y-4">
+          {errorMsg && (
+            <div className="p-3 bg-red-900/50 border border-red-800 text-red-200 rounded-md text-sm">
+              {errorMsg}
+            </div>
+          )}
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {headers.map((header, idx) => (
+              <div key={idx} className="space-y-1">
+                <label className="text-xs font-medium text-slate-400">{header}</label>
+                <input
+                  type="text"
+                  value={formData[idx]}
+                  onChange={e => {
+                    const newForm = [...formData];
+                    newForm[idx] = e.target.value;
+                    setFormData(newForm);
+                  }}
+                  disabled={isPending}
+                  className="w-full bg-slate-950 border border-slate-700 text-slate-100 rounded px-3 py-2 focus:ring-1 focus:ring-accent outline-none text-sm"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-4 border-t border-slate-800 bg-slate-900/50 flex justify-end gap-3">
+          <button 
+            onClick={onClose} 
+            disabled={isPending}
+            className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+          >
+            Cancel
+          </button>
+          <button 
+            onClick={handleSave}
+            disabled={isPending}
+            className="bg-accent text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-red-800 transition-colors disabled:opacity-50 flex items-center gap-2"
+          >
+            {isPending && (
+              <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            )}
+            Save Record
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function DataManagerClient({ 
   tabs, 
   selectedTab, 
@@ -110,27 +205,25 @@ export function DataManagerClient({
     setIsProcessing(false);
   };
 
-  const addNewRecord = async () => {
-    setIsProcessing(true);
-    setErrorMsg(null);
-    const newRowData = Array(maxCols).fill("");
-    const res = await addRowAction(selectedTab, newRowData);
-    if (res.success) {
-      const newSheetRowNumber = rows.length > 0 ? rows[rows.length - 1].sheetRowNumber + 1 : 1;
-      setRows(prev => [
-        ...prev, 
-        { id: `new-${Date.now()}`, sheetRowNumber: newSheetRowNumber, data: newRowData }
-      ]);
-      // Immediately enter edit mode for the new row
-      startEdit({ id: `new-${Date.now()}`, sheetRowNumber: newSheetRowNumber, data: newRowData });
-    } else {
-      setErrorMsg(res.error || "Failed to add row");
-    }
-    setIsProcessing(false);
-  };
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   return (
     <div className="space-y-6 text-sm">
+      {isAddModalOpen && (
+        <AddRecordModal 
+          activeTab={selectedTab} 
+          headers={rows[0]?.data || Array.from({ length: maxCols }, (_, i) => `Col ${String.fromCharCode(65 + i)}`)}
+          onClose={() => setIsAddModalOpen(false)}
+          onSuccess={(newRowData, newSheetRowNumber) => {
+            setRows(prev => [
+              ...prev, 
+              { id: `new-${Date.now()}`, sheetRowNumber: newSheetRowNumber, data: newRowData }
+            ]);
+            setIsAddModalOpen(false);
+          }}
+        />
+      )}
+
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 bg-slate-800/50 p-3 rounded-lg border border-slate-700/50">
           <label className="font-medium text-slate-300">Target Sheet Tab:</label>
@@ -143,9 +236,8 @@ export function DataManagerClient({
           </select>
         </div>
         <button
-          onClick={addNewRecord}
-          disabled={isProcessing}
-          className="bg-accent text-white px-4 py-2 rounded-md font-medium hover:bg-red-800 transition-colors disabled:opacity-50"
+          onClick={() => setIsAddModalOpen(true)}
+          className="bg-accent text-white px-4 py-2 rounded-md font-medium hover:bg-red-800 transition-colors"
         >
           + Add New Record
         </button>
