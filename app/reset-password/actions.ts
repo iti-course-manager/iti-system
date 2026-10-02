@@ -1,7 +1,8 @@
 "use server";
 
-import { getSystemUsers } from "@/lib/users";
+import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient } from "@/lib/googleSheets";
+import { revalidateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 
 export async function resetPasswordAction(token: string, newPasswordPlain: string) {
@@ -50,8 +51,11 @@ export async function resetPasswordAction(token: string, newPasswordPlain: strin
       }
     });
     
+    invalidateUsersCache();
+    revalidateTag("users", { expire: 0 });
+
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Reset password error:", error);
     return { success: false, error: "Failed to reset password." };
   }

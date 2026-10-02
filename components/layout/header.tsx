@@ -1,8 +1,10 @@
 "use client";
 
-import { signOut } from "next-auth/react";
-import Image from "next/image";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { signOut, useSession } from "next-auth/react";
 import { LogOut } from "lucide-react";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 export function Header({
   title,
@@ -13,36 +15,55 @@ export function Header({
   name?: string | null;
   role: string;
 }) {
+  const { data } = useSession();
+  const photo = data?.user?.image || null;
+
   return (
-    <header className="flex h-16 items-center justify-between border-b border-slate-800 bg-slate-900 px-6">
-      <div className="flex items-center gap-3">
-        <Image src="/ITI.png" alt="ITI Logo" width={32} height={32} style={{ width: 'auto', height: 'auto' }} className="object-contain" />
-        <div>
-          <h1 className="text-lg font-semibold text-slate-100">{title}</h1>
-          <p className="text-xs text-slate-400 capitalize">{role} workspace</p>
+    <motion.header
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/[0.06] bg-[#050507]/80 px-6 backdrop-blur-xl"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="h-7 w-1 shrink-0 rounded-full bg-gradient-to-b from-rose-400 to-rose-800 shadow-[0_0_12px_1px_rgb(225_29_72/0.6)]" />
+        <div className="min-w-0">
+          <h1 className="truncate text-[17px] font-bold tracking-tight text-zinc-100">{title}</h1>
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-500">
+            {role} workspace
+          </p>
         </div>
       </div>
-      <div className="flex items-center gap-4">
-        <div className="hidden md:flex items-center gap-2 mr-4 px-3 py-1.5 rounded-full bg-slate-800/50 border border-slate-700/50">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-          </span>
-          <span className="text-xs font-medium text-slate-300">Connected to Google Sheets</span>
+
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="hidden items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.07] px-3 py-1.5 md:flex">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse-dot" />
+          <span className="text-xs font-medium text-emerald-300/90">Sheets live</span>
         </div>
-        <div className="text-right">
-          <p className="text-sm font-medium text-slate-200">{name}</p>
-          <p className="text-xs text-slate-400">{role}</p>
-        </div>
+
+        <Link
+          href="/profile"
+          title="My Profile"
+          className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] py-1.5 pl-1.5 pr-3 transition-colors hover:border-white/[0.14] hover:bg-white/[0.06]"
+        >
+          <UserAvatar src={photo} name={name} size="sm" />
+          <div className="hidden text-right sm:block">
+            <p className="max-w-36 truncate text-[13px] font-semibold leading-tight text-zinc-100">
+              {name}
+            </p>
+            <p className="text-[11px] capitalize leading-tight text-zinc-500">{role}</p>
+          </div>
+        </Link>
+
         <button
           type="button"
           onClick={() => signOut({ callbackUrl: "/login" })}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors"
+          title="Sign out"
+          className="btn-ghost-dark h-10 w-10"
         >
           <LogOut className="h-4 w-4" />
-          Sign out
         </button>
       </div>
-    </header>
+    </motion.header>
   );
 }

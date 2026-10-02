@@ -1,23 +1,79 @@
+import { Suspense } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
-import { readCourseSheet, getMainSheetTabs } from "@/lib/googleSheets";
-import { ClassroomTable } from "./classroom-table";
-import { ClassroomFilter } from "./classroom-filter";
-import { normalizeCourseName } from "@/lib/normalizeCourse";
+import { filterRoundTabs, getMainSheetTabs } from "@/lib/googleSheets";
+import { getFinalizedRounds } from "@/lib/finalizedRounds";
+import { isRoundFinalized } from "@/lib/finalized";
+import { getSystemUsers } from "@/lib/users";
+import { displayNameOf } from "@/lib/userProfile";
+import { buildClassroomRoundData } from "@/lib/roundData";
+import { TableSkeleton } from "@/components/ui/table-skeleton";
+import { ClassroomManager } from "./classroom-manager";
+
+async function ClassroomManagerHost({
+  selectedRound,
+  rounds,
+  isAdmin,
+  canManageStructure,
+}: {
+  selectedRound: string;
+  rounds: string[];
+  isAdmin: boolean;
+  canManageStructure: boolean;
+}) {
+  const sheetId = process.env.MAIN_SPREADSHEET_ID;
+
+  // Single cached read: getSystemUsers() is module-cached, so this adds no
+  // Sheets quota. Only safe display fields are passed to the client —
+  // never password hashes or tokens.
+  const [roundData, users] = await Promise.all([
+    sheetId
+      ? buildClassroomRoundData(sheetId, selectedRound)
+      : { students: [], attendanceDays: [], taskNames: [], startColIndex: 14, course: "", gradeOrder: ["bonus", "project", "quiz"] as ("bonus" | "project" | "quiz")[], headersLoaded: false },
+    getSystemUsers(),
+  ]);
+
+  // Any role can be assigned to a classroom via AssignedRounds. Non-admins
+  // only receive staff who share at least one round visible to them, so
+  // they can see their classrooms' headers without enumerating everyone.
+  const visibleRounds = new Set(rounds);
+  const staffRoster = users
+    .filter(u => isAdmin || (u.assignedRounds || []).some(r => visibleRounds.has(r)))
+    .map(u => ({
+      email: u.email,
+      name: displayNameOf(u),
+      role: u.role,
+      assignedRounds: u.assignedRounds || [],
+      avatar: u.avatar || "",
+    }));
+
+  return (
+    <ClassroomManager
+      initialRound={selectedRound}
+      initialRoundData={roundData}
+      rounds={rounds}
+      isAdmin={isAdmin}
+      canManageStructure={canManageStructure}
+      staffRoster={staffRoster}
+    />
+  );
+}
 
 export default async function ClassroomPage({ searchParams }: { searchParams: Promise<{ round?: string }> }) {
   const session = await getRequiredSession();
   
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   let tabs: string[] = [];
-  let rows: string[][] = [];
   
+  // Finalized rounds leave the active classroom entirely for everyone.
+  const finalizedRounds = await getFinalizedRounds();
+  const finalizedNames = new Set(finalizedRounds.map((r) => r.round));
+
   if (sheetId) {
     try {
       const allTabs = await getMainSheetTabs();
-      const excludedTabs = ['SystemUsers', 'Form Responses 1', 'Form_Responses_1', 'Form _Responses_1'];
-      tabs = allTabs.filter(tab => !excludedTabs.includes(tab));
-      
+      tabs = filterRoundTabs(allTabs).filter((t) => !finalizedNames.has(t));
+
       if (session.user.role === "instructor" || session.user.role === "coordinator") {
         if (session.user.assignedRounds && session.user.assignedRounds.length > 0) {
           tabs = tabs.filter(tab => session.user.assignedRounds!.includes(tab));
@@ -33,105 +89,45 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
   const resolvedParams = await searchParams;
   const isStaff = session.user.role === "instructor" || session.user.role === "coordinator";
   const staffHasRounds = session.user.assignedRounds && session.user.assignedRounds.length > 0;
+  const isAdmin = ['admin', 'system_admin'].includes(session.user.role);
   
   const selectedRound = (isStaff && staffHasRounds)
     ? (resolvedParams.round && session.user.assignedRounds!.includes(resolvedParams.round) ? resolvedParams.round : session.user.assignedRounds![0])
     : (resolvedParams.round || tabs[0] || "");
 
-  if (sheetId && selectedRound) {
-    try {
-      // Data in round tab doesn't have headers if appended directly by allocator, 
-      // but let's just fetch everything A:Z.
-      rows = await readCourseSheet(sheetId, `'${selectedRound}'!A:Z`);
-    } catch (error) {
-      console.error("Failed to fetch students for round:", error);
-    }
-  }
+  // Direct links to finalized rounds land here even though they are filtered
+  // out of the tabs above — point at Final Grades instead of rendering.
+  const requestedFinalized = resolvedParams.round
+    ? isRoundFinalized(finalizedRounds, resolvedParams.round)
+    : false;
 
-  // Dynamic Columns parsing
-  let startColIndex = 14; // Default fallback (Column O)
-  let attendanceDays: string[] = [];
-  let taskNames: string[] = [];
-  
-  if (rows.length > 0) {
-    const headers = rows[0].map(h => String(h).toLowerCase().trim());
-    const firstDayIdx = headers.findIndex(h => h.includes("day 1") || h.includes("attendance day"));
-    if (firstDayIdx !== -1) {
-      startColIndex = firstDayIdx;
-    }
-    
-    attendanceDays = headers
-      .filter(h => h.includes("day ") || h.includes("attendance day"))
-      .map(h => h.replace("attendance", "").trim());
-    taskNames = headers
-      .filter(h => h.includes("task ") || (h.includes("task") && /\d/.test(h)));
-  }
-
-  // Fallbacks if headers are totally missing
-  if (attendanceDays.length === 0) attendanceDays = Array.from({ length: 5 }, (_, i) => `day ${i + 1}`);
-  if (taskNames.length === 0) taskNames = Array.from({ length: 3 }, (_, i) => `task ${i + 1}`);
-
-  const students = rows.map((row, index) => {
-    const attendance: Record<string, string> = {};
-    attendanceDays.forEach((day, i) => {
-      attendance[day] = row[startColIndex + i] || "";
-    });
-
-    const tasks: Record<string, string> = {};
-    taskNames.forEach((task, i) => {
-      tasks[task] = row[startColIndex + attendanceDays.length + i] || "";
-    });
-
-    const projectIdx = startColIndex + attendanceDays.length + taskNames.length;
-
-    return {
-      id: `student-${index}`,
-      rowNumber: index + 1, 
-      name: row[3] || row[2] || "Unknown",
-      phone: row[5] || "Unknown",
-      attendance, 
-      tasks,
-      projectGrade: row[projectIdx] || "",
-      quizGrade: row[projectIdx + 1] || "",
-      bonusPoints: row[projectIdx + 2] || "",
-    };
-  }).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم") && !s.name.toLowerCase().includes("name"));
-
-  // Extract the original course name heuristically to pass to ClassroomTable for auto-pass logic
-  // Assume if the round name includes "Python", it might trigger it, or we rely on the first student's course.
-  // The prompt asks for Python Level 1 auto-pass. The allocator pushes normalized course names.
-  const inferredCourse = students.length > 0 ? normalizeCourseName(rows[1]?.[9] || "") : "";
-
-  let staffList: { email: string; name: string; isAssigned: boolean }[] = [];
-  if (['admin', 'system_admin'].includes(session.user.role)) {
-    const { getSystemUsers } = await import("@/lib/users");
-    const allUsers = await getSystemUsers();
-    staffList = allUsers
-      .filter(u => u.role === "instructor" || u.role === "coordinator")
-      .map(u => ({
-        email: u.email,
-        name: u.email.split('@')[0],
-        isAssigned: u.assignedRounds?.includes(selectedRound) || false
-      }));
-  }
+  const canManageStructure = isAdmin || session.user.role === "instructor";
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Classroom Management">
-      <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
-        <p>Manage daily attendance and task grades. Disqualification rules apply immediately upon data entry.</p>
-        <ClassroomFilter rounds={tabs} selectedRound={selectedRound} />
-      </div>
-      <ClassroomTable 
-        initialStudents={students} 
-        attendanceDays={attendanceDays} 
-        taskNames={taskNames} 
-        selectedCourse={inferredCourse || undefined} 
-        selectedRound={selectedRound} 
-        startColIndex={startColIndex}
-        canManageStructure={['admin', 'system_admin'].includes(session.user.role) || (session.user.role === "instructor" && !!session.user.assignedRounds?.includes(selectedRound))}
-        isAdmin={['admin', 'system_admin'].includes(session.user.role)}
-        staffList={staffList}
-      />
+      {selectedRound && tabs.includes(selectedRound) ? (
+        <Suspense fallback={<TableSkeleton rows={10} />}>
+          <ClassroomManagerHost
+            selectedRound={selectedRound}
+            rounds={tabs}
+            isAdmin={isAdmin}
+            canManageStructure={canManageStructure}
+          />
+        </Suspense>
+      ) : requestedFinalized ? (
+        <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise p-6 text-center">
+          <p className="text-sm font-semibold text-zinc-200">
+            Round &ldquo;{resolvedParams.round}&rdquo; is finalized.
+          </p>
+          <p className="mt-1 text-[13px] text-zinc-500">
+            It now lives in the Final Grades tab, read-only for staff.
+          </p>
+        </div>
+      ) : (
+        <p className="glass-panel p-4 text-sm text-zinc-500">
+          No round selected.
+        </p>
+      )}
     </DashboardShell>
   );
 }

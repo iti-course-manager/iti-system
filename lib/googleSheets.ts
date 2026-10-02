@@ -1,5 +1,4 @@
 import { google, sheets_v4, Auth } from "googleapis";
-import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
 let cachedSheetsClient: sheets_v4.Sheets | null = null;
@@ -31,31 +30,182 @@ export async function getAuthClient() {
     ],
   });
 
-  cachedSheetsClient = google.sheets({ version: "v4", auth: cachedAuth });
+cachedSheetsClient = google.sheets({
+    version: "v4",
+    auth: cachedAuth,
+    timeout: 15_000,
+    retryConfig: { retry: 1 },
+  });
   return cachedSheetsClient;
 }
+
+/**
+ * Transient Sheets failures (client timeout aborts, 5xx, dropped
+ * connections) surface as thrown errors that would otherwise fail the whole
+ * page load. Retry a few times with backoff before giving up.
+ *
+ * NOTE: 429 (rate limit) is deliberately NOT retried. Retrying a throttle
+ * multiplies the flood exactly when the quota is exhausted; readers instead
+ * fail fast and fall back to stale module-cache data (see isRateLimitError
+ * usage in the readers below).
+ */
+export async function withSheetsRetry<T>(
+  fn: () => Promise<T>,
+  attempts = 3,
+): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await fn();
+    } catch (error: unknown) {
+      lastError = error;
+      const message = error instanceof Error ? error.message : String(error);
+      const status = readSheetsErrorStatus(error);
+      const transient =
+        /aborted|timed out|timeout|econnaborted|etimedout|econnreset|enotfound|socket hang up/i.test(
+          message,
+        ) ||
+        (typeof status === "number" && status >= 500);
+
+      if (!transient || attempt === attempts) throw error;
+      // Backoff: ~400ms, ~1.2s between attempts.
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt * attempt));
+    }
+  }
+  throw lastError;
+}
+
+/** Extracts an HTTP status from a googleapis/Gaxios error shape. */
+export function readSheetsErrorStatus(error: unknown): number | null {
+  const rawCode = (error as { code?: unknown })?.code;
+  const code = typeof rawCode === "string" ? Number(rawCode) : rawCode;
+  if (typeof code === "number" && Number.isFinite(code)) return code;
+  const status = (error as { response?: { status?: unknown } })?.response?.status;
+  return typeof status === "number" ? status : null;
+}
+
+/** True when the error is a Sheets read-quota throttle (429). */
+export function isRateLimitError(error: unknown): boolean {
+  return readSheetsErrorStatus(error) === 429;
+}
+
+/**
+ * In-process, cross-request cache for heavily-read tab rows (rounds, main
+ * registration). React cache() only dedupes within a single request; this
+ * module-level cache (mirroring the existing in-memory SSE emitter) makes
+ * repeated visits and tab switches hit memory instead of the Sheets API.
+ * Writers call invalidateTabCache(tabTitle) after every mutation so data
+ * stays fresh; the TTL is only a backstop against a missed invalidation.
+ */
+const tabRowCacheTtlMs = 5 * 60_000;
+const tabRowCache = new Map<string, { data: string[][]; ts: number }>();
+
+export function parseTabTitle(range: string): string {
+  const trimmed = range.trim();
+  if (trimmed.startsWith("'")) {
+    const end = trimmed.indexOf("'", 1);
+    return end === -1 ? trimmed : trimmed.slice(1, end);
+  }
+  const bang = trimmed.indexOf("!");
+  return bang === -1 ? trimmed : trimmed.slice(0, bang);
+}
+
+export function invalidateTabCache(tabTitle: string): void {
+  for (const key of tabRowCache.keys()) {
+    if (parseTabTitle(key) === tabTitle) tabRowCache.delete(key);
+  }
+}
+
+function getTabCache(tabTitle: string, key: string): string[][] | null {
+  const entry = tabRowCache.get(key);
+  if (entry && Date.now() - entry.ts < tabRowCacheTtlMs) return entry.data;
+  return null;
+}
+
+/**
+ * Stale-while-throttled: when the Sheets read quota is exhausted (429),
+ * serving minutes-old rows beats failing the whole page. Expired entries
+ * stay in the map precisely so readers can fall back to them.
+ */
+function getStaleTabCache(key: string): string[][] | null {
+  return tabRowCache.get(key)?.data ?? null;
+}
+
+function setTabCache(tabTitle: string, key: string, data: string[][]): void {
+  tabRowCache.set(key, { data, ts: Date.now() });
+}
+
+/**
+ * Module-level registration-headers cache. readRegistrationHeaders previously
+ * relied on React cache() alone (per-request, bypassed in dev), so every
+ * Interviews load — plus every interview status action via
+ * resolveInterviewColumn — cost a live API read.
+ *
+ * TTL is deliberately short (60s): the Interview-column auto-create path
+ * mutates these headers from a file this module must not hook into, so TTL
+ * (not invalidation) bounds staleness. The column already exists in
+ * production, making that path dormant.
+ */
+const headersCacheTtlMs = 60_000;
+const headersCache = new Map<string, { data: string[]; ts: number }>();
+
+function headersCacheKey(spreadsheetId: string, tabTitle: string): string {
+  return `${spreadsheetId}:${tabTitle}`;
+}
+
+export function invalidateRegistrationHeadersCache(spreadsheetId?: string, tabTitle?: string): void {
+  if (spreadsheetId && tabTitle) {
+    headersCache.delete(headersCacheKey(spreadsheetId, tabTitle));
+    return;
+  }
+  headersCache.clear();
+}
+
+/**
+ * In-memory metadata cache (tab list, settings). Mirrors the row cache above:
+ * unstable_cache is bypassed during development rendering, so these reads must
+ * survive across requests via a plain module-level map. Writers call the
+ * matching invalidator after every mutation; TTL is only a backstop.
+ */
+const metaTtlMs = 5 * 60_000;
+
+let tabsCache: { data: string[]; ts: number } | null = null;
+let allTabsCache: { data: { title: string; sheetId: number }[]; ts: number } | null = null;
+
+export function invalidateTabsCache(): void {
+  tabsCache = null;
+  allTabsCache = null;
+}
+
+
 
 /**
  * Reads data from the Main Registration Sheet.
  * @param spreadsheetId The ID of the Google Spreadsheet
  * @returns 2D array of strings representing the rows
  */
-export const readMainRegistrationSheet = unstable_cache(
+export const readMainRegistrationSheet = cache(
   async (spreadsheetId: string): Promise<string[][]> => {
+    const tabTitle = "Form_Responses_1"; // Hardcoded to avoid extra metadata API call
+    const key = `'${tabTitle}'!A2:ZZ`;
+
+    const cached = getTabCache(tabTitle, key);
+    if (cached) return cached;
+
     try {
       const sheets = await getAuthClient();
-      
-      const tabTitle = 'Form_Responses_1'; // Hardcoded to avoid extra metadata API call
-      
-      const response = await sheets.spreadsheets.values.get({
-        spreadsheetId,
-        range: `'${tabTitle}'!A2:ZZ`,
-        valueRenderOption: "FORMATTED_VALUE"
-      });
+
+      const response = await withSheetsRetry(() =>
+        sheets.spreadsheets.values.get({
+          spreadsheetId,
+          range: key,
+          valueRenderOption: "FORMATTED_VALUE",
+        }),
+      );
       const rows = (response.data.values as string[][]) || [];
       
       // Strip leading apostrophes
-      return rows.map(row => 
+      const stripped = rows.map(row => 
         row.map(cell => {
           if (typeof cell === 'string' && cell.startsWith("'")) {
             return cell.substring(1);
@@ -63,13 +213,58 @@ export const readMainRegistrationSheet = unstable_cache(
           return cell;
         })
       );
+
+      setTabCache(tabTitle, key, stripped);
+      return stripped;
     } catch (error: unknown) {
       console.error("Sheets Fetch Error:", error);
+      // Throttled but have last-known rows: serve them instead of an
+      // empty page. Any other error still degrades to [].
+      if (isRateLimitError(error)) {
+        const stale = getStaleTabCache(key);
+        if (stale) return stale;
+      }
       return [];
     }
-  },
-  ['main-registration-sheet'],
-  { revalidate: 60 }
+  }
+);
+
+/**
+ * Reads the header row of the Main Registration Sheet.
+ * Module-cached across requests (see headersCacheTtlMs); stale headers are
+ * served while throttled.
+ * @param spreadsheetId The ID of the Google Spreadsheet
+ * @returns 1D array of header column names
+ */
+export const readRegistrationHeaders = cache(
+  async (spreadsheetId: string, tabTitle = 'Form_Responses_1'): Promise<string[]> => {
+    const key = headersCacheKey(spreadsheetId, tabTitle);
+    const fresh = headersCache.get(key);
+    if (fresh && Date.now() - fresh.ts < headersCacheTtlMs) return fresh.data;
+
+    try {
+      const sheets = await getAuthClient();
+
+      const response = await withSheetsRetry(() =>
+        sheets.spreadsheets.values.get({
+          spreadsheetId,
+          range: `'${tabTitle}'!A1:ZZ1`,
+          valueRenderOption: "FORMATTED_VALUE",
+        }),
+      );
+      const headers = (response.data.values?.[0] as string[] | undefined) || [];
+      headersCache.set(key, { data: headers, ts: Date.now() });
+      return headers;
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error("Error reading registration headers:", errorMessage);
+      if (isRateLimitError(error)) {
+        const stale = headersCache.get(key)?.data;
+        if (stale) return stale;
+      }
+      return [];
+    }
+  }
 );
 
 /**
@@ -79,6 +274,11 @@ export const readMainRegistrationSheet = unstable_cache(
  * @returns 2D array of strings representing the rows
  */
 export const readCourseSheet = cache(async (spreadsheetId: string, range: string): Promise<string[][]> => {
+  const tabTitle = parseTabTitle(range);
+
+  const cached = getTabCache(tabTitle, range);
+  if (cached) return cached;
+
   try {
     const sheets = await getAuthClient();
     const response = await sheets.spreadsheets.values.get({
@@ -90,7 +290,7 @@ export const readCourseSheet = cache(async (spreadsheetId: string, range: string
     const rows = (response.data.values as string[][]) || [];
     
     // Strip leading apostrophes for Data Manager display
-    return rows.map(row => 
+    const stripped = rows.map(row => 
       row.map(cell => {
         if (typeof cell === 'string' && cell.startsWith("'")) {
           return cell.substring(1);
@@ -98,132 +298,21 @@ export const readCourseSheet = cache(async (spreadsheetId: string, range: string
         return cell;
       })
     );
+
+    setTabCache(tabTitle, range, stripped);
+    return stripped;
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error("Error reading from Course Sheet:", errorMessage);
+    // Throttled but have last-known rows: serve them so round pages keep
+    // rendering instead of going blank mid-crunch.
+    if (isRateLimitError(error)) {
+      const stale = getStaleTabCache(range);
+      if (stale) return stale;
+    }
     return [];
   }
 });
-
-/**
- * Reads data from the Project Grades Sheet.
- * @param spreadsheetId The ID of the Google Spreadsheet
- * @param range The range to read (e.g., "ProjectGrades!A:C")
- * @returns 2D array of strings representing the rows
- */
-export const readProjectGradesSheet = cache(async (spreadsheetId: string, range: string): Promise<string[][]> => {
-  try {
-    const sheets = await getAuthClient();
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range,
-    });
-    return (response.data.values as string[][]) || [];
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Error reading from Project Grades Sheet:", errorMessage);
-    return [];
-  }
-});
-
-/**
- * Appends data to a specific Course Sheet (used for pushing new roster records).
- * @param spreadsheetId The ID of the Google Spreadsheet
- * @param range The range to append (e.g., "Python Basics!A1:D1")
- * @param values 2D array of values to write
- */
-export async function appendCourseSheet(spreadsheetId: string, range: string, values: (string | number | boolean)[][]) {
-  try {
-    const sheets = await getAuthClient();
-    const response = await sheets.spreadsheets.values.append({
-      spreadsheetId,
-      range,
-      valueInputOption: "USER_ENTERED",
-      insertDataOption: "INSERT_ROWS",
-      requestBody: { values },
-    });
-    return response.data;
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Error appending to Google Sheets:", errorMessage);
-    throw new Error("Failed to append to Course Sheet. Check console for details.");
-  }
-}
-
-/**
- * Updates an exact range in a Course Sheet (used for updating attendance or grades).
- * @param spreadsheetId The ID of the Google Spreadsheet
- * @param range The exact range to update (e.g., "Python Basics!C2:C2")
- * @param values 2D array of values to write
- */
-export async function writeToCourseSheet(spreadsheetId: string, range: string, values: (string | number | boolean)[][]) {
-  try {
-    const sheets = await getAuthClient();
-    const response = await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values },
-    });
-    return response.data;
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Error writing/updating Google Sheets:", errorMessage);
-    throw new Error("Failed to write to Course Sheet. Check console for details.");
-  }
-}
-
-/**
- * Dynamically generates a new spreadsheet for a specific round and course,
- * and shares it with the Admin's primary email.
- * @param title The title of the new spreadsheet (e.g., "September - Python Basics")
- * @returns The ID of the newly created spreadsheet
- */
-export async function createNewCourseSheet(title: string): Promise<string> {
-  try {
-    const sheets = await getAuthClient();
-    
-    // 1. Create the Spreadsheet
-    const response = await sheets.spreadsheets.create({
-      requestBody: {
-        properties: {
-          title,
-        },
-      },
-    });
-
-    const spreadsheetId = response.data.spreadsheetId;
-    
-    if (!spreadsheetId) {
-      throw new Error("Spreadsheet ID was not returned by the API.");
-    }
-
-    // 2. Share the Spreadsheet with the Admin
-    const adminEmail = process.env.ADMIN_EMAIL;
-    if (adminEmail && cachedAuth) {
-      const drive = google.drive({ version: "v3", auth: cachedAuth });
-      await drive.permissions.create({
-        fileId: spreadsheetId,
-        requestBody: {
-          type: "user",
-          role: "writer", // Give admin edit access
-          emailAddress: adminEmail,
-        },
-        // We do not need to send an email notification if we don't want to spam, but sending is fine
-        sendNotificationEmail: false, 
-      });
-      console.log(`Successfully shared new sheet with ${adminEmail}`);
-    } else {
-      console.warn("ADMIN_EMAIL is not set in environment variables. The new sheet will not be shared and will only be accessible by the Service Account.");
-    }
-
-    return spreadsheetId;
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Error creating new Google Sheet:", errorMessage);
-    throw new Error("Failed to create new Course Sheet. Check console for details.");
-  }
-}
 
 /**
  * Allocates students to a specific round in the MAIN_SPREADSHEET_ID.
@@ -264,20 +353,18 @@ export async function allocateToRound(roundName: string, studentData: (string | 
     }
 
     if (isNewSheet) {
-      const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
-      const headerRes = await sheets.spreadsheets.values.get({
-        spreadsheetId,
-        range: `'${mainTabTitle}'!A1:ZZ1`
-      });
-      let baseHeaders = headerRes.data.values?.[0] || [];
+const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
+      const baseHeaders = await readRegistrationHeaders(spreadsheetId, mainTabTitle);
       while (baseHeaders.length < 14) {
         baseHeaders.push("");
       }
       const finalHeaders = [
         ...baseHeaders.slice(0, 14),
-        "Day 1", "Day 2", "Day 3", "Day 4", "Day 5",
-        "Task 1", "Task 2", "Task 3",
-        "Project Grade", "Quiz Grade", "Bonus Points"
+        // Strict classroom init: exactly one day, one task, plus the
+        // permanent Bonus / Project / Quiz columns (in this order).
+        "Day 1",
+        "Task 1",
+        "Bonus", "Project", "Quiz"
       ];
 
       if (finalHeaders.length > 0) {
@@ -326,13 +413,40 @@ export async function allocateToRound(roundName: string, studentData: (string | 
       return sanitizedRow;
     });
 
+    // Default classroom values: Day 1 => "Absent", Task 1 / Bonus /
+    // Project / Quiz => empty. New sheets use the strict 5-column layout;
+    // pre-existing sheets keep their own header width with "Absent" placed
+    // under each Day-1-style column so old (Day 1..5) rooms stay aligned.
+    let extrasTemplate: string[];
+    if (isNewSheet) {
+      extrasTemplate = ["Absent", "", "", "", ""];
+    } else {
+      try {
+        const headerResp = await sheets.spreadsheets.values.get({
+          spreadsheetId,
+          range: `'${roundName}'!A1:ZZ1`,
+          valueRenderOption: "FORMATTED_VALUE",
+        });
+        const headers = (headerResp.data.values?.[0] as string[] | undefined) || [];
+        const extraCount = Math.max(headers.length - 14, 0);
+        extrasTemplate = Array.from({ length: extraCount }, (_, i) => {
+          const h = String(headers[14 + i] || "").toLowerCase().trim();
+          // First day column defaults to Absent; everything else empty.
+          return h === "day 1" || h === "day1" || h === "attendance day 1" ? "Absent" : "";
+        });
+      } catch {
+        extrasTemplate = [];
+      }
+    }
+    const rowsToAppend = sanitizedStudentData.map(row => [...row, ...extrasTemplate]);
+
     // Append the studentData to the specific round tab
     await sheets.spreadsheets.values.append({
       spreadsheetId,
       range: `'${roundName}'!A1`,
       valueInputOption: "USER_ENTERED",
       insertDataOption: "INSERT_ROWS",
-      requestBody: { values: sanitizedStudentData },
+      requestBody: { values: rowsToAppend },
     });
 
     return { success: true };
@@ -345,46 +459,84 @@ export async function allocateToRound(roundName: string, studentData: (string | 
 
 /**
  * Gets all tab names from the Main Registration Sheet, excluding the main 'Form_Responses_1' tab.
+ * Cached across requests (module cache); invalidated when round tabs are created/removed.
  */
-export const getMainSheetTabs = cache(async (): Promise<string[]> => {
-  try {
-    const sheets = await getAuthClient();
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) return [];
+export const getMainSheetTabs = cache(
+  async (): Promise<string[]> => {
+    if (tabsCache && Date.now() - tabsCache.ts < metaTtlMs) return tabsCache.data;
+    try {
+      const sheets = await getAuthClient();
+      const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+      if (!spreadsheetId) return [];
 
-    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-    const tabs = spreadsheet.data.sheets || [];
-    
-    // We typically exclude the very first tab which is the Form Responses
-    const firstTabTitle = tabs[0]?.properties?.title || "Form_Responses_1";
-    
-    return tabs
-      .map(tab => tab.properties?.title || "")
-      .filter(title => title && title !== firstTabTitle);
-  } catch (error) {
-    console.error("Error getting main sheet tabs:", error);
-    return [];
+      const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+      const tabs = spreadsheet.data.sheets || [];
+      
+      // We typically exclude the very first tab which is the Form Responses
+      const firstTabTitle = tabs[0]?.properties?.title || "Form_Responses_1";
+      
+      const result = tabs
+        .map(tab => tab.properties?.title || "")
+        .filter(title => title && title !== firstTabTitle);
+
+      tabsCache = { data: result, ts: Date.now() };
+      return result;
+    } catch (error) {
+      console.error("Error getting main sheet tabs:", error);
+      return [];
+    }
   }
-});
+);
 
-export const getAllTabsWithIds = cache(async (): Promise<{title: string, sheetId: number}[]> => {
-  try {
-    const sheets = await getAuthClient();
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) return [];
+export const getAllTabsWithIds = cache(
+  async (): Promise<{title: string, sheetId: number}[]> => {
+    if (allTabsCache && Date.now() - allTabsCache.ts < metaTtlMs) return allTabsCache.data;
+    try {
+      const sheets = await getAuthClient();
+      const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+      if (!spreadsheetId) return [];
 
-    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-    const tabs = spreadsheet.data.sheets || [];
-    
-    return tabs.map(tab => ({
-      title: tab.properties?.title || "",
-      sheetId: tab.properties?.sheetId || 0
-    })).filter(t => t.title);
-  } catch (error) {
-    console.error("Error getting all tabs with ids:", error);
-    return [];
+      const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+      const tabs = spreadsheet.data.sheets || [];
+
+      const result = tabs.map(tab => ({
+        title: tab.properties?.title || "",
+        sheetId: tab.properties?.sheetId || 0
+      })).filter(t => t.title);
+
+      allTabsCache = { data: result, ts: Date.now() };
+      return result;
+    } catch (error) {
+      console.error("Error getting all tabs with ids:", error);
+      return [];
+    }
   }
-});
+);
+
+/**
+ * System/operational tabs that must never appear as classroom rounds or be
+ * assignable as rounds. Compared on a normalized key (lowercase, no
+ * spaces/underscores) so naming variants can't leak through, while real
+ * rounds like "Settings R1" can never false-match.
+ */
+const SYSTEM_TAB_KEYS = new Set([
+  "systemusers",
+  "settings",
+  "formresponses1",
+  "interviewassignments",
+]);
+
+export function isSystemTab(title: string): boolean {
+  const key = String(title || "")
+    .toLowerCase()
+    .replace(/[\s_]+/g, "");
+  return SYSTEM_TAB_KEYS.has(key);
+}
+
+/** Tab titles usable as classroom rounds (system tabs filtered out). */
+export function filterRoundTabs(titles: string[]): string[] {
+  return titles.filter((t) => !isSystemTab(t));
+}
 
 export async function updateSheetRow(tabName: string, rowNumber: number, rowData: (string|number|boolean)[]) {
   const sheets = await getAuthClient();
@@ -456,47 +608,6 @@ export async function addSheetRow(tabName: string, rowData: (string|number|boole
   });
   return { success: true };
 }
-export async function updateInterviewStatuses(payload: { status: "Passed" | "Rejected", rowNumber: number }[]) {
-  const sheets = await getAuthClient();
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
-
-  const tabTitle = 'Form_Responses_1';
-
-  const headerRes = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: `'${tabTitle}'!A1:ZZ1`
-  });
-  const headers = headerRes.data.values?.[0] || [];
-  let colIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "interview");
-  
-  if (colIndex === -1) {
-    colIndex = headers.length; 
-    const colLetter = getColumnLetter(colIndex);
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'${tabTitle}'!${colLetter}1`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: [["Interview"]] }
-    });
-  }
-
-  const colLetter = getColumnLetter(colIndex);
-
-  const data = payload.map(p => ({
-    range: `'${tabTitle}'!${colLetter}${p.rowNumber}`,
-    values: [[p.status === "Passed" ? "Pass" : "Reject"]]
-  }));
-
-  await sheets.spreadsheets.values.batchUpdate({
-    spreadsheetId,
-    requestBody: {
-      valueInputOption: "USER_ENTERED",
-      data
-    }
-  });
-}
-
 export async function updateRoundStatuses(roundName: string, payload: { rowNumber: number }[]) {
   const sheets = await getAuthClient();
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;

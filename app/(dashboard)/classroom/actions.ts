@@ -1,10 +1,24 @@
 "use server";
 
-import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds } from "@/lib/googleSheets";
+import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds, isSystemTab, readMainRegistrationSheet, readRegistrationHeaders, invalidateTabCache, invalidateTabsCache } from "@/lib/googleSheets";
+import { getFinalizedRounds } from "@/lib/finalizedRounds";
+import { isRoundFinalized } from "@/lib/finalized";
+import { buildClassroomRoundData } from "@/lib/roundData";
+import { buildGradeMap, extractSpreadsheetId, normalizeSyncPhone } from "@/lib/projectGradeSync";
+import { MIN_DAYS, MIN_TASKS, dayCount, taskCount, nextDayName, nextTaskName, dayInsertIndex, taskInsertIndex, highestNumberedIndex } from "@/lib/classroomStructure";
 import { emitter } from "@/lib/emitter";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { invalidateUsersCache } from "@/lib/users";
+
+type StudentSyncData = {
+  attendance: Record<string, string>;
+  tasks: Record<string, string>;
+  projectGrade?: string;
+  quizGrade?: string;
+  bonusPoints?: string;
+};
 
 // Syncs a single student's editable data to the Round tab
 export async function syncStudentRowAction(
@@ -12,7 +26,7 @@ export async function syncStudentRowAction(
   rowNumber: number, 
   startColIndex: number,
   values: string[],
-  data: any // Used for SSE broadcast
+  data: StudentSyncData // Used for SSE broadcast
 ) {
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) {
@@ -43,6 +57,8 @@ export async function syncStudentRowAction(
       rowNumber,
       data
     });
+
+    invalidateTabCache(roundName);
     
     return { success: true };
   } catch (error) {
@@ -51,19 +67,78 @@ export async function syncStudentRowAction(
   }
 }
 
-export async function addRoundColumnAction(roundName: string, insertIndex: number, newHeaderText: string) {
+type StructureKind = "day" | "task";
+
+type StructureSession = {
+  user: { role: string; assignedRounds?: string[] };
+} | null;
+
+function structureAuthError(session: StructureSession, roundName: string): string | null {
+  if (!session || (!['admin', 'system_admin'].includes(session.user.role) && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
+    return "Unauthorized: Cannot modify structure for this round";
+  }
+  if (isSystemTab(roundName)) {
+    return "System tabs cannot be modified as rounds";
+  }
+  return null;
+}
+
+/** Live header row for a round; throws when headers are unreadable. */
+async function readRoundHeaders(spreadsheetId: string, roundName: string): Promise<{ headers: string[]; rowCount: number; startColIndex: number }> {
+  const roundRows = await readCourseSheet(spreadsheetId, `'${roundName}'!A:ZZ`);
+  if (roundRows.length === 0) {
+    throw new Error(`Round "${roundName}" headers unavailable — please try again`);
+  }
+  const headers = roundRows[0].map(h => String(h || "").toLowerCase().trim());
+  const firstDayIdx = headers.findIndex(h => h.includes("day 1") || h.includes("attendance day"));
+  return { headers, rowCount: roundRows.length, startColIndex: firstDayIdx !== -1 ? firstDayIdx : 14 };
+}
+
+export async function addRoundColumnAction(roundName: string, kind: StructureKind) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (!['admin', 'system_admin'].includes(session.user.role) && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
-      throw new Error("Unauthorized: Cannot modify structure for this round");
-    }
+    const authError = structureAuthError(session, roundName);
+    if (authError) throw new Error(authError);
+
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
 
     const tabs = await getAllTabsWithIds();
     const tab = tabs.find(t => t.title === roundName);
     if (!tab) throw new Error("Round tab not found");
 
-    await insertRoundColumn(tab.sheetId, roundName, insertIndex, newHeaderText);
+    // All positions/names recomputed from LIVE headers — client counts are
+    // never trusted, so a stale UI can never desync the sheet.
+    const { headers, rowCount, startColIndex } = await readRoundHeaders(spreadsheetId, roundName);
+    const days = dayCount(headers);
+    const tasks = taskCount(headers);
+    const headerName = kind === "day" ? nextDayName(headers) : nextTaskName(headers);
+    const insertIdx = kind === "day"
+      ? dayInsertIndex(headers, startColIndex, days)
+      : taskInsertIndex(headers, startColIndex, days, tasks);
+
+    await insertRoundColumn(tab.sheetId, roundName, insertIdx, headerName);
+
+    // New Day columns default every existing student to "Absent" (same rule
+    // as allocation-time Day 1). New Task cells stay empty, which already
+    // means "missing" to the grading engine — no extra write needed.
+    if (kind === "day" && rowCount > 1) {
+      const sheets = await getAuthClient();
+      const colLetter = getColumnLetter(insertIdx);
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${roundName}'!${colLetter}2:${colLetter}${rowCount}`,
+        valueInputOption: "USER_ENTERED",
+        requestBody: {
+          values: Array.from({ length: rowCount - 1 }, () => ["Absent"]),
+        },
+      });
+    }
+
     revalidatePath("/classroom");
+    invalidateTabsCache();
+    revalidateTag("tabs", { expire: 0 });
+    invalidateTabCache(roundName);
     return { success: true };
   } catch (error: unknown) {
     console.error("Add column error:", error);
@@ -71,19 +146,42 @@ export async function addRoundColumnAction(roundName: string, insertIndex: numbe
   }
 }
 
-export async function removeRoundColumnAction(roundName: string, deleteIndex: number) {
+export async function removeRoundColumnAction(roundName: string, kind: StructureKind) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (!['admin', 'system_admin'].includes(session.user.role) && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
-      throw new Error("Unauthorized: Cannot modify structure for this round");
-    }
+    const authError = structureAuthError(session, roundName);
+    if (authError) throw new Error(authError);
+
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
 
     const tabs = await getAllTabsWithIds();
     const tab = tabs.find(t => t.title === roundName);
     if (!tab) throw new Error("Round tab not found");
 
-    await removeRoundColumn(tab.sheetId, deleteIndex);
+    const { headers, startColIndex } = await readRoundHeaders(spreadsheetId, roundName);
+
+    if (kind === "day") {
+      // Strict boundary: a classroom always keeps at least one Day.
+      if (dayCount(headers) <= MIN_DAYS) {
+        return { success: false, error: "Cannot remove the final day." };
+      }
+      const target = highestNumberedIndex(headers, "day");
+      await removeRoundColumn(tab.sheetId, target !== -1 ? target : startColIndex + dayCount(headers) - 1);
+    } else {
+      // Strict boundary: a classroom always keeps at least one Task.
+      if (taskCount(headers) <= MIN_TASKS) {
+        return { success: false, error: "Cannot remove the final task." };
+      }
+      const target = highestNumberedIndex(headers, "task");
+      const fallback = startColIndex + dayCount(headers) + taskCount(headers) - 1;
+      await removeRoundColumn(tab.sheetId, target !== -1 ? target : fallback);
+    }
+
     revalidatePath("/classroom");
+    invalidateTabsCache();
+    revalidateTag("tabs", { expire: 0 });
+    invalidateTabCache(roundName);
     return { success: true };
   } catch (error: unknown) {
     console.error("Remove column error:", error);
@@ -120,12 +218,18 @@ export async function deleteRoundAction(roundName: string) {
     });
 
     revalidatePath("/classroom");
+    invalidateTabsCache();
+    revalidateTag("tabs", { expire: 0 });
+    invalidateTabCache(roundName);
     return { success: true };
   } catch (error: unknown) {
     console.error("Delete round error:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to delete round" };
   }
 }
+
+/** Normalizes phone values for matching (strips text markers, spaces, dashes). */
+const normPhone = (v: unknown) => String(v ?? "").trim().replace(/^'/, "").replace(/\D/g, "");
 
 export async function kickStudentFromRoundAction(phone: string, activeRound: string) {
   try {
@@ -143,56 +247,61 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     const roundTab = tabs.find(t => t.title === activeRound);
     if (!roundTab) throw new Error("Round tab not found");
 
-    const roundDataRes = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${activeRound}'!A:Z`,
-      valueRenderOption: "UNFORMATTED_VALUE"
-    });
-    
-    const roundRows = roundDataRes.data.values || [];
-    const roundRowIndex = roundRows.findIndex(row => String(row[1]).trim() === String(phone).trim() || String(row[5]).trim() === String(phone).trim() || (row.some(c => String(c).trim() === String(phone).trim()))); // Assuming phone is in col 1 or 5
-    
-    if (roundRowIndex !== -1) {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId,
-        requestBody: {
-          requests: [
-            {
-              deleteDimension: {
-                range: {
-                  sheetId: roundTab.sheetId,
-                  dimension: "ROWS",
-                  startIndex: roundRowIndex,
-                  endIndex: roundRowIndex + 1
-                }
-              }
-            }
-          ]
-        }
-      });
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+
+    const target = normPhone(phone);
+    if (!target) {
+      return { success: false, error: "Student has no phone number on record" };
+    }
+    const roundRowIndex = roundRows.findIndex(row =>
+      row.some(c => {
+        const n = normPhone(c);
+        return n !== "" && n === target;
+      }),
+    );
+    if (roundRowIndex === -1) {
+      return { success: false, error: `Student not found in round "${activeRound}"` };
     }
 
-    // Step B: Reset Master Sheet
-    const mainTabTitle = 'Form_Responses_1';
-    const mainDataRes = await sheets.spreadsheets.values.get({
+    // deleteDimension uses 0-based grid indices: roundRows[0] is the header
+    // (= grid index 0), so the target row is deleted at exactly roundRowIndex.
+    await sheets.spreadsheets.batchUpdate({
       spreadsheetId,
-      range: `'${mainTabTitle}'!A:Z`,
-      valueRenderOption: "UNFORMATTED_VALUE"
+      requestBody: {
+        requests: [
+          {
+            deleteDimension: {
+              range: {
+                sheetId: roundTab.sheetId,
+                dimension: "ROWS",
+                startIndex: roundRowIndex,
+                endIndex: roundRowIndex + 1
+              }
+            }
+          }
+        ]
+      }
     });
-    const mainRows = mainDataRes.data.values || [];
-    
-    const headers = mainRows[0] || [];
+
+    // Step B: Reset Master Sheet
+    const headers = await readRegistrationHeaders(spreadsheetId);
     const roundColIndex = headers.findIndex(h => String(h).toLowerCase().trim() === "round");
-    
+
     if (roundColIndex !== -1) {
-      // Find row in main sheet by phone (usually col 5 is Phone based on standard ITI sheet layout, but check anywhere)
-      const mainRowIndex = mainRows.findIndex(row => row.some(cell => String(cell).trim() === String(phone).trim()));
-      
+      // readMainRegistrationSheet excludes the header row, so row j maps to sheet row j + 2
+      const mainRows = await readMainRegistrationSheet(spreadsheetId);
+      const mainRowIndex = mainRows.findIndex(row =>
+        row.some(cell => {
+          const n = normPhone(cell);
+          return n !== "" && n === target;
+        }),
+      );
+
       if (mainRowIndex !== -1) {
         const colLetter = getColumnLetter(roundColIndex);
         await sheets.spreadsheets.values.update({
           spreadsheetId,
-          range: `'${mainTabTitle}'!${colLetter}${mainRowIndex + 1}`,
+          range: `'Form_Responses_1'!${colLetter}${mainRowIndex + 2}`,
           valueInputOption: "USER_ENTERED",
           requestBody: { values: [[""]] }
         });
@@ -200,6 +309,8 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     }
 
     // Step C: Revalidate
+    invalidateTabCache(activeRound);
+    invalidateTabCache("Form_Responses_1");
     revalidatePath("/classroom");
     revalidatePath("/interviews");
     return { success: true };
@@ -208,8 +319,239 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     return { success: false, error: error instanceof Error ? error.message : "Failed to kick student" };
   }
 }
-export async function toggleStaffForRound(email: string, roundName: string, assign: boolean) {
+/**
+ * Disqualifies a student in place: forces all their Day columns to "Absent"
+ * and all their Task columns to "0", which instantly triggers the
+ * Disqualified UI state. The row itself (and grades) stay intact.
+ *
+ * Role matrix: admins pass through; instructors are scope-checked against
+ * their own AssignedRounds; coordinators are denied.
+ */
+export async function disqualifyStudentInRoundAction(phone: string, activeRound: string) {
   try {
+    const session = await getServerSession(authOptions);
+    const role = session?.user.role;
+    const isAdmin = role === "admin" || role === "system_admin";
+    const isScopedInstructor = role === "instructor" && !!session?.user.assignedRounds?.includes(activeRound);
+    if (!session || (!isAdmin && !isScopedInstructor)) {
+      throw new Error("Unauthorized: Only admins and assigned instructors can disqualify students");
+    }
+    if (isSystemTab(activeRound)) {
+      throw new Error("System tabs cannot be modified as rounds");
+    }
+
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+    if (roundRows.length === 0) {
+      return { success: false, error: `Round "${activeRound}" is empty` };
+    }
+
+    const target = normPhone(phone);
+    if (!target) {
+      return { success: false, error: "Student has no phone number on record" };
+    }
+    const roundRowIndex = roundRows.findIndex(row =>
+      row.some(c => {
+        const n = normPhone(c);
+        return n !== "" && n === target;
+      }),
+    );
+    if (roundRowIndex === -1) {
+      return { success: false, error: `Student not found in round "${activeRound}"` };
+    }
+
+    // Header-driven column resolution (case-insensitive): all Day* columns
+    // become "Absent", all Task* columns become "0". Grade columns
+    // (Bonus/Project/Quiz) are never touched.
+    const headers = roundRows[0].map(h => String(h || "").toLowerCase().trim());
+    const dayIndices = headers
+      .map((h, i) => (h.includes("day ") || h.includes("attendance day")) ? i : -1)
+      .filter(i => i !== -1);
+    const taskIndices = headers
+      .map((h, i) => (h.includes("task ") || (h.includes("task") && /\d/.test(h))) ? i : -1)
+      .filter(i => i !== -1);
+
+    if (dayIndices.length === 0 && taskIndices.length === 0) {
+      return { success: false, error: `Round "${activeRound}" has no Day or Task columns` };
+    }
+
+    // roundRows[0] is the header = sheet row 1, so the target is sheet row roundRowIndex + 1.
+    const sheetRowNumber = roundRowIndex + 1;
+    const minIndex = Math.min(...dayIndices, ...taskIndices);
+    const maxIndex = Math.max(...dayIndices, ...taskIndices);
+    const span = maxIndex - minIndex + 1;
+    const values = Array.from({ length: span }, (_, offset) => {
+      const colIdx = minIndex + offset;
+      if (dayIndices.includes(colIdx)) return "Absent";
+      if (taskIndices.includes(colIdx)) return "0";
+      // A non-Day/Task column inside the span (e.g. a custom column an
+      // admin inserted between days and tasks): preserve its current value.
+      return roundRows[roundRowIndex][colIdx] ?? "";
+    });
+
+    const startColLetter = getColumnLetter(minIndex);
+    const endColLetter = getColumnLetter(maxIndex);
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'${activeRound}'!${startColLetter}${sheetRowNumber}:${endColLetter}${sheetRowNumber}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [values] },
+    });
+
+    invalidateTabCache(activeRound);
+    revalidatePath("/classroom");
+    revalidatePath("/grades");
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Disqualify student error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to disqualify student" };
+  }
+}
+
+export type ProjectSyncReport = {
+  success: boolean;
+  error?: string;
+  /** Project cells overwritten. */
+  synced?: number;
+  /** Classroom rows with no external grade (name + raw phone). */
+  classroomUnmatched?: { name: string; phone: string }[];
+  /** External numbers matching no classroom row (phone + grade). */
+  externalUnmatched?: { phone: string; grade: string }[];
+  /** External rows dropped by the phone/grade rules. */
+  skipped?: number;
+};
+
+/**
+ * Pulls Project grades from an external spreadsheet's `Evaluation Form`
+ * tab (col B = phone, col M = Total) and writes them into this round's
+ * Project column in a single batchUpdate. Matched cells are overwritten.
+ *
+ * Role matrix: admins pass through; instructors are scope-checked against
+ * their own AssignedRounds; coordinators are denied.
+ */
+export async function syncProjectGradesAction(sheetUrl: string, activeRound: string): Promise<ProjectSyncReport> {
+  try {
+    const session = await getServerSession(authOptions);
+    const role = session?.user.role;
+    const isAdmin = role === "admin" || role === "system_admin";
+    const isScopedInstructor = role === "instructor" && !!session?.user.assignedRounds?.includes(activeRound);
+    if (!session || (!isAdmin && !isScopedInstructor)) {
+      throw new Error("Unauthorized: Only admins and assigned instructors can sync project grades");
+    }
+    if (isSystemTab(activeRound)) {
+      throw new Error("System tabs cannot be modified as rounds");
+    }
+
+    let externalId: string;
+    try {
+      externalId = extractSpreadsheetId(sheetUrl);
+    } catch {
+      return { success: false, error: "Invalid Google Sheet URL. Paste the full share link or the spreadsheet ID." };
+    }
+
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+
+    // Direct read (NOT readCourseSheet): that helper swallows errors into []
+    // — destroying 403/missing-tab discrimination — and its tab cache is
+    // keyed by range without a spreadsheet ID, which would collide across
+    // spreadsheets. This is one user-triggered read; no quota concern.
+    let externalRows: string[][];
+    try {
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: externalId,
+        range: "'Evaluation Form'!A:M",
+        valueRenderOption: "FORMATTED_VALUE",
+      });
+      externalRows = (resp.data.values as string[][]) || [];
+    } catch (error: unknown) {
+      const rawCode = (error as { code?: unknown })?.code;
+      const code = typeof rawCode === "string" ? Number(rawCode) : rawCode;
+      const status = (error as { response?: { status?: unknown } })?.response?.status;
+      const message = error instanceof Error ? error.message : String(error);
+      if (code === 403 || status === 403) {
+        return { success: false, error: "Error: Ensure the external sheet is shared with the system's Google API email account." };
+      }
+      if (code === 404 || status === 404) {
+        return { success: false, error: "External spreadsheet not found. Check the pasted URL or ID." };
+      }
+      if (code === 400 || status === 400 || /unable to parse range/i.test(message)) {
+        return { success: false, error: "Tab 'Evaluation Form' not found in the external sheet." };
+      }
+      throw error;
+    }
+
+    const { map, skipped } = buildGradeMap(externalRows);
+
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+    if (roundRows.length === 0) {
+      return { success: false, error: `Round "${activeRound}" is empty` };
+    }
+    const headers = roundRows[0].map(h => String(h || "").toLowerCase().trim());
+    const phoneColIdx = headers.findIndex(h => h.includes("phone"));
+    const projectColIdx = headers.findIndex(h => h.includes("project"));
+    if (phoneColIdx === -1) {
+      return { success: false, error: `Round "${activeRound}" has no Phone column` };
+    }
+    if (projectColIdx === -1) {
+      return { success: false, error: `Round "${activeRound}" has no Project column` };
+    }
+
+    const projectColLetter = getColumnLetter(projectColIdx);
+    const updates: { range: string; values: string[][] }[] = [];
+    const classroomUnmatched: { name: string; phone: string }[] = [];
+    const matchedExternal = new Set<string>();
+
+    // roundRows[0] is the header = sheet row 1, so row i is sheet row i + 1.
+    roundRows.forEach((row, index) => {
+      if (index === 0) return;
+      const rawPhone = String(row[phoneColIdx] ?? "").trim();
+      const phone = normalizeSyncPhone(rawPhone);
+      const name = String(row[3] || row[2] || "Unknown");
+      const grade = phone ? map.get(phone) : undefined;
+      if (grade === undefined) {
+        classroomUnmatched.push({ name, phone: rawPhone });
+        return;
+      }
+      matchedExternal.add(phone);
+      updates.push({
+        range: `'${activeRound}'!${projectColLetter}${index + 1}`,
+        values: [[grade]],
+      });
+    });
+
+    if (updates.length > 0) {
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: { valueInputOption: "USER_ENTERED", data: updates },
+      });
+      invalidateTabCache(activeRound);
+      revalidatePath("/classroom");
+      revalidatePath("/grades");
+    }
+
+    const externalUnmatched = [...map]
+      .filter(([phone]) => !matchedExternal.has(phone))
+      .map(([phone, grade]) => ({ phone, grade }));
+
+    return {
+      success: true,
+      synced: updates.length,
+      classroomUnmatched,
+      externalUnmatched,
+      skipped,
+    };
+  } catch (error: unknown) {
+    console.error("Sync project grades error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to sync project grades" };
+  }
+}
+
+export async function toggleStaffForRound(email: string, roundName: string, assign: boolean) {  try {
     const session = await getServerSession(authOptions);
     if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
       throw new Error("Unauthorized: Only admins can assign staff");
@@ -251,9 +593,48 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
     });
 
     revalidatePath("/classroom");
+    invalidateUsersCache();
+    revalidateTag("users", { expire: 0 });
     return { success: true };
   } catch (error: unknown) {
     console.error("Assign staff error:", error);
     return { success: false, error: error instanceof Error ? error.message : "Failed to assign staff" };
+  }
+}
+
+/**
+ * Fetches a full round's classroom dataset (students + structure + course).
+ * Used by the client-side ClassroomManager to prefetch/refresh rounds
+ * without a full page navigation. Reads go through the module row cache, so
+ * repeated switches are instant; writers invalidate that cache per round.
+ */
+export async function getRoundDataAction(roundName: string) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session) {
+      return { success: false, error: "Unauthorized" };
+    }
+    const isAdmin = ['admin', 'system_admin'].includes(session.user.role);
+    const allowed = isAdmin || (
+      ['instructor', 'coordinator'].includes(session.user.role) &&
+      !!session.user.assignedRounds?.includes(roundName)
+    );
+    if (!allowed) {
+      return { success: false, error: "Unauthorized: No access to this round" };
+    }
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: "Round is finalized — see Final Grades." };
+    }
+
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) {
+      return { success: false, error: "MAIN_SPREADSHEET_ID missing" };
+    }
+
+    const data = await buildClassroomRoundData(spreadsheetId, roundName);
+    return { success: true, data };
+  } catch (error: unknown) {
+    console.error("getRoundData error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to load round data" };
   }
 }

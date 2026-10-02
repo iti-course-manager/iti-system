@@ -15,9 +15,6 @@ export default async function AiCleanerPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="AI Data Cleaner">
-      <div className="mb-6 rounded-xl border border-blue-900/50 bg-blue-900/20 px-4 py-3 text-sm text-blue-200">
-        Use Gemini AI to instantly standardize messy university and faculty names directly in your Google Sheet.
-      </div>
       <CleanerClient rawData={rawData} />
     </DashboardShell>
   );

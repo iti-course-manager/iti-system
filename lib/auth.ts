@@ -2,6 +2,7 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import type { UserRole } from "@/lib/types";
 import { getSystemUsers } from "@/lib/users";
+import { avatarUrlFor } from "@/lib/userProfile";
 import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
@@ -28,8 +29,9 @@ export const authOptions: NextAuthOptions = {
         
         return {
           id: user.email,
-          name: user.email.split("@")[0],
+          name: user.name.trim() || user.email.split("@")[0],
           email: user.email,
+          avatar: user.avatar,
           role: user.role as UserRole,
           assignedRounds: roundsArray,
         };
@@ -41,11 +43,23 @@ export const authOptions: NextAuthOptions = {
   // @ts-expect-error NextAuth v4 types don't include trustHost but the runtime uses it
   trustHost: true,
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.role = user.role;
         token.id = user.id;
+        token.name = user.name;
         token.assignedRounds = user.assignedRounds;
+        token.picture = avatarUrlFor(user.avatar) || undefined;
+      } else if (trigger === "update" && typeof token.id === "string") {
+        // Profile edits call session.update(): refresh token fields from the sheet.
+        const users = await getSystemUsers();
+        const fresh = users.find((u) => u.email === token.id);
+        if (fresh) {
+          token.name = fresh.name.trim() || fresh.email.split("@")[0];
+          token.role = fresh.role as UserRole;
+          token.assignedRounds = fresh.assignedRounds;
+          token.picture = avatarUrlFor(fresh.avatar) || undefined;
+        }
       }
       return token;
     },

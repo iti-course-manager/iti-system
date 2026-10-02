@@ -1,28 +1,77 @@
 import type { LucideIcon } from "lucide-react";
+import { BentoTile } from "@/components/ui/bento-tile";
+
+type StatTone = "crimson" | "alert" | "ghost";
+
+const TONE_ICON: Record<StatTone, string> = {
+  crimson:
+    "border-rose-500/25 bg-gradient-to-br from-rose-500/25 to-rose-900/25 text-rose-300 shadow-[0_0_22px_-6px_rgb(225_29_72/0.8)]",
+  alert:
+    "border-amber-500/25 bg-gradient-to-br from-amber-500/20 to-rose-900/20 text-amber-300 shadow-[0_0_22px_-6px_rgb(245_158_11/0.6)]",
+  ghost:
+    "border-white/10 bg-gradient-to-br from-white/10 to-transparent text-zinc-300",
+};
 
 export function StatCard({
   label,
   value,
   hint,
   icon: Icon,
+  index = 0,
+  hero = false,
+  tone = "ghost",
 }: {
   label: string;
   value: string | number;
   hint?: string;
   icon: LucideIcon;
+  index?: number;
+  hero?: boolean;
+  tone?: StatTone;
 }) {
-  return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-slate-400">{label}</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-100">{value}</p>
-          {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+  if (hero) {
+    return (
+      <BentoTile index={index} tone={tone} className="flex min-h-[280px] flex-col justify-between p-6 md:p-8">
+        <div className="relative z-[2] flex items-start justify-between gap-4">
+          <div>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-400">
+              {label}
+            </p>
+            {hint ? <p className="mt-1.5 max-w-md text-[13px] text-zinc-500">{hint}</p> : null}
+          </div>
+          <div
+            className={`shrink-0 rounded-2xl border p-3.5 ${TONE_ICON[tone]}`}
+          >
+            <Icon className="h-7 w-7" />
+          </div>
         </div>
-        <div className="rounded-xl bg-accent/20 p-2.5 text-accent">
+        <p className="text-gradient-blood relative z-[2] font-mono text-7xl font-bold tabular-nums tracking-tighter md:text-8xl">
+          {value}
+        </p>
+        <Icon
+          aria-hidden
+          className="pointer-events-none absolute -bottom-8 -right-6 h-48 w-48 text-white/[0.04]"
+        />
+      </BentoTile>
+    );
+  }
+
+  return (
+    <BentoTile index={index} tone={tone} className="flex h-full flex-col justify-between p-5">
+      <div className="relative z-[2] flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+            {label}
+          </p>
+          <p className="mt-2 truncate font-mono text-4xl font-bold tabular-nums tracking-tight text-zinc-50">
+            {value}
+          </p>
+          {hint ? <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-500">{hint}</p> : null}
+        </div>
+        <div className={`shrink-0 rounded-xl border p-2.5 ${TONE_ICON[tone]}`}>
           <Icon className="h-5 w-5" />
         </div>
       </div>
-    </div>
+    </BentoTile>
   );
 }

@@ -9,6 +9,12 @@ export async function GET(request: NextRequest) {
       // Send an initial ping to establish connection
       controller.enqueue('data: {"ping":true}\n\n');
 
+      // Periodic keep-alive so proxies/tunnels with idle timeouts don't
+      // silently tear down the classroom sync stream.
+      const keepAlive = setInterval(() => {
+        controller.enqueue('data: {"ping":true}\n\n');
+      }, 25_000);
+
       const onSyncUpdate = (data: { roundName: string; rowNumber: number; data: unknown }) => {
         controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
       };
@@ -16,6 +22,7 @@ export async function GET(request: NextRequest) {
       emitter.on('sync-update', onSyncUpdate);
 
       request.signal.addEventListener('abort', () => {
+        clearInterval(keepAlive);
         emitter.off('sync-update', onSyncUpdate);
         controller.close();
       });

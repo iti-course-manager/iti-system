@@ -1,0 +1,8 @@
+# Interview pipeline changes require explicit owner review.
+# NOTE: enforced on pull requests only — direct pushes bypass review.
+app/(dashboard)/interviews/ @Ahmed-Eladham
+lib/interviewFilter.ts @Ahmed-Eladham
+lib/interviewAssignments.ts @Ahmed-Eladham
+lib/dates.ts @Ahmed-Eladham
+lib/validators.ts @Ahmed-Eladham
+lib/ambassadorEmails.ts @Ahmed-Eladham

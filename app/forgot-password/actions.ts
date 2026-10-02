@@ -1,7 +1,8 @@
 "use server";
 
-import { getSystemUsers } from "@/lib/users";
+import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient } from "@/lib/googleSheets";
+import { revalidateTag } from "next/cache";
 import nodemailer from "nodemailer";
 import crypto from "crypto";
 
@@ -61,8 +62,11 @@ export async function requestPasswordReset(email: string) {
       `
     });
     
+    invalidateUsersCache();
+    revalidateTag("users", { expire: 0 });
+
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Forgot password error:", error);
     return { success: false, error: "Failed to process request." };
   }

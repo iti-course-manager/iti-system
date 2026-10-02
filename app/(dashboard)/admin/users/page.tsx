@@ -7,16 +7,14 @@ import { getSystemUsers } from "@/lib/users";
 export default async function AdminUsersPage() {
   const session = await getRequiredSession();
   
-  if (!['admin', 'system_admin'].includes(session.user.role)) {
-    const { homePathForRole } = await import("@/lib/auth");
-    redirect(homePathForRole(session.user.role));
+  if (session.user.role !== "system_admin") {
+    redirect("/admin");
   }
 
   const users = await getSystemUsers();
-  const { getMainSheetTabs } = await import("@/lib/googleSheets");
+  const { filterRoundTabs, getMainSheetTabs } = await import("@/lib/googleSheets");
   const allTabs = await getMainSheetTabs();
-  const excludedTabs = ['SystemUsers', 'Form Responses 1', 'Form_Responses_1', 'Form _Responses_1'];
-  const rounds = allTabs.filter(tab => !excludedTabs.includes(tab));
+  const rounds = filterRoundTabs(allTabs);
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="User Management">

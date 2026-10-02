@@ -1,0 +1,259 @@
+"use client";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import { getRoundDataAction } from "./actions";
+import { ClassroomTable, type ClassroomTableHandle } from "./classroom-table";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import type { ClassroomRoundData } from "@/lib/roundData";
+import { TableSkeleton } from "@/components/ui/table-skeleton";
+
+export type StaffRosterMember = {
+  email: string;
+  name: string;
+  role: string;
+  assignedRounds: string[];
+  avatar?: string;
+};
+
+const ROLE_PILL: Record<string, string> = {
+  system_admin: "border-violet-500/30 bg-violet-500/10 text-violet-300",
+  admin: "border-sky-500/30 bg-sky-500/10 text-sky-300",
+  instructor: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+  coordinator: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+};
+
+export function ClassroomManager({
+  initialRound,
+  initialRoundData,
+  rounds,
+  isAdmin,
+  canManageStructure,
+  staffRoster,
+}: {
+  initialRound: string;
+  initialRoundData: ClassroomRoundData;
+  rounds: string[];
+  isAdmin: boolean;
+  canManageStructure: boolean;
+  staffRoster: StaffRosterMember[];
+}) {
+  const [store, setStore] = useState<Record<string, ClassroomRoundData>>({
+    [initialRound]: initialRoundData,
+  });
+  const storeRef = useRef<Record<string, ClassroomRoundData>>({
+    [initialRound]: initialRoundData,
+  });
+  const [epochs, setEpochs] = useState<Record<string, number>>({});
+  const [selectedRound, setSelectedRound] = useState(initialRound);
+  const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const tableRef = useRef<ClassroomTableHandle>(null);
+  const selectedRoundRef = useRef(initialRound);
+
+  const updateStore = useCallback((updater: (prev: Record<string, ClassroomRoundData>) => Record<string, ClassroomRoundData>) => {
+    setStore((prev) => {
+      const next = updater(prev);
+      storeRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const ensureRound = useCallback(async (round: string, quiet = false) => {
+    if (!quiet) setRefreshing(true);
+    const result = await getRoundDataAction(round);
+    if (result.success && result.data) {
+      const prevRound = storeRef.current[round];
+      // Remount when students OR structure change: column add/remove ops
+      // leave cell values untouched, so a students-only comparison would
+      // keep rendering a stale header/state mix (the old desync bug).
+      const headerSig = (d: ClassroomRoundData) => `${d.attendanceDays.join("|")}#${d.taskNames.join("|")}`;
+      const changed = !prevRound
+        || JSON.stringify(prevRound.students) !== JSON.stringify(result.data.students)
+        || headerSig(prevRound) !== headerSig(result.data);
+      if (changed && round === selectedRoundRef.current) {
+        setEpochs((e) => ({ ...e, [round]: (e[round] || 0) + 1 }));
+      }
+      updateStore((prev) => ({ ...prev, [round]: result.data }));
+      setFetchError(null);
+    } else if (!quiet) {
+      setFetchError(result.error || "Failed to load round data");
+    }
+    if (!quiet) setRefreshing(false);
+  }, [updateStore]);
+
+  // Prefetch the adjacent round in the background so the first switch is
+  // instant; further rounds load lazily on switch (avoid 6-way cold-cache
+  // fan-out when the module caches expire).
+  useEffect(() => {
+    rounds.filter((r) => r !== initialRound).slice(0, 1).forEach((r) => ensureRound(r, true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Single persistent SSE: keep every round in the store live while browsing.
+  useEffect(() => {
+    const eventSource = new EventSource("/api/stream");
+
+    eventSource.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.ping) return;
+        if (!payload.roundName || !payload.rowNumber || !payload.data) return;
+
+        updateStore((prev) => {
+          const round = prev[payload.roundName];
+          if (!round) return prev;
+          const students = round.students.map((s) =>
+            s.rowNumber === payload.rowNumber ? { ...s, ...payload.data } : s
+          );
+          return { ...prev, [payload.roundName]: { ...round, students } };
+        });
+      } catch (e) {
+        console.error("SSE parse error", e);
+      }
+    };
+
+    eventSource.onerror = () => {
+      console.warn("SSE connection reconnecting...");
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [updateStore]);
+
+  const switchRound = (next: string) => {
+    if (!next || next === selectedRoundRef.current) return;
+    tableRef.current?.flush();
+    selectedRoundRef.current = next;
+    setSelectedRound(next);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `?round=${encodeURIComponent(next)}`);
+    }
+    ensureRound(next, true);
+  };
+
+  const handleStructureChanged = (round: string) => {
+    ensureRound(round, false);
+  };
+
+  const handleRoundDeleted = (round: string) => {
+    updateStore((prev) => {
+      const next = { ...prev };
+      delete next[round];
+      return next;
+    });
+    setEpochs((prev) => {
+      const next = { ...prev };
+      delete next[round];
+      return next;
+    });
+    const remaining = rounds.filter((r) => r !== round);
+    const nextRound = remaining[0] || "";
+    if (nextRound && nextRound !== selectedRoundRef.current) {
+      selectedRoundRef.current = nextRound;
+      setSelectedRound(nextRound);
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", `?round=${encodeURIComponent(nextRound)}`);
+      }
+    }
+  };
+
+  const roundData = store[selectedRound];
+  const epoch = epochs[selectedRound] || 0;
+  const staffList = staffRoster.map((u) => ({
+    email: u.email,
+    name: u.name,
+    isAssigned: u.assignedRounds.includes(selectedRound),
+  }));
+  const assignedStaff = staffRoster.filter((u) => u.assignedRounds.includes(selectedRound));
+
+  return (
+    <div className="space-y-4">
+      <div className="glass-panel noise-overlay animate-rise flex items-center justify-between gap-3 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)]">
+        <div className="flex items-center gap-3">
+          <label htmlFor="round-select" className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            Active Round
+          </label>
+          <select
+            id="round-select"
+            value={selectedRound}
+            disabled={rounds.length <= 1}
+            onChange={(e) => switchRound(e.target.value)}
+            className="field-dark focus:field-dark-focus w-auto py-1.5 disabled:opacity-50"
+          >
+            <option value="" disabled>Select a round</option>
+            {rounds.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+          {refreshing && (
+            <span className="animate-pulse text-xs text-zinc-500">Refreshing…</span>
+          )}
+        </div>
+        <span className="hidden items-center gap-1.5 text-xs text-zinc-500 sm:flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
+          Live sync on
+        </span>
+      </div>
+
+      {fetchError && (
+        <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300 animate-pop">
+          {fetchError}
+        </p>
+      )}
+
+      {/* Assigned staff header: who manages this classroom */}
+      <div className="glass-panel noise-overlay flex flex-wrap items-center gap-3 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)]">
+        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          Assigned Staff
+        </span>
+        {assignedStaff.length > 0 ? (
+          <>
+            <div className="flex -space-x-2">
+              {assignedStaff.slice(0, 8).map((s) => (
+                <span key={s.email} className="ring-2 ring-black/60 rounded-xl" title={`${s.name} (${s.role})`}>
+                  <UserAvatar src={s.avatar} name={s.name} email={s.email} size="xs" />
+                </span>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {assignedStaff.map((s) => (
+                <span
+                  key={s.email}
+                  title={s.email}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-150 hover:scale-[1.03] ${ROLE_PILL[s.role] || "border-white/10 bg-white/[0.04] text-zinc-300"}`}
+                >
+                  {s.name}
+                  <span className="opacity-70 capitalize">· {s.role.replace("_", " ")}</span>
+                </span>
+              ))}
+            </div>
+          </>
+        ) : (
+          <span className="text-xs text-zinc-600">No staff assigned to this classroom yet.</span>
+        )}
+      </div>
+
+      {roundData ? (
+        <ClassroomTable
+          key={`${selectedRound}:${epoch}`}
+          ref={tableRef}
+          initialStudents={roundData.students}
+          attendanceDays={roundData.attendanceDays}
+          taskNames={roundData.taskNames}
+          selectedRound={selectedRound}
+          startColIndex={roundData.startColIndex}
+          canManageStructure={canManageStructure}
+          isAdmin={isAdmin}
+          staffList={staffList}
+          gradeOrder={roundData.gradeOrder}
+          headersLoaded={roundData.headersLoaded}
+          onStructureChanged={handleStructureChanged}
+          onRoundDeleted={handleRoundDeleted}
+        />
+      ) : (
+        <TableSkeleton rows={10} />
+      )}
+    </div>
+  );
+}

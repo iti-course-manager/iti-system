@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# uploaded profile photos (must be backed up with deployments)
+uploads/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

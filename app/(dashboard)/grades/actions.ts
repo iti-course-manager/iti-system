@@ -1,13 +1,59 @@
 "use server";
 
-import { getAuthClient } from "@/lib/googleSheets";
-import { getSystemUsers } from "@/lib/users";
+import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, readCourseSheet } from "@/lib/googleSheets";
+import { DEFAULT_SETTINGS } from "@/lib/constants";
+import { buildGradeRoundData } from "@/lib/roundData";
+import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { computeWeightedTotal, validateWeights, type GradeWeights } from "@/lib/grading";
+import { invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
 import { getRequiredSession } from "@/lib/session";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import type { StudentGrade } from "./grades-client";
 
-export async function finalizeCourseSync(students: StudentGrade[], activeRound: string) {
+async function resolveFinalStatusColumn(sheetId: string, sheets: Awaited<ReturnType<typeof getAuthClient>>): Promise<number> {
+  const headers = await readRegistrationHeaders(sheetId);
+  let colIndex = headers.findIndex((h) => String(h).toLowerCase().trim() === "final status");
+
+  if (colIndex !== -1) return colIndex;
+
+  // The Final Status column doesn't exist yet; append it to the sheet.
+  colIndex = headers.length;
+  const colLetter = getColumnLetter(colIndex);
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: sheetId,
+    range: `'Form_Responses_1'!${colLetter}1`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [["Final Status"]] },
+  });
+  return colIndex;
+}
+
+async function resolveTotalColumn(
+  spreadsheetId: string,
+  sheets: Awaited<ReturnType<typeof getAuthClient>>,
+  roundName: string,
+  headers: string[],
+): Promise<number> {
+  let colIndex = headers.findIndex((h) => String(h).toLowerCase().trim() === "total");
+  if (colIndex !== -1) return colIndex;
+
+  // The Total column doesn't exist yet; append it to the round tab.
+  colIndex = headers.length;
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${roundName}'!${getColumnLetter(colIndex)}1`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [["Total"]] },
+  });
+  return colIndex;
+}
+
+export async function finalizeCourseSync(
+  students: StudentGrade[],
+  activeRound: string,
+  weightsInput?: unknown,
+) {
   const session = await getRequiredSession();
   if (!['admin', 'system_admin'].includes(session.user.role)) {
     return { success: false, error: "Unauthorized: Only admins can finalize courses." };
@@ -20,111 +66,178 @@ export async function finalizeCourseSync(students: StudentGrade[], activeRound: 
   if (!activeRound) {
     return { success: false, error: "No active round specified." };
   }
+  if (isSystemTab(activeRound)) {
+    return { success: false, error: "System tabs cannot be finalized." };
+  }
+
+  // Missing weights (legacy callers) fall back to defaults; invalid ones fail.
+  const weightCheck = validateWeights(weightsInput ?? {});
+  const weights: GradeWeights = weightCheck.valid && weightCheck.weights
+    ? weightCheck.weights
+    : {
+        attendanceWeight: DEFAULT_SETTINGS.attendancePoints,
+        tasksMultiplier: 1,
+        projectMultiplier: 1,
+        quizMultiplier: 1,
+        bonusMultiplier: DEFAULT_SETTINGS.bonusMultiplier,
+      };
+  if (weightsInput !== undefined && !weightCheck.valid) {
+    return { success: false, error: weightCheck.error || "Invalid grading weights." };
+  }
 
   try {
     const sheets = await getAuthClient();
 
+    // All value writes (staff revoke + statuses + totals) accumulate here and
+    // go out in a single values.batchUpdate below — one API call.
+    const allEntries: { range: string; values: string[][] }[] = [];
+
     // ── Part 1: Revoke staff access for this round ──
     const users = await getSystemUsers();
-    const staffToUpdate: { rowIndex: number; newRoundsStr: string }[] = [];
+    let revokedCount = 0;
 
     for (const user of users) {
       if (user.role === "instructor" || user.role === "coordinator") {
         const currentRounds = user.assignedRounds || [];
         if (currentRounds.includes(activeRound)) {
-          const updatedRounds = currentRounds.filter(r => r !== activeRound);
-          staffToUpdate.push({
-            rowIndex: user.rowIndex,
-            newRoundsStr: updatedRounds.join(','),
+          revokedCount += 1;
+          allEntries.push({
+            range: `'SystemUsers'!D${user.rowIndex + 1}`,
+            values: [[currentRounds.filter(r => r !== activeRound).join(',')]],
           });
         }
       }
     }
 
-    // Batch update AssignedRounds (Column D) for affected staff
-    if (staffToUpdate.length > 0) {
-      const data = staffToUpdate.map(item => ({
-        range: `'SystemUsers'!D${item.rowIndex + 1}`,
-        values: [[item.newRoundsStr]],
-      }));
-
-      await sheets.spreadsheets.values.batchUpdate({
-        spreadsheetId,
-        requestBody: {
-          valueInputOption: "USER_ENTERED",
-          data,
-        },
-      });
-    }
-
-    // ── Part 2: Write status to Form_Responses_1 Column R ──
+    // ── Part 2: Write status to the Final Status column in Form_Responses_1 ──
     const tabTitle = "Form_Responses_1";
 
-    // Fetch headers to find Phone column dynamically
-    const headerRes = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${tabTitle}'!A1:Z1`,
-    });
-    const headers = (headerRes.data.values?.[0] || []).map((h: string) =>
-      String(h).toLowerCase().trim()
-    );
+    const headers = await readRegistrationHeaders(spreadsheetId);
+    const finalStatusColIdx = await resolveFinalStatusColumn(spreadsheetId, sheets);
+    const finalStatusColLetter = getColumnLetter(finalStatusColIdx);
+
     const phoneColIdx = headers.findIndex(
-      (h: string) => h.includes("phone") || h.includes("mobile")
+      (h) => String(h).toLowerCase().includes("phone") || String(h).toLowerCase().includes("mobile")
     );
     if (phoneColIdx === -1) {
       return { success: false, error: "Could not find Phone column in registration sheet." };
     }
 
-    // Fetch all rows from the registration sheet
-    const allRowsRes = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${tabTitle}'!A:Z`,
-    });
-    const allRows = allRowsRes.data.values || [];
+    // readMainRegistrationSheet excludes the header row, so row j maps to sheet row j + 2.
+    const allRows = await readMainRegistrationSheet(spreadsheetId);
 
-    // Build a map of phone → status from the finalized students
-    const statusMap = new Map<string, string>();
+    // Build a map of phone → { status, total } from the finalized students,
+    // using the round-specific weights for the math.
+    const graded = new Map<string, { status: string; total: number }>();
     const PASSING_THRESHOLD = 5; // Standard passing score
     for (const student of students) {
       const phone = student.phone.trim();
-      if (phone) {
-        if (student.isDisqualified || student.totalScore < PASSING_THRESHOLD || student.totalScore === 0) {
-          statusMap.set(phone, "Disqualified");
-        } else {
-          statusMap.set(phone, "Succeeded");
-        }
-      }
+      if (!phone) continue;
+      const total = computeWeightedTotal(student, weights);
+      const status = (student.isDisqualified || total < PASSING_THRESHOLD || total === 0)
+        ? "Disqualified"
+        : "Succeeded";
+      graded.set(phone, { status, total });
     }
 
-    // Match and write to Column R (index 17, so column letter = R)
-    const statusUpdates: { range: string; values: string[][] }[] = [];
-    for (let i = 1; i < allRows.length; i++) {
-      const row = allRows[i];
+    // Match and queue Final Status writes
+    let statusCount = 0;
+    for (let j = 0; j < allRows.length; j++) {
+      const row = allRows[j];
       const phone = (row[phoneColIdx] || "").trim();
-      if (phone && statusMap.has(phone)) {
-        statusUpdates.push({
-          range: `'${tabTitle}'!R${i + 1}`,
-          values: [[statusMap.get(phone)!]],
+      const entry = phone ? graded.get(phone) : undefined;
+      if (entry) {
+        statusCount += 1;
+        allEntries.push({
+          range: `'${tabTitle}'!${finalStatusColLetter}${j + 2}`,
+          values: [[entry.status]],
         });
       }
     }
 
-    if (statusUpdates.length > 0) {
+    // ── Part 3: Write Total column in the round tab ──
+    const tabs = await getAllTabsWithIds();
+    const roundTab = tabs.find((t) => t.title === activeRound);
+    if (!roundTab) {
+      return { success: false, error: `Round tab "${activeRound}" not found.` };
+    }
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+    if (roundRows.length <= 1) {
+      return { success: false, error: `Round "${activeRound}" is empty.` };
+    }
+    const roundHeaders = roundRows[0].map((h) => String(h || ""));
+    const roundPhoneIdx = roundHeaders.findIndex((h) => h.toLowerCase().trim().includes("phone"));
+    if (roundPhoneIdx === -1) {
+      return { success: false, error: `Round "${activeRound}" has no Phone column.` };
+    }
+    const totalColIdx = await resolveTotalColumn(spreadsheetId, sheets, activeRound, roundHeaders);
+    const totalColLetter = getColumnLetter(totalColIdx);
+
+    let totalCount = 0;
+    // roundRows[0] is the header = sheet row 1, so data row i is sheet row i + 1.
+    for (let i = 1; i < roundRows.length; i++) {
+      const phone = String(roundRows[i][roundPhoneIdx] ?? "").trim();
+      const entry = phone ? graded.get(phone) : undefined;
+      if (entry) {
+        totalCount += 1;
+        allEntries.push({
+          range: `'${activeRound}'!${totalColLetter}${i + 1}`,
+          values: [[String(entry.total)]],
+        });
+      }
+    }
+
+    // ── Single merged values.write: staff revoke + statuses + totals ──
+    if (allEntries.length > 0) {
       await sheets.spreadsheets.values.batchUpdate({
         spreadsheetId,
         requestBody: {
           valueInputOption: "USER_ENTERED",
-          data: statusUpdates,
+          data: allEntries,
         },
       });
     }
 
+    // ── Sort the round tab descending by Total (must follow the write) ──
+    const headerCount = Math.max(roundHeaders.length, totalColIdx + 1);
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [
+          {
+            sortRange: {
+              range: {
+                sheetId: roundTab.sheetId,
+                startRowIndex: 1,
+                endRowIndex: roundRows.length,
+                startColumnIndex: 0,
+                endColumnIndex: headerCount,
+              },
+              sortSpecs: [{ dimensionIndex: totalColIdx, sortOrder: "DESCENDING" }],
+            },
+          },
+        ],
+      },
+    });
+
+    // ── Track finalized state (re-finalize refreshes the row) ──
+    await upsertFinalizedRound({
+      round: activeRound,
+      finalizedBy: session.user.email || "",
+      weights,
+    });
+
     revalidatePath("/grades");
     revalidatePath("/classroom");
+    invalidateUsersCache();
+    revalidateTag("users", { expire: 0 });
+    invalidateTabCache("Form_Responses_1");
+    invalidateTabCache(activeRound);
+    invalidateFinalizedRoundsCache();
 
     return {
       success: true,
-      message: `Finalized "${activeRound}": ${staffToUpdate.length} staff access(es) revoked, ${statusUpdates.length} student status(es) written.`,
+      message: `Finalized "${activeRound}": ${revokedCount} staff access(es) revoked, ${statusCount} status(es) + ${totalCount} total(s) written and sorted.`,
     };
   } catch (error: unknown) {
     console.error("Finalize course error:", error);
@@ -151,37 +264,28 @@ export async function unfinalizeCourseSync(activeRound: string) {
     const sheets = await getAuthClient();
     const tabTitle = "Form_Responses_1";
 
-    // 1. Fetch headers to dynamically locate the Phone and Round columns
-    const headerRes = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${tabTitle}'!A1:Z1`,
-    });
-    const headers = (headerRes.data.values?.[0] || []).map((h: string) =>
-      String(h).toLowerCase().trim()
-    );
-    
-    const roundColIdx = headers.findIndex((h: string) => h === "round");
-    
+    // 1. Locate the Final Status and Round columns dynamically (creating the Final Status column if needed)
+    const headers = await readRegistrationHeaders(spreadsheetId);
+    const finalStatusColIdx = await resolveFinalStatusColumn(spreadsheetId, sheets);
+    const finalStatusColLetter = getColumnLetter(finalStatusColIdx);
+
+    const roundColIdx = headers.findIndex((h) => String(h).toLowerCase().trim() === "round");
     if (roundColIdx === -1) {
       return { success: false, error: "Could not find Round column in registration sheet." };
     }
 
-    // 2. Fetch all rows
-    const allRowsRes = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${tabTitle}'!A:Z`,
-    });
-    const allRows = allRowsRes.data.values || [];
+    // 2. Fetch all rows (readMainRegistrationSheet excludes the header row, so row j maps to sheet row j + 2)
+    const allRows = await readMainRegistrationSheet(spreadsheetId);
 
-    // 3. Find all students belonging to the activeRound and clear Column R
+    // 3. Find all students belonging to the activeRound and clear the Final Status column
     const statusUpdates: { range: string; values: string[][] }[] = [];
-    for (let i = 1; i < allRows.length; i++) {
-      const row = allRows[i];
+    for (let j = 0; j < allRows.length; j++) {
+      const row = allRows[j];
       const studentRound = (row[roundColIdx] || "").trim();
       
       if (studentRound === activeRound) {
         statusUpdates.push({
-          range: `'${tabTitle}'!R${i + 1}`,
+          range: `'${tabTitle}'!${finalStatusColLetter}${j + 2}`,
           values: [[""]], // Clear the cell
         });
       }
@@ -197,8 +301,16 @@ export async function unfinalizeCourseSync(activeRound: string) {
       });
     }
 
+    // Remove the finalized tracking row so the round returns to Classroom.
+    // Staff access stays revoked (one-way, as before).
+    await removeFinalizedRound(activeRound);
+
     revalidatePath("/grades");
     revalidatePath("/classroom");
+    invalidateUsersCache();
+    revalidateTag("users", { expire: 0 });
+    invalidateTabCache("Form_Responses_1");
+    invalidateFinalizedRoundsCache();
 
     return {
       success: true,
@@ -208,5 +320,35 @@ export async function unfinalizeCourseSync(activeRound: string) {
     console.error("Unfinalize course error:", error);
     const msg = error instanceof Error ? error.message : "Failed to unfinalize course.";
     return { success: false, error: msg };
+  }
+}
+
+/**
+ * Fetches a round's computed grade table. Used by the client-side
+ * GradesManager to prefetch/refresh rounds without a full navigation.
+ */
+export async function getRoundGradesAction(roundName: string) {
+  try {
+    const session = await getRequiredSession();
+    const isAdmin = ['admin', 'system_admin'].includes(session.user.role);
+    const allowed = isAdmin || (
+      ['instructor', 'coordinator'].includes(session.user.role) &&
+      !!session.user.assignedRounds?.includes(roundName)
+    );
+    if (!allowed) {
+      return { success: false, error: "Unauthorized: No access to this round" };
+    }
+
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) {
+      return { success: false, error: "MAIN_SPREADSHEET_ID missing" };
+    }
+
+    const settings = DEFAULT_SETTINGS;
+    const data = await buildGradeRoundData(spreadsheetId, roundName, settings);
+    return { success: true, data };
+  } catch (error: unknown) {
+    console.error("getRoundGrades error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to load grades" };
   }
 }

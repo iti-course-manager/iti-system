@@ -1,22 +1,355 @@
 @import "tailwindcss";
 
 :root {
-  --background: #09090b;
+  --background: #050507;
   --foreground: #f4f4f5;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-navy: #09090b;
-  --color-accent: #b30000;
-  --color-surface: #09090b;
+
+  /* Legacy aliases (kept so old classes keep resolving) */
+  --color-navy: #0a0a0d;
+  --color-accent: #e11d48;
+  --color-surface: #050507;
+
+  /* Premium dark scale — command-center black & red */
+  --color-void: #050507;
+  --color-abyss: #0a0a0d;
+  --color-panel: #101014;
+  --color-panel-2: #16161c;
+  --color-edge: #4a1620;
+  --color-edge-2: #6b2230;
+
+  /* Signature red scale */
+  --color-blood-950: #1c0509;
+  --color-blood-900: #3d0a12;
+  --color-blood-800: #7f1d2b;
+  --color-blood-700: #b3122e;
+  --color-blood-600: #e11d48;
+  --color-blood-500: #f43f5e;
+  --color-blood-400: #fb7185;
+  --color-blood-300: #fda4af;
+
+  /* Text */
+  --color-mist-100: #f4f4f5;
+  --color-mist-300: #d4d4d8;
+  --color-mist-500: #8e8e99;
+  --color-mist-600: #63636e;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --shadow-glow-red: 0 0 24px -6px rgb(225 29 72 / 0.55);
+  --shadow-glow-red-lg: 0 0 48px -8px rgb(225 29 72 / 0.5);
+  --shadow-panel: 0 8px 32px -12px rgb(0 0 0 / 0.8);
+
+  --animate-rise: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 0 rgb(52 211 153 / 0.5);
+    }
+    50% {
+      opacity: 0.75;
+      box-shadow: 0 0 0 5px rgb(52 211 153 / 0);
+    }
+  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgb(225 29 72 / 0.4);
+  color: #fff;
+}
+
+/* Native <option> menus ignore per-option Tailwind classes on Windows and
+   fall back to a white OS popup — force the command-center palette.
+   (Hover highlight inside the native popup stays OS-controlled; the checked
+   row gets the red accent where the browser honors it.) */
+select option {
+  background-color: #101014;
+  color: #f4f4f5;
+}
+select option:checked {
+  background-color: rgb(225 29 72 / 0.45);
+  color: #fff;
+}
+
+/* Slim dark scrollbars with a red edge */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #6b2230 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #6b2230;
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---- Shared primitives ---- */
+
+@utility glass-panel {
+  background: linear-gradient(160deg, rgb(12 12 16 / 0.92), rgb(5 5 7 / 0.95));
+  backdrop-filter: blur(14px);
+  border: 1px solid rgb(225 29 72 / 0.16);
+  box-shadow: var(--shadow-panel);
+  border-radius: 1rem;
+}
+
+@utility field-dark {
+  width: 100%;
+  background: rgb(5 5 7 / 0.8);
+  border: 1px solid var(--color-edge);
+  color: var(--color-mist-100);
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+@utility field-dark-focus {
+  border-color: rgb(225 29 72 / 0.6);
+  box-shadow: 0 0 0 3px rgb(225 29 72 / 0.15);
+  background: rgb(10 10 13 / 0.95);
+}
+
+@utility btn-blood {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #f43f5e 0%, #be123c 55%, #881337 100%);
+  box-shadow:
+    var(--shadow-glow-red),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.12);
+    box-shadow:
+      var(--shadow-glow-red-lg),
+      inset 0 1px 0 rgb(255 255 255 / 0.22);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(1px) scale(0.99);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@utility btn-ghost-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-mist-300);
+  background: rgb(225 29 72 / 0.05);
+  border: 1px solid rgb(225 29 72 / 0.2);
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.15s ease;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgb(225 29 72 / 0.12);
+    color: #fff;
+    border-color: rgb(225 29 72 / 0.38);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@utility table-shell {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  color: var(--color-mist-300);
+}
+
+/* ---- Command-center atmosphere ---- */
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@utility mesh-crimson {
+  background:
+    radial-gradient(120% 90% at 85% -10%, rgb(225 29 72 / 0.22), transparent 55%),
+    radial-gradient(90% 80% at -10% 110%, rgb(136 19 55 / 0.28), transparent 55%),
+    radial-gradient(60% 60% at 50% 120%, rgb(76 5 25 / 0.35), transparent 60%),
+    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+}
+
+@utility mesh-alert {
+  background:
+    radial-gradient(120% 90% at 85% -10%, rgb(245 158 11 / 0.14), transparent 55%),
+    radial-gradient(90% 80% at -10% 110%, rgb(225 29 72 / 0.2), transparent 55%),
+    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+}
+
+@utility mesh-ghost {
+  background:
+    radial-gradient(100% 80% at 90% -10%, rgb(255 255 255 / 0.06), transparent 50%),
+    radial-gradient(80% 70% at 0% 110%, rgb(225 29 72 / 0.1), transparent 55%),
+    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+}
+
+@utility mesh-violet {
+  background:
+    radial-gradient(110% 85% at 12% -10%, rgb(139 92 246 / 0.16), transparent 55%),
+    radial-gradient(90% 80% at 95% 115%, rgb(225 29 72 / 0.14), transparent 55%),
+    radial-gradient(55% 55% at 55% 130%, rgb(76 29 149 / 0.22), transparent 60%),
+    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+}
+
+/* Row hover glow: box-shadow on <tr> is unreliable cross-browser, so the
+   indicator is painted on the first cell instead. Pure visual change. */
+@utility row-glow {
+  & > td:first-child {
+    transition: box-shadow 0.2s ease;
+  }
+  &:hover > td:first-child {
+    box-shadow: inset 2px 0 0 0 rgb(225 29 72 / 0.7);
+  }
+}
+
+@utility noise-overlay {
+  position: relative;
+  isolation: isolate;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@utility text-gradient-blood {
+  background: linear-gradient(180deg, #ffffff 20%, #fda4af 75%, #f43f5e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility hud-ring {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--angle),
+      transparent 0%,
+      rgb(225 29 72 / 0.65) 10%,
+      rgb(251 113 133 / 0.9) 14%,
+      transparent 24%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+
+  &:hover::before {
+    opacity: 1;
+    animation: spin-angle 3.2s linear infinite;
+  }
+}
+
+@keyframes spin-angle {
+  to {
+    --angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-ring:hover::before {
+    animation: none;
+    opacity: 0.6;
+  }
 }
