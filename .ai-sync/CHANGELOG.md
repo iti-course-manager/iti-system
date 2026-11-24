@@ -4,6 +4,15 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## Repository access (2026-11-24)
+
+- **Collaborator invited** — `Mohamed-Rashwan-Bonus` added to the private
+  `Ahmed-Eladham/iti-system` repo with **Write** permission (invitation ID
+  `346082156`, pending acceptance). Admin/Maintain grants were rejected by
+  GitHub (HTTP 422): personal-account repositories only support Read/Write for
+  collaborators; admin rights require an organization-owned repository.
+  Invitation managed via the GitHub REST API using the cached Git credential.
+
 ## Latest cycle — pushed to GitHub (2026-11-24, commit `b3cdd17`)
 
 - **GitHub push (2026-11-24)** — added remote `origin` =

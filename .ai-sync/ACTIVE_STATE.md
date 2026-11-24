@@ -4,17 +4,15 @@
 > This file is the live pulse of the repository. If reality and this file
 > disagree, fix the file in the same task.
 >
-> Verified: 2026-10-30, against the uncommitted working tree.
+> Verified: 2026-11-24, against `origin/main`.
 
 ---
 
 ## ⚠️ Working-tree status
 
-The repo is in a **large uncommitted working state**. The last commit is
-`0bc0bdc feat: classroom overhaul, project sync, write queue and quota hardening`.
-Everything listed below as "working" exists only in the working tree and
-**must be committed before anyone branches from it** (`agent-` TODO: see
-"Next targets").
+All work is committed and pushed to `origin/main`. The old large uncommitted
+sweep was resolved on 2026-11-24 (`b3cdd17` + doc follow-up `16fac78`); the
+working tree is clean. See `.ai-sync/CHANGELOG.md` for the history.
 
 ## ✅ Fully working (verified by tests / build passes)
 
@@ -69,6 +67,11 @@ Done in the immediate past cycles (all green):
   `.next-verify/` (1.46 GB) gitignored; full `graphify-out/` (116 MB) included
   per user choice (GitHub warned `graph.json` 94.93 MB exceeds 50 MB advisory
   but is under the 100 MB hard limit).
+- **Collaborator access (2026-11-24)** — `Mohamed-Rashwan-Bonus` invited to the
+  private `Ahmed-Eladham/iti-system` repo with **Write** permission
+  (invitation pending acceptance). Admin/Maintain grants were rejected by
+  GitHub (HTTP 422) because this is a personal-account repo: collaborators can
+  only be Read/Write. True admin would require transferring to an organization.
 
 Candidate next items (ask the user before starting):
 1. **Grades screen weights** — read `RoundSettings` in grades page instead of
