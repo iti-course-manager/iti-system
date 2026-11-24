@@ -34,6 +34,9 @@ export const authOptions: NextAuthOptions = {
           avatar: user.avatar,
           role: user.role as UserRole,
           assignedRounds: roundsArray,
+          theme: user.theme,
+          animationsEnabled: user.animationsEnabled,
+          accentColor: user.accentColor,
         };
       },
     }),
@@ -50,6 +53,9 @@ export const authOptions: NextAuthOptions = {
         token.name = user.name;
         token.assignedRounds = user.assignedRounds;
         token.picture = avatarUrlFor(user.avatar) || undefined;
+        token.theme = user.theme;
+        token.animationsEnabled = user.animationsEnabled;
+        token.accentColor = user.accentColor;
       } else if (trigger === "update" && typeof token.id === "string") {
         // Profile edits call session.update(): refresh token fields from the sheet.
         const users = await getSystemUsers();
@@ -59,6 +65,9 @@ export const authOptions: NextAuthOptions = {
           token.role = fresh.role as UserRole;
           token.assignedRounds = fresh.assignedRounds;
           token.picture = avatarUrlFor(fresh.avatar) || undefined;
+          token.theme = fresh.theme;
+          token.animationsEnabled = fresh.animationsEnabled;
+          token.accentColor = fresh.accentColor;
         }
       }
       return token;
@@ -68,6 +77,11 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role;
         session.user.id = token.id as string;
         session.user.assignedRounds = token.assignedRounds as string[] | undefined;
+        // Propagate the photo + appearance prefs (header avatar read this).
+        session.user.image = (token.picture as string | undefined) ?? null;
+        session.user.theme = token.theme as string | undefined;
+        session.user.animationsEnabled = token.animationsEnabled as boolean | undefined;
+        session.user.accentColor = token.accentColor as string | undefined;
       }
       return session;
     },
@@ -77,6 +91,6 @@ export const authOptions: NextAuthOptions = {
 
 export function homePathForRole(role: UserRole): string {
   if (['admin', 'system_admin'].includes(role)) return "/admin";
-  if (role === "instructor") return "/classroom";
+  if (role === "instructor") return "/instructor";
   return "/coordinator";
 }

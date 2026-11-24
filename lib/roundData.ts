@@ -58,6 +58,20 @@ export type GradeRoundData = {
   students: StudentGrade[];
 };
 
+/** Result of syncing external project grades into a classroom round. */
+export type ProjectSyncReport = {
+  success: boolean;
+  error?: string;
+  /** Project cells overwritten. */
+  synced?: number;
+  /** Classroom rows with no external grade (name + raw phone). */
+  classroomUnmatched?: { name: string; phone: string }[];
+  /** External numbers matching no classroom row (phone + grade). */
+  externalUnmatched?: { phone: string; grade: string }[];
+  /** External rows dropped by the phone/grade rules. */
+  skipped?: number;
+};
+
 const ROUND_RANGE = (roundName: string) => `'${roundName}'!A:Z`;
 
 export async function buildClassroomRoundData(sheetId: string, roundName: string): Promise<ClassroomRoundData> {

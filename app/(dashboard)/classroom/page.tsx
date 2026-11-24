@@ -5,6 +5,7 @@ import { filterRoundTabs, getMainSheetTabs } from "@/lib/googleSheets";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { isRoundFinalized } from "@/lib/finalized";
 import { getSystemUsers } from "@/lib/users";
+import { getRoundSettings } from "@/lib/roundSettingsStore";
 import { displayNameOf } from "@/lib/userProfile";
 import { buildClassroomRoundData } from "@/lib/roundData";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
@@ -26,11 +27,12 @@ async function ClassroomManagerHost({
   // Single cached read: getSystemUsers() is module-cached, so this adds no
   // Sheets quota. Only safe display fields are passed to the client —
   // never password hashes or tokens.
-  const [roundData, users] = await Promise.all([
+  const [roundData, users, roundSettings] = await Promise.all([
     sheetId
       ? buildClassroomRoundData(sheetId, selectedRound)
       : { students: [], attendanceDays: [], taskNames: [], startColIndex: 14, course: "", gradeOrder: ["bonus", "project", "quiz"] as ("bonus" | "project" | "quiz")[], headersLoaded: false },
     getSystemUsers(),
+    getRoundSettings(selectedRound),
   ]);
 
   // Any role can be assigned to a classroom via AssignedRounds. Non-admins
@@ -55,6 +57,7 @@ async function ClassroomManagerHost({
       isAdmin={isAdmin}
       canManageStructure={canManageStructure}
       staffRoster={staffRoster}
+      initialRoundSettings={roundSettings}
     />
   );
 }

@@ -1,34 +1,106 @@
 # ITI Course Manager
 
-Next.js App Router dashboard for ITI course management. Google Sheets is the database. NextAuth credentials gate Admin vs Coordinator access.
+Next.js 16 course-management dashboard. **Google Sheets is the database**
+(via service account, `googleapis`) — no ORM, no SQL. Login via next-auth
+credentials with four roles: `system_admin` > `admin` > `instructor` >
+`coordinator`.
 
-## Local login
+## Quick start
+
+Requirements: Node.js 20+, a Google Cloud service account.
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in the values below
+npm run dev                  # http://localhost:3000
+```
+
+1. Create a Google Cloud service account, download its key, and **share the
+   spreadsheet with the service-account email** (Editor access).
+2. Fill `.env.local` (all variable names are exact — see `.env.example`):
+
+| Variable | Purpose |
+|---|---|
+| `NEXTAUTH_URL` | App URL (`http://localhost:3000` locally) |
+| `NEXTAUTH_SECRET` | Long random string for session signing |
+| `MAIN_SPREADSHEET_ID` | The spreadsheet ID from its URL |
+| `GOOGLE_CLIENT_EMAIL` | Service-account email |
+| `GOOGLE_PRIVATE_KEY` | Private key, keep `\n` escaped |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seed admin (created on first run) |
+| `COURSE_ROSTER_SHEET_ID` | Optional second spreadsheet for roster stats |
+
+## Test accounts
+
+Seeded on first run (profile requirements exempt):
+
+| Email | Role | Password |
+|---|---|---|
+| `admin@iti.local` | admin | `ADMIN_PASSWORD` |
+| `system@iti.local` | system_admin | set by an admin |
+| `instructor@iti.local` | instructor | set by an admin |
+| `coordinator@iti.local` | coordinator | set by an admin |
+
+Only the admin is auto-seeded; every other account (including the test
+ones above) must be created by an admin via System Users, with passwords
+set at creation time.
+
+## How it works
+
+**Pipeline:** Interviews → Allocate → Classroom → Final Grades.
+
+- **Interviews** (admins; assigned instructors get a locked view) — triage
+  applicants from the registration sheet (`Pass` / `Waitlist` / `Reject`),
+  then allocate passed students into a round tab. Interview-Pass only grants
+  course entry; it never passes the course itself.
+- **Classrooms** — per-round attendance (`Day N`) and grades (`Task N`,
+  Project, Quiz /30, Bonus). Live-saved to the sheet with real-time sync.
+- **Final Grades** — read-only totals with a **Finalize** workflow: set per-round
+  weights in the modal → Totals written + sheet sorted → round locks and leaves
+  Classrooms. **Unfinalize** unlocks it again.
+- **Data Manager** — raw spreadsheet editor (all tabs, all cells).
+- **Profile** (`/profile`, all roles) — edit name/phone/ID/photo, change
+  password, view assigned rounds.
+
+**Roles at a glance:** `system_admin` manages users and everything else;
+`admin` runs operations but not user management; `instructors` work only
+their assigned rounds/interview scopes; `coordinators` view dashboards and
+assigned rounds.
+
+## Scoring & status rules
 
 ```
-npm run dev
+Total = (Bonus × bonusMult) + (Attendance × attWeight) + Project + Exam + Σ(Tasks)
 ```
 
-- Admin: `admin@iti.local` / `admin123`
-- Coordinator: `coordinator@iti.local` / `coord123`
+- **Disqualified:** ≥ 2 absences **or** ≥ 3 missed tasks (empty or `0`).
+  Project/Quiz/Bonus never count as tasks; `Excused` is not an absence.
+- **Pass:** ≤ 1 absence, ≤ 2 missed tasks, quiz > 10/30.
+- Default weights: 10 pts/present day, bonus ×2, everything else ×1
+  (customizable per round at Finalize time).
 
-## Google Sheets
+## Spreadsheet tabs
 
-1. Create a Google Cloud service account and share the spreadsheet with that email.
-2. Copy `.env.example` to `.env.local` and fill:
+| Tab | Purpose |
+|---|---|
+| `Form_Responses_1` | Applicant master (auto-adds `Interview`, `Round`, `Final Status`) |
+| `SystemUsers` | Accounts: `Email, PasswordHash, Role, AssignedRounds, ResetToken, TokenExpiry, Name, Phone, NationalId, Avatar` |
+| `InterviewAssignments` | Instructor interview scopes (auto-created) |
+| `FinalizedRounds` | Finalize records + grading weights (auto-created) |
+| `<round>` tabs | One per classroom round (`Day N` / `Task N` / grades / `Total`) |
 
-- `GOOGLE_SHEETS_SPREADSHEET_ID`
-- `GOOGLE_SERVICE_ACCOUNT_EMAIL`
-- `GOOGLE_PRIVATE_KEY` (keep `\n` escaped)
+Never rename a live round tab — tab titles are referenced by assignments,
+the Round column, and interview scopes.
 
-Expected tabs:
+## Development
 
-- `Registration` (read-only student intake)
-- `Project Grades` (read-only, matched by Name/Phone)
-- `Settings` (admin variables)
-- One generated tab per course/round (read/write)
+```bash
+npm run dev      # local server (:3000), `npm run tunnel` to expose it
+npm run lint     # eslint
+npm test         # vitest (unit suites under lib/)
+npm run build    # use `npx next build --webpack` — Turbopack panics here;
+                 # prefix NODE_OPTIONS='--max-old-space-size=4096' (OOM guard)
+```
 
-## Scoring
-
-`Total Score = (Bonus × 2) + (Attendance Days × 10) + Project + Exam + Σ(Tasks)`
-
-Disqualified when absences ≥ 2 or missed tasks ≥ 2. Coordinators may set attendance for today only.
+Uploaded profile photos live in `./uploads/` (gitignored) — back it up with
+deployments. Never commit `.env.local`, service-account keys, or real
+personal data; see `AGENTS.md` for contributor/agent conventions.

@@ -1,7 +1,7 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
 import { getAllTabsWithIds } from "@/lib/googleSheets";
-import { DataManagerTabSuspense } from "./tab-loader";
+import { DataManagerAllTabsSuspense } from "./tab-loader";
 
 export default async function DataManagerPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await getRequiredSession();
@@ -25,12 +25,11 @@ export default async function DataManagerPage({ searchParams }: { searchParams: 
   const selectedTab = tabsInfo.find(t => t.title === selectedTabTitle);
 
   return (
-    <DashboardShell role={session.user.role} name={session.user.name} title="Data Manager (Spreadsheet Editor)">
+    <DashboardShell role={session.user.role} name={session.user.name} title="Data Manager">
       {selectedTabTitle && selectedTab ? (
-        <DataManagerTabSuspense
+        <DataManagerAllTabsSuspense
           tabsInfo={tabsInfo}
           selectedTabTitle={selectedTabTitle}
-          selectedSheetId={selectedTab.sheetId}
         />
       ) : (
         <p className="glass-panel p-4 text-sm text-zinc-500">

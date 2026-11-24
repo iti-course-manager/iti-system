@@ -14,6 +14,12 @@ export type SystemUser = {
   nationalId: string;
   /** Avatar file token (uploads/avatars/); empty = initials fallback. */
   avatar: string;
+  /** K: "dark" | "light" (default "dark"). */
+  theme: string;
+  /** L: animations on/off (default true). */
+  animationsEnabled: boolean;
+  /** M: accent hex (default ITI red). */
+  accentColor: string;
   rowIndex: number; // 0-indexed mapped to row in sheet
 };
 
@@ -32,7 +38,24 @@ export function isTestAccount(email: string): boolean {
   return TEST_ACCOUNT_EMAILS.has(email.toLowerCase().trim());
 }
 
-/** Display name with email-prefix fallback for legacy rows. */
+/** Client-safe projection: everything except password hash + reset tokens. */
+export type SafeSystemUser = Omit<SystemUser, "passwordHash" | "resetToken" | "tokenExpiry">;
+
+export function toSafeUser(user: SystemUser): SafeSystemUser {
+  return {
+    email: user.email,
+    role: user.role,
+    assignedRounds: user.assignedRounds,
+    name: user.name,
+    phone: user.phone,
+    nationalId: user.nationalId,
+    avatar: user.avatar,
+    theme: user.theme,
+    animationsEnabled: user.animationsEnabled,
+    accentColor: user.accentColor,
+    rowIndex: user.rowIndex,
+  };
+}
 export function displayNameOf(user: Pick<SystemUser, "name" | "email">): string {
   return user.name.trim() || user.email.split("@")[0];
 }

@@ -1,4 +1,4 @@
-import { addSheetRow, deleteSheetRow, getAllTabsWithIds, getAuthClient } from "@/lib/googleSheets";
+import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
 import type { GradeWeights } from "@/lib/grading";
 import type { FinalizedRound } from "@/lib/finalized";
@@ -39,6 +39,8 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [HEADERS] },
   });
+  // The tab is new: drop cached metadata so the next lookup sees it.
+  invalidateTabsCache();
 }
 
 function parseWeights(raw: string): GradeWeights | null {
@@ -60,9 +62,11 @@ function parseWeights(raw: string): GradeWeights | null {
 }
 
 async function fetchFinalizedRounds(): Promise<FinalizedRound[]> {
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) {
-    console.error("MAIN_SPREADSHEET_ID missing");
+  let spreadsheetId: string;
+  try {
+    spreadsheetId = getSettingsSpreadsheetId();
+  } catch {
+    console.error("SETTINGS_SPREADSHEET_ID missing");
     return [];
   }
   try {
@@ -117,8 +121,7 @@ export async function upsertFinalizedRound(data: {
   finalizedBy: string;
   weights: GradeWeights;
 }): Promise<void> {
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+  const spreadsheetId = getSettingsSpreadsheetId();
 
   const existing = (await getFinalizedRounds()).find((r) => r.round === data.round);
   if (existing) {
@@ -142,7 +145,7 @@ export async function upsertFinalizedRound(data: {
       new Date().toISOString(),
       data.finalizedBy,
       JSON.stringify(data.weights),
-    ]);
+    ], spreadsheetId);
   }
   invalidateFinalizedRoundsCache();
 }
@@ -151,11 +154,12 @@ export async function upsertFinalizedRound(data: {
 export async function removeFinalizedRound(roundName: string): Promise<boolean> {
   const existing = (await getFinalizedRounds()).find((r) => r.round === roundName);
   if (!existing) return false;
-  const tabs = await getAllTabsWithIds();
+  const spreadsheetId = getSettingsSpreadsheetId();
+  const tabs = await getSettingsTabsWithIds();
   const tab = tabs.find((t) => t.title === FINALIZED_ROUNDS_TAB);
   if (!tab) return false;
   // deleteSheetRow takes a 0-based start index: sheet row N -> N - 1.
-  await deleteSheetRow(tab.sheetId, existing.rowNumber - 1);
+  await deleteSheetRow(tab.sheetId, existing.rowNumber - 1, spreadsheetId);
   invalidateFinalizedRoundsCache();
   return true;
 }

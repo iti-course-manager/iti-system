@@ -19,11 +19,17 @@ export async function GET(request: NextRequest) {
         controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
       };
 
+      const onDashboardUpdate = (data: { scope: string; at: number }) => {
+        controller.enqueue(`data: ${JSON.stringify({ dashboard: true, ...data })}\n\n`);
+      };
+
       emitter.on('sync-update', onSyncUpdate);
+      emitter.on('dashboard-update', onDashboardUpdate);
 
       request.signal.addEventListener('abort', () => {
         clearInterval(keepAlive);
         emitter.off('sync-update', onSyncUpdate);
+        emitter.off('dashboard-update', onDashboardUpdate);
         controller.close();
       });
     }

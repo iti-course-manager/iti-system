@@ -1,12 +1,16 @@
 "use server";
 
-import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds, isSystemTab, readMainRegistrationSheet, readRegistrationHeaders, invalidateTabCache, invalidateTabsCache } from "@/lib/googleSheets";
+import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds, isSystemTab, readMainRegistrationSheet, readRegistrationHeaders, invalidateTabCache, invalidateTabsCache, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { isRoundFinalized } from "@/lib/finalized";
 import { buildClassroomRoundData } from "@/lib/roundData";
 import { buildGradeMap, extractSpreadsheetId, normalizeSyncPhone } from "@/lib/projectGradeSync";
-import { MIN_DAYS, MIN_TASKS, dayCount, taskCount, nextDayName, nextTaskName, dayInsertIndex, taskInsertIndex, highestNumberedIndex } from "@/lib/classroomStructure";
+import { MIN_DAYS, MIN_TASKS, dayCount, taskCount, nextDayName, nextTaskName, dayInsertIndex, taskInsertIndex, highestNumberedIndex, maxColumnNumber, numberedColumns } from "@/lib/classroomStructure";
+import { getRoundSettings, upsertRoundSettings } from "@/lib/roundSettingsStore";
+import { validateRoundSettings } from "@/lib/roundSettings";
 import { emitter } from "@/lib/emitter";
+import { emitDashboardUpdate } from "@/lib/dashboardEvents";
+import { logActivity } from "@/lib/activityLogStore";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -35,7 +39,14 @@ export async function syncStudentRowAction(
 
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (!['admin', 'system_admin'].includes(session.user.role) && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
+    const role = session?.user.role;
+    const isAdmin = !!role && ['admin', 'system_admin'].includes(role);
+    // Coordinators assigned to the round may fill/edit cells; every other
+    // mutation stays admin/instructor-only.
+    const isScopedEditor =
+      (role === "instructor" || role === "coordinator") &&
+      !!session?.user.assignedRounds?.includes(roundName);
+    if (!session || (!isAdmin && !isScopedEditor)) {
       throw new Error("Unauthorized: Cannot modify data for this round");
     }
 
@@ -57,6 +68,7 @@ export async function syncStudentRowAction(
       rowNumber,
       data
     });
+    emitDashboardUpdate("row-sync");
 
     invalidateTabCache(roundName);
     
@@ -119,6 +131,40 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
 
     await insertRoundColumn(tab.sheetId, roundName, insertIdx, headerName);
 
+    // Self-healing numbering: a double-fired twin may have inserted the same
+    // name concurrently (client guards cover double-clicks; this covers
+    // retries, second tabs, and replays). Read back and rename ours to the
+    // next free number so duplicate headers can never persist.
+    invalidateTabCache(roundName);
+    const verifyRows = await readCourseSheet(spreadsheetId, `'${roundName}'!A:ZZ`);
+    const verifyHeaders = verifyRows.length > 0
+      ? verifyRows[0].map((h) => String(h || "").toLowerCase().trim())
+      : [];
+    const wanted = headerName.toLowerCase().trim();
+    if (verifyHeaders.filter((h) => h === wanted).length > 1) {
+      const taken = new Set(verifyHeaders);
+      let n = maxColumnNumber(numberedColumns(verifyHeaders, kind)) + 1;
+      let freshName = `${kind === "day" ? "Day" : "Task"} ${n}`;
+      while (taken.has(freshName.toLowerCase()) && n < 1000) {
+        n += 1;
+        freshName = `${kind === "day" ? "Day" : "Task"} ${n}`;
+      }
+      const ownIdx = (verifyHeaders[insertIdx] || "") === wanted
+        ? insertIdx
+        : verifyHeaders.lastIndexOf(wanted);
+      if (ownIdx !== -1) {
+        const renameLetter = getColumnLetter(ownIdx);
+        const sheets = await getAuthClient();
+        await sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'${roundName}'!${renameLetter}1`,
+          valueInputOption: "USER_ENTERED",
+          requestBody: { values: [[freshName]] },
+        });
+      }
+      invalidateTabCache(roundName);
+    }
+
     // New Day columns default every existing student to "Absent" (same rule
     // as allocation-time Day 1). New Task cells stay empty, which already
     // means "missing" to the grading engine — no extra write needed.
@@ -161,22 +207,33 @@ export async function removeRoundColumnAction(roundName: string, kind: Structure
 
     const { headers, startColIndex } = await readRoundHeaders(spreadsheetId, roundName);
 
+    let target: number;
     if (kind === "day") {
       // Strict boundary: a classroom always keeps at least one Day.
       if (dayCount(headers) <= MIN_DAYS) {
         return { success: false, error: "Cannot remove the final day." };
       }
-      const target = highestNumberedIndex(headers, "day");
-      await removeRoundColumn(tab.sheetId, target !== -1 ? target : startColIndex + dayCount(headers) - 1);
+      const highest = highestNumberedIndex(headers, "day");
+      target = highest !== -1 ? highest : startColIndex + dayCount(headers) - 1;
     } else {
       // Strict boundary: a classroom always keeps at least one Task.
       if (taskCount(headers) <= MIN_TASKS) {
         return { success: false, error: "Cannot remove the final task." };
       }
-      const target = highestNumberedIndex(headers, "task");
-      const fallback = startColIndex + dayCount(headers) + taskCount(headers) - 1;
-      await removeRoundColumn(tab.sheetId, target !== -1 ? target : fallback);
+      const highest = highestNumberedIndex(headers, "task");
+      target = highest !== -1 ? highest : startColIndex + dayCount(headers) + taskCount(headers) - 1;
     }
+
+    // Compare-then-delete: a concurrent twin may have shifted or removed
+    // columns since the first read — verify the target still holds the
+    // expected header instead of eating the wrong column.
+    const expectedName = headers[target] || "";
+    invalidateTabCache(roundName);
+    const fresh = await readRoundHeaders(spreadsheetId, roundName);
+    if ((fresh.headers[target] || "") !== expectedName) {
+      return { success: false, error: "Structure changed under you — please retry." };
+    }
+    await removeRoundColumn(tab.sheetId, target);
 
     revalidatePath("/classroom");
     invalidateTabsCache();
@@ -313,6 +370,14 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     invalidateTabCache("Form_Responses_1");
     revalidatePath("/classroom");
     revalidatePath("/interviews");
+    emitDashboardUpdate("kick");
+    // No phone in the feed row: staff dashboards read the log too.
+    await logActivity({
+      actor: session.user.email || "",
+      action: "kick",
+      round: activeRound,
+      detail: "1 student removed",
+    });
     return { success: true };
   } catch (error: unknown) {
     console.error("Kick student error:", error);
@@ -364,7 +429,7 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     }
 
     // Header-driven column resolution (case-insensitive): all Day* columns
-    // become "Absent", all Task* columns become "0". Grade columns
+    // become "Absent", all Task* columns become missing. Grade columns
     // (Bonus/Project/Quiz) are never touched.
     const headers = roundRows[0].map(h => String(h || "").toLowerCase().trim());
     const dayIndices = headers
@@ -378,6 +443,10 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
       return { success: false, error: `Round "${activeRound}" has no Day or Task columns` };
     }
 
+    // Binary rooms record missing tasks self-describingly ("Unclaimed");
+    // numeric rooms keep "0". Both read as missing either way.
+    const binaryTasks = (await getRoundSettings(activeRound)).taskMode === "binary";
+
     // roundRows[0] is the header = sheet row 1, so the target is sheet row roundRowIndex + 1.
     const sheetRowNumber = roundRowIndex + 1;
     const minIndex = Math.min(...dayIndices, ...taskIndices);
@@ -386,7 +455,9 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     const values = Array.from({ length: span }, (_, offset) => {
       const colIdx = minIndex + offset;
       if (dayIndices.includes(colIdx)) return "Absent";
-      if (taskIndices.includes(colIdx)) return "0";
+      // Binary rooms record the same state self-describingly; numeric rooms
+      // keep "0" (both read as missing either way).
+      if (taskIndices.includes(colIdx)) return binaryTasks ? "Unclaimed" : "0";
       // A non-Day/Task column inside the span (e.g. a custom column an
       // admin inserted between days and tasks): preserve its current value.
       return roundRows[roundRowIndex][colIdx] ?? "";
@@ -551,14 +622,199 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
   }
 }
 
+/**
+ * Saves a round's settings row (Round Settings menu).
+ *
+ * Role matrix: admins pass through; instructors are scope-checked against
+ * their own AssignedRounds; coordinators are denied.
+ */
+export async function upsertRoundSettingsAction(roundName: string, input: unknown) {
+  try {
+    const session = await getServerSession(authOptions);
+    const role = session?.user.role;
+    const isAdmin = !!role && ['admin', 'system_admin'].includes(role);
+    const isScopedInstructor = role === "instructor" && !!session?.user.assignedRounds?.includes(roundName);
+    if (!session || (!isAdmin && !isScopedInstructor)) {
+      throw new Error("Unauthorized: Only admins and assigned instructors can change round settings");
+    }
+    if (isSystemTab(roundName)) {
+      throw new Error("System tabs cannot be configured as rounds");
+    }
+
+    const checked = validateRoundSettings(input);
+    if (!checked.valid) {
+      return { success: false, error: checked.error };
+    }
+
+    await upsertRoundSettings({
+      round: roundName,
+      updatedBy: session.user.email || "",
+      settings: checked.settings,
+    });
+
+    revalidatePath("/classroom");
+    return { success: true, settings: checked.settings };
+  } catch (error: unknown) {
+    console.error("Upsert round settings error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to save round settings" };
+  }
+}
+
+/**
+ * Reads a round's settings. Admins pass through; instructors and
+ * coordinators are scope-checked against their own AssignedRounds (mirrors
+ * getRoundDataAction) — thresholds are harmless, but access stays tight.
+ */
+export async function getRoundSettingsAction(roundName: string) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session) {
+      return { success: false as const, error: "Unauthorized" };
+    }
+    const role = session.user.role;
+    const isAdmin = ['admin', 'system_admin'].includes(role);
+    const allowed = isAdmin || (
+      ['instructor', 'coordinator'].includes(role) &&
+      !!session.user.assignedRounds?.includes(roundName)
+    );
+    if (!allowed) {
+      return { success: false as const, error: "Unauthorized: No access to this round" };
+    }
+    const settings = await getRoundSettings(roundName);
+    return { success: true as const, settings };
+  } catch (error: unknown) {
+    console.error("Get round settings error:", error);
+    return { success: false as const, error: "Failed to load round settings" };
+  }
+}
+
+const GENERATE_SANITY_CAP = 30;
+
+/**
+ * Bulk-generates Day/Task columns up to the requested totals (top-up only:
+ * never deletes). Days append after the last Day; tasks insert at the first
+ * permanent column. New Days pre-fill "Absent"; new Tasks stay empty.
+ * Fixed API cost (~4 calls) regardless of how many columns are added.
+ *
+ * Role matrix: same as upsertRoundSettingsAction (coordinators denied).
+ */
+export async function generateStructureAction(roundName: string, targetDays: number, targetTasks: number) {
+  try {
+    const session = await getServerSession(authOptions);
+    const role = session?.user.role;
+    const isAdmin = !!role && ['admin', 'system_admin'].includes(role);
+    const isScopedInstructor = role === "instructor" && !!session?.user.assignedRounds?.includes(roundName);
+    if (!session || (!isAdmin && !isScopedInstructor)) {
+      throw new Error("Unauthorized: Only admins and assigned instructors can generate structure");
+    }
+    if (isSystemTab(roundName)) {
+      throw new Error("System tabs cannot be modified as rounds");
+    }
+
+    const wantDays = Math.floor(Number(targetDays));
+    const wantTasks = Math.floor(Number(targetTasks));
+    if (!Number.isFinite(wantDays) || !Number.isFinite(wantTasks) || wantDays < 1 || wantTasks < 1) {
+      return { success: false, error: "Day and task counts must be at least 1" };
+    }
+    if (wantDays > GENERATE_SANITY_CAP || wantTasks > GENERATE_SANITY_CAP) {
+      return { success: false, error: `Counts are capped at ${GENERATE_SANITY_CAP} per generation` };
+    }
+
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+
+    const tabs = await getAllTabsWithIds();
+    const tab = tabs.find(t => t.title === roundName);
+    if (!tab) throw new Error("Round tab not found");
+
+    const { headers, rowCount, startColIndex } = await readRoundHeaders(spreadsheetId, roundName);
+    const days = dayCount(headers);
+    const tasks = taskCount(headers);
+    const addDays = Math.max(0, Math.min(wantDays, GENERATE_SANITY_CAP) - days);
+    const addTasks = Math.max(0, Math.min(wantTasks, GENERATE_SANITY_CAP) - tasks);
+    if (addDays === 0 && addTasks === 0) {
+      return { success: true, addedDays: 0, addedTasks: 0 };
+    }
+
+    const dayPos = dayInsertIndex(headers, startColIndex, days);
+    const taskPos = taskInsertIndex(headers, startColIndex, days, tasks) + addDays;
+    const dayBase = maxColumnNumber(numberedColumns(headers, "day"));
+    const taskBase = maxColumnNumber(numberedColumns(headers, "task"));
+    const dayNames = Array.from({ length: addDays }, (_, i) => `Day ${dayBase + i + 1}`);
+    const taskNames = Array.from({ length: addTasks }, (_, i) => `Task ${taskBase + i + 1}`);
+
+    const sheets = await getAuthClient();
+    // Day block and task block go in as two ordered dimension inserts.
+    const dimensionRequests = [];
+    if (addDays > 0) {
+      dimensionRequests.push({
+        insertDimension: {
+          range: { sheetId: tab.sheetId, dimension: "COLUMNS", startIndex: dayPos, endIndex: dayPos + addDays },
+          inheritFromBefore: true,
+        },
+      });
+    }
+    if (addTasks > 0) {
+      dimensionRequests.push({
+        insertDimension: {
+          range: { sheetId: tab.sheetId, dimension: "COLUMNS", startIndex: taskPos, endIndex: taskPos + addTasks },
+          inheritFromBefore: true,
+        },
+      });
+    }
+    await sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests: dimensionRequests } });
+
+    // Headers for both new blocks (single row write each).
+    if (addDays > 0) {
+      const startLetter = getColumnLetter(dayPos);
+      const endLetter = getColumnLetter(dayPos + addDays - 1);
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${roundName}'!${startLetter}1:${endLetter}1`,
+        valueInputOption: "USER_ENTERED",
+        requestBody: { values: [dayNames] },
+      });
+      // New Days default to Absent for every existing student.
+      if (rowCount > 1) {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'${roundName}'!${startLetter}2:${endLetter}${rowCount}`,
+          valueInputOption: "USER_ENTERED",
+          requestBody: {
+            values: Array.from({ length: rowCount - 1 }, () => Array.from({ length: addDays }, () => "Absent")),
+          },
+        });
+      }
+    }
+    if (addTasks > 0) {
+      const tStartLetter = getColumnLetter(taskPos);
+      const tEndLetter = getColumnLetter(taskPos + addTasks - 1);
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${roundName}'!${tStartLetter}1:${tEndLetter}1`,
+        valueInputOption: "USER_ENTERED",
+        requestBody: { values: [taskNames] },
+      });
+    }
+
+    revalidatePath("/classroom");
+    invalidateTabsCache();
+    revalidateTag("tabs", { expire: 0 });
+    invalidateTabCache(roundName);
+    return { success: true, addedDays: addDays, addedTasks: addTasks };
+  } catch (error: unknown) {
+    console.error("Generate structure error:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to generate structure" };
+  }
+}
+
 export async function toggleStaffForRound(email: string, roundName: string, assign: boolean) {  try {
     const session = await getServerSession(authOptions);
     if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
       throw new Error("Unauthorized: Only admins can assign staff");
     }
 
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    const spreadsheetId = getSettingsSpreadsheetId();
 
     const { getSystemUsers } = await import("@/lib/users");
     const users = await getSystemUsers();

@@ -1,9 +1,10 @@
 import { parseSheetDate } from "@/lib/dates";
 
 export type InterviewFilterValues = {
-  course: string;
-  university: string;
-  faculty: string;
+  /** Single value behaves exactly as before; arrays OR-match within the dimension. */
+  course: string | string[];
+  university: string | string[];
+  faculty: string | string[];
   startDate: string;
   endDate: string;
 };
@@ -15,11 +16,25 @@ export type InterviewFilterableStudent = {
   timestamp: string;
 };
 
-function isActiveFilter(value: string, allVariants: string[]): boolean {
-  if (!value) return false;
+function isWildcard(value: string, loweredAll: string[]): boolean {
   const lowered = value.toLowerCase();
-  if (lowered === "all") return false;
-  return !allVariants.includes(value);
+  return lowered === "all" || loweredAll.includes(lowered);
+}
+
+function isActiveFilter(value: string | string[], allVariants: string[]): boolean {
+  const values = (Array.isArray(value) ? value : [value]).filter((v) => v !== "");
+  if (values.length === 0) return false;
+  const loweredAll = allVariants.map((v) => v.toLowerCase());
+  // Active unless every selected value is an "All" wildcard.
+  return values.some((v) => !isWildcard(v, loweredAll));
+}
+
+/** Active (non-wildcard) selections, preserving order. */
+function activeSelections(value: string | string[], allVariants: string[]): string[] {
+  const loweredAll = allVariants.map((v) => v.toLowerCase());
+  return (Array.isArray(value) ? value : [value]).filter(
+    (v) => v !== "" && !isWildcard(v, loweredAll),
+  );
 }
 
 function fuzzyMatch(a: string, b: string): boolean {
@@ -50,21 +65,25 @@ function facultyMatches(filter: string, faculty: string): boolean {
  * server-side scope check so instructors see exactly the rows they are
  * authorized for. Semantics mirror the Rule Builder: empty/"All" values are
  * wildcards, text matches are fuzzy, unparseable timestamps pass through.
+ * Array selections OR-match within their dimension (AND across dimensions).
  */
 export function matchesInterviewFilters(
   student: InterviewFilterableStudent,
   filters: InterviewFilterValues,
 ): boolean {
   if (isActiveFilter(filters.course, ["All Courses"])) {
-    if (!fuzzyMatch(student.course, filters.course)) return false;
+    const picks = activeSelections(filters.course, ["All Courses"]);
+    if (!picks.some((c) => fuzzyMatch(student.course, c))) return false;
   }
 
   if (isActiveFilter(filters.university, ["All Universities"])) {
-    if (!fuzzyMatch(student.university, filters.university)) return false;
+    const picks = activeSelections(filters.university, ["All Universities"]);
+    if (!picks.some((u) => fuzzyMatch(student.university, u))) return false;
   }
 
   if (isActiveFilter(filters.faculty, ["All Faculties"])) {
-    if (!facultyMatches(filters.faculty, student.faculty)) return false;
+    const picks = activeSelections(filters.faculty, ["All Faculties"]);
+    if (!picks.some((f) => facultyMatches(f, student.faculty))) return false;
   }
 
   if (filters.startDate || filters.endDate) {

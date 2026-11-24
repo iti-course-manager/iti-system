@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { getRoundDataAction } from "./actions";
+import { getRoundDataAction, getRoundSettingsAction } from "./actions";
 import { ClassroomTable, type ClassroomTableHandle } from "./classroom-table";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import type { ClassroomRoundData } from "@/lib/roundData";
+import { DEFAULT_ROUND_SETTINGS, type RoundSettings } from "@/lib/roundSettings";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 
 export type StaffRosterMember = {
@@ -29,6 +30,7 @@ export function ClassroomManager({
   isAdmin,
   canManageStructure,
   staffRoster,
+  initialRoundSettings,
 }: {
   initialRound: string;
   initialRoundData: ClassroomRoundData;
@@ -36,6 +38,7 @@ export function ClassroomManager({
   isAdmin: boolean;
   canManageStructure: boolean;
   staffRoster: StaffRosterMember[];
+  initialRoundSettings: RoundSettings;
 }) {
   const [store, setStore] = useState<Record<string, ClassroomRoundData>>({
     [initialRound]: initialRoundData,
@@ -44,6 +47,12 @@ export function ClassroomManager({
     [initialRound]: initialRoundData,
   });
   const [epochs, setEpochs] = useState<Record<string, number>>({});
+  const [settingsStore, setSettingsStore] = useState<Record<string, RoundSettings>>({
+    [initialRound]: initialRoundSettings,
+  });
+  const settingsRef = useRef<Record<string, RoundSettings>>({
+    [initialRound]: initialRoundSettings,
+  });
   const [selectedRound, setSelectedRound] = useState(initialRound);
   const [refreshing, setRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -58,9 +67,17 @@ export function ClassroomManager({
     });
   }, []);
 
-  const ensureRound = useCallback(async (round: string, quiet = false) => {
+  const ensureRound = useCallback(async (round: string, quiet = false, reportError = false) => {
     if (!quiet) setRefreshing(true);
-    const result = await getRoundDataAction(round);
+    const [result, settingsResult] = await Promise.all([
+      getRoundDataAction(round),
+      getRoundSettingsAction(round),
+    ]);
+    if (settingsResult.success && settingsResult.settings) {
+      const next = settingsResult.settings;
+      settingsRef.current = { ...settingsRef.current, [round]: next };
+      setSettingsStore(settingsRef.current);
+    }
     if (result.success && result.data) {
       const prevRound = storeRef.current[round];
       // Remount when students OR structure change: column add/remove ops
@@ -75,7 +92,7 @@ export function ClassroomManager({
       }
       updateStore((prev) => ({ ...prev, [round]: result.data }));
       setFetchError(null);
-    } else if (!quiet) {
+    } else if (!quiet || reportError) {
       setFetchError(result.error || "Failed to load round data");
     }
     if (!quiet) setRefreshing(false);
@@ -89,37 +106,9 @@ export function ClassroomManager({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Single persistent SSE: keep every round in the store live while browsing.
-  useEffect(() => {
-    const eventSource = new EventSource("/api/stream");
-
-    eventSource.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data);
-        if (payload.ping) return;
-        if (!payload.roundName || !payload.rowNumber || !payload.data) return;
-
-        updateStore((prev) => {
-          const round = prev[payload.roundName];
-          if (!round) return prev;
-          const students = round.students.map((s) =>
-            s.rowNumber === payload.rowNumber ? { ...s, ...payload.data } : s
-          );
-          return { ...prev, [payload.roundName]: { ...round, students } };
-        });
-      } catch (e) {
-        console.error("SSE parse error", e);
-      }
-    };
-
-    eventSource.onerror = () => {
-      console.warn("SSE connection reconnecting...");
-    };
-
-    return () => {
-      eventSource.close();
-    };
-  }, [updateStore]);
+  // The table owns the only live sync subscription (it patches its own
+  // rows); a second connection here would double-process every update.
+  // Background freshness comes from ensureRound on every switch instead.
 
   const switchRound = (next: string) => {
     if (!next || next === selectedRoundRef.current) return;
@@ -129,7 +118,9 @@ export function ClassroomManager({
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `?round=${encodeURIComponent(next)}`);
     }
-    ensureRound(next, true);
+    // Report failures: a quiet switch that fails used to leave an eternal
+    // skeleton with zero feedback.
+    ensureRound(next, true, true);
   };
 
   const handleStructureChanged = (round: string) => {
@@ -158,7 +149,13 @@ export function ClassroomManager({
     }
   };
 
+  const handleSettingsSaved = (round: string, settings: RoundSettings) => {
+    settingsRef.current = { ...settingsRef.current, [round]: settings };
+    setSettingsStore(settingsRef.current);
+  };
+
   const roundData = store[selectedRound];
+  const roundSettings = settingsStore[selectedRound] || DEFAULT_ROUND_SETTINGS;
   const epoch = epochs[selectedRound] || 0;
   const staffList = staffRoster.map((u) => ({
     email: u.email,
@@ -168,7 +165,7 @@ export function ClassroomManager({
   const assignedStaff = staffRoster.filter((u) => u.assignedRounds.includes(selectedRound));
 
   return (
-    <div className="space-y-4">
+    <div className="cascade-children space-y-4">
       <div className="glass-panel noise-overlay animate-rise flex items-center justify-between gap-3 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)]">
         <div className="flex items-center gap-3">
           <label htmlFor="round-select" className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
@@ -248,8 +245,10 @@ export function ClassroomManager({
           staffList={staffList}
           gradeOrder={roundData.gradeOrder}
           headersLoaded={roundData.headersLoaded}
+          roundSettings={roundSettings}
           onStructureChanged={handleStructureChanged}
           onRoundDeleted={handleRoundDeleted}
+          onSettingsSaved={handleSettingsSaved}
         />
       ) : (
         <TableSkeleton rows={10} />

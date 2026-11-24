@@ -1,7 +1,7 @@
 "use server";
 
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
-import { getAuthClient } from "@/lib/googleSheets";
+import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { revalidateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 
@@ -25,8 +25,7 @@ export async function resetPasswordAction(token: string, newPasswordPlain: strin
     const hashedPassword = await bcrypt.hash(newPasswordPlain, 10);
     
     // Update spreadsheet: password in col B, clear token in col E and expiry in col F
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) throw new Error("Missing spreadsheet ID");
+    const spreadsheetId = getSettingsSpreadsheetId();
     
     const sheets = await getAuthClient();
     const rowToUpdate = user.rowIndex + 1; // +1 for 1-based indexing

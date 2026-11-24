@@ -1,8 +1,10 @@
 "use server";
 
 import { getRequiredSession } from "@/lib/session";
-import { getAuthClient } from "@/lib/googleSheets";
+import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { toSafeUser } from "@/lib/userProfile";
+import { appearanceCells, DEFAULT_APPEARANCE } from "@/lib/appearance";
 import { isTestAccount } from "@/lib/userProfile";
 import { asSheetText, isValidEmail, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
 import bcrypt from "bcryptjs";
@@ -68,7 +70,7 @@ async function validateProfile(
 export async function getUsersAction() {
   const session = await getRequiredSession();
   if (session.user.role !== "system_admin") throw new Error("Unauthorized");
-  return await getSystemUsers();
+  return (await getSystemUsers()).map(toSafeUser);
 }
 
 export async function addUserAction(
@@ -81,8 +83,7 @@ export async function addUserAction(
   const session = await getRequiredSession();
   if (session.user.role !== "system_admin") throw new Error("Unauthorized");
 
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+  const spreadsheetId = getSettingsSpreadsheetId();
 
   const users = await getSystemUsers();
   if (users.find(u => u.email === email.toLowerCase().trim())) {
@@ -112,6 +113,7 @@ export async function addUserAction(
         asSheetText(phone),
         asSheetText(nationalId),
         "",
+        ...appearanceCells(DEFAULT_APPEARANCE),
       ]],
     },
   });
@@ -134,8 +136,7 @@ export async function updateUserAction(
   const session = await getRequiredSession();
   if (session.user.role !== "system_admin") throw new Error("Unauthorized");
 
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+  const spreadsheetId = getSettingsSpreadsheetId();
 
   // Fetch the current row to see what the current password hash is
   const users = await getSystemUsers();
@@ -166,7 +167,7 @@ export async function updateUserAction(
   const sheets = await getAuthClient();
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `'SystemUsers'!A${rowIndex + 1}:J${rowIndex + 1}`,
+    range: `'SystemUsers'!A${rowIndex + 1}:M${rowIndex + 1}`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
       // Preserve reset-token columns (E:F) so in-flight password resets survive edits.
@@ -181,6 +182,7 @@ export async function updateUserAction(
         asSheetText(phone),
         asSheetText(nationalId),
         user.avatar || "",
+        ...appearanceCells({ theme: user.theme, animationsEnabled: user.animationsEnabled, accentColor: user.accentColor }),
       ]],
     },
   });
@@ -199,8 +201,7 @@ export async function reorderUsersAction(orderedEmails: string[]) {
   const session = await getRequiredSession();
   if (session.user.role !== "system_admin") throw new Error("Unauthorized");
 
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+  const spreadsheetId = getSettingsSpreadsheetId();
 
   const users = await getSystemUsers();
   const normalized = orderedEmails.map((e) => e.toLowerCase().trim());
@@ -218,7 +219,7 @@ export async function reorderUsersAction(orderedEmails: string[]) {
   const sheets = await getAuthClient();
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `'SystemUsers'!A2:J${users.length + 1}`,
+    range: `'SystemUsers'!A2:M${users.length + 1}`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
       values: normalized.map((email) => {
@@ -234,6 +235,7 @@ export async function reorderUsersAction(orderedEmails: string[]) {
           asSheetText(u.phone),
           asSheetText(u.nationalId),
           u.avatar || "",
+          ...appearanceCells({ theme: u.theme, animationsEnabled: u.animationsEnabled, accentColor: u.accentColor }),
         ];
       }),
     },
@@ -249,8 +251,7 @@ export async function deleteUserAction(rowIndex: number, email: string) {
   const session = await getRequiredSession();
   if (session.user.role !== "system_admin") throw new Error("Unauthorized");
 
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+  const spreadsheetId = getSettingsSpreadsheetId();
 
   const users = await getSystemUsers();
   const user = users.find(u => u.rowIndex === rowIndex && u.email === email.toLowerCase().trim());
@@ -263,8 +264,8 @@ export async function deleteUserAction(rowIndex: number, email: string) {
   }
 
   const sheets = await getAuthClient();
-  const { getAllTabsWithIds } = await import("@/lib/googleSheets");
-  const tabs = await getAllTabsWithIds();
+  const { getSettingsTabsWithIds } = await import("@/lib/googleSheets");
+  const tabs = await getSettingsTabsWithIds();
   const sheetId = tabs.find(s => s.title === "SystemUsers")?.sheetId;
   if (sheetId === undefined) throw new Error("Sheet not found");
 

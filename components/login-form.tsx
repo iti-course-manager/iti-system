@@ -38,7 +38,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <div>
+      <div className="animate-rise" style={{ animationDelay: "60ms" }}>
         <label className="mb-1.5 block text-[13px] font-medium text-zinc-300" htmlFor="email">
           Email
         </label>
@@ -47,16 +47,16 @@ export function LoginForm() {
           name="email"
           type="email"
           required
-          defaultValue="admin@iti.local"
-          className="field-dark focus:field-dark-focus py-2.5"
+          placeholder="user@iti.local"
+          className="field-dark focus:field-dark-focus py-2.5 placeholder:text-zinc-600"
         />
       </div>
-      <div>
+      <div className="animate-rise" style={{ animationDelay: "120ms" }}>
         <div className="mb-1.5 flex items-center justify-between">
           <label className="block text-[13px] font-medium text-zinc-300" htmlFor="password">
             Password
           </label>
-          <Link href="/forgot-password" className="text-xs font-medium text-rose-400 transition-colors hover:text-rose-300">
+          <Link href="/forgot-password" className="text-xs font-medium text-itiAccent transition-colors hover:brightness-125">
             Forgot Password?
           </Link>
         </div>
@@ -65,8 +65,8 @@ export function LoginForm() {
           name="password"
           type="password"
           required
-          defaultValue="admin123"
-          className="field-dark focus:field-dark-focus py-2.5"
+          placeholder="Enter your password"
+          className="field-dark focus:field-dark-focus py-2.5 placeholder:text-zinc-600"
         />
       </div>
       {error ? (
@@ -77,13 +77,13 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="btn-blood w-full py-2.5"
+        className="btn-blood w-full py-2.5 animate-rise"
+        style={{ animationDelay: "180ms" }}
       >
         {pending ? "Signing in..." : "Sign in"}
       </button>
-      <p className="text-center text-xs text-zinc-600">
-        {APP_NAME} · Admin: admin@iti.local / admin123 · Coordinator:
-        coordinator@iti.local / coord123
+      <p className="text-center text-xs text-zinc-600 animate-rise" style={{ animationDelay: "240ms" }}>
+        {APP_NAME}
       </p>
     </form>
   );

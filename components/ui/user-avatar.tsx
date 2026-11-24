@@ -25,6 +25,13 @@ export function UserAvatar({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  // A transient 404/401 must not latch forever: forget the failure whenever
+  // the URL changes (conditional render-time adjustment, not an effect).
+  const [prevSrc, setPrevSrc] = useState(src);
+  if (src !== prevSrc) {
+    setPrevSrc(src);
+    if (failed) setFailed(false);
+  }
   const initial = (name?.trim() || email?.trim() || "?").charAt(0).toUpperCase() || "?";
   const shape = `flex shrink-0 items-center justify-center overflow-hidden rounded-xl ${SIZES[size]} ${className}`;
 
@@ -43,7 +50,7 @@ export function UserAvatar({
 
   return (
     <span
-      className={`${shape} bg-gradient-to-br from-rose-500 to-rose-900 font-bold text-white shadow-[0_0_16px_-4px_rgb(225_29_72/0.8)]`}
+      className={`${shape} bg-gradient-to-br from-itiAccent to-black font-bold text-white shadow-[0_0_16px_-4px_color-mix(in_srgb,var(--theme-accent)_80%,transparent)]`}
     >
       {initial}
     </span>

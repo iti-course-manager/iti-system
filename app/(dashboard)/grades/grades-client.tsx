@@ -7,22 +7,10 @@ import type { SystemSettings } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { computeWeightedTotal, DEFAULT_WEIGHTS, type GradeWeights } from "@/lib/grading";
 import { ProjectGradeSyncPanel } from "@/components/project-sync/ProjectGradeSyncPanel";
-import type { ProjectSyncReport } from "../classroom/actions";
-
-export type StudentGrade = {
-  id: string;
-  rowNumber: number;
-  name: string;
-  phone: string;
-  course?: string;
-  projectGrade: number;
-  examGrade: number;
-  bonus: number;
-  presentDays: number;
-  taskSum: number;
-  totalScore: number;
-  isDisqualified?: boolean;
-};
+import type { ProjectSyncReport, StudentGrade } from "@/lib/roundData";
+import { StudentNameButton } from "@/components/student/student-profile-modal";
+import { GraduationCap } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const WEIGHT_FIELDS: { key: keyof GradeWeights; label: string; hint: string; step: number }[] = [
   { key: "attendanceWeight", label: "Attendance weight", hint: "Points per present day", step: 1 },
@@ -140,8 +128,8 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
       )}
 
       {isWeightModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-          <div className="glass-panel noise-overlay mesh-ghost w-full max-w-md animate-pop p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
+          <div className="glass-panel noise-overlay mesh-ghost max-h-[92dvh] w-full max-w-md animate-pop overflow-y-auto p-6">
             <h2 className="text-lg font-bold tracking-tight text-zinc-50">
               Finalize {selectedCourse}
             </h2>
@@ -210,8 +198,8 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
           <table className="table-shell text-left">
             <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
               <tr>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Name</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Phone</th>
+                <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Name</th>
+                <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Phone</th>
                 <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Present Days</th>
                 <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Tasks Sum</th>
                 <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Project</th>
@@ -221,19 +209,22 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
                 <th className="w-32 bg-black/40 px-4 py-3 text-right font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody>
-              {students.map(student => {
+            <tbody key={selectedCourse ?? "none"}>
+              {students.map((student, rowIndex) => {
                 const disqualified = student.isDisqualified;
 
                 return (
                   <tr
                     key={student.id}
-                    className={`row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 ${
+                    style={{ animationDelay: `${Math.min(rowIndex, 11) * 25}ms` }}
+                    className={`animate-row-in row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 ${
                       disqualified ? "bg-rose-950/40 hover:bg-rose-900/30" : "hover:bg-white/[0.03]"
                     }`}
                   >
-                    <td className="px-4 py-3 font-medium text-zinc-100">{student.name}</td>
-                    <td className="px-4 py-3 font-mono text-[13px] text-zinc-400">{student.phone}</td>
+                    <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100">
+                      <StudentNameButton name={student.name} phone={student.phone} className="w-full" />
+                    </td>
+                    <td className="sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-mono text-[13px] text-zinc-400">{student.phone}</td>
                     <td className="px-4 py-3 text-zinc-300">{student.presentDays} <span className="text-xs text-zinc-600">({student.presentDays * settings.attendancePoints} pts)</span></td>
                     <td className="px-4 py-3 text-zinc-300">{student.taskSum}</td>
                     <td className="px-4 py-3 text-zinc-300">{student.projectGrade}</td>
@@ -257,8 +248,8 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
               })}
               {students.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-zinc-500">
-                    No data available. Select a round from the dropdown.
+                  <td colSpan={9}>
+                    <EmptyState icon={GraduationCap} title="No data available." hint="Select a round from the dropdown." />
                   </td>
                 </tr>
               )}

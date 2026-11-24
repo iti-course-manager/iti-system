@@ -142,7 +142,7 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
             name={name || initial.email}
             email={initial.email}
             size="lg"
-            className="shadow-[0_0_32px_-6px_rgb(225_29_72/0.8)]"
+            className="shadow-[0_0_32px_-6px_color-mix(in_srgb,var(--theme-accent)_80%,transparent)]"
           />
           <h2 className="mt-4 text-xl font-bold tracking-tight text-zinc-50">
             {displayNameOf({ name, email: initial.email })}
@@ -293,8 +293,7 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
       </div>
 
       {/* Change password */}
-      <form onSubmit={handleChangePassword} className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise space-y-4 p-6 lg:col-span-3" style={{ animationDelay: "180ms" }}>
-        <h3 className="relative z-[2] text-base font-bold tracking-tight text-zinc-100">Change Password</h3>
+      <form onSubmit={handleChangePassword} className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise space-y-4 p-6 lg:col-span-3" style={{ animationDelay: "180ms" }}>        <h3 className="relative z-[2] text-base font-bold tracking-tight text-zinc-100">Change Password</h3>
         {msgBox(pwMsg)}
         <div className="relative z-[2]">
           <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">Current Password</label>

@@ -6,12 +6,18 @@ import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
 import { CheckCircle2 } from "lucide-react";
 
-export default function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+export default function ResetPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string }>;
+}) {
   const params = use(searchParams);
   const token = params.token;
-  
+
   const [password, setPassword] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
   if (!token) {
@@ -19,7 +25,12 @@ export default function ResetPasswordPage({ searchParams }: { searchParams: Prom
       <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
         <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-red-200 bg-red-900/20 shadow-xl">
           <p>Invalid or missing reset token.</p>
-          <Link href="/forgot-password" className="text-sm underline mt-4 inline-block">Request a new one</Link>
+          <Link
+            href="/forgot-password"
+            className="text-sm underline mt-4 inline-block"
+          >
+            Request a new one
+          </Link>
         </div>
       </div>
     );
@@ -53,7 +64,10 @@ export default function ResetPasswordPage({ searchParams }: { searchParams: Prom
               <CheckCircle2 className="h-6 w-6" />
               <p>Your password has been successfully reset.</p>
             </div>
-            <Link href="/login" className="block w-full py-2 bg-accent text-white rounded-lg hover:bg-red-800 transition">
+            <Link
+              href="/login"
+              className="block w-full py-2 bg-itiAccent text-white rounded-lg hover:brightness-110 transition"
+            >
               Login to your account
             </Link>
           </div>
@@ -64,9 +78,11 @@ export default function ResetPasswordPage({ searchParams }: { searchParams: Prom
                 {errorMessage}
               </div>
             )}
-            
+
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">New Password</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1">
+                New Password
+              </label>
               <input
                 type="password"
                 required
@@ -81,7 +97,7 @@ export default function ResetPasswordPage({ searchParams }: { searchParams: Prom
             <button
               type="submit"
               disabled={status === "loading"}
-              className="w-full bg-accent text-white rounded-lg py-2.5 font-medium hover:bg-red-800 transition-colors disabled:opacity-50"
+              className="w-full bg-itiAccent text-white rounded-lg py-2.5 font-medium hover:brightness-110 transition-colors disabled:opacity-50"
             >
               {status === "loading" ? "Saving..." : "Reset Password"}
             </button>

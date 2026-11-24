@@ -6,9 +6,13 @@ import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { createInterviewAssignment, deleteInterviewAssignment, getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/interviewAssignments";
+import { buildQuizMap, extractQuizSheetId } from "@/lib/quizScore";
+import { normalizeSyncPhone } from "@/lib/projectGradeSync";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { emitDashboardUpdate } from "@/lib/dashboardEvents";
+import { logActivity } from "@/lib/activityLogStore";
 
 const PYTHON_LVL1_NAME = "Introduction to Programming Using Python (Level 1)";
 
@@ -67,8 +71,8 @@ async function instructorCanTouchRow(
   return mine.some((a) =>
     matchesInterviewFilters(student, {
       course: a.course,
-      university: a.university,
-      faculty: a.faculty,
+      university: a.universities,
+      faculty: a.faculties,
       startDate: a.startDate,
       endDate: a.endDate,
     }),
@@ -228,6 +232,13 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     revalidateTag("tabs", { expire: 0 });
     invalidateTabCache(roundName);
     invalidateTabCache("Form_Responses_1");
+    emitDashboardUpdate("allocate");
+    await logActivity({
+      actor: session.user.email || "",
+      action: "allocate",
+      round: roundName,
+      detail: `${passedRows.length} students`,
+    });
 
     return { success: true };
   } catch (error: unknown) {
@@ -283,11 +294,204 @@ export async function bulkUpdateInterviewStatusAction(
       createdBy: session.user.email || "",
       invalidateTabs: ["Form_Responses_1"],
     });
+    await logActivity({
+      actor: session.user.email || "",
+      action: "interview-status",
+      round: "",
+      detail: `enqueued ${targets.length} rows → ${status}`,
+    });
 
     return { success: true, jobId, total };
   } catch (error: unknown) {
     console.error("Failed to bulk update statuses:", error);
     return { success: false, error: "Failed to update statuses" };
+  }
+}
+
+export type QuizSyncReport = {
+  success: boolean;
+  error?: string;
+  /** Enqueued write job (poll /api/sheets-jobs). Present on success. */
+  jobId?: string;
+  total?: number;
+  /** Rows evaluated to Pass. */
+  passed?: number;
+  /** Rows evaluated to Reject. */
+  rejected?: number;
+  /** Valid external phones matching no master row. */
+  notFound?: string[];
+  /** External rows dropped as unparseable. */
+  skipped?: number;
+  /** Matched rows outside the instructor's assignment scope. */
+  outOfScope?: number;
+};
+
+/**
+ * Pulls quiz scores from an external Google Form Quiz spreadsheet
+ * ("Form Responses 1" tab, col D = phone, col B = score like "15 / 20"),
+ * evaluates Pass (>= 50%) vs Reject, and enqueues Interview Status writes.
+ *
+ * Role matrix: admins evaluate everything; instructors evaluate only rows
+ * within their own assignments (shared matcher — UI and scope check can't
+ * drift); coordinators are denied.
+ */
+export async function syncQuizGradesAction(sheetUrl: string): Promise<QuizSyncReport> {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session) return { success: false, error: "Unauthorized" };
+
+    const role = session.user.role;
+    const isAdmin = role === "admin" || role === "system_admin";
+    if (!isAdmin && role !== "instructor") {
+      return { success: false, error: "Unauthorized" };
+    }
+
+    let externalId: string;
+    try {
+      externalId = extractQuizSheetId(sheetUrl);
+    } catch {
+      return { success: false, error: "Invalid Google Sheet URL. Paste the full share link or the spreadsheet ID." };
+    }
+
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+
+    // Instructor scope, resolved once up front.
+    const myAssignments = !isAdmin
+      ? getAssignmentsForInstructor(await getInterviewAssignments(), session.user.email || "")
+      : [];
+    if (!isAdmin && myAssignments.length === 0) {
+      return { success: false, error: "No interview assignments — nothing in scope to evaluate." };
+    }
+
+    // Direct read (NOT a cached helper): error discrimination for 403/404
+    // matters here, and this is one user-triggered read; no quota concern.
+    // Real Google Form tabs use spaces; tolerate the underscored variant.
+    let externalRows: string[][];
+    let externalTab = "'Form Responses 1'";
+    try {
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: externalId,
+        range: `${externalTab}!A:Z`,
+        valueRenderOption: "FORMATTED_VALUE",
+      });
+      externalRows = (resp.data.values as string[][]) || [];
+    } catch (error: unknown) {
+      const rawCode = (error as { code?: unknown })?.code;
+      const code = typeof rawCode === "string" ? Number(rawCode) : rawCode;
+      const status = (error as { response?: { status?: unknown } })?.response?.status;
+      const message = error instanceof Error ? error.message : String(error);
+      if (code === 403 || status === 403) {
+        return { success: false, error: "Error: Ensure the external sheet is shared with the system's Google API email account." };
+      }
+      if (code === 404 || status === 404) {
+        return { success: false, error: "External spreadsheet not found. Check the pasted URL or ID." };
+      }
+      if (code === 400 || status === 400 || /unable to parse range/i.test(message)) {
+        // Retry once against the underscored tab name before giving up.
+        try {
+          externalTab = "'Form_Responses_1'";
+          const retry = await sheets.spreadsheets.values.get({
+            spreadsheetId: externalId,
+            range: `${externalTab}!A:Z`,
+            valueRenderOption: "FORMATTED_VALUE",
+          });
+          externalRows = (retry.data.values as string[][]) || [];
+        } catch {
+          return { success: false, error: "Tab 'Form Responses 1' not found in the external sheet." };
+        }
+      } else {
+        throw error;
+      }
+    }
+
+    const { map, skipped } = buildQuizMap(externalRows);
+
+    const headers = await readRegistrationHeaders(spreadsheetId);
+    const phoneColIdx = headers.findIndex(
+      (h) => String(h).toLowerCase().includes("phone") || String(h).toLowerCase().includes("mobile"),
+    );
+    if (phoneColIdx === -1) {
+      return { success: false, error: "Could not find Phone column in registration sheet." };
+    }
+    // Master rows exclude the header, so row j maps to sheet row j + 2.
+    const allRows = await readMainRegistrationSheet(spreadsheetId);
+    const statusColIndex = await resolveInterviewColumn(spreadsheetId, sheets);
+    const colLetter = getColumnLetter(statusColIndex);
+
+    const entries: { range: string; values: string[][] }[] = [];
+    const matchedExternal = new Set<string>();
+    const notFound: string[] = [];
+    let passed = 0;
+    let rejected = 0;
+    let outOfScope = 0;
+
+    for (let j = 0; j < allRows.length; j++) {
+      const row = allRows[j];
+      const phone = normalizeSyncPhone(row[phoneColIdx] ?? "");
+      if (!phone) continue;
+      const quiz = phone ? map.get(phone) : undefined;
+      if (!quiz) continue;
+      matchedExternal.add(phone);
+
+      if (!isAdmin) {
+        // Same row mapping the allocator UI uses, checked with the shared
+        // filter so instructors only ever touch their own applicants.
+        const inScope = myAssignments.some((a) =>
+          matchesInterviewFilters(
+            {
+              course: normalizeCourseName(String(row[9] || "")) || "",
+              university: String(row[6] || "").trim(),
+              faculty: String(row[7] || "").trim(),
+              timestamp: String(row[0] || ""),
+            },
+            {
+              course: a.course,
+              university: a.universities,
+              faculty: a.faculties,
+              startDate: a.startDate,
+              endDate: a.endDate,
+            },
+          ),
+        );
+        if (!inScope) {
+          outOfScope += 1;
+          continue;
+        }
+      }
+
+      if (quiz.status === "Pass") passed += 1;
+      else rejected += 1;
+      entries.push({
+        range: `'Form_Responses_1'!${colLetter}${j + 2}`,
+        values: [[quiz.status]],
+      });
+    }
+
+    for (const [phone] of map) {
+      if (!matchedExternal.has(phone)) notFound.push(phone);
+    }
+
+    if (entries.length === 0) {
+      return { success: true, passed: 0, rejected: 0, notFound, skipped, outOfScope };
+    }
+
+    // Enqueue only — the worker serializes concurrent users' writes and the
+    // client polls /api/sheets-jobs for progress. The worker invalidates the
+    // tab cache on completion; the client refreshes then.
+    const { jobId, total } = enqueueBatchJob({
+      label: `Quiz sync (${entries.length} evaluations)`,
+      spreadsheetId,
+      entries,
+      createdBy: session.user.email || "",
+      invalidateTabs: ["Form_Responses_1"],
+    });
+
+    return { success: true, jobId, total, passed, rejected, notFound, skipped, outOfScope };
+  } catch (error: unknown) {
+    console.error("Failed to sync quiz grades:", error);
+    return { success: false, error: "Failed to sync quiz grades" };
   }
 }
 
@@ -297,8 +501,8 @@ export async function createInterviewAssignmentAction(input: {
   course: string;
   startDate: string;
   endDate: string;
-  university: string;
-  faculty: string;
+  university: string | string[];
+  faculty: string | string[];
   instructorEmails: string;
 }) {
   try {
@@ -310,8 +514,11 @@ export async function createInterviewAssignmentAction(input: {
     const course = String(input.course || "").trim();
     const startDate = String(input.startDate || "").trim();
     const endDate = String(input.endDate || "").trim();
-    const university = String(input.university || "").trim();
-    const faculty = String(input.faculty || "").trim();
+    // Multi-select scope: arrays or legacy single strings, stored comma-joined.
+    const cleanScope = (v: string | string[]) =>
+      (Array.isArray(v) ? v : [v]).map((s) => String(s || "").trim()).filter(Boolean);
+    const university = cleanScope(input.university ?? "");
+    const faculty = cleanScope(input.faculty ?? "");
 
     if (!course) return { success: false, error: "Course is required" };
 

@@ -1,54 +1,72 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050507;
-  --foreground: #f4f4f5;
+  --background: #000000;
+  --foreground: #ffffff;
+  /* Canonical user accent (ITI red default). Set per-session by the
+     appearance provider; primary surfaces below derive from it. */
+  --theme-accent: #E30613;
+  /* Back-compat alias — do not set directly, set --theme-accent. */
+  --accent: var(--theme-accent, #E30613);
+  /* Ambience switch: 0 = pure black + ITI red (default), 1 = violet depth.
+     Flip live in devtools to preview both. */
+  --ambient-violet: 0;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
+  /* Dynamic brand accent bound to the runtime variable. Opacity modifiers
+     (bg-itiAccent/10) resolve via color-mix — no config rebuild needed. */
+  --color-itiAccent: var(--theme-accent, #E30613);
+
   /* Legacy aliases (kept so old classes keep resolving) */
   --color-navy: #0a0a0d;
-  --color-accent: #e11d48;
-  --color-surface: #050507;
+  --color-accent: #e30613;
+  --color-surface: #000000;
 
-  /* Premium dark scale — command-center black & red */
-  --color-void: #050507;
-  --color-abyss: #0a0a0d;
-  --color-panel: #101014;
-  --color-panel-2: #16161c;
+  /* Premium dark scale — the void */
+  --color-void: #000000;
+  --color-abyss: #09090b;
+  --color-panel: #0c0c0e;
+  --color-panel-2: #121212;
   --color-edge: #4a1620;
   --color-edge-2: #6b2230;
 
-  /* Signature red scale */
-  --color-blood-950: #1c0509;
-  --color-blood-900: #3d0a12;
-  --color-blood-800: #7f1d2b;
-  --color-blood-700: #b3122e;
-  --color-blood-600: #e11d48;
-  --color-blood-500: #f43f5e;
-  --color-blood-400: #fb7185;
-  --color-blood-300: #fda4af;
+  /* ITI signature red scale (recentered on #E30613) */
+  --color-blood-950: #20040a;
+  --color-blood-900: #4a0a12;
+  --color-blood-800: #8f1020;
+  --color-blood-700: #b80512;
+  --color-blood-600: #e30613;
+  --color-blood-500: #f31b28;
+  --color-blood-400: #ff4d57;
+  --color-blood-300: #ff8a91;
 
-  /* Text */
-  --color-mist-100: #f4f4f5;
+  /* Text — high-contrast white + crisp silver */
+  --color-mist-100: #ffffff;
   --color-mist-300: #d4d4d8;
-  --color-mist-500: #8e8e99;
-  --color-mist-600: #63636e;
+  --color-mist-500: #a1a1aa;
+  --color-mist-600: #71717a;
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  --shadow-glow-red: 0 0 24px -6px rgb(225 29 72 / 0.55);
-  --shadow-glow-red-lg: 0 0 48px -8px rgb(225 29 72 / 0.5);
-  --shadow-panel: 0 8px 32px -12px rgb(0 0 0 / 0.8);
+  --shadow-glow-red: 0 0 15px color-mix(in srgb, var(--theme-accent) 50%, transparent);
+  --shadow-glow-red-lg: 0 0 32px -4px color-mix(in srgb, var(--theme-accent) 55%, transparent);
+  --shadow-panel: 0 8px 32px -12px rgb(0 0 0 / 0.9);
 
   --animate-rise: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pop: pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-cascade: cascade 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+  /* Row entrance for data tables (stagger via inline animation-delay, capped). */
+  --animate-row-in: row-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Ambient drift for decorative absolute layers ONLY (transform-based,
+     compositor-cheap). Never put on content — it moves the whole box. */
+  --animate-drift: drift 14s ease-in-out infinite alternate;
 
   @keyframes rise {
     from {
@@ -70,6 +88,16 @@
       transform: scale(1) translateY(0);
     }
   }
+  @keyframes cascade {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
   @keyframes shimmer {
     from {
       background-position: -200% 0;
@@ -89,6 +117,24 @@
       box-shadow: 0 0 0 5px rgb(52 211 153 / 0);
     }
   }
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: scale(1.06) translate3d(-1.5%, -1%, 0);
+    }
+    to {
+      transform: scale(1.06) translate3d(1.5%, 1%, 0);
+    }
+  }
 }
 
 body {
@@ -98,8 +144,28 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Entrance cascade for workspace panels (tables render instantly —
+   staggering 1000+ rows would jank). */
+@utility cascade-children {
+  & > * {
+    animation: cascade 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  & > *:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  & > *:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  & > *:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  & > *:nth-child(n + 5) {
+    animation-delay: 220ms;
+  }
+}
+
 ::selection {
-  background: rgb(225 29 72 / 0.4);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
   color: #fff;
 }
 
@@ -112,21 +178,21 @@ select option {
   color: #f4f4f5;
 }
 select option:checked {
-  background-color: rgb(225 29 72 / 0.45);
+  background-color: color-mix(in srgb, var(--theme-accent) 45%, transparent);
   color: #fff;
 }
 
-/* Slim dark scrollbars with a red edge */
+/* Slim scrollbars tinted with the dynamic accent */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #6b2230 transparent;
+  scrollbar-color: var(--theme-accent) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #6b2230;
+  background: var(--theme-accent);
   border-radius: 8px;
 }
 *::-webkit-scrollbar-track {
@@ -136,17 +202,19 @@ select option:checked {
 /* ---- Shared primitives ---- */
 
 @utility glass-panel {
-  background: linear-gradient(160deg, rgb(12 12 16 / 0.92), rgb(5 5 7 / 0.95));
-  backdrop-filter: blur(14px);
-  border: 1px solid rgb(225 29 72 / 0.16);
+  background: rgb(18 18 18 / 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgb(255 255 255 / 0.1);
   box-shadow: var(--shadow-panel);
   border-radius: 1rem;
 }
 
 @utility field-dark {
   width: 100%;
+  min-height: 2.75rem;
   background: rgb(5 5 7 / 0.8);
-  border: 1px solid var(--color-edge);
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 22%, transparent);
   color: var(--color-mist-100);
   border-radius: 0.625rem;
   padding: 0.5rem 0.75rem;
@@ -158,9 +226,28 @@ select option:checked {
     background 0.18s ease;
 }
 @utility field-dark-focus {
-  border-color: rgb(225 29 72 / 0.6);
-  box-shadow: 0 0 0 3px rgb(225 29 72 / 0.15);
-  background: rgb(10 10 13 / 0.95);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--accent) 50%, transparent);
+  background: rgb(9 9 11 / 0.95);
+}
+
+/* Sleek grading-table input: softly rounded, illuminates with the user
+   accent only while typing. */
+@utility glow-focus {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+/* Accent-driven glow bar (sidebar active pill, header tick). Follows the
+   user's accent color; sizes come from layout classes. */
+@utility accent-glow-bar {
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, black));
+  box-shadow: 0 0 15px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+/* Tabular numerals so grades/phones/IDs align in tables. */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
 }
 
 @utility btn-blood {
@@ -168,28 +255,29 @@ select option:checked {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: 0.625rem;
   font-size: 0.875rem;
   font-weight: 600;
   color: #fff;
-  background: linear-gradient(135deg, #f43f5e 0%, #be123c 55%, #881337 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 72%, white) 0%, var(--accent) 55%, color-mix(in srgb, var(--accent) 62%, black) 100%);
   box-shadow:
-    var(--shadow-glow-red),
+    0 0 15px color-mix(in srgb, var(--accent) 50%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 0.18);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.2s ease,
-    filter 0.2s ease;
+    transform 0.3s ease-out,
+    box-shadow 0.3s ease-out,
+    filter 0.3s ease-out;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    filter: brightness(1.12);
+    filter: brightness(1.15);
     box-shadow:
-      var(--shadow-glow-red-lg),
+      0 0 32px -4px color-mix(in srgb, var(--accent) 55%, transparent),
       inset 0 1px 0 rgb(255 255 255 / 0.22);
   }
   &:active:not(:disabled) {
-    transform: translateY(1px) scale(0.99);
+    transform: scale(0.95);
   }
   &:disabled {
     opacity: 0.5;
@@ -202,26 +290,27 @@ select option:checked {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: 0.625rem;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-mist-300);
-  background: rgb(225 29 72 / 0.05);
-  border: 1px solid rgb(225 29 72 / 0.2);
+  background: color-mix(in srgb, var(--theme-accent) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 20%, transparent);
   transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.15s ease;
+    background 0.3s ease-out,
+    color 0.3s ease-out,
+    border-color 0.3s ease-out,
+    transform 0.3s ease-out;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: rgb(225 29 72 / 0.12);
+    background: color-mix(in srgb, var(--theme-accent) 12%, transparent);
     color: #fff;
-    border-color: rgb(225 29 72 / 0.38);
+    border-color: color-mix(in srgb, var(--theme-accent) 38%, transparent);
   }
   &:active:not(:disabled) {
-    transform: translateY(1px);
+    transform: scale(0.95);
   }
   &:disabled {
     opacity: 0.5;
@@ -239,50 +328,52 @@ select option:checked {
 
 /* ---- Command-center atmosphere ---- */
 
-@property --angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
 @utility mesh-crimson {
   background:
-    radial-gradient(120% 90% at 85% -10%, rgb(225 29 72 / 0.22), transparent 55%),
-    radial-gradient(90% 80% at -10% 110%, rgb(136 19 55 / 0.28), transparent 55%),
-    radial-gradient(60% 60% at 50% 120%, rgb(76 5 25 / 0.35), transparent 60%),
-    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+    radial-gradient(120% 90% at 85% -10%, color-mix(in srgb, var(--theme-accent) 22%, transparent), transparent 55%),
+    radial-gradient(90% 80% at -10% 110%, color-mix(in srgb, var(--theme-accent) 28%, transparent), transparent 55%),
+    radial-gradient(60% 60% at 50% 120%, color-mix(in srgb, var(--theme-accent) 35%, transparent), transparent 60%),
+    linear-gradient(160deg, rgb(9 9 11 / 0.9), rgb(0 0 0 / 0.94));
 }
 
 @utility mesh-alert {
   background:
     radial-gradient(120% 90% at 85% -10%, rgb(245 158 11 / 0.14), transparent 55%),
-    radial-gradient(90% 80% at -10% 110%, rgb(225 29 72 / 0.2), transparent 55%),
-    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+    radial-gradient(90% 80% at -10% 110%, color-mix(in srgb, var(--theme-accent) 20%, transparent), transparent 55%),
+    linear-gradient(160deg, rgb(9 9 11 / 0.9), rgb(0 0 0 / 0.94));
 }
 
 @utility mesh-ghost {
   background:
     radial-gradient(100% 80% at 90% -10%, rgb(255 255 255 / 0.06), transparent 50%),
-    radial-gradient(80% 70% at 0% 110%, rgb(225 29 72 / 0.1), transparent 55%),
-    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+    radial-gradient(80% 70% at 0% 110%, color-mix(in srgb, var(--theme-accent) 10%, transparent), transparent 55%),
+    linear-gradient(160deg, rgb(9 9 11 / 0.9), rgb(0 0 0 / 0.94));
 }
 
 @utility mesh-violet {
   background:
-    radial-gradient(110% 85% at 12% -10%, rgb(139 92 246 / 0.16), transparent 55%),
-    radial-gradient(90% 80% at 95% 115%, rgb(225 29 72 / 0.14), transparent 55%),
-    radial-gradient(55% 55% at 55% 130%, rgb(76 29 149 / 0.22), transparent 60%),
-    linear-gradient(160deg, rgb(22 22 28 / 0.9), rgb(10 10 13 / 0.94));
+    radial-gradient(110% 85% at 12% -10%, color-mix(in srgb, rgb(139 92 246 / 0.16) calc(var(--ambient-violet) * 100%), transparent), transparent 55%),
+    radial-gradient(90% 80% at 95% 115%, color-mix(in srgb, var(--theme-accent) 14%, transparent), transparent 55%),
+    radial-gradient(55% 55% at 55% 130%, color-mix(in srgb, rgb(76 29 149 / 0.22) calc(var(--ambient-violet) * 100%), transparent), transparent 60%),
+    linear-gradient(160deg, rgb(9 9 11 / 0.9), rgb(0 0 0 / 0.94));
 }
 
-/* Row hover glow: box-shadow on <tr> is unreliable cross-browser, so the
-   indicator is painted on the first cell instead. Pure visual change. */
+/* Row hover: faint ITI red wash + slight X drift, compositor-only transform.
+   Box-shadow on <tr> is unreliable cross-browser, so the edge indicator is
+   painted on the first cell instead. Pure visual change. */
 @utility row-glow {
+  transition:
+    background-color 0.3s ease-out,
+    transform 0.3s ease-out;
   & > td:first-child {
-    transition: box-shadow 0.2s ease;
+    transition: box-shadow 0.3s ease-out;
+  }
+  &:hover {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--theme-accent) 8%, transparent), transparent 60%);
+    transform: translateX(4px);
   }
   &:hover > td:first-child {
-    box-shadow: inset 2px 0 0 0 rgb(225 29 72 / 0.7);
+    box-shadow: inset 2px 0 0 0 color-mix(in srgb, var(--theme-accent) 80%, transparent);
   }
 }
 
@@ -303,7 +394,7 @@ select option:checked {
 }
 
 @utility text-gradient-blood {
-  background: linear-gradient(180deg, #ffffff 20%, #fda4af 75%, #f43f5e 100%);
+  background: linear-gradient(180deg, #ffffff 20%, color-mix(in srgb, var(--theme-accent) 55%, white) 75%, var(--theme-accent) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -318,12 +409,11 @@ select option:checked {
     inset: 0;
     border-radius: inherit;
     padding: 1px;
-    background: conic-gradient(
-      from var(--angle),
-      transparent 0%,
-      rgb(225 29 72 / 0.65) 10%,
-      rgb(251 113 133 / 0.9) 14%,
-      transparent 24%
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--theme-accent) 55%, transparent),
+      color-mix(in srgb, var(--theme-accent) 12%, transparent) 40%,
+      transparent 70%
     );
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
@@ -337,13 +427,6 @@ select option:checked {
 
   &:hover::before {
     opacity: 1;
-    animation: spin-angle 3.2s linear infinite;
-  }
-}
-
-@keyframes spin-angle {
-  to {
-    --angle: 360deg;
   }
 }
 
@@ -352,4 +435,91 @@ select option:checked {
     animation: none;
     opacity: 0.6;
   }
+  /* Global motion kill-switch: every --animate-* utility, shimmer,
+     pulse dots, and transitions resolve near-instantly. JS-driven motion
+     (count-ups, charts) bails out via usePrefersReducedMotion(). */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- User animation kill-switch (per-account preference) ----
+   CSS transitions/animations only; JS-driven framer-motion tweens are
+   unaffected (documented limitation). */
+body.disable-animations *,
+body.disable-animations *::before,
+body.disable-animations *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- Light theme (next-themes `light` class on <html>) ----
+   The app is authored dark-first with hardcoded dark utilities, so light
+   mode remaps the most-used surfaces, text, borders, and badges. Colored
+   fills keep their hue at lower emphasis and stay legible on light. */
+.light body {
+  background: #f4f5f7;
+  color: #18181b;
+}
+.light .glass-panel {
+  background: rgb(255 255 255 / 0.78);
+  border-color: rgb(0 0 0 / 0.08);
+  box-shadow: 0 8px 28px -14px rgb(0 0 0 / 0.25);
+}
+.light .field-dark {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgb(0 0 0 / 0.12);
+}
+.light .field-dark::placeholder {
+  color: #a1a1aa;
+}
+.light thead {
+  background: rgb(244 244 245 / 0.95);
+}
+.light .text-zinc-100 {
+  color: #18181b;
+}
+.light .text-zinc-200 {
+  color: #27272a;
+}
+.light .text-zinc-300 {
+  color: #3f3f46;
+}
+.light .text-zinc-400 {
+  color: #52525c;
+}
+.light [class*="border-white"] {
+  border-color: rgb(0 0 0 / 0.1);
+}
+.light [class*="bg-white/"] {
+  background-color: rgb(0 0 0 / 0.04);
+}
+.light .text-rose-200,
+.light .text-rose-300 {
+  color: #be123c;
+}
+.light .text-emerald-200,
+.light .text-emerald-300 {
+  color: #047857;
+}
+.light .text-amber-200,
+.light .text-amber-300 {
+  color: #b45309;
+}
+.light .text-sky-200,
+.light .text-sky-300 {
+  color: #0369a1;
+}
+.light .text-violet-200,
+.light .text-violet-300 {
+  color: #6d28d9;
+}
+.light .text-cyan-200,
+.light .text-cyan-300 {
+  color: #0e7490;
 }

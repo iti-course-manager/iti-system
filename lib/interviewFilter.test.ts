@@ -101,4 +101,73 @@ describe("matchesInterviewFilters", () => {
       matchesInterviewFilters(weird, { ...OPEN_FILTERS, startDate: "01/01/2026" }),
     ).toBe(true);
   });
+
+  it("treats empty arrays and All-only arrays as wildcards", () => {
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, { ...OPEN_FILTERS, course: [], university: [], faculty: [] }),
+    ).toBe(true);
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, { ...OPEN_FILTERS, course: ["All"] }),
+    ).toBe(true);
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, { ...OPEN_FILTERS, university: ["All Universities"] }),
+    ).toBe(true);
+  });
+
+  it("OR-matches within a multi-select dimension", () => {
+    // Student is Port Said University / Computer and Informatics.
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        university: ["Cairo University", "Port Said University"],
+      }),
+    ).toBe(true);
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        university: ["Cairo University", "Alexandria University"],
+      }),
+    ).toBe(false);
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        faculty: ["Medicine", "Computer and Informatics"],
+      }),
+    ).toBe(true);
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        course: ["Mechanical Engineering", "Level 2"],
+      }),
+    ).toBe(true);
+  });
+
+  it("ANDs across dimensions while ORing within them", () => {
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        course: ["Level 2", "Mechanical Engineering"],
+        university: ["Port Said University"],
+        faculty: ["Medicine"],
+      }),
+    ).toBe(false);
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        course: ["Level 2", "Mechanical Engineering"],
+        university: ["Port Said University", "Cairo University"],
+        faculty: ["All Faculties"],
+      }),
+    ).toBe(true);
+  });
+
+  it("mixes single strings and arrays", () => {
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        course: "Level 2",
+        university: ["Cairo University", "Port Said University"],
+      }),
+    ).toBe(true);
+  });
 });

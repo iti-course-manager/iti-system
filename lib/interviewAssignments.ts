@@ -1,4 +1,4 @@
-import { addSheetRow, deleteSheetRow, getAllTabsWithIds, getAuthClient } from "@/lib/googleSheets";
+import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
 
 export const INTERVIEW_ASSIGNMENTS_TAB = "InterviewAssignments";
@@ -20,10 +20,13 @@ export type InterviewAssignment = {
   course: string;
   startDate: string;
   endDate: string;
-  /** Empty string = all universities */
+  /** Raw sheet cell (comma-joined when multi). Empty string = all universities */
   university: string;
-  /** Empty string = all faculties */
+  /** Raw sheet cell (comma-joined when multi). Empty string = all faculties */
   faculty: string;
+  /** Parsed scope sets ([] = all). Sheet columns stay single cells. */
+  universities: string[];
+  faculties: string[];
   /** Lowercased instructor emails */
   instructors: string[];
   createdBy: string;
@@ -31,6 +34,14 @@ export type InterviewAssignment = {
   /** 1-indexed sheet row (header = 1); used for deletion */
   rowNumber: number;
 };
+
+/** Parse a multi-scope cell: comma-joined values, empty = all. */
+export function parseScopeList(cell: string): string[] {
+  return String(cell || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 /**
  * Module-level cache mirroring the SystemUsers pattern in lib/users.ts.
@@ -66,12 +77,16 @@ async function ensureAssignmentsTab(spreadsheetId: string): Promise<void> {
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [ASSIGNMENT_HEADERS] },
   });
+  // The tab is new: drop cached metadata so the next lookup sees it.
+  invalidateTabsCache();
 }
 
 async function fetchInterviewAssignments(): Promise<InterviewAssignment[]> {
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) {
-    console.error("MAIN_SPREADSHEET_ID missing");
+  let spreadsheetId: string;
+  try {
+    spreadsheetId = getSettingsSpreadsheetId();
+  } catch {
+    console.error("SETTINGS_SPREADSHEET_ID missing");
     return [];
   }
 
@@ -99,21 +114,27 @@ async function fetchInterviewAssignments(): Promise<InterviewAssignment[]> {
 
     return rows
       .slice(1)
-      .map((row, index) => ({
-        id: String(row[0] || "").trim(),
-        course: String(row[1] || "").trim(),
-        startDate: String(row[2] || "").trim(),
-        endDate: String(row[3] || "").trim(),
-        university: String(row[4] || "").trim(),
-        faculty: String(row[5] || "").trim(),
-        instructors: String(row[6] || "")
-          .split(",")
-          .map((s: string) => s.toLowerCase().trim())
-          .filter(Boolean),
-        createdBy: String(row[7] || "").trim(),
-        createdAt: String(row[8] || "").trim(),
-        rowNumber: index + 2, // +1 header, +1 for 1-indexed rows
-      }))
+      .map((row, index) => {
+        const university = String(row[4] || "").trim();
+        const faculty = String(row[5] || "").trim();
+        return {
+          id: String(row[0] || "").trim(),
+          course: String(row[1] || "").trim(),
+          startDate: String(row[2] || "").trim(),
+          endDate: String(row[3] || "").trim(),
+          university,
+          faculty,
+          universities: parseScopeList(university),
+          faculties: parseScopeList(faculty),
+          instructors: String(row[6] || "")
+            .split(",")
+            .map((s: string) => s.toLowerCase().trim())
+            .filter(Boolean),
+          createdBy: String(row[7] || "").trim(),
+          createdAt: String(row[8] || "").trim(),
+          rowNumber: index + 2, // +1 header, +1 for 1-indexed rows
+        };
+      })
       .filter((a) => a.id && a.course);
   } catch (error) {
     console.error("Error getting interview assignments:", error);
@@ -142,18 +163,18 @@ export async function createInterviewAssignment(data: {
   course: string;
   startDate: string;
   endDate: string;
-  university: string;
-  faculty: string;
+  /** Single value or multi-select list; stored comma-joined. */
+  university: string | string[];
+  faculty: string | string[];
   instructors: string[];
   createdBy: string;
 }): Promise<{ success: boolean; error?: string }> {
   try {
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) return { success: false, error: "Missing MAIN_SPREADSHEET_ID" };
+    const spreadsheetId = getSettingsSpreadsheetId();
 
     // Ensure the tab exists before appending (first-use path).
     await getInterviewAssignments();
-    const tabs = await getAllTabsWithIds();
+    const tabs = await getSettingsTabsWithIds();
     if (!tabs.some((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB)) {
       await ensureAssignmentsTab(spreadsheetId);
     }
@@ -162,17 +183,20 @@ export async function createInterviewAssignment(data: {
       .toString()
       .padStart(4, "0")}`;
 
+    const joinScope = (v: string | string[]) =>
+      (Array.isArray(v) ? v : [v]).map((s) => String(s || "").trim()).filter(Boolean).join(", ");
+
     await addSheetRow(INTERVIEW_ASSIGNMENTS_TAB, [
       id,
       data.course,
       data.startDate,
       data.endDate,
-      data.university,
-      data.faculty,
+      joinScope(data.university),
+      joinScope(data.faculty),
       data.instructors.join(", "),
       data.createdBy,
       new Date().toISOString(),
-    ]);
+    ], spreadsheetId);
 
     invalidateInterviewAssignmentsCache();
     return { success: true };
@@ -184,12 +208,13 @@ export async function createInterviewAssignment(data: {
 
 export async function deleteInterviewAssignment(rowNumber: number): Promise<{ success: boolean; error?: string }> {
   try {
-    const tabs = await getAllTabsWithIds();
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const tabs = await getSettingsTabsWithIds();
     const tab = tabs.find((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB);
     if (!tab) return { success: false, error: "Assignments tab not found" };
 
     // deleteDimension is 0-indexed: sheet row N -> startIndex N - 1.
-    await deleteSheetRow(tab.sheetId, rowNumber - 1);
+    await deleteSheetRow(tab.sheetId, rowNumber - 1, spreadsheetId);
 
     invalidateInterviewAssignmentsCache();
     return { success: true };

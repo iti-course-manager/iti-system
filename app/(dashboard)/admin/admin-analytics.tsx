@@ -1,22 +1,73 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
 } from "recharts";
 import { MotionCard } from "@/components/ui/motion-card";
 import { HudTooltip } from "@/components/ui/chart-tooltip";
+import { usePrefersReducedMotion } from "@/components/ui/use-prefers-reduced-motion";
 
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
 import { normalizeFaculty, normalizeUniversity } from "@/lib/canonicalNames";
+
+const FALLBACK_ACCENT = "#E30613";
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+function hexToRgb(hex: string): [number, number, number] {
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+function toHex(r: number, g: number, b: number): string {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return `#${((1 << 24) + (clamp(r) << 16) + (clamp(g) << 8) + clamp(b)).toString(16).slice(1)}`;
+}
+
+/** Mix accent toward white (t > 0) or black (t < 0); t in [-1, 1]. */
+function shade(hex: string, t: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const target = t > 0 ? 255 : 0;
+  const k = Math.abs(t);
+  return toHex(r + (target - r) * k, g + (target - g) * k, b + (target - b) * k);
+}
+
+function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgb(${r} ${g} ${b} / ${alpha})`;
+}
+
+/**
+ * Live accent hex for SVG chart fills (recharts colors are plain JS strings
+ * that never touch CSS variables). Observes the canonical token so swatch
+ * picks repaint charts instantly, no save round-trip needed.
+ */
+function useAccentHex(): string {
+  const [hex, setHex] = useState(FALLBACK_ACCENT);
+  useEffect(() => {
+    const read = () => {
+      const v = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim();
+      if (HEX_RE.test(v)) setHex(v);
+    };
+    read();
+    const obs = new MutationObserver(read);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+    return () => obs.disconnect();
+  }, []);
+  return hex;
+}
 
 export function AdminAnalytics({ data }: { data: string[][] }) {
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [activeDonut, setActiveDonut] = useState<number | undefined>(undefined);
+  const reducedMotion = usePrefersReducedMotion();
 
   const applicants = useMemo(() => {
     return data.reduce((acc, row) => {
@@ -92,7 +143,16 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
     return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value).slice(0, 10);
   }, [filteredData]);
 
-  const COLORS = ['#f43f5e', '#e11d48', '#fb7185', '#be123c', '#fda4af', '#881337', '#fecdd3', '#9f1239'];
+  // Single-hue accent ramp (lightness steps keep segments distinguishable
+  // for any accent, including blue).
+  const accent = useAccentHex();
+  const COLORS = useMemo(() => {
+    return [-0.55, -0.35, -0.15, 0.08, 0.2, 0.32, 0.45, 0.55].map((t) => shade(accent, t));
+  }, [accent]);
+  const barStops = useMemo(
+    () => ({ dark: shade(accent, -0.55), mid: accent, light: shade(accent, 0.45) }),
+    [accent],
+  );
 
   return (
     <div className="space-y-6 mt-8">
@@ -163,17 +223,18 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
                   onMouseLeave={() => setActiveDonut(undefined)}
                   animationDuration={700}
                   animationEasing="ease-out"
+                  isAnimationActive={!reducedMotion}
                 >
                   {universityData.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}
                       fill={COLORS[index % COLORS.length]}
                       opacity={activeDonut === undefined || activeDonut === index ? 1 : 0.3}
-                      style={
+                        style={
                         activeDonut === index
-                          ? { filter: "drop-shadow(0 0 12px rgb(225 29 72 / 0.8))", transition: "opacity 0.2s ease" }
+                          ? { filter: `drop-shadow(0 0 12px ${withAlpha(accent, 0.8)})`, transition: "opacity 0.2s ease" }
                           : { transition: "opacity 0.2s ease" }
-                      }
+                        }
                     />
                   ))}
                 </Pie>
@@ -196,7 +257,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
           </h3>
           <p className="relative z-[2] mb-2 font-mono text-2xl font-bold tabular-nums text-zinc-50">
             {facultyData[0]?.name ?? "—"}
-            <span className="ml-2 font-mono text-xs font-medium text-rose-400">
+            <span className="ml-2 font-mono text-xs font-medium text-itiAccent">
               {facultyData[0] ? `${facultyData[0].value} applicants` : ""}
             </span>
           </p>
@@ -205,9 +266,9 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
               <BarChart data={facultyData} layout="vertical" margin={{ top: 0, right: 20, left: 100, bottom: 0 }}>
                 <defs>
                   <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#881337" stopOpacity={0.45} />
-                    <stop offset="60%" stopColor="#e11d48" />
-                    <stop offset="100%" stopColor="#fb7185" />
+                    <stop offset="0%" stopColor={barStops.dark} stopOpacity={0.45} />
+                    <stop offset="60%" stopColor={barStops.mid} />
+                    <stop offset="100%" stopColor={barStops.light} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="4 4" stroke="#232329" horizontal={false} />
@@ -225,6 +286,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
                   background={{ fill: 'rgb(255 255 255 / 0.03)', radius: 5 }}
                   animationDuration={700}
                   animationEasing="ease-out"
+                  isAnimationActive={!reducedMotion}
                 />
               </BarChart>
             </ResponsiveContainer>

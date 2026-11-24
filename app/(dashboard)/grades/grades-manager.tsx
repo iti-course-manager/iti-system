@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { getRoundGradesAction } from "./actions";
-import { GradesClient, type StudentGrade } from "./grades-client";
+import { GradesClient } from "./grades-client";
+import type { StudentGrade } from "@/lib/roundData";
 import type { SystemSettings } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { finalizedInfoFor, type FinalizedRound } from "@/lib/finalized";

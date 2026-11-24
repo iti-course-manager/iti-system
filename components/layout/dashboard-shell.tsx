@@ -19,10 +19,16 @@ export function DashboardShell({
     <div className="relative flex min-h-screen bg-void text-mist-100">
       {/* Ambient background */}
       <div className="pointer-events-none fixed inset-0" aria-hidden>
-        <div className="absolute -top-40 left-1/4 h-96 w-[42rem] rounded-full bg-rose-700/[0.07] blur-[120px]" />
-        <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-rose-900/[0.06] blur-[100px]" />
-        <div className="absolute left-[-8rem] top-1/3 h-[26rem] w-[26rem] rounded-full bg-violet-700/[0.08] blur-[130px]" />
-        <div className="absolute bottom-[-6rem] left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-violet-950/[0.12] blur-[110px]" />
+        <div className="absolute -top-40 left-1/4 h-96 w-[42rem] rounded-full bg-[#e30613]/[0.07] blur-[120px]" />
+        <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[#8f040d]/[0.08] blur-[100px]" />
+        <div
+          className="absolute left-[-8rem] top-1/3 h-[26rem] w-[26rem] rounded-full bg-violet-700/[0.08] blur-[130px]"
+          style={{ opacity: "var(--ambient-violet)" }}
+        />
+        <div
+          className="absolute bottom-[-6rem] left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-violet-950/[0.12] blur-[110px]"
+          style={{ opacity: "var(--ambient-violet)" }}
+        />
         <div
           className="absolute inset-0 opacity-[0.35]"
           style={{

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { BentoTile } from "@/components/ui/bento-tile";
+import { CountUp } from "@/components/ui/count-up";
 
 type StatTone = "crimson" | "alert" | "ghost";
 
@@ -46,7 +47,7 @@ export function StatCard({
           </div>
         </div>
         <p className="text-gradient-blood relative z-[2] font-mono text-7xl font-bold tabular-nums tracking-tighter md:text-8xl">
-          {value}
+          <CountUp value={value} />
         </p>
         <Icon
           aria-hidden
@@ -64,7 +65,7 @@ export function StatCard({
             {label}
           </p>
           <p className="mt-2 truncate font-mono text-4xl font-bold tabular-nums tracking-tight text-zinc-50">
-            {value}
+            <CountUp value={value} />
           </p>
           {hint ? <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-500">{hint}</p> : null}
         </div>

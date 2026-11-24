@@ -1,0 +1,253 @@
+# ARCHITECTURE.md — ITI Course Manager
+
+> **SINGLE SOURCE OF TRUTH for system architecture.** Read this before writing
+> any code. The other two `.ai-sync` files (`ACTIVE_STATE.md`, `CHANGELOG.md`)
+> track *when* things change; this file tracks *what the system is*.
+> Maintainers: every agent that finishes a task touching a section below MUST
+> update that section in the same task. Do not let this file drift from reality.
+
+_Last verified against the working tree: 2026-10-30._
+
+---
+
+## 1. Purpose
+
+Internal staff platform for ITI (Information Technology Institute) short-course
+program management: applicant intake/interview triage, classroom attendance +
+grading, finalization with weighted totals, and read-only grade publication.
+Staff roles are `system_admin`, `admin`, `instructor`, `coordinator`. Students
+have **no accounts** — staff manage everything on their behalf.
+
+## 2. Tech stack
+
+| Layer         | Choice |
+|---------------|--------|
+| Framework     | Next.js 16.3.5 (App Router, React 19, Server Components + Server Actions) |
+| Auth          | next-auth v4 credentials provider, JWT sessions (email + bcryptjs hash, `_local` test accounts) |
+| Database      | **Google Sheets via `googleapis` service account** — two spreadsheets (main data + settings). No SQL/ORM. Password-reset mail via nodemailer |
+| Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
+| Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
+| PDF           | jspdf + jspdf-autotable (data-manager reports) |
+| Tests         | vitest (`npm test`), 24 suites, pure-function testing philosophy |
+| Lint/Types    | eslint 9 (`eslint-config-next`), TypeScript strict |
+
+### Commands
+
+```bash
+npm run dev        # dev server :3000 (npm run tunnel exposes via localtunnel)
+npm test           # vitest run (all suites)
+npx vitest run lib/foo.test.ts   # single suite
+npm run lint       # eslint
+npx tsc --noEmit   # types
+# PRODUCTION BUILD (mandatory form):
+NODE_OPTIONS='--max-old-space-size=4096' npx next build --webpack
+```
+
+**Build gotcha:** the Turbopack production build panics on this machine
+(`AssetContent::file was canceled`) — always use `--webpack` and the 4 GB
+`NODE_OPTIONS` bump (plain builds OOM). A running `next dev` holds a lock on
+`.next/` and makes production builds fail with `EBUSY` — stop the dev server
+first.
+
+## 3. Directory map
+
+```
+app/
+  page.tsx                  # role → home redirect (lib/auth.ts homePathForRole)
+  login/ forgot-password/ reset-password/   # auth surface (public)
+  (dashboard)/              # gated shell; proxy.ts (middleware) + layout re-checks
+    admin/                  # admin dashboard (analytics; chart suite)
+      users/                # system_admin-only user CRUD
+      settings/             # system_admin-only .env.local editor (lib/envSettings.ts; secrets masked, never rendered)
+    coordinator/            # coordinator dashboard (scoped read)
+    instructor/             # instructor dashboard (own assignments only)
+    interviews/             # applicant triage + round allocation + assignments
+    classroom/              # attendance/grade grid, settings per round, kick
+    grades/                 # finalized rounds read-only + finalize action
+    data-manager/           # raw sheet editor + advanced tools (see §7)
+    profile/                # self-service name/phone/ID/avatar/password/theme
+    student/                # actions only (no route page) — student 360° career modal backend
+  api/
+    auth/[...nextauth]      # next-auth handlers
+    avatar/ + avatar/[token]# upload (POST, auth) / serve (GET, auth)
+    sheets-jobs/            # write-queue job status polling
+    queue-summary/          # jobs summary chip (failed/queued counts)
+    search/                 # global search API (role-scoped, phones admins-only)
+    stream/                 # SSE (lib/emitter.ts): sync-update + dashboard-update events
+components/
+  layout/                   # dashboard-shell, sidebar, header, mobile-nav, global-search, page-transition
+  ui/                       # stat-card, motion-card, bento-tile, user-avatar, count-up, empty-state, table-skeleton, chart-tooltip
+  dashboard/                # dashboard-sections.tsx (server-safe), registration-trends, sync-health-chip, export-snapshot-button, dashboard-live-refresh
+  project-sync/             # shared ProjectGradeSyncPanel (classroom + admin)
+  student/                  # student-profile-modal (StudentNameButton) — opens 360° career view
+  login-form.tsx, auth/session-provider.tsx
+lib/                        # all business logic; server-only modules import googleapis/fs/bcrypt
+proxy.ts                    # middleware: gates non-public routes to /login, /admin/* for non-admins
+types/next-auth.d.ts        # session augmentation (role, assignedRounds, name)
+```
+
+Each feature folder is self-contained: `page.tsx` (server: session gate + data
+load) + `actions.ts` (`"use server"`) + client `*.tsx` components. Shared
+branding lives in `components/layout/`.
+
+## 4. Google Sheets data model (the database)
+
+Two spreadsheets, both resolved per-call from env:
+
+- **Main file** — `MAIN_SPREADSHEET_ID` (`lib/googleSheets.ts`): real applicant data.
+- **Settings file** — `SETTINGS_SPREADSHEET_ID` (required; **never fall back to
+  MAIN**): operational metadata. `getSettingsSpreadsheetId()` resolves it.
+
+### Main file tabs
+
+| Tab | Shape | Notes |
+|-----|-------|-------|
+| `Form_Responses_1` | Google Form responses (created by the form itself) | Applicant master. Key columns resolved **by header name at runtime** (case-insensitive `includes`): course/track → fallback positional `9`; contact headers: `email`, `id|national` matched when present, phone is positional `5` (legacy). Positional mapper (allocator): timestamp `row[0]`, name `row[3]\|\|row[2]`, phone `row[5]`, university `row[6]`, faculty `row[7]`, course `row[9]`. Computed columns **auto-created on demand** by writing header + column values: `Interview`, `Round`, `Final Status`. Sheet row = `index + 2`. |
+| Round tabs (one per classroom round) | copied applicant rows + `Day N` / `Task N` columns + `Project` + `Quiz` + `Bonus` + `Total` (appended at finalize) | **Tab titles are foreign keys** (assignedRounds round lists, `Round` column values, assignment scope). NEVER rename a live round tab. |
+
+### Settings file tabs
+
+| Tab | Shape | Notes |
+|-----|-------|-------|
+| `SystemUsers` | `A:P`: Email, PasswordHash, Role, AssignedRounds, ResetToken, TokenExpiry, Name, Phone, NationalId, Avatar, Theme, Animations, Accent, ... | Email is the immutable identity key (login, JWT id, assignment matching). Avatars store a file token served by `GET /api/avatar/[token]`. K/L/M per-user appearance (`lib/appearance.ts`). Test accounts `admin|system|instructor|coordinator@iti.local` skip profile requirements (`isTestAccount`). |
+| `Settings` | key/value rows | Global app settings (weights displayed on Grades screens etc.). |
+| `InterviewAssignments` | Id, Course, StartDate, EndDate, University, Faculty, Instructors (comma emails), CreatedBy, CreatedAt | Empty university/faculty = "all". Auto-created on first read. Course names stored **normalized** (`lib/normalizeCourse.ts`). |
+| `FinalizedRounds` | Round, FinalizedAt, FinalizedBy, WeightsJSON | Auto-created on first finalize. WeightsJSON is the frozen `GradeWeights` snapshot used for all post-finalize math. Re-finalize refreshes the row; unfinalize deletes it. |
+| `InterviewAssignments` (see above) | | |
+| `ActivityLog` | Timestamp, ActorEmail, Type, Round, Course, Detail | Append-only audit feed written by `lib/activityLogStore.ts` (self-healing: creates tab if missing). Only 5 action types are logged: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`. No PII beyond names — no phones. Read via `getRecentActivity(n)`. |
+| `RoundSettings` | One row per round: taskMode, taskMax, maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin | Per-round classroom rules (`lib/roundSettings.ts` pure + `roundSettingsStore.ts` server IO). Missing row = `DEFAULT_ROUND_SETTINGS` (numeric tasks, taskMax 10, ≥2 absences or ≥3 missed tasks disqualify, quiz 0–30 with pass ≥10, project 0–100, no project gate). Legacy behavior exactly. |
+
+### Storage conventions
+
+- Reads: `FORMATTED_VALUE` returns display strings; leading `'` text-markers are
+  stripped on read and **re-added on write** (`addSheetRow`/`asSheetText`) so
+  `010…` phone numbers and 14-digit IDs survive as text.
+- Row deletion is `deleteDimension` **0-based** — sheet row N → `startIndex: N-1`
+  (classroom kick once deleted the row *below* its target).
+- All big writes go through `lib/sheetsWriteQueue.ts` — FIFO queue honoring
+  ~50 writes/min quota; jobs report status via `api/sheets-jobs`; failures must
+  be re-run manually from the UI (sync-health chip / queue summary).
+- Caching: module-level TTL caches + React `cache()` throughout `lib/`. **Every
+  writer MUST call its matching invalidator** (`invalidateTabCache`,
+  `invalidateUsersCache`, `invalidateRoundSettingsCache`, …) or the UI serves
+  stale data after mutations. See `lib/cacheInvalidation.test.ts`.
+
+## 5. Auth & roles
+
+- Roles (strictly ordered): `system_admin` > `admin` > `instructor` > `coordinator`.
+- Homes: admins → `/admin`, instructors → `/classroom`→`/instructor` dashboard,
+  coordinators → `/coordinator`. `app/page.tsx` + `proxy.ts` enforce routing;
+  each `page.tsx` re-checks `getRequiredSession()` (never trust the UI).
+- Session (`lib/auth.ts`, JWT): `email`, `role`, `assignedRounds`, `name`.
+  Profile edits (own or admin-for-other) trigger the JWT `trigger === "update"`
+  branch → re-reads the sheet → `useSession().update()` client-side; no
+  re-login needed.
+- **Server-action role matrix** (enforce in the action): admins pass through;
+  instructors scope-checked against their `assignedRounds` via server-side row
+  reads; coordinators denied sensitive writes; user management
+  (`/admin/users`) is system_admin-only; `/admin/settings` (env editor) is
+  system_admin-only.
+- `/profile` self-service may only write: name, phone, nationalId, avatar,
+  password, appearance. Role, assignedRounds, and email are **unwritable**
+  there (privilege-escalation guard).
+
+## 6. Business logic — single implementations
+
+Fix bugs in the canonical module; never fork the logic into a copy.
+
+| Concern | Canonical module | Rules |
+|---------|------------------|-------|
+| Pass/Disqualify status | `lib/classroomStatus.ts` | Disqualified at ≥ `maxAbsences` absences OR ≥ `maxMissedTasks` missed tasks (empty or `"0"`; Project/Quiz/Bonus never count as tasks) OR graded quiz < `quizMin` OR graded project < `projectMin` (when the gate > 0). Pass needs ≤1 absence, ≤2 missed, quiz > `quizMin`. **No auto-pass anywhere** — an interview-only Pass grants course entry, not round status. |
+| Grade math | `lib/grading.ts` `computeWeightedTotal` | `presentDays×attendanceWeight + taskSum×tasksMultiplier + project×projectMultiplier + quiz×quizMultiplier + bonus×bonusMultiplier`, rounded to 2 decimals. Same function used by the finalize writer and every read-back so screen and sheet can never disagree. Weights validated by `validateWeights` (each 0–100). |
+| Finalize lifecycle | `app/(dashboard)/grades/actions.ts` | Modal weights → one merged `values.batchUpdate` (staff-revoke + `Final Status` + `Total`) → `sortRange` desc by `Total` → `FinalizedRounds` row → activity log entry → SSE `dashboard-update`. Finalized rounds vanish from Classrooms for everyone (list filter + URL guard + data-action guard) and render read-only in Grades with stored-weight totals. Unfinalize clears statuses + tracking row; staff access stays revoked (one-way by design). |
+| Round settings | `lib/roundSettings.ts` (pure) + `roundSettingsStore.ts` (IO) | Per-round overrides; defaults preserve legacy values exactly. |
+| Interviews filter | `lib/interviewFilter.ts` | THE ONLY filter implementation: fuzzy course/uni match, AR/EN faculty aliases, DD/MM/YYYY dates, fail-open on unparseable timestamps. UI filtering AND server scope checks import it. Verdict vocabulary (`round-allocator.tsx`): `Pass` / `Waitlist` / `Reject` / empty = pending. |
+| Applicant FUZZY course | `lib/normalizeCourse.ts` + `lib/canonicalNames.ts` | Course options normalized before matching/assignment creation. |
+| Egyptian validators | `lib/validators.ts` | 14-digit structural National ID (century 2/3, real calendar date, official governorate set; **check digit deliberately NOT enforced** — no reliable public formula). Mobile `01[0125]xxxxxxxx` + `+20`/spacing normalization (`normalizeEgyptianPhone`). |
+| Project grade sync | `lib/projectGradeSync.ts` + `syncProjectGradesAction` | External Evaluation Form sheet: col B phone, col M Total. Unmatched phones reported, never silently dropped. |
+| Quiz grade sync | `lib/quizScore.ts` + `lib/quizGradeSync.ts` | External Google Form Quiz sheet ("Form Responses 1" tab): scores like `"15 / 20"`, phone matched with the same normalization; writes back to round tabs. |
+| Student 360° career | `lib/studentCareer.ts` + `app/(dashboard)/student/actions.ts` → `components/student/student-profile-modal.tsx` | Joins Form_Responses_1 rows with round-tab enrollments on the **normalized phone** (only key every tab shares). Result is a union snapshot, not an edit history. Rendered as a modal from Classroom, Grades, Interviews, Data Manager, dashboard sections. Statuses are current-state; no change tracking exists in Sheets. |
+| Dashboards | `lib/dashboardStats.ts` (pure, unit-tested) + `lib/dashboardOverview.ts` (live loader) + `components/dashboard/dashboard-sections.tsx` | All dashboard numbers are computed per request — no snapshots. `computeRoundHealth`, `computeRegistrationFunnel`, `bucketRegistrationsByWeek`, `computeCourseMix`, `computeStaffCoverage`, `computeDisqualificationBreakdown` (`codes` on `AtRiskStudent`), `computeAttendanceTrend`, `computeGradeHistogram` (+ `computeRoundMaxTotal` percent-of-max bands from stored `WeightsJSON`), `computeDataQuality`, `computeInterviewScoreboard` (attributed via `matchesInterviewFilters`), `computeProfileGaps` (skips test accounts), `computeOpsSummary`. **Grades avg/disqual logic always through roundSettings** — never hardcoded thresholds. |
+| Career/impersonation | — | Students have no accounts (see §1). |
+| Activity feed | `lib/activityLog.ts` + `activityLogStore.ts` | 5 types only; feed never renders phone numbers. |
+
+## 7. Data Manager sub-tools
+
+- Quick filter bar (`dataManagerQuickFilter.ts`), advanced filter
+  (`dataManagerFilter.ts`), saved presets (`dataManagerPresets.ts`),
+  analysis panel (`dataManagerAnalyze.ts`), report templates +
+  PDF export (`dataManagerReportTemplates.ts`, `dataManagerPdf.ts`).
+- Editing is raw sheet access: respect every §4 storage convention, always
+  invalidate caches, always route bulk writes through the write queue.
+
+## 8. Theming engine (ITI brand)
+
+- `app/globals.css` defines Tailwind v4 `@theme inline` tokens on a **pure
+  black + ITI red** identity: `--color-blood-*` red scale recentered on
+  `#E30613`, `--color-mist-*` text scale, `--color-panel*` surfaces,
+  `--color-itiAccent` bound to the runtime `--theme-accent` variable
+  (opacity modifiers like `bg-itiAccent/10` resolve via `color-mix` — no
+  config rebuild needed).
+- Per-user appearance (`lib/appearance.ts`, persisted in `SystemUsers` K/L/M):
+  theme `dark|light`, animations on/off, accent as `#RRGGBB` hex (validated,
+  default `#E30613`). Applied at runtime by an appearance provider by setting
+  `--theme-accent` / `--background` / animation classes; validated by
+  `validateAppearancePrefs`.
+- Key utility classes: `glass-panel`, `hud-ring`, `noise-overlay`,
+  `animate-rise` (row-in, cascade, pop, shimmer, drift) — defined in
+  `globals.css`; prefers-reduced-motion respected via
+  `use-prefers-reduced-motion`.
+- framer-motion wrappers: **never pass component references across the
+  server/client boundary** (an `icon` prop broke `StatCard` once`). Server
+  components render content inside tiny client motion wrappers
+  (`MotionCard`, `BentoTile`) via children only.
+
+## 9. Hard-won gotchas (violating these broke production)
+
+1. **Server/client boundary**: client components can only receive serializable
+   props; never import `lib/users.ts` / `lib/googleSheets.ts` /
+   `lib/envSettings.ts` (googleapis, Node `fs`, bcrypt) from client code —
+   `server-only` guards exist; the build fails otherwise. Client-safe pure
+   modules: `userProfile.ts`, `finalized.ts`, `roundSettings.ts`,
+   `appearance.ts`, `validators.ts`, `dashboardStats.ts`, `dates.ts`.
+2. `deleteDimension` is 0-based (see §4).
+3. `'` text-marker stripping (see §4).
+4. Cache invalidation after every write (see §4).
+5. **Client row state must re-sync from props** after `router.refresh()` via
+   an effect, or bulk/sync updates won't visibly apply until reload.
+6. **Dates are DD/MM/YYYY** (`lib/dates.ts` parses explicitly — never trust
+   `new Date()` on sheet timestamps).
+7. Interviews preview renders 50 rows but bulk/allocate applies to the FULL
+   filtered set — keep it that way.
+8. **`"use server"` modules may only export async functions** — keep shared
+   consts (model lists, rank maps) in client/neutral modules.
+9. PII discipline: phones render for admins only; email/national ID are
+   search-only, never rendered anywhere; activity feed excludes PII beyond
+   names; the data-quality widget shows counts + links, never the numbers.
+10. Secrets stay in `.env.local` (service-account key, `NEXTAUTH_SECRET`,
+    SMTP creds). No PII dumps in the repo; one-time scripts live in `%TEMP%`,
+    run, verify, delete. `uploads/` is gitignored — back up with deployments.
+11. Never rename a live round tab (foreign keys — §4).
+12. Emit SSE events (`lib/emitter.ts`) after mutations users watch live:
+    `sync-update` (classroom rows) and `dashboard-update` (scopes:
+    finalize/unfinalize/allocate/kick/row-sync/write-job). Emitters live in
+    grades/actions.ts, classroom/actions.ts, interviews/actions.ts,
+    lib/sheetsWriteQueue.ts.
+
+## 10. Testing conventions
+
+- Runner: vitest. Suites live beside their module: `lib/*.test.ts`.
+- Philosophy: pure functions take plain data (rows/headers/settings), so most
+  logic is unit-testable without mocking. Motors for sync/sheets live in thin
+  server modules.
+- Client-safe modules are enforced by tests importing them without server deps.
+- New features land **test-first** (see AGENT_RULES.md). `npm test` must be
+  green before handing off; 24 suites / 247+ tests currently.
+
+---
+
+## Doc maintenance
+
+When your change touches: routes, tabs, columns, roles, theme tokens, business
+rules, or gotchas → update the matching section above in the same task, then
+log the edit in `.ai-sync/CHANGELOG.md` and `.ai-sync/ACTIVE_STATE.md`.

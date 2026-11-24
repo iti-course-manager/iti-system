@@ -1,7 +1,7 @@
 "use server";
 
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
-import { getAuthClient } from "@/lib/googleSheets";
+import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { revalidateTag } from "next/cache";
 import nodemailer from "nodemailer";
 import crypto from "crypto";
@@ -21,8 +21,7 @@ export async function requestPasswordReset(email: string) {
     const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
     
     // Write token and expiry to Google Sheets
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) throw new Error("Missing spreadsheet ID");
+    const spreadsheetId = getSettingsSpreadsheetId();
     
     const sheets = await getAuthClient();
     const rowToUpdate = user.rowIndex + 1;

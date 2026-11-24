@@ -11,6 +11,9 @@ declare module "next-auth" {
       image?: string | null;
       role: UserRole;
       assignedRounds?: string[];
+      theme?: string;
+      animationsEnabled?: boolean;
+      accentColor?: string;
     };
   }
 
@@ -19,6 +22,9 @@ declare module "next-auth" {
     role: UserRole;
     assignedRounds?: string[];
     avatar?: string;
+    theme?: string;
+    animationsEnabled?: boolean;
+    accentColor?: string;
   }
 }
 
@@ -27,5 +33,8 @@ declare module "next-auth/jwt" {
     id: string;
     role: UserRole;
     assignedRounds?: string[];
+    theme?: string;
+    animationsEnabled?: boolean;
+    accentColor?: string;
   }
 }

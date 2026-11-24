@@ -1,10 +1,15 @@
 "use server";
 
 import { getRequiredSession } from "@/lib/session";
-import { getAuthClient } from "@/lib/googleSheets";
+import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { appearanceCells } from "@/lib/appearance";
 import { isTestAccount } from "@/lib/userProfile";
-import { validateEgyptianMobile, validateEgyptianNationalId, asSheetText } from "@/lib/validators";
+import {
+  validateEgyptianMobile,
+  validateEgyptianNationalId,
+  asSheetText,
+} from "@/lib/validators";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 
@@ -51,35 +56,45 @@ export async function updateOwnProfileAction(input: {
           u.email !== user.email,
       );
       if (duplicate) {
-        return { success: false, error: "National ID is already registered to another account" };
+        return {
+          success: false,
+          error: "National ID is already registered to another account",
+        };
       }
     } else {
       phone = input.phone.trim();
       nationalId = input.nationalId.replace(/[\s-]/g, "");
     }
 
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    const spreadsheetId = getSettingsSpreadsheetId();
 
     const sheets = await getAuthClient();
     await sheets.spreadsheets.values.update({
       spreadsheetId,
-      // Preserve every other column (hash, role, rounds, reset tokens, avatar).
-      range: `'SystemUsers'!A${user.rowIndex + 1}:J${user.rowIndex + 1}`,
+      // Preserve every other column (hash, role, rounds, reset tokens,
+      // avatar, appearance prefs).
+      range: `'SystemUsers'!A${user.rowIndex + 1}:M${user.rowIndex + 1}`,
       valueInputOption: "USER_ENTERED",
       requestBody: {
-        values: [[
-          user.email,
-          user.passwordHash,
-          user.role,
-          (user.assignedRounds || []).join(","),
-          user.resetToken || "",
-          user.tokenExpiry || "",
-          name,
-          asSheetText(phone),
-          asSheetText(nationalId),
-          user.avatar || "",
-        ]],
+        values: [
+          [
+            user.email,
+            user.passwordHash,
+            user.role,
+            (user.assignedRounds || []).join(","),
+            user.resetToken || "",
+            user.tokenExpiry || "",
+            name,
+            asSheetText(phone),
+            asSheetText(nationalId),
+            user.avatar || "",
+            ...appearanceCells({
+              theme: user.theme,
+              animationsEnabled: user.animationsEnabled,
+              accentColor: user.accentColor,
+            }),
+          ],
+        ],
       },
     });
 
@@ -105,17 +120,22 @@ export async function changeOwnPasswordAction(input: {
     const user = users.find((u) => u.email === email.toLowerCase().trim());
     if (!user) return { success: false, error: "Account not found" };
 
-    const matches = await bcrypt.compare(input.currentPassword, user.passwordHash);
+    const matches = await bcrypt.compare(
+      input.currentPassword,
+      user.passwordHash,
+    );
     if (!matches) {
       return { success: false, error: "Current password is incorrect" };
     }
 
     if (!input.newPassword || input.newPassword.length < 8) {
-      return { success: false, error: "New password must be at least 8 characters" };
+      return {
+        success: false,
+        error: "New password must be at least 8 characters",
+      };
     }
 
-    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    const spreadsheetId = getSettingsSpreadsheetId();
 
     const sheets = await getAuthClient();
     const hash = await bcrypt.hash(input.newPassword, 10);

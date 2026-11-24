@@ -1,0 +1,143 @@
+import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCache } from "@/lib/googleSheets";
+import { cache } from "react";
+import { DEFAULT_ROUND_SETTINGS, ROUND_SETTINGS_TAB, validateRoundSettings, type RoundSettings } from "@/lib/roundSettings";
+
+// Server-only: googleapis access. Client components must import from
+// lib/roundSettings.ts (pure) instead — never from this module.
+
+const cacheTtlMs = 5 * 60_000;
+let cacheBox: { data: Map<string, RoundSettings>; ts: number } | null = null;
+
+export function invalidateRoundSettingsCache(): void {
+  cacheBox = null;
+}
+
+async function ensureTab(spreadsheetId: string): Promise<void> {
+  const sheets = await getAuthClient();
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      requests: [
+        {
+          addSheet: {
+            properties: {
+              title: ROUND_SETTINGS_TAB,
+              gridProperties: { frozenRowCount: 1 },
+            },
+          },
+        },
+      ],
+    },
+  });
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${ROUND_SETTINGS_TAB}'!A1`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [["Round", "UpdatedAt", "UpdatedBy", "SettingsJSON"]] },
+  });
+  // The tab is new: drop cached metadata so the next lookup sees it.
+  invalidateTabsCache();
+}
+
+async function fetchAllRoundSettings(): Promise<Map<string, RoundSettings>> {
+  const out = new Map<string, RoundSettings>();
+  let spreadsheetId: string;
+  try {
+    spreadsheetId = getSettingsSpreadsheetId();
+  } catch {
+    console.error("SETTINGS_SPREADSHEET_ID missing");
+    return out;
+  }
+  try {
+    const sheets = await getAuthClient();
+    let response;
+    try {
+      response = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'${ROUND_SETTINGS_TAB}'!A:D`,
+      });
+    } catch (error: unknown) {
+      const err = error as { code?: number; message?: string };
+      if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
+        await ensureTab(spreadsheetId);
+        return out;
+      }
+      throw error;
+    }
+    const rows = response.data.values || [];
+    for (const row of rows.slice(1)) {
+      const round = String(row[0] || "").trim();
+      if (!round) continue;
+      try {
+        const parsed = JSON.parse(String(row[3] || "{}")) as unknown;
+        const checked = validateRoundSettings(parsed);
+        out.set(round, checked.valid ? checked.settings : { ...DEFAULT_ROUND_SETTINGS });
+      } catch {
+        out.set(round, { ...DEFAULT_ROUND_SETTINGS });
+      }
+    }
+    return out;
+  } catch (error) {
+    console.error("Error getting round settings:", error);
+    return out;
+  }
+}
+
+async function getAllRoundSettingsCached(): Promise<Map<string, RoundSettings>> {
+  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  const data = await fetchAllRoundSettings();
+  cacheBox = { data, ts: Date.now() };
+  return data;
+}
+
+/** Round settings with legacy defaults when the round was never configured. */
+export const getRoundSettings = cache(async (roundName: string): Promise<RoundSettings> => {
+  const all = await getAllRoundSettingsCached();
+  const found = all.get(roundName);
+  return found ? { ...found } : { ...DEFAULT_ROUND_SETTINGS };
+});
+
+/** Creates or refreshes a round's settings row. */
+export async function upsertRoundSettings(data: {
+  round: string;
+  updatedBy: string;
+  settings: RoundSettings;
+}): Promise<void> {
+  const spreadsheetId = getSettingsSpreadsheetId();
+  const sheets = await getAuthClient();
+
+  let response;
+  try {
+    response = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'${ROUND_SETTINGS_TAB}'!A:A`,
+    });
+  } catch (error: unknown) {
+    const err = error as { code?: number; message?: string };
+    if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
+      await ensureTab(spreadsheetId);
+      response = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'${ROUND_SETTINGS_TAB}'!A:A`,
+      });
+    } else {
+      throw error;
+    }
+  }
+  const rows = response.data.values || [];
+  const rowIdx = rows.findIndex((r) => String(r[0] || "").trim() === data.round);
+  const payload = [[data.round, new Date().toISOString(), data.updatedBy, JSON.stringify(data.settings)]];
+
+  if (rowIdx !== -1) {
+    const sheetRow = rowIdx + 1;
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'${ROUND_SETTINGS_TAB}'!A${sheetRow}:D${sheetRow}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: payload },
+    });
+  } else {
+    await addSheetRow(ROUND_SETTINGS_TAB, [data.round, new Date().toISOString(), data.updatedBy, JSON.stringify(data.settings)], spreadsheetId);
+  }
+  invalidateRoundSettingsCache();
+}

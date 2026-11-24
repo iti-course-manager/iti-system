@@ -19,7 +19,7 @@ export function HudTooltip({
   if (!active || !payload || payload.length === 0) return null;
 
   return (
-    <div className="min-w-40 rounded-xl border border-rose-500/25 bg-[#101014]/95 px-3.5 py-3 shadow-[0_8px_32px_-8px_rgb(0_0_0/0.9),0_0_20px_-8px_rgb(225_29_72/0.5)] backdrop-blur-xl">
+    <div className="min-w-40 rounded-xl border border-itiAccent/25 bg-[#101014]/95 px-3.5 py-3 shadow-[0_8px_32px_-8px_rgb(0_0_0/0.9),0_0_20px_-8px_color-mix(in_srgb,var(--theme-accent)_50%,transparent)] backdrop-blur-xl">
       {label !== undefined && label !== "" && (
         <p className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
           {label}

@@ -1,15 +1,17 @@
 "use server";
 
-import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, readCourseSheet } from "@/lib/googleSheets";
+import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, readCourseSheet, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { buildGradeRoundData } from "@/lib/roundData";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { computeWeightedTotal, validateWeights, type GradeWeights } from "@/lib/grading";
 import { invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
 import { getRequiredSession } from "@/lib/session";
+import { emitDashboardUpdate } from "@/lib/dashboardEvents";
+import { logActivity } from "@/lib/activityLogStore";
 import { revalidatePath, revalidateTag } from "next/cache";
 
-import type { StudentGrade } from "./grades-client";
+import type { StudentGrade } from "@/lib/roundData";
 
 async function resolveFinalStatusColumn(sheetId: string, sheets: Awaited<ReturnType<typeof getAuthClient>>): Promise<number> {
   const headers = await readRegistrationHeaders(sheetId);
@@ -88,9 +90,11 @@ export async function finalizeCourseSync(
   try {
     const sheets = await getAuthClient();
 
-    // All value writes (staff revoke + statuses + totals) accumulate here and
-    // go out in a single values.batchUpdate below — one API call.
-    const allEntries: { range: string; values: string[][] }[] = [];
+    // All value writes accumulate here, then go out in per-spreadsheet
+    // batchUpdates below — staff revoke targets the settings file, statuses
+    // and totals target the main file (one batchUpdate cannot span files).
+    const staffEntries: { range: string; values: string[][] }[] = [];
+    const mainEntries: { range: string; values: string[][] }[] = [];
 
     // ── Part 1: Revoke staff access for this round ──
     const users = await getSystemUsers();
@@ -101,7 +105,7 @@ export async function finalizeCourseSync(
         const currentRounds = user.assignedRounds || [];
         if (currentRounds.includes(activeRound)) {
           revokedCount += 1;
-          allEntries.push({
+          staffEntries.push({
             range: `'SystemUsers'!D${user.rowIndex + 1}`,
             values: [[currentRounds.filter(r => r !== activeRound).join(',')]],
           });
@@ -148,7 +152,7 @@ export async function finalizeCourseSync(
       const entry = phone ? graded.get(phone) : undefined;
       if (entry) {
         statusCount += 1;
-        allEntries.push({
+        mainEntries.push({
           range: `'${tabTitle}'!${finalStatusColLetter}${j + 2}`,
           values: [[entry.status]],
         });
@@ -180,20 +184,29 @@ export async function finalizeCourseSync(
       const entry = phone ? graded.get(phone) : undefined;
       if (entry) {
         totalCount += 1;
-        allEntries.push({
+        mainEntries.push({
           range: `'${activeRound}'!${totalColLetter}${i + 1}`,
           values: [[String(entry.total)]],
         });
       }
     }
 
-    // ── Single merged values.write: staff revoke + statuses + totals ──
-    if (allEntries.length > 0) {
+    // ── Merged writes, one batch per spreadsheet ──
+    if (staffEntries.length > 0) {
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: getSettingsSpreadsheetId(),
+        requestBody: {
+          valueInputOption: "USER_ENTERED",
+          data: staffEntries,
+        },
+      });
+    }
+    if (mainEntries.length > 0) {
       await sheets.spreadsheets.values.batchUpdate({
         spreadsheetId,
         requestBody: {
           valueInputOption: "USER_ENTERED",
-          data: allEntries,
+          data: mainEntries,
         },
       });
     }
@@ -234,6 +247,13 @@ export async function finalizeCourseSync(
     invalidateTabCache("Form_Responses_1");
     invalidateTabCache(activeRound);
     invalidateFinalizedRoundsCache();
+    emitDashboardUpdate("finalize");
+    await logActivity({
+      actor: session.user.email || "",
+      action: "finalize",
+      round: activeRound,
+      detail: `${statusCount} statuses + ${totalCount} totals written`,
+    });
 
     return {
       success: true,
@@ -311,6 +331,13 @@ export async function unfinalizeCourseSync(activeRound: string) {
     revalidateTag("users", { expire: 0 });
     invalidateTabCache("Form_Responses_1");
     invalidateFinalizedRoundsCache();
+    emitDashboardUpdate("unfinalize");
+    await logActivity({
+      actor: session.user.email || "",
+      action: "unfinalize",
+      round: activeRound,
+      detail: `${statusUpdates.length} statuses cleared`,
+    });
 
     return {
       success: true,

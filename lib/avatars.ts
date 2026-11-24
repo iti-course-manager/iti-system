@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getAuthClient } from "@/lib/googleSheets";
+import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 
 // Server-only: uses node fs. Never import from client components.
@@ -48,18 +48,40 @@ export function contentTypeForToken(token: string): string {
 }
 
 async function writeAvatarCell(email: string, token: string): Promise<boolean> {
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) return false;
+  let spreadsheetId: string;
+  try {
+    spreadsheetId = getSettingsSpreadsheetId();
+  } catch {
+    return false;
+  }
   const users = await getSystemUsers();
   const user = users.find((u) => u.email === email.toLowerCase().trim());
   if (!user) return false;
   const sheets = await getAuthClient();
+  const cell = `J${user.rowIndex + 1}`;
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `'SystemUsers'!J${user.rowIndex + 1}`,
+    range: `'SystemUsers'!${cell}`,
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [[token]] },
   });
+  // Read-back verification: the API can acknowledge a write that never
+  // lands (quota/partial failure). Never report success blindly.
+  try {
+    const check = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'SystemUsers'!${cell}`,
+      valueRenderOption: "FORMATTED_VALUE",
+    });
+    const stored = String(check.data.values?.[0]?.[0] ?? "").trim().replace(/^'/, "");
+    if (stored !== token) {
+      console.error(`Avatar cell verification failed for ${email}: stored=${stored || "<empty>"}`);
+      return false;
+    }
+  } catch (error) {
+    console.error(`Avatar cell verification read failed for ${email}:`, error);
+    return false;
+  }
   invalidateUsersCache();
   return true;
 }
@@ -90,23 +112,24 @@ export async function saveAvatarUpload(
   await mkdir(AVATAR_DIR, { recursive: true });
   await writeFile(path.join(AVATAR_DIR, token), buf);
 
-  // Remove the previous photo after the new one lands.
-  if (user.avatar && isAvatarToken(user.avatar) && user.avatar !== token) {
-    try {
-      await unlink(path.join(AVATAR_DIR, path.basename(user.avatar)));
-    } catch {
-      /* already gone — ignore */
-    }
-  }
-
   const ok = await writeAvatarCell(email, token);
   if (!ok) {
+    // New file never landed in the sheet: remove it, KEEP the old photo.
     try {
       await unlink(path.join(AVATAR_DIR, token));
     } catch {
       /* best effort cleanup */
     }
     return { success: false, error: "Failed to save photo" };
+  }
+
+  // New photo verified in the sheet — now the old file can go.
+  if (user.avatar && isAvatarToken(user.avatar) && user.avatar !== token) {
+    try {
+      await unlink(path.join(AVATAR_DIR, path.basename(user.avatar)));
+    } catch {
+      /* already gone — ignore */
+    }
   }
   return { success: true, token };
 }
@@ -116,6 +139,11 @@ export async function removeAvatar(email: string): Promise<{ success: boolean; e
   const user = users.find((u) => u.email === email.toLowerCase().trim());
   if (!user) return { success: false, error: "Account not found" };
 
+  // Clear the sheet reference first (verified); only delete the file once
+  // the cell no longer points at it — a failed write keeps the photo.
+  const ok = await writeAvatarCell(email, "");
+  if (!ok) return { success: false, error: "Failed to remove photo" };
+
   if (user.avatar && isAvatarToken(user.avatar)) {
     try {
       await unlink(path.join(AVATAR_DIR, path.basename(user.avatar)));
@@ -123,8 +151,6 @@ export async function removeAvatar(email: string): Promise<{ success: boolean; e
       /* already gone — ignore */
     }
   }
-  const ok = await writeAvatarCell(email, "");
-  if (!ok) return { success: false, error: "Failed to remove photo" };
   return { success: true };
 }
 

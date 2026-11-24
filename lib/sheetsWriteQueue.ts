@@ -1,20 +1,28 @@
 import { randomUUID } from "crypto";
+import { promises as fs } from "node:fs";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { getAuthClient, invalidateTabCache } from "@/lib/googleSheets";
+import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 
 /**
  * Serialized Sheets write queue.
  *
  * Concurrent users firing bulk writes in the same second used to stampede
  * the Sheets write quota (429s) — and the old 500-row cap hard-blocked big
- * rounds entirely. All bulk writes now flow through this in-process FIFO
+ * rounds entirely. All bulk writes now flow through this process-wide FIFO
  * (concurrency 1): entries are split into paced values.batchUpdate chunks
  * (~50 writes/min, under quota) with per-chunk progress a progress bar can
  * poll. A 429 mid-job stops the job as failed with honest done/remaining
  * counts instead of retry-storming or silently reporting success.
  *
- * LIMITATION: in-process only — correct on a single Node instance
- * (dev / self-hosted). Multi-instance/serverless deployments would need a
- * persistent job store; the JobStatus shape is kept serializable for that.
+ * Durability: jobs (including their entry payloads) persist to a disk
+ * ledger, so a dev-server restart or HMR reload no longer orphans in-flight
+ * work — interrupted jobs resume automatically on boot. Rewrites are
+ * idempotent (same values to same cells), so resuming is always safe.
+ * LIMITATION: execution is still single-instance — two Node processes do
+ * not share the mutex. The JobStatus shape stays serializable for a future
+ * persistent store if that ever changes.
  */
 
 export type BatchEntry = { range: string; values: string[][] };
@@ -51,17 +59,246 @@ export function chunkEntries(entries: BatchEntry[], size: number): BatchEntry[][
 type JobRecord = JobStatus & {
   spreadsheetId: string;
   chunks: BatchEntry[][];
+  chunkSize: number;
   invalidateTabs: string[];
   paceMs: number;
   createdAt: number;
 };
 
-const jobs = new Map<string, JobRecord>();
-// Promise-chain mutex: each job starts only after the previous settles.
-let tail: Promise<void> = Promise.resolve();
+/**
+ * Process-wide shared queue state.
+ *
+ * Next.js dev (Turbopack/HMR) instantiates server modules per bundle: the
+ * server-action bundle that enqueues and the API-route bundle that serves
+ * status polls MUST observe the same ledger, or every poll 404s with
+ * "unknown job" and the FIFO mutex silently stops serializing. globalThis
+ * is process-global, so it is the single source of truth across bundles —
+ * same pattern as lib/emitter.ts.
+ */
+type QueueStore = {
+  jobs: Map<string, JobRecord>;
+  tail: Promise<void>;
+  ledgerLoaded: boolean;
+  /** Latest ledger flush — lets tests await durability deterministically. */
+  lastPersist: Promise<void>;
+};
+
+const globalForQueue = globalThis as unknown as {
+  sheetsWriteQueueStore?: QueueStore;
+};
+
+function freshStore(): QueueStore {
+  return { jobs: new Map(), tail: Promise.resolve(), ledgerLoaded: false, lastPersist: Promise.resolve() };
+}
+
+function store(): QueueStore {
+  if (!globalForQueue.sheetsWriteQueueStore) {
+    globalForQueue.sheetsWriteQueueStore = freshStore();
+  }
+  return globalForQueue.sheetsWriteQueueStore;
+}
+
+/**
+ * Disk ledger so jobs survive dev-server restarts and HMR reloads (which
+ * wipe module state but share the process). Entry payloads ARE persisted —
+ * that is what makes interrupted jobs resumable instead of merely
+ * reportable. Stored under ./uploads (gitignored, backed up with
+ * deployments). Override via SHEETS_JOBS_LEDGER_PATH (used by tests).
+ */
+function ledgerPath(): string {
+  return (
+    process.env.SHEETS_JOBS_LEDGER_PATH ??
+    path.join(process.cwd(), "uploads", "sheets-jobs.json")
+  );
+}
+
+export type PersistedJob = {
+  id: string;
+  label: string;
+  status: JobStatusValue;
+  total: number;
+  done: number;
+  failed: number;
+  position: number;
+  error?: string;
+  createdBy: string;
+  updatedAt: number;
+  createdAt: number;
+  /** Full entry payload — present for jobs written by the durable path. */
+  entries?: BatchEntry[];
+  spreadsheetId?: string;
+  invalidateTabs?: string[];
+  paceMs?: number;
+  chunkSize?: number;
+};
+
+function toPersisted(record: JobRecord): PersistedJob {
+  return {
+    id: record.id,
+    label: record.label,
+    status: record.status,
+    total: record.total,
+    done: record.done,
+    failed: record.failed,
+    position: record.position,
+    error: record.error,
+    createdBy: record.createdBy,
+    updatedAt: record.updatedAt,
+    createdAt: record.createdAt,
+    entries: record.chunks.flat(),
+    spreadsheetId: record.spreadsheetId,
+    invalidateTabs: record.invalidateTabs,
+    paceMs: record.paceMs,
+    chunkSize: record.chunkSize,
+  };
+}
+
+export type BootRecovery = {
+  /** Terminal records: restored as-is so recent polls still resolve. */
+  restore: PersistedJob[];
+  /** Interrupted records with a usable payload: requeued on boot. */
+  resume: PersistedJob[];
+  /** Interrupted records WITHOUT a payload (legacy ledgers): failed honestly. */
+  orphaned: PersistedJob[];
+};
+
+/**
+ * Pure boot-recovery classifier (unit-tested): terminal records pass
+ * through, interrupted records with payloads come back as queued work,
+ * and payload-less legacy records fail with honest counts.
+ */
+export function planBootRecovery(entries: PersistedJob[], now: number): BootRecovery {
+  const restore: PersistedJob[] = [];
+  const resume: PersistedJob[] = [];
+  const orphaned: PersistedJob[] = [];
+  for (const entry of entries) {
+    if (entry.status !== "queued" && entry.status !== "running") {
+      restore.push(entry);
+      continue;
+    }
+    const usable =
+      Array.isArray(entry.entries) &&
+      entry.entries.length > 0 &&
+      typeof entry.spreadsheetId === "string" &&
+      entry.spreadsheetId !== "";
+    if (usable) {
+      resume.push({
+        ...entry,
+        status: "queued",
+        failed: 0,
+        error: undefined,
+        updatedAt: now,
+      });
+    } else {
+      orphaned.push({
+        ...entry,
+        status: "failed",
+        failed: entry.total - entry.done,
+        error: `Server restarted mid-write (${entry.done} of ${entry.total} done) with no resumable payload. Re-run the action to complete the remainder.`,
+        updatedAt: now,
+      });
+    }
+  }
+  return { restore, resume, orphaned };
+}
+
+/** Best-effort ledger write — the queue works in memory even if this fails. */
+function persistLedger(): void {
+  const s = store();
+  s.lastPersist = (async () => {
+    // Windows file locks (AV scanners, concurrent readers) can transiently
+    // fail the atomic rename — retry briefly instead of losing the flush.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        pruneFinished();
+        const payload = [...store().jobs.values()].map(toPersisted);
+        const file = ledgerPath();
+        await fs.mkdir(path.dirname(file), { recursive: true });
+        const tmp = `${file}.tmp`;
+        await fs.writeFile(tmp, JSON.stringify(payload), "utf8");
+        await fs.rename(tmp, file);
+        return;
+      } catch {
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+      }
+    }
+    // Ignore: in-memory queue remains authoritative.
+  })();
+  s.lastPersist.catch(() => undefined);
+}
+
+/**
+ * Awaits the latest ledger flush. Production never needs this (the queue is
+ * authoritative in memory); tests use it to assert durability without
+ * wall-clock polling.
+ */
+export function flushLedger(): Promise<void> {
+  return store().lastPersist.catch(() => undefined);
+}
+
+function ensureLedgerLoaded(): void {
+  const s = store();
+  if (s.ledgerLoaded) return;
+  s.ledgerLoaded = true;
+  let parsed: unknown;
+  try {
+    const raw = readFileSync(ledgerPath(), "utf8");
+    parsed = JSON.parse(raw);
+  } catch {
+    // No ledger yet (first boot) or unreadable — start empty.
+    return;
+  }
+  if (!Array.isArray(parsed)) return;
+  const now = Date.now();
+  const { restore, resume, orphaned } = planBootRecovery(parsed as PersistedJob[], now);
+  for (const entry of [...restore, ...orphaned]) {
+    s.jobs.set(entry.id, {
+      ...entry,
+      spreadsheetId: entry.spreadsheetId ?? "",
+      chunks: [],
+      chunkSize: entry.chunkSize ?? WRITE_CHUNK_SIZE,
+      invalidateTabs: entry.invalidateTabs ?? [],
+      paceMs: entry.paceMs ?? WRITE_PACE_MS,
+    });
+  }
+  // Rebuilt records re-enter the FIFO oldest-first. `done` counts already
+  // flushed entries, so the remainder starts exactly where the crash left
+  // off; rewrites are idempotent, so replaying is always safe.
+  const ordered = [...resume].sort((a, b) => a.createdAt - b.createdAt);
+  for (const entry of ordered) {
+    const remaining = (entry.entries ?? []).slice(entry.done);
+    if (remaining.length === 0) {
+      // Everything had flushed before the crash; treat as done.
+      s.jobs.set(entry.id, {
+        ...entry,
+        status: "done",
+        chunks: [],
+        chunkSize: entry.chunkSize ?? WRITE_CHUNK_SIZE,
+        spreadsheetId: entry.spreadsheetId ?? "",
+        invalidateTabs: entry.invalidateTabs ?? [],
+        paceMs: entry.paceMs ?? WRITE_PACE_MS,
+      });
+      continue;
+    }
+    const record: JobRecord = {
+      ...entry,
+      status: "queued",
+      failed: 0,
+      error: undefined,
+      updatedAt: now,
+      spreadsheetId: entry.spreadsheetId ?? "",
+      chunks: chunkEntries(remaining, entry.chunkSize ?? WRITE_CHUNK_SIZE),
+      chunkSize: entry.chunkSize ?? WRITE_CHUNK_SIZE,
+      invalidateTabs: entry.invalidateTabs ?? [],
+      paceMs: entry.paceMs ?? WRITE_PACE_MS,
+    };
+    s.jobs.set(entry.id, record);
+    s.tail = s.tail.then(() => runJob(record)).catch(() => undefined);
+  }
+}
 
 function snapshot(record: JobRecord): JobStatus {
-  const queuedAhead = [...jobs.values()]
+  const queuedAhead = [...store().jobs.values()]
     .filter((j) => j.status === "queued" && j.createdAt < record.createdAt)
     .length;
   return {
@@ -79,10 +316,11 @@ function snapshot(record: JobRecord): JobStatus {
 }
 
 function pruneFinished(): void {
+  const s = store();
   const cutoff = Date.now() - JOB_TTL_MS;
-  for (const [id, job] of jobs) {
+  for (const [id, job] of s.jobs) {
     if ((job.status === "done" || job.status === "failed") && job.updatedAt < cutoff) {
-      jobs.delete(id);
+      s.jobs.delete(id);
     }
   }
 }
@@ -90,6 +328,7 @@ function pruneFinished(): void {
 async function runJob(record: JobRecord): Promise<void> {
   record.status = "running";
   record.updatedAt = Date.now();
+  persistLedger();
   try {
     const sheets = await getAuthClient();
     for (let i = 0; i < record.chunks.length; i++) {
@@ -102,7 +341,8 @@ async function runJob(record: JobRecord): Promise<void> {
           requestBody: { valueInputOption: "USER_ENTERED", data: record.chunks[i] },
         });
         record.done += record.chunks[i].length;
-      } catch (error: unknown) {
+      }
+      catch (error: unknown) {
         // Fail fast with honest counts — the caller reports done/remaining
         // and the user re-runs for the remainder. Never retry-storm a 429.
         const remaining = record.total - record.done;
@@ -117,20 +357,27 @@ async function runJob(record: JobRecord): Promise<void> {
         // the success path below).
         for (const tab of record.invalidateTabs) invalidateTabCache(tab);
         record.status = "failed";
+        persistLedger();
+        emitDashboardUpdate("write-job");
         return;
       }
       record.updatedAt = Date.now();
+      persistLedger();
     }
     // Invalidate BEFORE marking terminal states: polls that observe
     // done/failed must already see fresh reads on the following refresh.
     for (const tab of record.invalidateTabs) invalidateTabCache(tab);
     record.status = "done";
     record.updatedAt = Date.now();
+    persistLedger();
+    emitDashboardUpdate("write-job");
   } catch (error: unknown) {
     for (const tab of record.invalidateTabs) invalidateTabCache(tab);
     record.status = "failed";
     record.error = error instanceof Error ? error.message : "Write job failed";
     record.updatedAt = Date.now();
+    persistLedger();
+    emitDashboardUpdate("write-job");
   }
 }
 
@@ -149,6 +396,7 @@ export function enqueueBatchJob(opts: {
   paceMs?: number;
 }): { jobId: string; total: number } {
   if (opts.entries.length === 0) throw new Error("Nothing to write");
+  ensureLedgerLoaded();
   pruneFinished();
   const id = `job-${randomUUID()}`;
   const record: JobRecord = {
@@ -163,16 +411,47 @@ export function enqueueBatchJob(opts: {
     updatedAt: Date.now(),
     spreadsheetId: opts.spreadsheetId,
     chunks: chunkEntries(opts.entries, opts.chunkSize ?? WRITE_CHUNK_SIZE),
+    chunkSize: opts.chunkSize ?? WRITE_CHUNK_SIZE,
     invalidateTabs: opts.invalidateTabs ?? [],
     paceMs: opts.paceMs ?? WRITE_PACE_MS,
     createdAt: Date.now(),
   };
-  jobs.set(id, record);
-  tail = tail.then(() => runJob(record)).catch(() => undefined);
+  const s = store();
+  s.jobs.set(id, record);
+  persistLedger();
+  s.tail = s.tail.then(() => runJob(record)).catch(() => undefined);
+  // Unblock the chain even if a job throws outside its own try/catch.
+  s.tail.catch(() => undefined);
   return { jobId: id, total: record.total };
 }
 
 export function getJobStatus(jobId: string): JobStatus | null {
-  const record = jobs.get(jobId);
+  ensureLedgerLoaded();
+  const record = store().jobs.get(jobId);
   return record ? snapshot(record) : null;
+}
+
+export type QueueSummary = {
+  queued: number;
+  running: number;
+  done: number;
+  failed: number;
+  total: number;
+};
+
+/** Pure counter behind getQueueSummary — unit-tested, no store access. */
+export function summarizeJobs(jobs: Pick<JobStatus, "status">[]): QueueSummary {
+  const summary: QueueSummary = { queued: 0, running: 0, done: 0, failed: 0, total: jobs.length };
+  for (const job of jobs) summary[job.status]++;
+  return summary;
+}
+
+/**
+ * Aggregate queue state for the dashboard sync chip. Counts only — no
+ * labels, creators, or ranges cross the boundary, so every role may read it.
+ */
+export function getQueueSummary(): QueueSummary {
+  ensureLedgerLoaded();
+  pruneFinished();
+  return summarizeJobs([...store().jobs.values()]);
 }

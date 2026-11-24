@@ -1,4 +1,5 @@
-import { getAuthClient } from "@/lib/googleSheets";
+import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { parseAppearancePrefs } from "@/lib/appearance";
 import { cache } from "react";
 import bcrypt from "bcryptjs";
 
@@ -26,9 +27,11 @@ export const getSystemUsers = cache(async (): Promise<SystemUser[]> => {
 });
 
 async function fetchSystemUsers(): Promise<SystemUser[]> {
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) {
-    console.error("MAIN_SPREADSHEET_ID missing");
+  let spreadsheetId: string;
+  try {
+    spreadsheetId = getSettingsSpreadsheetId();
+  } catch {
+    console.error("SETTINGS_SPREADSHEET_ID missing");
     return [];
   }
 
@@ -39,7 +42,7 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
     try {
       response = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        range: "'SystemUsers'!A:J"
+        range: "'SystemUsers'!A:M"
       });
     } catch (error: unknown) {
       const err = error as { code?: number; message?: string };
@@ -70,8 +73,8 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
           valueInputOption: "USER_ENTERED",
           requestBody: {
             values: [
-              ["Email", "PasswordHash", "Role", "AssignedRounds", "ResetToken", "TokenExpiry", "Name", "Phone", "NationalId", "Avatar"],
-              [defaultAdminEmail, defaultAdminPass, "admin", "", "", "", "Administrator", "", "", ""]
+              ["Email", "PasswordHash", "Role", "AssignedRounds", "ResetToken", "TokenExpiry", "Name", "Phone", "NationalId", "Avatar", "Theme", "AnimationsEnabled", "AccentColor"],
+              [defaultAdminEmail, defaultAdminPass, "admin", "", "", "", "Administrator", "", "", "", "dark", "TRUE", "#E30613"]
             ]
           }
         });
@@ -84,6 +87,9 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
           phone: "",
           nationalId: "",
           avatar: "",
+          theme: "dark",
+          animationsEnabled: true,
+          accentColor: "#E30613",
           rowIndex: 1
         }];
       }
@@ -93,7 +99,7 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
     const rows = response.data.values || [];
     if (rows.length <= 1) return []; // Only headers or empty
 
-    // One-time header migration for sheets created before profile columns.
+    // One-time header migrations for sheets created before newer columns.
     const headerRow = rows[0].map((h: string) => String(h || "").trim());
     if (headerRow[6] !== "Name" || headerRow[7] !== "Phone" || headerRow[8] !== "NationalId" || headerRow[9] !== "Avatar") {
       await sheets.spreadsheets.values.update({
@@ -103,21 +109,35 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
         requestBody: { values: [["Name", "Phone", "NationalId", "Avatar"]] },
       });
     }
+    if (headerRow[10] !== "Theme" || headerRow[11] !== "AnimationsEnabled" || headerRow[12] !== "AccentColor") {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: "'SystemUsers'!K1:M1",
+        valueInputOption: "USER_ENTERED",
+        requestBody: { values: [["Theme", "AnimationsEnabled", "AccentColor"]] },
+      });
+    }
 
-    return rows.slice(1).map((row, index) => ({
-      email: row[0]?.toLowerCase().trim() || "",
-      passwordHash: row[1] || "",
-      role: row[2]?.toLowerCase().trim() || "coordinator",
-      assignedRounds: row[3] ? row[3].split(',').map((s: string) => s.trim()).filter(Boolean) : undefined,
-      resetToken: row[4] || "",
-      tokenExpiry: row[5] || "",
-      name: String(row[6] || "").trim(),
-      // Strip the text-marker apostrophe if the API surfaces it.
-      phone: String(row[7] || "").trim().replace(/^'/, ""),
-      nationalId: String(row[8] || "").trim().replace(/^'/, ""),
-      avatar: String(row[9] || "").trim(),
-      rowIndex: index + 1 // +1 for skipping header row
-    })).filter(u => u.email);
+    return rows.slice(1).map((row, index) => {
+      const prefs = parseAppearancePrefs({ theme: row[10], animations: row[11], accent: row[12] });
+      return {
+        email: row[0]?.toLowerCase().trim() || "",
+        passwordHash: row[1] || "",
+        role: row[2]?.toLowerCase().trim() || "coordinator",
+        assignedRounds: row[3] ? row[3].split(',').map((s: string) => s.trim()).filter(Boolean) : undefined,
+        resetToken: row[4] || "",
+        tokenExpiry: row[5] || "",
+        name: String(row[6] || "").trim(),
+        // Strip the text-marker apostrophe if the API surfaces it.
+        phone: String(row[7] || "").trim().replace(/^'/, ""),
+        nationalId: String(row[8] || "").trim().replace(/^'/, ""),
+        avatar: String(row[9] || "").trim(),
+        theme: prefs.theme,
+        animationsEnabled: prefs.animationsEnabled,
+        accentColor: prefs.accentColor,
+        rowIndex: index + 1, // +1 for skipping header row
+      };
+    }).filter(u => u.email);
 
   } catch (error) {
     console.error("Error getting system users:", error);

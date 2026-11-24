@@ -4,10 +4,14 @@
 import { useState, useMemo, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { allocateToRoundAction, bulkUpdateInterviewStatusAction, syncInterviewStatusesAction, updateInterviewStatusAction } from "./actions";
+import { allocateToRoundAction, bulkUpdateInterviewStatusAction, syncInterviewStatusesAction, syncQuizGradesAction, updateInterviewStatusAction } from "./actions";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
+import { SearchX } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StudentNameButton } from "@/components/student/student-profile-modal";
+import { APPLY_ASSIGNMENT_FILTERS_EVENT, type AssignmentFilterPayload } from "./filter-signal";
 import type { InterviewAssignment } from "@/lib/interviewAssignments";
 
 interface InterviewStudent {
@@ -28,7 +32,7 @@ interface InterviewStudent {
   interviewStatus: string;
 }
 
-function InterviewTableRow({ student, isParentPending, canViewContact }: { student: InterviewStudent, isParentPending: boolean, canViewContact: boolean }) {
+function InterviewTableRow({ student, isParentPending, canViewContact, rowIndex }: { student: InterviewStudent, isParentPending: boolean, canViewContact: boolean, rowIndex: number }) {
   const [localStatus, setLocalStatus] = useState(student.interviewStatus);
   const [isPending, startTransition] = useTransition();
 
@@ -56,10 +60,12 @@ function InterviewTableRow({ student, isParentPending, canViewContact }: { stude
   const disabled = isPending || isParentPending;
 
   return (
-    <tr className={`row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 hover:bg-white/[0.03] ${isRejected ? 'opacity-50' : ''}`}>
-      <td className={`px-4 py-3 font-medium text-zinc-100 ${isRejected ? 'line-through text-zinc-500' : ''}`}>{student.name}</td>
+    <tr style={{ animationDelay: `${Math.min(rowIndex, 11) * 25}ms` }} className={`animate-row-in row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 hover:bg-white/[0.03] ${isRejected ? 'opacity-50' : ''}`}>
+      <td className={`sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100 ${isRejected ? 'line-through text-zinc-500' : ''}`}>
+        <StudentNameButton name={student.name} phone={student.phone} className="w-full font-medium text-zinc-100" />
+      </td>
       {canViewContact && (
-        <td className={`px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.phone}</td>
+        <td className={`sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.phone}</td>
       )}
       <td className={`px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.course}</td>
       <td className={`px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.university}</td>
@@ -69,21 +75,21 @@ function InterviewTableRow({ student, isParentPending, canViewContact }: { stude
           <button
             disabled={disabled}
             onClick={() => handleUpdate("Pass")}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${localStatus === "Pass" ? "border-emerald-400/50 bg-emerald-500 text-white shadow-[0_0_14px_-4px_rgb(16_185_129/0.8)]" : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200"}`}
+            className={`inline-flex min-h-[44px] items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${localStatus === "Pass" ? "border-emerald-400/50 bg-emerald-500 text-white shadow-[0_0_14px_-4px_rgb(16_185_129/0.8)]" : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200"}`}
           >
             Pass
           </button>
           <button
             disabled={disabled}
             onClick={() => handleUpdate("Waitlist")}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${localStatus === "Waitlist" ? "border-amber-400/50 bg-amber-500 text-white shadow-[0_0_14px_-4px_rgb(245_158_11/0.8)]" : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200"}`}
+            className={`inline-flex min-h-[44px] items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${localStatus === "Waitlist" ? "border-amber-400/50 bg-amber-500 text-white shadow-[0_0_14px_-4px_rgb(245_158_11/0.8)]" : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200"}`}
           >
             Waitlist
           </button>
           <button
             disabled={disabled}
             onClick={() => handleUpdate("Reject")}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${localStatus === "Reject" ? "border-rose-400/50 bg-rose-600 text-white shadow-[0_0_14px_-4px_rgb(225_29_72/0.8)]" : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200"}`}
+            className={`inline-flex min-h-[44px] items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-50 ${localStatus === "Reject" ? "border-rose-400/50 bg-rose-600 text-white shadow-[0_0_14px_-4px_rgb(225_29_72/0.8)]" : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200"}`}
           >
             Reject
           </button>
@@ -91,6 +97,137 @@ function InterviewTableRow({ student, isParentPending, canViewContact }: { stude
       </td>
     </tr>
   );
+}
+
+/**
+ * Multi-select checkbox dropdown for a filter dimension. Empty selection =
+ * All (no constraint). Mirrors the assignment instructor picker styling.
+ */
+function MultiFilterDropdown({
+  label,
+  allLabel,
+  options,
+  selected,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  allLabel: string;
+  options: string[];
+  selected: string[];
+  onChange: (next: string[]) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const visible = query.trim()
+    ? options.filter((o) => o.toLowerCase().includes(query.trim().toLowerCase()))
+    : options;
+
+  const toggle = (value: string) => {
+    onChange(
+      selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value],
+    );
+  };
+
+  const buttonText =
+    selected.length === 0 ? allLabel : `${selected.length} selected`;
+
+  return (
+    <div className="flex flex-col">
+      <span className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">{label}</span>
+      <div className="relative">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => {
+            setQuery("");
+            setOpen((o) => !o);
+          }}
+          title={selected.length > 0 ? selected.join(", ") : allLabel}
+          className="field-dark focus:field-dark-focus flex w-full items-center justify-between gap-2 py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <span className="truncate">{buttonText}</span>
+          <span className="shrink-0 text-zinc-500">▾</span>
+        </button>
+        {open && !disabled && (
+          <>
+            <button
+              type="button"
+              aria-label="Close filter list"
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-40 cursor-default bg-transparent"
+            />
+            <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[#131318] p-2 shadow-2xl animate-pop">
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`Search ${label.toLowerCase()}…`}
+                className="field-dark focus:field-dark-focus mb-2 py-1.5 text-xs placeholder:text-zinc-600"
+              />
+              <div className="mb-1 flex items-center justify-between px-1 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => onChange([...options])}
+                  className="font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange([])}
+                  className="font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+                >
+                  Clear
+                </button>
+              </div>
+              {visible.length === 0 && (
+                <p className="px-2 py-3 text-center text-xs text-zinc-600">No matches.</p>
+              )}
+              {visible.map((option) => (
+                <label
+                  key={option}
+                  className="flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.05] hover:text-white"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(option)}
+                    onChange={() => toggle(option)}
+                    className="h-4 w-4 shrink-0 cursor-pointer appearance-none rounded border border-white/20 bg-black/50 transition-all checked:border-itiAccent checked:bg-itiAccent"
+                  />
+                  <span className="truncate" title={option}>{option}</span>
+                </label>
+              ))}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="mt-1 w-full rounded-lg bg-white/[0.05] py-1.5 text-xs font-semibold text-zinc-200 transition-colors hover:bg-white/[0.09]"
+              >
+                Done
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Restore a persisted multi-select: JSON arrays first, legacy single
+ * strings ("All" included) as one-element-or-empty selections.
+ *//** Stable empty scope: avoids fresh [] literals that would retrigger memos. */
+const EMPTY_SCOPE: string[] = [];
+
+function restoreMultiFilter(raw: string | null): string[] {  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.filter((v): v is string => typeof v === "string");
+  } catch {
+    // Not JSON — fall through to legacy handling.
+  }
+  return raw === "All" || raw === "" ? [] : [raw];
 }
 
 export function RoundAllocator({ data, headers, interviewStatusColIndex, roundColIndex, role, lockedAssignments }: {
@@ -106,9 +243,9 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
   // Contact columns are hidden from instructors but remain searchable.
   const canViewContact = role !== "instructor";
 
-  const [courseFilter, setCourseFilter] = useState("All");
-  const [universityFilter, setUniversityFilter] = useState("All");
-  const [facultyFilter, setFacultyFilter] = useState("All");
+  const [courseFilter, setCourseFilter] = useState<string[]>([]);
+  const [universityFilter, setUniversityFilter] = useState<string[]>([]);
+  const [facultyFilter, setFacultyFilter] = useState<string[]>([]);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -116,6 +253,9 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
   const [isAllocating, setIsAllocating] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isBulking, setIsBulking] = useState(false);
+  const [quizUrl, setQuizUrl] = useState("");
+  const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
+  const [isQuizSyncing, setIsQuizSyncing] = useState(false);
   const [activeJob, setActiveJob] = useState<{ jobId: string; label: string } | null>(null);
   const [jobProgress, setJobProgress] = useState<{ done: number; total: number; status: string; position: number } | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -138,6 +278,10 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
       pollRef.current = null;
     }
   };
+  // When the current poll started — a job that vanishes within seconds of
+  // being enqueued almost always means the dev server restarted (wiping the
+  // in-memory ledger), not a real write failure.
+  const pollStartRef = useRef<number>(0);
 
   // Polls a write job until it reaches a terminal state, then hands the
   // final status to onDone. Progress renders from jobProgress state.
@@ -149,6 +293,7 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     stopPolling();
     setActiveJob({ jobId, label });
     setJobProgress({ done: 0, total: 0, status: "queued", position: 0 });
+    pollStartRef.current = Date.now();
 
     const tick = async () => {
       try {
@@ -165,7 +310,21 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
       } catch (e) {
         stopPolling();
         setActiveJob(null);
-        onDone({ status: "failed", done: 0, total: 0, failed: 0, error: e instanceof Error ? e.message : "Progress check failed" });
+        const raw = e instanceof Error ? e.message : "Progress check failed";
+        // Fresh job, unknown to the server: the process restarted and lost
+        // the ledger (already-flushed chunks stay written). Say so plainly
+        // instead of surfacing the raw lookup error.
+        const lost =
+          /unknown or expired job/i.test(raw) && Date.now() - pollStartRef.current < 60_000;
+        onDone({
+          status: "failed",
+          done: 0,
+          total: 0,
+          failed: 0,
+          error: lost
+            ? "Lost track of the write (server restarted?). Refreshed to current sheet state — re-run to finish the remainder."
+            : raw,
+        });
       }
     };
 
@@ -178,9 +337,14 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     ?? null;
 
   // Effective filters: locked assignments override the editable filter state.
-  const effCourse = isLocked ? (activeAssignment?.course ?? "All") : courseFilter;
-  const effUniversity = isLocked ? (activeAssignment?.university || "All") : universityFilter;
-  const effFaculty = isLocked ? (activeAssignment?.faculty || "All") : facultyFilter;
+  // Locked scope uses the assignment's own sets (still disabled inputs).
+  const effCourse: string | string[] = isLocked ? (activeAssignment?.course ?? "All") : courseFilter;
+  const effUniversity: string | string[] = isLocked
+    ? (activeAssignment?.universities ?? EMPTY_SCOPE)
+    : universityFilter;
+  const effFaculty: string | string[] = isLocked
+    ? (activeAssignment?.faculties ?? EMPTY_SCOPE)
+    : facultyFilter;
   const effStartDate = isLocked ? (activeAssignment?.startDate ?? "") : startDate;
   const effEndDate = isLocked ? (activeAssignment?.endDate ?? "") : endDate;
 
@@ -231,6 +395,8 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
   const hiddenAllocatedCount = data.length - allStudents.length;
 
   // Unified Load Effect (skipped in locked mode: filters come from the assignment)
+  // Multi-selects persist as JSON arrays; legacy single-string values
+  // (including "All") restore as one-element-or-empty selections.
   useEffect(() => {
     if (isLocked) {
       setIsMounted(true);
@@ -238,14 +404,9 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     }
     if (typeof window !== 'undefined') {
       try {
-        const savedCourse = sessionStorage.getItem("allocator_course");
-        if (savedCourse) setCourseFilter(savedCourse);
-        
-        const savedUni = sessionStorage.getItem("allocator_university");
-        if (savedUni) setUniversityFilter(savedUni);
-        
-        const savedFac = sessionStorage.getItem("allocator_faculty");
-        if (savedFac) setFacultyFilter(savedFac);
+        setCourseFilter(restoreMultiFilter(sessionStorage.getItem("allocator_course")));
+        setUniversityFilter(restoreMultiFilter(sessionStorage.getItem("allocator_university")));
+        setFacultyFilter(restoreMultiFilter(sessionStorage.getItem("allocator_faculty")));
         
         const savedStart = sessionStorage.getItem("allocator_start");
         if (savedStart) setStartDate(savedStart);
@@ -266,14 +427,37 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
   // Unified Save Effect (skipped in locked mode)
   useEffect(() => {
     if (isMounted && !isLocked) {
-      sessionStorage.setItem("allocator_course", courseFilter);
-      sessionStorage.setItem("allocator_university", universityFilter);
-      sessionStorage.setItem("allocator_faculty", facultyFilter);
+      sessionStorage.setItem("allocator_course", JSON.stringify(courseFilter));
+      sessionStorage.setItem("allocator_university", JSON.stringify(universityFilter));
+      sessionStorage.setItem("allocator_faculty", JSON.stringify(facultyFilter));
       sessionStorage.setItem("allocator_start", startDate);
       sessionStorage.setItem("allocator_end", endDate);
       sessionStorage.setItem("allocator_roundName", roundName);
     }
   }, [isMounted, isLocked, courseFilter, universityFilter, facultyFilter, startDate, endDate, roundName]);
+
+  // Click-to-apply: an assignment card dispatches its dimensions, load them
+  // into the editable filters (skipped in locked mode — filters come from the
+  // assignment there and AssignmentManager isn't rendered anyway). The save
+  // effect above persists them, so they survive refreshes.
+  useEffect(() => {
+    if (isLocked) return;
+    const onApply = (e: Event) => {
+      const detail = (e as CustomEvent<AssignmentFilterPayload>).detail;
+      if (!detail) return;
+      setCourseFilter(detail.course ? [detail.course] : []);
+      setUniversityFilter([...detail.universities]);
+      setFacultyFilter([...detail.faculties]);
+      setStartDate(detail.startDate);
+      setEndDate(detail.endDate);
+      setMessage({ text: `Filters applied from assignment "${detail.label}".`, type: "success" });
+      document
+        .getElementById("rule-builder-panel")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    window.addEventListener(APPLY_ASSIGNMENT_FILTERS_EVENT, onApply);
+    return () => window.removeEventListener(APPLY_ASSIGNMENT_FILTERS_EVENT, onApply);
+  }, [isLocked]);
 
   const courses = useMemo(() => Array.from(new Set(allStudents.map(s => s.course).filter(Boolean))), [allStudents]);
   const universities = useMemo(() => Array.from(new Set(allStudents.map(s => s.university).filter(Boolean))), [allStudents]);
@@ -305,6 +489,18 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
       return false;
     });
   }, [allStudents, effCourse, effUniversity, effFaculty, effStartDate, effEndDate, searchQuery]);
+
+  // Retriggers the row-stagger entrance when the Rule Builder filters change
+  // (search typing excluded — replaying on every keystroke would flicker).
+  const filterKey = [
+    effCourse,
+    effUniversity,
+    effFaculty,
+    effStartDate,
+    effEndDate,
+  ]
+    .map((v) => (Array.isArray(v) ? [...v].sort().join(",") : v))
+    .join("|");
 
 
   const handleAllocate = async () => {
@@ -417,10 +613,55 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     });
   };
 
+  const handleQuizSync = async () => {
+    if (!quizUrl.trim() || isQuizSyncing) return;
+    setIsQuizSyncing(true);
+    setMessage(null);
+
+    const result = (await syncQuizGradesAction(quizUrl.trim())) as
+      | { success: true; jobId: string; total: number; passed?: number; rejected?: number; notFound?: string[]; skipped?: number; outOfScope?: number }
+      | { success: false; error?: string };
+
+    if (!result.success) {
+      setMessage({ text: result.error || "Failed to sync quiz grades.", type: "error" });
+      setIsQuizSyncing(false);
+      return;
+    }
+    if (!result.jobId) {
+      setMessage({ text: "Failed to sync quiz grades.", type: "error" });
+      setIsQuizSyncing(false);
+      return;
+    }
+
+    const summary = result;
+    setIsQuizModalOpen(false);
+    pollJob(result.jobId, "Evaluating quiz scores", (final) => {
+      setIsQuizSyncing(false);
+      if (final.status === "done") {
+        const parts = [
+          `Evaluation complete: ${summary.passed ?? 0} Passed, ${summary.rejected ?? 0} Rejected.`,
+        ];
+        if ((summary.notFound?.length || 0) > 0) {
+          parts.push(
+            `${summary.notFound!.length} phone number(s) not found: ${summary.notFound!.join(", ")}.`,
+          );
+        }
+        if ((summary.outOfScope || 0) > 0) {
+          parts.push(`${summary.outOfScope} matched outside your assignment scope.`);
+        }
+        setMessage({ text: parts.join(" "), type: "success" });
+        router.refresh();
+      } else {
+        setMessage({ text: final.error || "Quiz sync failed.", type: "error" });
+        router.refresh();
+      }
+    });
+  };
+
   if (!isMounted) return null; // Block Early Render
 
   return (
-    <div className="space-y-6">
+    <div className="cascade-children space-y-6">
       <AnimatePresence>
         {message && (
           <motion.div
@@ -471,11 +712,11 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
         <div className="glass-panel hud-ring noise-overlay mesh-violet animate-rise flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between md:p-5">
           <div>
             <h3 className="text-base font-bold tracking-tight text-zinc-100">Assigned Interviews</h3>
-            <p className="mt-1 text-[13px] text-zinc-400">
-              {activeAssignment.course} · {activeAssignment.startDate} – {activeAssignment.endDate}
-              {activeAssignment.university ? ` · ${activeAssignment.university}` : ""}
-              {activeAssignment.faculty ? ` · ${activeAssignment.faculty}` : ""}
-            </p>
+              <p className="mt-1 text-[13px] text-zinc-400">
+                {activeAssignment.course} · {activeAssignment.startDate} – {activeAssignment.endDate}
+                {activeAssignment.universities.length > 0 ? ` · ${activeAssignment.universities.join(", ")}` : ""}
+                {activeAssignment.faculties.length > 0 ? ` · ${activeAssignment.faculties.join(", ")}` : ""}
+              </p>
             <p className="mt-0.5 text-xs text-zinc-600">Filters are locked by your assignment. You can only set statuses.</p>
           </div>
           {lockedAssignments.length > 1 && (
@@ -496,7 +737,7 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
       )}
 
       {/* Rule Builder */}
-      <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise space-y-4 p-4 md:p-6">
+      <div id="rule-builder-panel" className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise scroll-mt-4 space-y-4 p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold tracking-tight text-zinc-100">
@@ -510,12 +751,12 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isSystemAdmin && !isLocked && (
-              <>
+              <div className="flex items-center divide-x divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
                 <button
                   onClick={() => handleBulk("Pass")}
                   disabled={isBulking || isSyncing || isAllocating || filteredStudents.length === 0}
                   title="Set all filtered students to Pass"
-                  className="rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-all hover:bg-emerald-500/25 active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+                  className="px-3 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/10 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
                 >
                   {isBulking ? "..." : "Pass all"}
                 </button>
@@ -523,7 +764,7 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
                   onClick={() => handleBulk("Waitlist")}
                   disabled={isBulking || isSyncing || isAllocating || filteredStudents.length === 0}
                   title="Set all filtered students to Waitlist"
-                  className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-all hover:bg-amber-500/25 active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+                  className="px-3 py-2 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/10 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
                 >
                   {isBulking ? "..." : "Waitlist all"}
                 </button>
@@ -531,64 +772,64 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
                   onClick={() => handleBulk("Reject")}
                   disabled={isBulking || isSyncing || isAllocating || filteredStudents.length === 0}
                   title="Set all filtered students to Reject"
-                  className="rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition-all hover:bg-rose-500/25 active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+                  className="px-3 py-2 text-xs font-semibold text-rose-300 transition-colors hover:bg-rose-500/10 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
                 >
                   {isBulking ? "..." : "Reject all"}
                 </button>
-              </>
+              </div>
             )}
             {!isLocked && (
               <button
                 onClick={handleSync}
                 disabled={isSyncing || isAllocating || isBulking}
                 title="Auto-fill blank Interview cells: Pass for Python Level 1, Waitlist otherwise"
-                className="btn-ghost-dark h-9 whitespace-nowrap px-4"
+                className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-zinc-300 transition-all duration-150 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
               >
                 {isSyncing ? "Syncing..." : "Sync Empty Statuses"}
               </button>
             )}
+            <button
+              onClick={() => {
+                setQuizUrl("");
+                setMessage(null);
+                setIsQuizModalOpen(true);
+              }}
+              disabled={isSyncing || isAllocating || isBulking || isQuizSyncing}
+              title="Pull quiz scores from an external Google Form sheet and auto-evaluate Pass / Reject"
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-zinc-300 transition-all duration-150 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            >
+              Sync Quiz Grades
+            </button>
           </div>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="flex flex-col">
-            <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Course</label>
-            <select
-              className="field-dark focus:field-dark-focus py-1.5 disabled:cursor-not-allowed disabled:opacity-60"
-              value={effCourse}
-              disabled={isLocked}
-              onChange={(e) => setCourseFilter(e.target.value)}
-            >
-              <option value="All">All Courses</option>
-              {courses.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
+          <MultiFilterDropdown
+            label="Course"
+            allLabel="All Courses"
+            options={courses}
+            selected={isLocked ? (Array.isArray(effCourse) ? effCourse : [effCourse]) : courseFilter}
+            onChange={setCourseFilter}
+            disabled={isLocked}
+          />
 
-          <div className="flex flex-col">
-            <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">University</label>
-            <select
-              className="field-dark focus:field-dark-focus py-1.5 disabled:cursor-not-allowed disabled:opacity-60"
-              value={effUniversity}
-              disabled={isLocked}
-              onChange={(e) => setUniversityFilter(e.target.value)}
-            >
-              <option value="All">All Universities</option>
-              {universities.map(u => <option key={u} value={u}>{u}</option>)}
-            </select>
-          </div>
+          <MultiFilterDropdown
+            label="University"
+            allLabel="All Universities"
+            options={universities}
+            selected={isLocked ? (Array.isArray(effUniversity) ? effUniversity : [effUniversity]) : universityFilter}
+            onChange={setUniversityFilter}
+            disabled={isLocked}
+          />
 
-          <div className="flex flex-col">
-            <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Faculty</label>
-            <select
-              className="field-dark focus:field-dark-focus py-1.5 disabled:cursor-not-allowed disabled:opacity-60"
-              value={effFaculty}
-              disabled={isLocked}
-              onChange={(e) => setFacultyFilter(e.target.value)}
-            >
-              <option value="All">All Faculties</option>
-              {faculties.map(f => <option key={f} value={f}>{f}</option>)}
-            </select>
-          </div>
+          <MultiFilterDropdown
+            label="Faculty"
+            allLabel="All Faculties"
+            options={faculties}
+            selected={isLocked ? (Array.isArray(effFaculty) ? effFaculty : [effFaculty]) : facultyFilter}
+            onChange={setFacultyFilter}
+            disabled={isLocked}
+          />
           
           <div className="flex flex-col">
             <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Date Range (DD/MM/YYYY)</label>
@@ -643,6 +884,73 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
       </div>
       )}
 
+      {/* Quiz Sync Modal */}
+      {isQuizModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
+          <div className="glass-panel hud-ring noise-overlay mesh-ghost w-full max-w-lg animate-pop overflow-hidden">
+            <div className="flex items-center justify-between border-b border-white/[0.06] bg-black/40 px-4 py-3">
+              <h3 className="text-sm font-semibold text-zinc-100">Sync Quiz Grades</h3>
+              <button
+                onClick={() => setIsQuizModalOpen(false)}
+                disabled={isQuizSyncing}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200 disabled:opacity-50"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="space-y-4 p-4">
+              <p className="text-[13px] leading-relaxed text-zinc-400">
+                Pulls quiz scores from an external Google Form sheet and evaluates each
+                matched applicant: <span className="font-semibold text-emerald-300">≥ 50% → Pass</span>,
+                below → <span className="font-semibold text-rose-300">Reject</span>. Matched
+                Interview statuses are overwritten.
+                {isLocked && (
+                  <> Only applicants within your assignment scope will be evaluated.</>
+                )}
+              </p>
+              <div>
+                <label
+                  htmlFor="quiz-sheet-url"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500"
+                >
+                  External Quiz Google Sheet URL
+                </label>
+                <input
+                  id="quiz-sheet-url"
+                  type="text"
+                  placeholder="https://docs.google.com/spreadsheets/d/…"
+                  value={quizUrl}
+                  onChange={(e) => setQuizUrl(e.target.value)}
+                  disabled={isQuizSyncing}
+                  className="field-dark focus:field-dark-focus py-2 placeholder:text-zinc-600 disabled:opacity-50"
+                />
+                <p className="mt-1.5 text-xs text-zinc-600">
+                  Reads the <span className="font-mono text-zinc-400">Form Responses 1</span> tab
+                  (phone in column D, score like <span className="font-mono text-zinc-400">15 / 20</span> in column B).
+                </p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => setIsQuizModalOpen(false)}
+                  disabled={isQuizSyncing}
+                  className="btn-ghost-dark h-10 px-4 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleQuizSync}
+                  disabled={isQuizSyncing || !quizUrl.trim()}
+                  className="btn-blood h-10 px-5 disabled:opacity-50"
+                >
+                  {isQuizSyncing ? "Evaluating…" : "Sync & Evaluate"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Live Preview Table */}
       <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise overflow-hidden" style={{ animationDelay: "120ms" }}>
         <div className="sticky top-0 z-20 flex items-center justify-between rounded-t-2xl border-b border-white/[0.06] bg-black/40 px-4 py-3">
@@ -662,13 +970,13 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
             aria-label="Search applicants"
           />
         </div>
-        <div className="relative max-h-[60vh] overflow-y-auto">
+        <div className="relative max-h-[60vh] w-full overflow-x-auto overflow-y-auto">
           <table className="table-shell text-left">
             <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
               <tr>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Name</th>
+                <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Name</th>
                 {canViewContact && (
-                  <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Phone</th>
+                  <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Phone</th>
                 )}
                 <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Course</th>
                 <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">University</th>
@@ -676,14 +984,14 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
                 <th className="bg-black/40 px-4 py-3 text-right font-semibold">Interview Action</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody key={filterKey}>
               {filteredStudents.slice(0, 50).map((student, index) => (
-                <InterviewTableRow key={`${student.id}-${index}`} student={student} isParentPending={isPending || isBulking} canViewContact={canViewContact} />
+                <InterviewTableRow key={`${student.id}-${index}`} student={student} isParentPending={isPending || isBulking} canViewContact={canViewContact} rowIndex={index} />
               ))}
               {filteredStudents.length === 0 && (
                 <tr>
-                  <td colSpan={canViewContact ? 6 : 5} className="px-4 py-8 text-center text-zinc-500">
-                    No students match the current filters.
+                  <td colSpan={canViewContact ? 6 : 5}>
+                    <EmptyState icon={SearchX} title="No students match the current filters." hint="Adjust the Rule Builder above — allocation always applies to the full filtered set." />
                   </td>
                 </tr>
               )}

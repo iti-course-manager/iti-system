@@ -12,5 +12,9 @@ export default async function DashboardGroupLayout({
   if (!session?.user) {
     redirect("/login");
   }
-  return <AuthSessionProvider>{children}</AuthSessionProvider>;
+  return (
+    <AuthSessionProvider>
+      {children}
+    </AuthSessionProvider>
+  );
 }

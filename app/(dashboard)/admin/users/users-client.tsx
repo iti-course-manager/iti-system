@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { addUserAction, reorderUsersAction, updateUserAction, deleteUserAction } from "./actions";
-import type { SystemUser } from "@/lib/users";
+import type { SafeSystemUser } from "@/lib/userProfile";
 import { avatarUrlFor, displayNameOf, isTestAccount } from "@/lib/userProfile";
 import { formatBirthdate, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { ArrowDown, ArrowUp, ChevronsUpDown, GripVertical, Trash, Edit2, UserPlus, X } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ArrowDown, ArrowUp, ChevronsUpDown, GripVertical, Trash, Edit2, UserPlus, X, Users } from "lucide-react";
 
 type SortKey = "name" | "role";
 
@@ -23,12 +24,12 @@ function SortHeaderIcon({ active, dir }: { active: boolean; dir: "asc" | "desc" 
     return <ChevronsUpDown className="h-3.5 w-3.5 text-zinc-600" />;
   }
   return dir === "asc"
-    ? <ArrowUp className="h-3.5 w-3.5 text-rose-400" />
-    : <ArrowDown className="h-3.5 w-3.5 text-rose-400" />;
+    ? <ArrowUp className="h-3.5 w-3.5 text-itiAccent" />
+    : <ArrowDown className="h-3.5 w-3.5 text-itiAccent" />;
 }
 
-export function UsersClient({ initialUsers, availableRounds, currentUserRole }: { initialUsers: SystemUser[], availableRounds: string[], currentUserRole: string }) {
-  const [users, setUsers] = useState<SystemUser[]>(initialUsers);
+export function UsersClient({ initialUsers, availableRounds, currentUserRole }: { initialUsers: SafeSystemUser[], availableRounds: string[], currentUserRole: string }) {
+  const [users, setUsers] = useState<SafeSystemUser[]>(initialUsers);
   const [sort, setSort] = useState<{ key: SortKey | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
   const [dragEmail, setDragEmail] = useState<string | null>(null);
   const [overEmail, setOverEmail] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"add" | "edit">("add");
-  const [activeUser, setActiveUser] = useState<SystemUser | null>(null);
+  const [activeUser, setActiveUser] = useState<SafeSystemUser | null>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,7 +76,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
     setIsModalOpen(true);
   };
 
-  const openEditModal = (user: SystemUser) => {
+  const openEditModal = (user: SafeSystemUser) => {
     setModalMode("edit");
     setActiveUser(user);
     setEmail(user.email);
@@ -218,22 +219,22 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
         <table className="table-shell whitespace-nowrap text-left">
           <thead className="border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500">
               <tr>
-                <th className="bg-black/40 px-4 py-3 font-semibold">
+                <th className="sticky left-0 z-20 w-[190px] min-w-[190px] border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">
                   <button
                     type="button"
                     onClick={() => toggleSort("name")}
                     title="Sort by name (click again to reverse, third click clears)"
-                    className="flex items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
+                    className="flex min-h-[44px] items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
                   >
                     Name <SortHeaderIcon active={sort.key === "name"} dir={sort.dir} />
                   </button>
                 </th>
-                <th className="bg-black/40 px-4 py-3 font-semibold">
+                <th className="sticky left-[190px] z-20 w-[110px] min-w-[110px] border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">
                   <button
                     type="button"
                     onClick={() => toggleSort("role")}
                     title="Sort by role (click again to reverse, third click clears)"
-                    className="flex items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
+                    className="flex min-h-[44px] items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
                   >
                     Role <SortHeaderIcon active={sort.key === "role"} dir={sort.dir} />
                   </button>
@@ -275,23 +276,25 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                 }}
                 className={`row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 hover:bg-white/[0.03] ${
                   dragEmail === user.email ? "opacity-40" : ""
-                } ${overEmail === user.email && dragEmail !== user.email ? "bg-rose-500/10" : ""}`}
+                     } ${overEmail === user.email && dragEmail !== user.email ? "bg-itiAccent/10" : ""}`}
               >
-                <td className="px-4 py-3 font-medium text-zinc-100">
+                <td className="sticky left-0 z-10 w-[190px] min-w-[190px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100">
                   <span className="flex items-center gap-2.5">
-                    <span title="Drag to reorder" className="cursor-grab text-zinc-600 transition-colors hover:text-zinc-300 active:cursor-grabbing">
+                    <span title="Drag to reorder" className="hidden shrink-0 cursor-grab text-zinc-600 transition-colors hover:text-zinc-300 active:cursor-grabbing sm:block">
                       <GripVertical className="h-4 w-4" />
                     </span>
                     <UserAvatar src={avatarUrlFor(user.avatar)} name={displayNameOf(user)} email={user.email} size="xs" />
-                    <span>
-                      {displayNameOf(user)}
+                    <span className="min-w-0">
+                      <span className="block truncate" title={displayNameOf(user)}>
+                        {displayNameOf(user)}
+                      </span>
                       {isTestAccount(user.email) && (
-                        <span className="ml-2 rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">test</span>
+                        <span className="mt-0.5 inline-block rounded border border-white/10 bg-white/[0.05] px-1.5 py-px text-[10px] font-medium text-zinc-500">test</span>
                       )}
                     </span>
                   </span>
                 </td>
-                <td className="px-4 py-3">
+                <td className="sticky left-[190px] z-10 w-[110px] min-w-[110px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3">
                   <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold ${
                     user.role === 'system_admin' ? 'border-rose-500/40 bg-rose-500/15 font-bold text-rose-300 shadow-[0_0_12px_-4px_rgb(225_29_72/0.8)]' :
                     user.role === 'admin' ? 'border-violet-500/30 bg-violet-500/10 text-violet-300' :
@@ -314,10 +317,10 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                 )}
                 <td className="sticky right-0 bg-[#131318] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.3)]">
                   <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => openEditModal(user)} title="Edit user" className="rounded-lg p-2 text-zinc-500 transition-all hover:bg-white/[0.06] hover:text-white active:scale-95">
+                    <button onClick={() => openEditModal(user)} title="Edit user" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-white/[0.06] hover:text-white active:scale-95">
                       <Edit2 className="h-4 w-4" />
                     </button>
-                    <button onClick={() => handleDelete(user.rowIndex, user.email)} title="Delete user" className="rounded-lg p-2 text-zinc-500 transition-all hover:bg-rose-500/15 hover:text-rose-300 active:scale-95">
+                    <button onClick={() => handleDelete(user.rowIndex, user.email)} title="Delete user" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-rose-500/15 hover:text-rose-300 active:scale-95">
                       <Trash className="h-4 w-4" />
                     </button>
                   </div>
@@ -326,8 +329,8 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
             ))}
             {users.length === 0 && (
               <tr>
-                <td colSpan={currentUserRole === "system_admin" ? 7 : 6} className="px-4 py-8 text-center text-zinc-500">
-                  No users found in SystemUsers sheet.
+                <td colSpan={currentUserRole === "system_admin" ? 7 : 6}>
+                  <EmptyState icon={Users} title="No users found in the SystemUsers sheet." />
                 </td>
               </tr>
             )}
@@ -337,9 +340,9 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-          <div className="glass-panel noise-overlay mesh-ghost relative max-h-[90vh] w-full max-w-md animate-pop overflow-y-auto p-6">
-            <button onClick={() => setIsModalOpen(false)} className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
+          <div className="glass-panel noise-overlay mesh-ghost relative max-h-[92dvh] w-full max-w-md animate-pop overflow-y-auto p-6">
+            <button onClick={() => setIsModalOpen(false)} className="absolute right-4 top-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
               <X className="h-5 w-5" />
             </button>
             <h2 className="mb-6 text-xl font-bold tracking-tight text-zinc-50">
@@ -552,7 +555,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                               setAssignedRounds(prev => prev.filter(r => r !== round));
                             }
                           }}
-                          className="h-4 w-4 cursor-pointer appearance-none rounded border border-white/20 bg-black/50 transition-all checked:border-rose-500 checked:bg-rose-600 checked:shadow-[0_0_10px_-2px_rgb(225_29_72/0.8)]"
+                          className="h-4 w-4 cursor-pointer appearance-none rounded border border-white/20 bg-black/50 transition-all checked:border-itiAccent checked:bg-itiAccent checked:shadow-[0_0_10px_-2px_color-mix(in_srgb,var(--theme-accent)_80%,transparent)]"
                         />
                         {round}
                       </label>

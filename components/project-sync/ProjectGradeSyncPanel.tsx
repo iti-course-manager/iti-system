@@ -66,11 +66,11 @@ export function ProjectGradeSyncPanel({
       </button>
 
       {isSyncModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-          <div className="glass-panel noise-overlay mesh-ghost flex max-h-[90vh] w-full max-w-lg animate-pop flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
+          <div className="glass-panel noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-lg animate-pop flex-col overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] p-4">
               <h2 className="text-lg font-semibold text-zinc-100">Sync Project Grades — {roundName}</h2>
-              <button onClick={() => setIsSyncModalOpen(false)} className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
+              <button onClick={() => setIsSyncModalOpen(false)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>

@@ -112,12 +112,25 @@ export function parseTabTitle(range: string): string {
 
 export function invalidateTabCache(tabTitle: string): void {
   for (const key of tabRowCache.keys()) {
-    if (parseTabTitle(key) === tabTitle) tabRowCache.delete(key);
+    // Keys are namespaced as "spreadsheetId::range" — strip the prefix
+    // before comparing, otherwise no entry ever matches (silent stale data).
+    if (parseTabTitle(stripCacheNamespace(key)) === tabTitle) tabRowCache.delete(key);
   }
 }
 
-function getTabCache(tabTitle: string, key: string): string[][] | null {
-  const entry = tabRowCache.get(key);
+/** Strips the "spreadsheetId::" namespace from a row-cache key (pure). */
+export function stripCacheNamespace(key: string): string {
+  return key.split("::").pop() ?? key;
+}
+
+function rowCacheKey(spreadsheetId: string, key: string): string {
+  // Namespaced per spreadsheet: MAIN and settings files must never alias
+  // each other's cached ranges.
+  return `${spreadsheetId}::${key}`;
+}
+
+function getTabCache(tabTitle: string, key: string, spreadsheetId: string): string[][] | null {
+  const entry = tabRowCache.get(rowCacheKey(spreadsheetId, key));
   if (entry && Date.now() - entry.ts < tabRowCacheTtlMs) return entry.data;
   return null;
 }
@@ -127,12 +140,12 @@ function getTabCache(tabTitle: string, key: string): string[][] | null {
  * serving minutes-old rows beats failing the whole page. Expired entries
  * stay in the map precisely so readers can fall back to them.
  */
-function getStaleTabCache(key: string): string[][] | null {
-  return tabRowCache.get(key)?.data ?? null;
+function getStaleTabCache(key: string, spreadsheetId: string): string[][] | null {
+  return tabRowCache.get(rowCacheKey(spreadsheetId, key))?.data ?? null;
 }
 
-function setTabCache(tabTitle: string, key: string, data: string[][]): void {
-  tabRowCache.set(key, { data, ts: Date.now() });
+function setTabCache(tabTitle: string, key: string, data: string[][], spreadsheetId: string): void {
+  tabRowCache.set(rowCacheKey(spreadsheetId, key), { data, ts: Date.now() });
 }
 
 /**
@@ -171,10 +184,24 @@ const metaTtlMs = 5 * 60_000;
 
 let tabsCache: { data: string[]; ts: number } | null = null;
 let allTabsCache: { data: { title: string; sheetId: number }[]; ts: number } | null = null;
+let settingsTabsCache: { data: { title: string; sheetId: number }[]; ts: number } | null = null;
 
 export function invalidateTabsCache(): void {
   tabsCache = null;
   allTabsCache = null;
+  settingsTabsCache = null;
+}
+
+/**
+ * Settings spreadsheet (SystemUsers, Settings, InterviewAssignments,
+ * FinalizedRounds). Split from the main data spreadsheet so operational
+ * tabs live in their own file. Throws when unconfigured — never silently
+ * fall back to MAIN, or settings reads/writes would hit the wrong file.
+ */
+export function getSettingsSpreadsheetId(): string {
+  const id = process.env.SETTINGS_SPREADSHEET_ID;
+  if (!id) throw new Error("SETTINGS_SPREADSHEET_ID missing in environment variables.");
+  return id;
 }
 
 
@@ -189,7 +216,7 @@ export const readMainRegistrationSheet = cache(
     const tabTitle = "Form_Responses_1"; // Hardcoded to avoid extra metadata API call
     const key = `'${tabTitle}'!A2:ZZ`;
 
-    const cached = getTabCache(tabTitle, key);
+    const cached = getTabCache(tabTitle, key, spreadsheetId);
     if (cached) return cached;
 
     try {
@@ -214,14 +241,14 @@ export const readMainRegistrationSheet = cache(
         })
       );
 
-      setTabCache(tabTitle, key, stripped);
+      setTabCache(tabTitle, key, stripped, spreadsheetId);
       return stripped;
     } catch (error: unknown) {
       console.error("Sheets Fetch Error:", error);
       // Throttled but have last-known rows: serve them instead of an
       // empty page. Any other error still degrades to [].
       if (isRateLimitError(error)) {
-        const stale = getStaleTabCache(key);
+        const stale = getStaleTabCache(key, spreadsheetId);
         if (stale) return stale;
       }
       return [];
@@ -276,7 +303,7 @@ export const readRegistrationHeaders = cache(
 export const readCourseSheet = cache(async (spreadsheetId: string, range: string): Promise<string[][]> => {
   const tabTitle = parseTabTitle(range);
 
-  const cached = getTabCache(tabTitle, range);
+  const cached = getTabCache(tabTitle, range, spreadsheetId);
   if (cached) return cached;
 
   try {
@@ -299,7 +326,7 @@ export const readCourseSheet = cache(async (spreadsheetId: string, range: string
       })
     );
 
-    setTabCache(tabTitle, range, stripped);
+    setTabCache(tabTitle, range, stripped, spreadsheetId);
     return stripped;
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
@@ -307,7 +334,7 @@ export const readCourseSheet = cache(async (spreadsheetId: string, range: string
     // Throttled but have last-known rows: serve them so round pages keep
     // rendering instead of going blank mid-crunch.
     if (isRateLimitError(error)) {
-      const stale = getStaleTabCache(range);
+      const stale = getStaleTabCache(range, spreadsheetId);
       if (stale) return stale;
     }
     return [];
@@ -458,8 +485,12 @@ const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
 }
 
 /**
- * Gets all tab names from the Main Registration Sheet, excluding the main 'Form_Responses_1' tab.
- * Cached across requests (module cache); invalidated when round tabs are created/removed.
+ * Gets all tab names from the Main spreadsheet, excluding the
+ * 'Form_Responses_1' master tab by name (never by position — tab order
+ * shifts whenever tabs are added/removed). Everything else is returned;
+ * callers apply filterRoundTabs() to drop operational tabs.
+ * Cached across requests (module cache); invalidated when round tabs are
+ * created/removed.
  */
 export const getMainSheetTabs = cache(
   async (): Promise<string[]> => {
@@ -471,13 +502,12 @@ export const getMainSheetTabs = cache(
 
       const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
       const tabs = spreadsheet.data.sheets || [];
-      
-      // We typically exclude the very first tab which is the Form Responses
-      const firstTabTitle = tabs[0]?.properties?.title || "Form_Responses_1";
-      
+
+      // Exclude the master tab by normalized name so reordered/renumbered
+      // tab positions can never hide a real round or leak Form_Responses_1.
       const result = tabs
         .map(tab => tab.properties?.title || "")
-        .filter(title => title && title !== firstTabTitle);
+        .filter(title => title && normalizeTabKey(title) !== "formresponses1");
 
       tabsCache = { data: result, ts: Date.now() };
       return result;
@@ -513,6 +543,30 @@ export const getAllTabsWithIds = cache(
   }
 );
 
+export const getSettingsTabsWithIds = cache(
+  async (): Promise<{title: string, sheetId: number}[]> => {
+    if (settingsTabsCache && Date.now() - settingsTabsCache.ts < metaTtlMs) return settingsTabsCache.data;
+    try {
+      const sheets = await getAuthClient();
+      const spreadsheetId = getSettingsSpreadsheetId();
+
+      const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+      const tabs = spreadsheet.data.sheets || [];
+
+      const result = tabs.map(tab => ({
+        title: tab.properties?.title || "",
+        sheetId: tab.properties?.sheetId || 0
+      })).filter(t => t.title);
+
+      settingsTabsCache = { data: result, ts: Date.now() };
+      return result;
+    } catch (error) {
+      console.error("Error getting settings tabs with ids:", error);
+      return [];
+    }
+  }
+);
+
 /**
  * System/operational tabs that must never appear as classroom rounds or be
  * assignable as rounds. Compared on a normalized key (lowercase, no
@@ -524,13 +578,18 @@ const SYSTEM_TAB_KEYS = new Set([
   "settings",
   "formresponses1",
   "interviewassignments",
+  "finalizedrounds",
+  "roundsettings",
 ]);
 
-export function isSystemTab(title: string): boolean {
-  const key = String(title || "")
+export function normalizeTabKey(title: string): string {
+  return String(title || "")
     .toLowerCase()
     .replace(/[\s_]+/g, "");
-  return SYSTEM_TAB_KEYS.has(key);
+}
+
+export function isSystemTab(title: string): boolean {
+  return SYSTEM_TAB_KEYS.has(normalizeTabKey(title));
 }
 
 /** Tab titles usable as classroom rounds (system tabs filtered out). */
@@ -538,10 +597,10 @@ export function filterRoundTabs(titles: string[]): string[] {
   return titles.filter((t) => !isSystemTab(t));
 }
 
-export async function updateSheetRow(tabName: string, rowNumber: number, rowData: (string|number|boolean)[]) {
+export async function updateSheetRow(tabName: string, rowNumber: number, rowData: (string|number|boolean)[], spreadsheetId?: string) {
   const sheets = await getAuthClient();
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+  const targetId = spreadsheetId || process.env.MAIN_SPREADSHEET_ID;
+  if (!targetId) throw new Error("Missing MAIN_SPREADSHEET_ID (or pass a settings spreadsheet ID)");
   
   const processedRowData = rowData.map(val => {
     if (typeof val === 'string' && /^\d{10,}$/.test(val)) {
@@ -554,7 +613,7 @@ export async function updateSheetRow(tabName: string, rowNumber: number, rowData
   const range = `'${tabName}'!A${rowNumber}:${endCol}${rowNumber}`;
 
   await sheets.spreadsheets.values.update({
-    spreadsheetId,
+    spreadsheetId: targetId,
     range,
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [processedRowData] },
@@ -562,13 +621,13 @@ export async function updateSheetRow(tabName: string, rowNumber: number, rowData
   return { success: true };
 }
 
-export async function deleteSheetRow(sheetId: number, startIndex: number) {
+export async function deleteSheetRow(sheetId: number, startIndex: number, spreadsheetId?: string) {
   const sheets = await getAuthClient();
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+  const targetId = spreadsheetId || process.env.MAIN_SPREADSHEET_ID;
+  if (!targetId) throw new Error("Missing MAIN_SPREADSHEET_ID (or pass a settings spreadsheet ID)");
 
   await sheets.spreadsheets.batchUpdate({
-    spreadsheetId,
+    spreadsheetId: targetId,
     requestBody: {
       requests: [
         {
@@ -587,10 +646,10 @@ export async function deleteSheetRow(sheetId: number, startIndex: number) {
   return { success: true };
 }
 
-export async function addSheetRow(tabName: string, rowData: (string|number|boolean)[]) {
+export async function addSheetRow(tabName: string, rowData: (string|number|boolean)[], spreadsheetId?: string) {
   const sheets = await getAuthClient();
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+  const targetId = spreadsheetId || process.env.MAIN_SPREADSHEET_ID;
+  if (!targetId) throw new Error("Missing MAIN_SPREADSHEET_ID (or pass a settings spreadsheet ID)");
 
   const processedRowData = rowData.map(val => {
     if (typeof val === 'string' && /^\d{10,}$/.test(val)) {
@@ -600,7 +659,7 @@ export async function addSheetRow(tabName: string, rowData: (string|number|boole
   });
 
   await sheets.spreadsheets.values.append({
-    spreadsheetId,
+    spreadsheetId: targetId,
     range: `'${tabName}'!A1`,
     valueInputOption: "USER_ENTERED",
     insertDataOption: "INSERT_ROWS",
