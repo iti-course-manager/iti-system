@@ -31,7 +31,7 @@ working tree is clean. See `.ai-sync/CHANGELOG.md` for the history.
 | Item | State |
 |------|-------|
 | Production build | **Cannot run while a dev server holds `.next/`** — `EBUSY` on `rmdir`. Not a code bug. Stop `next dev` (PID-known pattern) then run `NODE_OPTIONS='--max-old-space-size=4096' npx next build --webpack`. |
-| Uncommitted work | **Resolved (2026-11-24)** — single sweep commit `b3cdd17` pushed to `origin/main` at `https://github.com/Ahmed-Eladham/iti-system`. Working tree clean. |
+| Uncommitted work | **Resolved (2026-11-24)** — single sweep commit `b3cdd17` pushed to `origin/main` at `https://github.com/iti-course-manager/iti-system`. Working tree clean. |
 | Grades screens show `DEFAULT_SETTINGS` weights | `app/(dashboard)/grades/page.tsx` hardcodes `DEFAULT_SETTINGS` instead of round overrides from `RoundSettings` tab — totals shown may disagree with round rules until synced. Display gap only; finalize math itself uses validated weights. |
 | Repo-wide eslint errors in `.opencode/` skill scripts | Tooling noise, unrelated to app code. Ignore unless asked. |
 | Formula check digit not enforced | Intentional (no reliable formula). Do not "fix". |
@@ -60,18 +60,19 @@ Done in the immediate past cycles (all green):
   from commit `0bc0bdc3`. AGENT_RULES.md mandates querying `graphify-out/`
   before writing code instead of recursively reading directories.
 - Ambassador leaderboard: **cancelled** by user (no ambassador column exists).
-- **GitHub push (2026-11-24)** — remote `origin` added at
-  `https://github.com/Ahmed-Eladham/iti-system.git`; all work pushed as
+- **GitHub push (2026-11-24)** — remote `origin` currently
+  `https://github.com/iti-course-manager/iti-system.git`; all work pushed as
   `b3cdd17` via one commit sweep (347 files). Remote's auto-generated
   placeholder `Initial commit` was overwritten with `--force-with-lease`.
   `.next-verify/` (1.46 GB) gitignored; full `graphify-out/` (116 MB) included
   per user choice (GitHub warned `graph.json` 94.93 MB exceeds 50 MB advisory
   but is under the 100 MB hard limit).
-- **Collaborator access (2026-11-24)** — `Mohamed-Rashwan-Bonus` invited to the
-  private `Ahmed-Eladham/iti-system` repo with **Write** permission
-  (invitation pending acceptance). Admin/Maintain grants were rejected by
-  GitHub (HTTP 422) because this is a personal-account repo: collaborators can
-  only be Read/Write. True admin would require transferring to an organization.
+- **Org transfer + collaborator access (2026-11-24)** — the private repo was
+  transferred from `Ahmed-Eladham/iti-system` to
+  `iti-course-manager/iti-system` (org owned by the project owner). The old
+  Write invitation was deleted and `Mohamed-Rashwan-Bonus` re-invited with
+  **Admin** permission (invitation `346085165`, pending acceptance). Personal
+  repos cannot grant Admin to collaborators (HTTP 422), hence the transfer.
 
 Candidate next items (ask the user before starting):
 1. **Grades screen weights** — read `RoundSettings` in grades page instead of

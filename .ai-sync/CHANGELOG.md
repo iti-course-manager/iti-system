@@ -6,17 +6,19 @@
 
 ## Repository access (2026-11-24)
 
-- **Collaborator invited** — `Mohamed-Rashwan-Bonus` added to the private
-  `Ahmed-Eladham/iti-system` repo with **Write** permission (invitation ID
-  `346082156`, pending acceptance). Admin/Maintain grants were rejected by
-  GitHub (HTTP 422): personal-account repositories only support Read/Write for
-  collaborators; admin rights require an organization-owned repository.
-  Invitation managed via the GitHub REST API using the cached Git credential.
+- **Org transfer + Admin collaborator (2026-11-24)** — transferred the private
+  repo from `Ahmed-Eladham/iti-system` to `iti-course-manager/iti-system`
+  (new owner: the `iti-course-manager` GitHub organization). The initial Write
+  invitation (`346082156`) was deleted and `Mohamed-Rashwan-Bonus` re-invited
+  with **Admin** permission (invitation `346085165`, pending acceptance).
+  Admin/Maintain were rejected with HTTP 422 while the repo was on a personal
+  account; organization ownership makes granular roles available. Local
+  `origin` remote and `.ai-sync/` URL references updated accordingly.
 
 ## Latest cycle — pushed to GitHub (2026-11-24, commit `b3cdd17`)
 
 - **GitHub push (2026-11-24)** — added remote `origin` =
-  `https://github.com/Ahmed-Eladham/iti-system.git`; pushed the full working
+  `https://github.com/iti-course-manager/iti-system.git`; pushed the full working
   tree as one sweep commit `b3cdd17` (347 files) using `--force-with-lease`
   to replace GitHub's auto-generated placeholder `Initial commit`.
   `.next-verify/` (1.46 GB) added to `.gitignore`; full `graphify-out/`
