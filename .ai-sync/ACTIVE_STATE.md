@@ -33,7 +33,7 @@ Everything listed below as "working" exists only in the working tree and
 | Item | State |
 |------|-------|
 | Production build | **Cannot run while a dev server holds `.next/`** — `EBUSY` on `rmdir`. Not a code bug. Stop `next dev` (PID-known pattern) then run `NODE_OPTIONS='--max-old-space-size=4096' npx next build --webpack`. |
-| Uncommitted work | No checkpoint commits exist for the dashboard/feature wave — TDD workflow prescribes staged commits (test → fix → refactor). **A review + commit sweep is the top pending task.** |
+| Uncommitted work | **Resolved (2026-11-24)** — single sweep commit `b3cdd17` pushed to `origin/main` at `https://github.com/Ahmed-Eladham/iti-system`. Working tree clean. |
 | Grades screens show `DEFAULT_SETTINGS` weights | `app/(dashboard)/grades/page.tsx` hardcodes `DEFAULT_SETTINGS` instead of round overrides from `RoundSettings` tab — totals shown may disagree with round rules until synced. Display gap only; finalize math itself uses validated weights. |
 | Repo-wide eslint errors in `.opencode/` skill scripts | Tooling noise, unrelated to app code. Ignore unless asked. |
 | Formula check digit not enforced | Intentional (no reliable formula). Do not "fix". |
@@ -62,14 +62,19 @@ Done in the immediate past cycles (all green):
   from commit `0bc0bdc3`. AGENT_RULES.md mandates querying `graphify-out/`
   before writing code instead of recursively reading directories.
 - Ambassador leaderboard: **cancelled** by user (no ambassador column exists).
+- **GitHub push (2026-11-24)** — remote `origin` added at
+  `https://github.com/Ahmed-Eladham/iti-system.git`; all work pushed as
+  `b3cdd17` via one commit sweep (347 files). Remote's auto-generated
+  placeholder `Initial commit` was overwritten with `--force-with-lease`.
+  `.next-verify/` (1.46 GB) gitignored; full `graphify-out/` (116 MB) included
+  per user choice (GitHub warned `graph.json` 94.93 MB exceeds 50 MB advisory
+  but is under the 100 MB hard limit).
 
 Candidate next items (ask the user before starting):
-1. **Commit sweep** — review + staged commits for the entire working tree
-   (Biggest win: turns all current work into recoverable history).
-2. **Grades screen weights** — read `RoundSettings` in grades page instead of
+1. **Grades screen weights** — read `RoundSettings` in grades page instead of
    `DEFAULT_SETTINGS` (screen/sheet consistency).
-3. Production-build green run (once dev server holds no lock).
-4. Coordinator/instructor dashboard parity for scoreboards (see admin
+2. Production-build green run (once dev server holds no lock).
+3. Coordinator/instructor dashboard parity for scoreboards (see admin
    widgets; instructors get own-slice only — coordinator could get own scope).
 
 Anything else: the user decides; then this list is updated when work starts

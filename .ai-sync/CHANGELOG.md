@@ -4,10 +4,23 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
-## Uncommitted working tree (this active cycle — commit sweep pending)
+## Latest cycle — pushed to GitHub (2026-11-24, commit `b3cdd17`)
 
+- **GitHub push (2026-11-24)** — added remote `origin` =
+  `https://github.com/Ahmed-Eladham/iti-system.git`; pushed the full working
+  tree as one sweep commit `b3cdd17` (347 files) using `--force-with-lease`
+  to replace GitHub's auto-generated placeholder `Initial commit`.
+  `.next-verify/` (1.46 GB) added to `.gitignore`; full `graphify-out/`
+  (116 MB) included per user choice. `main` tracks `origin/main`, tree clean.
 - **Graphify knowledge graph generated (2026-10-30)** — installed Graphify CLI
   v0.9.97 via `uv tool install graphifyy`, ran `graphify . --code-only` +
+  `graphify cluster-only`. Outputs: `graphify-out/graph.json` (96,611 nodes,
+  138,050 edges, 4,944 communities), `graphify-out/GRAPH_REPORT.md`,
+  `graphify-out/graph.html`. Built from commit `0bc0bdc3` (fresh). Validated
+  Classrooms, Interviews, Profile, Data Manager modules and `--theme-accent`
+  theming via community hubs. **Blocker resolved:** Graphify CLI now installed
+  at `C:\Users\AhmedEladham\.local\bin\graphify` (add to PATH or invoke via
+  `$env:PATH = "...\.local\bin;$env:PATH"`).
 - **Code quality fixes (2026-10-30)** — fixed server/client boundary violations
   and duplicate type in grades/classroom:
   - `lib/roundData.ts` — added `ProjectSyncReport` type (shared neutral module)
@@ -19,13 +32,6 @@
   - `app/(dashboard)/classroom/classroom-table.tsx` — `ProjectSyncReport` import
     → `~/lib/roundData`
   - Verified: `tsc --noEmit` clean, eslint clean, all 256 tests pass
-  `graphify cluster-only`. Outputs: `graphify-out/graph.json` (96,611 nodes,
-  138,050 edges, 4,944 communities), `graphify-out/GRAPH_REPORT.md`,
-  `graphify-out/graph.html`. Built from commit `0bc0bdc3` (fresh). Validated
-  Classrooms, Interviews, Profile, Data Manager modules and `--theme-accent`
-  theming via community hubs. **Blocker resolved:** Graphify CLI now installed
-  at `C:\Users\AhmedEladham\.local\bin\graphify` (add to PATH or invoke via
-  `$env:PATH = "...\.local\bin;$env:PATH"`).
 
 - **Multi-agent sync system (2026-10-30)** — added `.ai-sync/`
   (ARCHITECTURE/ACTIVE_STATE/CHANGELOG) + `AGENT_RULES.md` handshake protocol;
