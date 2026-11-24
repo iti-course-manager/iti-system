@@ -67,12 +67,13 @@ Done in the immediate past cycles (all green):
   `.next-verify/` (1.46 GB) gitignored; full `graphify-out/` (116 MB) included
   per user choice (GitHub warned `graph.json` 94.93 MB exceeds 50 MB advisory
   but is under the 100 MB hard limit).
-- **Org transfer + collaborator access (2026-11-24)** — the private repo was
+- **Org transfer + collaborator access (2026-11-24)** — the repo was
   transferred from `Ahmed-Eladham/iti-system` to
-  `iti-course-manager/iti-system` (org owned by the project owner). The old
-  Write invitation was deleted and `Mohamed-Rashwan-Bonus` re-invited with
-  **Admin** permission (invitation `346085165`, pending acceptance). Personal
-  repos cannot grant Admin to collaborators (HTTP 422), hence the transfer.
+  `iti-course-manager/iti-system` (org owned by the project owner) and is now
+  **public** (was private at transfer time). The old Write invitation was
+  deleted and `Mohamed-Rashwan-Bonus` re-invited with **Admin** permission
+  (invitation `346085165`, pending acceptance). Personal repos cannot grant
+  Admin to collaborators (HTTP 422), hence the transfer.
 
 Candidate next items (ask the user before starting):
 1. **Grades screen weights** — read `RoundSettings` in grades page instead of

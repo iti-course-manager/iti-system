@@ -6,9 +6,14 @@
 
 ## Repository access (2026-11-24)
 
-- **Org transfer + Admin collaborator (2026-11-24)** — transferred the private
-  repo from `Ahmed-Eladham/iti-system` to `iti-course-manager/iti-system`
-  (new owner: the `iti-course-manager` GitHub organization). The initial Write
+- **Repo made public (2026-11-24)** — visibility flipped from private to public
+  at the user's request. Pre-flip scan of tracked files found no real secrets:
+  `.env.local` is untracked; only `.env.example` placeholders and documented
+  `@iti.local` test accounts are committed.
+- **Org transfer + Admin collaborator (2026-11-24)** — transferred the repo
+  (private at the time) from `Ahmed-Eladham/iti-system` to
+  `iti-course-manager/iti-system` (new owner: the `iti-course-manager` GitHub
+  organization). The initial Write
   invitation (`346082156`) was deleted and `Mohamed-Rashwan-Bonus` re-invited
   with **Admin** permission (invitation `346085165`, pending acceptance).
   Admin/Maintain were rejected with HTTP 422 while the repo was on a personal
