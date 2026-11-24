@@ -74,6 +74,13 @@ Done in the immediate past cycles (all green):
   deleted and `Mohamed-Rashwan-Bonus` re-invited with **Admin** permission
   (invitation `346085165`, pending acceptance). Personal repos cannot grant
   Admin to collaborators (HTTP 422), hence the transfer.
+- **Public-exposure verification (2026-11-24)** — re-checked after the user asked
+  whether API keys were public: `.env.local` is ignored by `.env*` (except
+  `.env.example`), absent from all Git objects/history and from the public
+  GitHub tree; raw `main/.env.local` returns HTTP 404. No real-looking `sk-*`
+  or private-key header in tracked HEAD; historical `sk-` hits were false
+  positives (CSS/React keys/lockfile/graph cache). Only `.env.example`
+  placeholders and documented `@iti.local` test credentials are public.
 
 Candidate next items (ask the user before starting):
 1. **Grades screen weights** — read `RoundSettings` in grades page instead of

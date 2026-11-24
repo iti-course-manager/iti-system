@@ -10,6 +10,12 @@
   at the user's request. Pre-flip scan of tracked files found no real secrets:
   `.env.local` is untracked; only `.env.example` placeholders and documented
   `@iti.local` test accounts are committed.
+- **Public-exposure verification (2026-11-24)** — confirmed the real API keys
+  are not public: `.env.local` never entered Git history, is absent from the
+  public GitHub tree, and its raw URL returns 404. Tracked HEAD has no
+  real-looking `sk-*` values or private-key headers; historical `sk-` matches
+  were CSS/React keys, lockfile text and graph-cache artifacts. Only placeholder
+  values and documented `@iti.local` test credentials are exposed.
 - **Org transfer + Admin collaborator (2026-11-24)** — transferred the repo
   (private at the time) from `Ahmed-Eladham/iti-system` to
   `iti-course-manager/iti-system` (new owner: the `iti-course-manager` GitHub
