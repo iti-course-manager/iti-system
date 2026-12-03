@@ -6,7 +6,8 @@
 > Maintainers: every agent that finishes a task touching a section below MUST
 > update that section in the same task. Do not let this file drift from reality.
 
-_Last verified against the working tree: 2026-10-30._
+_Last verified against the working tree: 2026-12-02._
+_Forward-looking changes (not yet shipped) live in `docs/spec-implementation-plan.md`._
 
 ---
 
@@ -28,7 +29,7 @@ have **no accounts** — staff manage everything on their behalf.
 | Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
 | Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
 | PDF           | jspdf + jspdf-autotable (data-manager reports) |
-| Tests         | vitest (`npm test`), 24 suites, pure-function testing philosophy |
+| Tests         | vitest (`npm test`), 25 suites under `lib/`/`app/`, pure-function testing philosophy |
 | Lint/Types    | eslint 9 (`eslint-config-next`), TypeScript strict |
 
 ### Commands
@@ -109,13 +110,15 @@ Two spreadsheets, both resolved per-call from env:
 
 | Tab | Shape | Notes |
 |-----|-------|-------|
-| `SystemUsers` | `A:P`: Email, PasswordHash, Role, AssignedRounds, ResetToken, TokenExpiry, Name, Phone, NationalId, Avatar, Theme, Animations, Accent, ... | Email is the immutable identity key (login, JWT id, assignment matching). Avatars store a file token served by `GET /api/avatar/[token]`. K/L/M per-user appearance (`lib/appearance.ts`). Test accounts `admin|system|instructor|coordinator@iti.local` skip profile requirements (`isTestAccount`). |
-| `Settings` | key/value rows | Global app settings (weights displayed on Grades screens etc.). |
+| `SystemUsers` | `A:M`: Email, PasswordHash, Role, **D/E/F headers are blank**, Name, Phone, NationalId, Avatar, Theme, AnimationsEnabled, AccentColor | Email is the immutable identity key (login, JWT id, assignment matching). D = AssignedRounds, E = ResetToken, F = TokenExpiry — read **positionally** (`lib/users.ts` `row[3..5]`), because their header cells were never filled; do not reorder them. Header migration only touches 6–12. Avatars store a file token served by `GET /api/avatar/[token]`. K/L/M per-user appearance (`lib/appearance.ts`). Test accounts `admin\|system\|instructor\|coordinator@iti.local` skip profile requirements (`isTestAccount`). |
 | `InterviewAssignments` | Id, Course, StartDate, EndDate, University, Faculty, Instructors (comma emails), CreatedBy, CreatedAt | Empty university/faculty = "all". Auto-created on first read. Course names stored **normalized** (`lib/normalizeCourse.ts`). |
 | `FinalizedRounds` | Round, FinalizedAt, FinalizedBy, WeightsJSON | Auto-created on first finalize. WeightsJSON is the frozen `GradeWeights` snapshot used for all post-finalize math. Re-finalize refreshes the row; unfinalize deletes it. |
-| `InterviewAssignments` (see above) | | |
 | `ActivityLog` | Timestamp, ActorEmail, Type, Round, Course, Detail | Append-only audit feed written by `lib/activityLogStore.ts` (self-healing: creates tab if missing). Only 5 action types are logged: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`. No PII beyond names — no phones. Read via `getRecentActivity(n)`. |
-| `RoundSettings` | One row per round: taskMode, taskMax, maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin | Per-round classroom rules (`lib/roundSettings.ts` pure + `roundSettingsStore.ts` server IO). Missing row = `DEFAULT_ROUND_SETTINGS` (numeric tasks, taskMax 10, ≥2 absences or ≥3 missed tasks disqualify, quiz 0–30 with pass ≥10, project 0–100, no project gate). Legacy behavior exactly. |
+| `RoundSettings` | `Round, UpdatedAt, UpdatedBy, SettingsJSON` — **one JSON blob per round, not one column per setting** | Per-round classroom rules (`lib/roundSettings.ts` pure + `roundSettingsStore.ts` server IO). `SettingsJSON` keys: `taskMode, taskMax, maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin`. Missing row/key = `DEFAULT_ROUND_SETTINGS` (numeric tasks, taskMax 10, ≥2 absences or ≥3 missed tasks disqualify, quiz 0–30 with pass ≥10, project 0–100, no project gate). Unexpanded `SettingsJSON` keys default rather than error. |
+
+> There is **no `Settings` tab**. Global display settings come from
+> `DEFAULT_SETTINGS` / `RoundSettings`; environment settings come from
+> `.env.local` via the `/admin/settings` editor (`lib/envSettings.ts`).
 
 ### Storage conventions
 
@@ -179,6 +182,9 @@ Fix bugs in the canonical module; never fork the logic into a copy.
   PDF export (`dataManagerReportTemplates.ts`, `dataManagerPdf.ts`).
 - Editing is raw sheet access: respect every §4 storage convention, always
   invalidate caches, always route bulk writes through the write queue.
+- Current gate: `admin` + `system_admin` (page `data-manager/page.tsx`). The
+  spec narrows this to `system_admin` only — see
+  `docs/spec-implementation-plan.md` §5 Area 8.
 
 ## 8. Theming engine (ITI brand)
 
@@ -242,7 +248,7 @@ Fix bugs in the canonical module; never fork the logic into a copy.
   server modules.
 - Client-safe modules are enforced by tests importing them without server deps.
 - New features land **test-first** (see AGENT_RULES.md). `npm test` must be
-  green before handing off; 24 suites / 247+ tests currently.
+  green before handing off; 25 suites currently.
 
 ---
 

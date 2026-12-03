@@ -4,6 +4,117 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## P1 Foundations complete (2026-12-03) — committed as `ba3a1eb` on `main`
+
+- **`lib/authGate.ts` + `lib/authGate.test.ts`** — pure `isSystemAdmin` /
+  `canViewDataManager` / `canEditDataManager` role-check helpers
+- **`lib/courseConfig.ts` + `lib/courseConfig.test.ts`** — pure course config
+  types, validation, and row parsing for the `Courses` settings tab
+- **`lib/courseConfigStore.ts`** — server-only IO with `ensureTab`,
+  `getCourseConfig`, `getAllCourseConfigs`, `upsertCourseConfig` (cache
+  invalidation wired)
+- **`app/(dashboard)/data-manager/actions.ts`** — `system_admin` gate on
+  `updateRowAction`, `deleteRowAction`, `addRowAction` via shared
+  `requireSystemAdmin`
+- Plus all changes from `226e16c`: `minTotal` in `roundSettings.ts`, new tabs
+  in `SYSTEM_TAB_KEYS`, `data-manager/page.tsx` + `sidebar.tsx` role gates,
+  `allocateToRoundAction` gate, `cacheInvalidation.test.ts`
+- npm test: 27 suites / 281 tests green. eslint + tsc clean.
+
+## P1 Foundations complete (2026-12-03) — committed as `226e16c` on `main`
+
+## Plan review vs live sheets + doc drift fixes (2026-12-02) — docs only
+
+- **`docs/spec-implementation-plan.md`** — precision edits after read-only live
+  verification: `minTotal` is a `SettingsJSON` key (no column); Appendix A
+  rewritten as a coherent copy-paste contract (annotated columns, `ExamAttempts`
+  without `Round`, `Status`/`Mode` enums, `Certificates` snapshot fields,
+  optional `VerificationCode`); `minTotal` gates the **weighted** total used at
+  finalize and the finalize preview must report status flips when weights
+  change; `isAbsence` keeps blank = "not recorded" (only `Not Present`/`Absent`
+  count).
+- **`AGENTS.md` / `.ai-sync/ARCHITECTURE.md`** — drift correction: there is no
+  `Settings` tab; documented `RoundSettings` (`Round, UpdatedAt, UpdatedBy,
+  SettingsJSON`), `ActivityLog`, `SystemUsers` A:M (Theme/Animations/Accent) and
+  the blank-but-positional D/E/F headers; removed the duplicated
+  `Form_Responses_1`/`InterviewAssignments` rows; test count → 25 suites.
+- **`.ai-sync/ACTIVE_STATE.md`** — records the eight verification results,
+  including the operational gap that every instructor/coordinator currently has
+  empty `AssignedRounds` (their classroom lists resolve empty).
+- `npm test` green: 25 suites / 256 tests. **No production code touched.**
+
+## Voice-note cross-check (2026-12-02) — all 9 original recordings transcribed
+
+- Transcribed all 8 WhatsApp voice notes from 2026-11-26 **plus the follow-up
+  recording of 2026-12-02** (Groq Whisper `whisper-large-v3`, via the project's
+  own `GROQ_API_KEY`; audio never stored in the repo — transcripts kept in
+  `%TEMP%`).
+- **Coverage confirmed:** per-course categories + per-question points + total
+  marks + pass mark + random draw; timer configured in the quiz step; Name /
+  Phone / National ID kiosk gate; auto-grade on finish; National ID (not phone,
+  not name) as the profile key; system_admin date-range / multi-faculty /
+  multi-university allocation with custom round name; allocated rows leave
+  Interviews for Classroom; new classroom = Final Project + Final Quiz; add/
+  remove Day/Task; checkmark-or-score tasks; per-round pass rules → red row;
+  Excel-like Data Manager for system_admin only; a "How to use" page holding
+  everything explained; interview has both manual-grade and exam modes.
+- **Plan amended:** form independence/resilience (Area 1), no-show stays
+  pending + instructor/coordinator kiosk (Area 3), failing rule visible on the
+  row (Area 7), and §12 gained items 11–14 (scratch spreadsheet, Bonus at
+  creation, course-owned vs quiz-owned bank, 2 vs 3 attendance states).
+- **Follow-up recording (2026-12-02 14:41) added:** uncovered an undesigned
+  feature — **round membership add/remove/transfer** (spec requires it; only
+  `kickStudentFromRoundAction` exists today, keyed by phone). New Area 6 block
+  designs it (transfer must carry every grade cell — voice warns today's move
+  "cancels the grades"), P5 scope + role matrix + test matrix + acceptance
+  scenario 11 updated, and §12 item 11 now records the mechanism (clone the
+  Google Form onto a separate Gmail feeding the scratch sheet). New §12.15 asks
+  which transfer guard is wanted.
+- **Voice-note decisions locked (2026-12-03):** scratch spreadsheet REJECTED
+  (main+settings only); Bonus present at creation; question bank is **course-
+  owned** (`QuizQuestions` gains `CourseId`, `CourseQuizzes` assembles via
+  `QuestionSelectionJSON`); attendance is **three states** (Present/Excused/
+  Not Present); coordinator triage = exam console + assigned scope only; inter-
+  view vocabulary migration = dual-read + batch rewrite after P5; no-interview
+  courses = auto-`Approved` + audit note; certificates = profile + internal PDF
+  first; question types = MCQ + true/false first; E2E tooling = vitest + manual
+  QA; transfer guard = confirm-with-copy **(c) with (b) underneath**. Data-model
+  table + Appendix A updated.
+- **Quiz-file additions (2026-12-03):** user supplied course-ending quiz files
+  (Python quizzes 1–4, SQL exam, model answers + answer keys). Could not read
+  binary PDF/DOCX content, so design captured from description. Interview quizzes
+  reuse the same structure as course-ending quizzes. Expanded quiz-bank schema:
+  `QuizSections` (MCQ/code/output-trace/essay/practical with weight),
+  `QuizQuestions.Type` (`mcq_single`|`code_completion`|`output_trace`|`essay`|
+  `practical`), `BlanksJSON`, `ExpectedAnswerJSON`, `QuizVariants`
+  (Model A/B/C/D). Correct answers stay server-side. Acceptance scenario 12 +
+  test entry added. Task integrity flag (`ai`/`copied`) per student per task
+  via `Task N Source` column — chips in UI, grade unchanged, write queue, freeze
+  on finalize.
+
+## Spec implementation plan written (2026-12-02) — planning only, no code changed
+
+- **`docs/spec-implementation-plan.md`** — new persisted plan covering the 8
+  supplied functional areas: (1) Sheets source-of-truth + fake mirror, (2) quiz
+  bank/question management, (3) interview timed exam or manual grading with
+  Approved/Rejected/Waitlist, (4) system_admin-only round allocation, (5)
+  National-ID-keyed student profiles + certificates, (6) classrooms with Final
+  Quiz/Final Project + dynamic Quiz columns + `Not Present` attendance, (7)
+  course rules incl. `minTotal` → Disqualified, (8) system_admin-only Data
+  Manager + built-in `/guide`. Includes target data model (6 new settings tabs),
+  migration map (M0–M7), role matrix, 7-phase order (P0–P7), exam-engine design
+  (HMAC token, one write per submit), National-ID re-key strategy, test matrix,
+  risks, and open decisions.
+- **`.ai-sync/ACTIVE_STATE.md`** — notes the plan file + blocker (live/fake
+  spreadsheet links not in repo) under next targets.
+- **`docs/data-sources.md`** (2026-12-02) — records the two live sources
+  (`MAIN_SPREADSHEET_ID`, `SETTINGS_SPREADSHEET_ID`) with IDs redacted; user
+  links matched existing `.env.local` values. No fake mirror exists yet.
+- No production code touched. Plan awaits user approval before P1 starts.
+- **Decisions locked (2026-12-02):** two live files, no fake mirror; keep
+  `Bonus`; `Quiz N` display-only; staff-authenticated kiosk exam. User chose to
+  review the plan further before coding.
+
 ## Repository access (2026-11-24)
 
 - **Repo made public (2026-11-24)** — visibility flipped from private to public

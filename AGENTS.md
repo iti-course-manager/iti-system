@@ -28,7 +28,7 @@ no SQL. Dark red/black glassmorphism UI (Tailwind v4 + framer-motion).
 ## Commands
 
 - `npm run dev` — local server (`:3000`). `npm run tunnel` exposes it (`lt`).
-- `npm run lint` — eslint. `npm test` — `vitest run` (11 suites under `lib/`).
+- `npm run lint` — eslint. `npm test` — `vitest run` (25 suites under `lib/`/`app/`).
 - `npm run build` — **always use `npx next build --webpack`**: the production
   Turbopack build panics on this machine (`AssetContent::file was canceled`).
   Prefix with `NODE_OPTIONS='--max-old-space-size=4096'` — plain builds OOM.
@@ -52,25 +52,23 @@ no SQL. Dark red/black glassmorphism UI (Tailwind v4 + framer-motion).
 ## Data model (Google Sheets: main + settings files)
 
 - Main file (`MAIN_SPREADSHEET_ID`): `Form_Responses_1`, round tabs.
-  `Form_Responses_1` key columns resolve **by header name at runtime**, but
-  the allocator row mapper uses positions: timestamp `row[0]`, name
-  `row[3]||row[2]`, phone `row[5]`, university `row[6]`, faculty `row[7]`,
-  course `row[9]`. Computed columns auto-create on demand:
-  `Interview`, `Round`, `Final Status`. Sheet row = `index + 2`.
 - Settings file (`SETTINGS_SPREADSHEET_ID`, required): `SystemUsers`,
-  `Settings`, `InterviewAssignments`, `FinalizedRounds`. Resolved via
+  `InterviewAssignments`, `FinalizedRounds`, `RoundSettings`, `ActivityLog`
+  (there is **no `Settings` tab**). Resolved via
   `getSettingsSpreadsheetId()` — never fall back to MAIN. Settings metadata
   uses `getSettingsTabsWithIds()` (own cache); `getAllTabsWithIds()` stays
   MAIN-only.
-
 - `Form_Responses_1` — applicant master. Key columns resolved **by header
   name at runtime**, but the allocator row mapper uses positions: timestamp
   `row[0]`, name `row[3]||row[2]`, phone `row[5]`, university `row[6]`,
   faculty `row[7]`, course `row[9]`. Computed columns auto-create on demand:
   `Interview`, `Round`, `Final Status`. Sheet row = `index + 2`.
-- `SystemUsers` — `A:J` = Email, PasswordHash, Role, AssignedRounds,
-  ResetToken, TokenExpiry, Name, Phone, NationalId, Avatar. Email is the
-  immutable identity key (login, JWT id, assignment matching). Test accounts
+- `SystemUsers` — `A:M` = Email, PasswordHash, Role, (blank header) AssignedRounds,
+  (blank header) ResetToken, (blank header) TokenExpiry, Name, Phone, NationalId,
+  Avatar, Theme, AnimationsEnabled, AccentColor. D/E/F header cells are literally
+  blank but the data is real and read **positionally** (`row[3..5]`) — never
+  reorder or "fix" those headers. Email is the immutable identity key (login,
+  JWT id, assignment matching). Test accounts
   (`admin|system|instructor|coordinator@iti.local`, see `isTestAccount`)
   skip profile requirements.
 - `InterviewAssignments` — `Id, Course, StartDate, EndDate, University,
@@ -78,6 +76,13 @@ no SQL. Dark red/black glassmorphism UI (Tailwind v4 + framer-motion).
   university/faculty = all. Auto-created on first read.
 - `FinalizedRounds` — `Round, FinalizedAt, FinalizedBy, WeightsJSON`.
   Auto-created on first finalize. Never rename round tabs (see below).
+- `RoundSettings` — `Round, UpdatedAt, UpdatedBy, SettingsJSON`: one **JSON
+  blob** per round (not one column per rule). Keys: `taskMode, taskMax,
+  maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin`.
+  Missing row/key = `DEFAULT_ROUND_SETTINGS`.
+- `ActivityLog` — `Timestamp, ActorEmail, Type, Round, Course, Detail`;
+  append-only, 5 types (`finalize|unfinalize|allocate|kick|interview-status`),
+  never logs phone numbers.
 - Round tabs — one per classroom round, copied applicant rows + `Day N` /
   `Task N` columns + grades + `Total` (appended at finalize). **Tab titles
   are foreign keys** (assignedRounds, Round column, assignment scope):
