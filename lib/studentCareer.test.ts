@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   buildStudentCareer,
+  matchStudentCareer,
+  normalizeCareerNationalId,
   normalizeCareerPhone,
   type CareerApplication,
   type CareerEnrollment,
 } from "@/lib/studentCareer";
+import type { Certificate } from "@/lib/certificates";
 
 describe("normalizeCareerPhone", () => {
   it("strips spaces, dashes, and +20 prefixes", () => {
@@ -112,5 +115,158 @@ describe("buildStudentCareer", () => {
       canViewContact: true,
     });
     expect(career.summary.coursePasses).toBe(1);
+  });
+
+  it("derives personal data from a structurally valid National ID", () => {
+    const career = buildStudentCareer({
+      nationalId: "29801011234567",
+      phone: "01012345678",
+      displayName: "Ahmed Samy",
+      applications: [
+        app({ interviewStatus: "Approved" }),
+        app({ rowNumber: 9, course: "Web Basics", interviewStatus: "Reject" }),
+      ],
+      enrollments: [
+        enr({ status: "Pass", finalized: true }),
+        enr({ round: "R2", status: "Disqualified", finalized: true }),
+      ],
+      certificates: [cert()],
+      canViewContact: true,
+    });
+    expect(career.nationalId).toBe("29801011234567");
+    expect(career.personal).toEqual({
+      birthdate: "1 Jan 1998",
+      gender: "Female",
+      governorate: "Dakahlia",
+    });
+    expect(career.summary.interviewApprovals).toBe(1);
+    expect(career.summary.interviewRejections).toBe(1);
+    expect(career.summary.certificateCount).toBe(1);
+    expect(career.summary.courseFails).toBe(1);
+  });
+
+  it("never leaks identity keys or personal data to contact-restricted viewers", () => {
+    const career = buildStudentCareer({
+      nationalId: "29801011234567",
+      phone: "01012345678",
+      displayName: "Ahmed Samy",
+      applications: [app({ nationalId: "29801011234567", phone: "01012345678" })],
+      enrollments: [enr({ nationalId: "29801011234567", phone: "01012345678" })],
+      certificates: [cert({ nationalId: "29801011234567" })],
+      canViewContact: false,
+    });
+    expect(career.nationalId).toBe("");
+    expect(career.personal).toBeNull();
+    expect(career.certificates[0]?.nationalId).toBe("");
+    expect(career.applications[0]?.nationalId).toBe("");
+    // Enrollment rows never carry identity keys to the client, even for admins.
+    expect(career.enrollments[0]?.nationalId).toBeUndefined();
+    expect(career.enrollments[0]?.phone).toBeUndefined();
+  });
+});
+
+const cert = (over: Partial<Certificate> = {}): Certificate => ({
+  certificateId: "CERT-Python-L1-R1-4567",
+  nationalId: "29801011234567",
+  studentName: "Ahmed Samy",
+  course: "Python L1",
+  round: "R1",
+  total: "88",
+  result: "Pass",
+  issuedAt: "2026-12-03T00:00:00.000Z",
+  issuedBy: "admin@iti.local",
+  status: "issued",
+  templateVersion: "1",
+  ...over,
+});
+
+describe("normalizeCareerNationalId", () => {
+  it("strips sheet text markers, spaces, and dashes", () => {
+    expect(normalizeCareerNationalId("'29801011234567")).toBe("29801011234567");
+    expect(normalizeCareerNationalId("298 0101 1234 567")).toBe("29801011234567");
+    expect(normalizeCareerNationalId("298-0101-1234-567")).toBe("29801011234567");
+  });
+
+  it("returns empty for blank or non-numeric input", () => {
+    expect(normalizeCareerNationalId("")).toBe("");
+    expect(normalizeCareerNationalId(undefined)).toBe("");
+    expect(normalizeCareerNationalId("Unknown")).toBe("");
+  });
+});
+
+describe("matchStudentCareer", () => {
+  const idA = "29801011234567";
+  const idB = "29901011234561";
+
+  it("matches by National ID first and ignores phone matches with another ID", () => {
+    const applications = [
+      app({ rowNumber: 2, nationalId: idA, phone: "01011111111" }),
+      app({ rowNumber: 3, nationalId: idA, phone: "01022222222" }),
+      app({ rowNumber: 4, nationalId: idB, phone: "01011111111" }),
+    ];
+    const enrollments = [
+      enr({ round: "R1", nationalId: idA, phone: "01099999999" }),
+      enr({ round: "R2", nationalId: "", phone: "01011111111" }),
+      enr({ round: "R3", nationalId: idB, phone: "01011111111" }),
+    ];
+
+    const match = matchStudentCareer({
+      nationalId: idA,
+      phone: "01011111111",
+      applications,
+      enrollments,
+    });
+
+    expect(match.matchedBy).toBe("national-id");
+    expect(match.nationalId).toBe(idA);
+    expect(match.applications.map((a) => a.rowNumber)).toEqual([2, 3]);
+    // R2 has no ID, so the row falls back to the resolved phone.
+    expect(match.enrollments.map((e) => e.round)).toEqual(["R1", "R2"]);
+    expect(match.conflicts.map((c) => c.kind)).toContain("id-phone-mismatch");
+  });
+
+  it("falls back to phone when the ID matches nothing", () => {
+    const match = matchStudentCareer({
+      nationalId: "20000000000000",
+      phone: "01011111111",
+      applications: [
+        app({ rowNumber: 2, nationalId: idA, phone: "01011111111" }),
+        app({ rowNumber: 3, nationalId: idA, phone: "01022222222" }),
+      ],
+      enrollments: [enr({ round: "R1", nationalId: idA, phone: "01011111111" })],
+    });
+
+    expect(match.matchedBy).toBe("phone");
+    expect(match.nationalId).toBe(idA);
+    expect(match.applications.map((a) => a.rowNumber)).toEqual([2]);
+    expect(match.enrollments.map((e) => e.round)).toEqual(["R1"]);
+  });
+
+  it("flags duplicate IDs behind one phone instead of merging them", () => {
+    const match = matchStudentCareer({
+      phone: "01011111111",
+      applications: [
+        app({ rowNumber: 2, nationalId: idA, phone: "01011111111" }),
+        app({ rowNumber: 3, nationalId: idB, phone: "01011111111" }),
+      ],
+      enrollments: [],
+    });
+
+    expect(match.matchedBy).toBe("phone");
+    expect(match.nationalId).toBe("");
+    expect(match.conflicts.map((c) => c.kind)).toContain("multiple-ids");
+  });
+
+  it("marks a career without any National ID as identity-incomplete", () => {
+    const match = matchStudentCareer({
+      phone: "01011111111",
+      applications: [app({ nationalId: "", phone: "01011111111" })],
+      enrollments: [enr({ nationalId: "", phone: "01011111111" })],
+    });
+
+    expect(match.nationalId).toBe("");
+    expect(match.identityIncomplete).toBe(true);
+    expect(match.applications).toHaveLength(1);
+    expect(match.enrollments).toHaveLength(1);
   });
 });
