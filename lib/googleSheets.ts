@@ -580,6 +580,14 @@ const SYSTEM_TAB_KEYS = new Set([
   "interviewassignments",
   "finalizedrounds",
   "roundsettings",
+  "courses",
+  "quizdefinitions",
+  "quizsections",
+  "quizquestions",
+  "quizvariants",
+  "coursequizzes",
+  "examattempts",
+  "certificates",
 ]);
 
 export function normalizeTabKey(title: string): string {

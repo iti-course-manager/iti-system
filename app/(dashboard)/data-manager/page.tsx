@@ -6,7 +6,7 @@ import { DataManagerAllTabsSuspense } from "./tab-loader";
 export default async function DataManagerPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await getRequiredSession();
   
-  if (!['admin', 'system_admin'].includes(session.user.role)) {
+  if (session.user.role !== "system_admin") {
     const { homePathForRole } = await import("@/lib/auth");
     const { redirect } = await import("next/navigation");
     redirect(homePathForRole(session.user.role));

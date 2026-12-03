@@ -29,7 +29,7 @@ const adminLinks = [
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
   { href: "/grades", label: "Final Grades", icon: GraduationCap },
-  { href: "/data-manager", label: "Data Manager", icon: Database },
+  { href: "/data-manager", label: "Data Manager", icon: Database, systemAdminOnly: true },
   { href: "/profile", label: "My Profile", icon: UserRound },
 ];
 

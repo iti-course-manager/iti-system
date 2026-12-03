@@ -212,7 +212,7 @@ export async function syncInterviewStatusesAction() {
 export async function allocateToRoundAction(roundName: string, payload: { originalRow: (string | number | boolean)[], rowNumber: number }[]) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
+    if (!session || session.user.role !== "system_admin") {
       return { success: false, error: "Unauthorized" };
     }
 
