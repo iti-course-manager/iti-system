@@ -1,0 +1,77 @@
+/**
+ * Course configuration: pure types, defaults, and validation.
+ * Import-clean on purpose — client components import from here. All Sheets
+ * IO lives in lib/courseConfigStore.ts (server-only: googleapis/node).
+ */
+
+export const COURSES_TAB = "Courses";
+
+export type CourseConfig = {
+  /** Exact `Course to Enroll` value from the form; the round-tab link key. */
+  course: string;
+  /** Human-readable display name. */
+  displayName: string;
+  /** "TRUE" / "FALSE" text. Blank/FALSE = no interview gate. */
+  interviewRequired: boolean;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const DEFAULT_COURSE_CONFIG: CourseConfig = {
+  course: "",
+  displayName: "",
+  interviewRequired: false,
+  active: true,
+  createdAt: "",
+  updatedAt: "",
+};
+
+export type CourseConfigValidation =
+  | { valid: true; config: CourseConfig }
+  | { valid: false; error: string };
+
+function asBoolean(value: unknown, fallback: boolean): boolean {
+  if (value === undefined || value === null) return fallback;
+  if (typeof value === "boolean") return value;
+  const s = String(value).trim().toLowerCase();
+  if (s === "true" || s === "1" || s === "yes" || s === "on") return true;
+  if (s === "false" || s === "0" || s === "no" || s === "off") return false;
+  return fallback;
+}
+
+/** Merges a partial/unknown input onto the defaults, rejecting bad values. */
+export function validateCourseConfig(input: unknown): CourseConfigValidation {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { valid: false, error: "Invalid course config" };
+  }
+  const raw = input as Partial<Record<keyof CourseConfig, unknown>>;
+  const course = String(raw.course ?? "").trim();
+  if (!course) {
+    return { valid: false, error: "Course is required" };
+  }
+  const displayNameRaw = String(raw.displayName ?? "").trim();
+  const displayName = displayNameRaw || course;
+  const interviewRequired = asBoolean(raw.interviewRequired, false);
+  const active = asBoolean(raw.active, true);
+  const createdAt = String(raw.createdAt ?? "").trim();
+  const updatedAt = String(raw.updatedAt ?? "").trim();
+  return {
+    valid: true,
+    config: { course, displayName, interviewRequired, active, createdAt, updatedAt },
+  };
+}
+
+/** Parses a sheet row into a CourseConfig, or null if the row is incomplete. */
+export function parseCourseConfigRow(row: string[]): CourseConfig | null {
+  const course = String(row[0] || "").trim();
+  if (!course) return null;
+  return {
+    course,
+    displayName: String(row[1] || course).trim(),
+    interviewRequired: asBoolean(row[2], false),
+    active: asBoolean(row[3], true),
+    createdAt: String(row[4] || "").trim(),
+    updatedAt: String(row[5] || "").trim(),
+  };
+}
