@@ -16,6 +16,7 @@ describe("DEFAULT_ROUND_SETTINGS", () => {
       quizMin: 10,
       projectMax: 100,
       projectMin: 0,
+      minTotal: 0,
     });
   });
 });
@@ -67,5 +68,40 @@ describe("validateRoundSettings", () => {
     expect(result.valid).toBe(true);
     if (!result.valid) throw new Error("expected valid settings");
     expect(result.settings).toEqual({ ...DEFAULT_ROUND_SETTINGS, maxAbsences: 4 });
+  });
+});
+
+describe("minTotal", () => {
+  const good: RoundSettings = { ...DEFAULT_ROUND_SETTINGS };
+
+  it("defaults minTotal to 0 (disabled) when missing", () => {
+    const result = validateRoundSettings({ ...good, minTotal: undefined });
+    expect(result.valid).toBe(true);
+    if (!result.valid) throw new Error("expected valid settings");
+    expect(result.settings.minTotal).toBe(0);
+  });
+
+  it("accepts minTotal 0 (disabled gate)", () => {
+    expect(validateRoundSettings({ ...good, minTotal: 0 }).valid).toBe(true);
+  });
+
+  it("accepts minTotal within achievable range", () => {
+    expect(validateRoundSettings({ ...good, minTotal: 50 }).valid).toBe(true);
+    expect(validateRoundSettings({ ...good, minTotal: 100 }).valid).toBe(true);
+  });
+
+  it("rejects negative minTotal", () => {
+    expect(validateRoundSettings({ ...good, minTotal: -1 }).valid).toBe(false);
+  });
+
+  it("rejects non-integer minTotal", () => {
+    expect(validateRoundSettings({ ...good, minTotal: 2.5 }).valid).toBe(false);
+  });
+
+  it("preserves minTotal through normalization", () => {
+    const result = validateRoundSettings({ minTotal: 30 });
+    expect(result.valid).toBe(true);
+    if (!result.valid) throw new Error("expected valid settings");
+    expect(result.settings.minTotal).toBe(30);
   });
 });

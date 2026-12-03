@@ -23,6 +23,8 @@ export type RoundSettings = {
   projectMax: number;
   /** Project below this disqualifies (when graded); <= 0 disables. */
   projectMin: number;
+  /** Weighted total below this disqualifies; 0 disables the gate. */
+  minTotal: number;
 };
 
 /** Preserves the legacy hardcoded classroom behavior exactly. */
@@ -35,6 +37,7 @@ export const DEFAULT_ROUND_SETTINGS: RoundSettings = {
   quizMin: 10,
   projectMax: 100,
   projectMin: 0,
+  minTotal: 0,
 };
 
 export type RoundSettingsValidation =
@@ -65,6 +68,7 @@ export function validateRoundSettings(input: unknown): RoundSettingsValidation {
     quizMin: asInt(raw.quizMin, DEFAULT_ROUND_SETTINGS.quizMin),
     projectMax: asInt(raw.projectMax, DEFAULT_ROUND_SETTINGS.projectMax),
     projectMin: asInt(raw.projectMin, DEFAULT_ROUND_SETTINGS.projectMin),
+    minTotal: asInt(raw.minTotal, DEFAULT_ROUND_SETTINGS.minTotal),
   };
   if (Object.values(nums).some((v) => v === null)) {
     return { valid: false, error: "Numeric settings must be whole numbers" };
@@ -80,6 +84,9 @@ export function validateRoundSettings(input: unknown): RoundSettingsValidation {
   }
   if (settings.projectMin < 0 || settings.projectMin > settings.projectMax) {
     return { valid: false, error: "Project minimum must sit between 0 and the project maximum" };
+  }
+  if (settings.minTotal < 0) {
+    return { valid: false, error: "minTotal must be 0 or greater" };
   }
   return { valid: true, settings };
 }
