@@ -15,6 +15,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { invalidateUsersCache } from "@/lib/users";
+import { NOT_PRESENT } from "@/lib/attendance";
 
 type StudentSyncData = {
   attendance: Record<string, string>;
@@ -51,16 +52,52 @@ export async function syncStudentRowAction(
     }
 
     const sheets = await getAuthClient();
-    const startColLetter = getColumnLetter(startColIndex);
-    const endColLetter = getColumnLetter(startColIndex + values.length - 1);
-    const range = `'${roundName}'!${startColLetter}${rowNumber}:${endColLetter}${rowNumber}`;
-    
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: [values] },
-    });
+
+    // Per-cell writes by RESOLVED header index, never a contiguous range:
+    // display-only dynamic `Quiz N` columns (and any custom columns) inside
+    // the dynamic block must never be clobbered or shifted. `values`/
+    // `startColIndex` are accepted for API compatibility; `data` is
+    // authoritative. Live headers are re-read server-side.
+    const roundRows = await readCourseSheet(spreadsheetId, `'${roundName}'!A:ZZ`);
+    const headers = roundRows.length > 0
+      ? roundRows[0].map((h) => String(h || "").toLowerCase().trim())
+      : [];
+    const findCol = (name: string): number => headers.indexOf(name.toLowerCase().trim());
+    const findFinalQuizCol = (): number => {
+      const exact = headers.indexOf("quiz");
+      if (exact !== -1) return exact;
+      const exam = headers.indexOf("exam");
+      if (exam !== -1) return exam;
+      const quizGrade = headers.findIndex((h) => h.includes("quiz grade"));
+      if (quizGrade !== -1) return quizGrade;
+      return headers.findIndex((h) => h.includes("quiz") && !/^quiz \d+$/.test(h));
+    };
+
+    const updates: { range: string; values: string[][] }[] = [];
+    const pushCell = (colIdx: number, value: string) => {
+      if (colIdx === -1) return;
+      updates.push({
+        range: `'${roundName}'!${getColumnLetter(colIdx)}${rowNumber}`,
+        values: [[value]],
+      });
+    };
+
+    for (const [day, value] of Object.entries(data.attendance ?? {})) {
+      pushCell(findCol(day), String(value ?? ""));
+    }
+    for (const [task, value] of Object.entries(data.tasks ?? {})) {
+      pushCell(findCol(task), String(value ?? ""));
+    }
+    pushCell(headers.findIndex((h) => h.includes("project")), String(data.projectGrade ?? ""));
+    pushCell(findFinalQuizCol(), String(data.quizGrade ?? ""));
+    pushCell(headers.findIndex((h) => h.includes("bonus")), String(data.bonusPoints ?? ""));
+
+    if (updates.length > 0) {
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: { valueInputOption: "USER_ENTERED", data: updates },
+      });
+    }
     
     // Broadcast the update via SSE
     emitter.emit('sync-update', {
@@ -165,7 +202,7 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
       invalidateTabCache(roundName);
     }
 
-    // New Day columns default every existing student to "Absent" (same rule
+    // New Day columns default every existing student to Not Present (same rule
     // as allocation-time Day 1). New Task cells stay empty, which already
     // means "missing" to the grading engine — no extra write needed.
     if (kind === "day" && rowCount > 1) {
@@ -176,7 +213,7 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
         range: `'${roundName}'!${colLetter}2:${colLetter}${rowCount}`,
         valueInputOption: "USER_ENTERED",
         requestBody: {
-          values: Array.from({ length: rowCount - 1 }, () => ["Absent"]),
+          values: Array.from({ length: rowCount - 1 }, () => [NOT_PRESENT]),
         },
       });
     }
@@ -385,7 +422,7 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
   }
 }
 /**
- * Disqualifies a student in place: forces all their Day columns to "Absent"
+ * Disqualifies a student in place: forces all their Day columns to Not Present
  * and all their Task columns to "0", which instantly triggers the
  * Disqualified UI state. The row itself (and grades) stay intact.
  *
@@ -429,7 +466,7 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     }
 
     // Header-driven column resolution (case-insensitive): all Day* columns
-    // become "Absent", all Task* columns become missing. Grade columns
+    // become Not Present, all Task* columns become missing. Grade columns
     // (Bonus/Project/Quiz) are never touched.
     const headers = roundRows[0].map(h => String(h || "").toLowerCase().trim());
     const dayIndices = headers
@@ -454,7 +491,7 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     const span = maxIndex - minIndex + 1;
     const values = Array.from({ length: span }, (_, offset) => {
       const colIdx = minIndex + offset;
-      if (dayIndices.includes(colIdx)) return "Absent";
+      if (dayIndices.includes(colIdx)) return NOT_PRESENT;
       // Binary rooms record the same state self-describingly; numeric rooms
       // keep "0" (both read as missing either way).
       if (taskIndices.includes(colIdx)) return binaryTasks ? "Unclaimed" : "0";
@@ -693,7 +730,7 @@ const GENERATE_SANITY_CAP = 30;
 /**
  * Bulk-generates Day/Task columns up to the requested totals (top-up only:
  * never deletes). Days append after the last Day; tasks insert at the first
- * permanent column. New Days pre-fill "Absent"; new Tasks stay empty.
+ * permanent column. New Days pre-fill Not Present; new Tasks stay empty.
  * Fixed API cost (~4 calls) regardless of how many columns are added.
  *
  * Role matrix: same as upsertRoundSettingsAction (coordinators denied).
@@ -781,7 +818,7 @@ export async function generateStructureAction(roundName: string, targetDays: num
           range: `'${roundName}'!${startLetter}2:${endLetter}${rowCount}`,
           valueInputOption: "USER_ENTERED",
           requestBody: {
-            values: Array.from({ length: rowCount - 1 }, () => Array.from({ length: addDays }, () => "Absent")),
+            values: Array.from({ length: rowCount - 1 }, () => Array.from({ length: addDays }, () => NOT_PRESENT)),
           },
         });
       }
@@ -894,3 +931,5 @@ export async function getRoundDataAction(roundName: string) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to load round data" };
   }
 }
+
+

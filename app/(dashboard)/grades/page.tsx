@@ -5,7 +5,9 @@ import { filterRoundTabs, getMainSheetTabs } from "@/lib/googleSheets";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { buildGradeRoundData } from "@/lib/roundData";
 import type { StudentGrade } from "@/lib/roundData";
+import type { SystemSettings } from "@/lib/types";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
+import { getRoundSettings } from "@/lib/roundSettingsStore";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { GradesManager } from "./grades-manager";
 
@@ -21,7 +23,16 @@ async function GradesManagerHost({
   canSync: boolean;
 }) {
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
-  const settings = DEFAULT_SETTINGS;
+
+  // Read the round's own rules (RoundSettings tab) instead of global
+  // DEFAULT_SETTINGS, so screen totals can't disagree with round rules.
+  // attendancePoints/bonusMultiplier have no per-round source; keep defaults.
+  const roundSettings = await getRoundSettings(selectedRound);
+  const settings: SystemSettings = {
+    ...DEFAULT_SETTINGS,
+    disqualifyAfterAbsences: roundSettings.maxAbsences,
+    disqualifyAfterMissedTasks: roundSettings.maxMissedTasks,
+  };
 
   let students: StudentGrade[] = [];
   if (sheetId) {

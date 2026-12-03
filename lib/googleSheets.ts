@@ -440,13 +440,13 @@ const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
       return sanitizedRow;
     });
 
-    // Default classroom values: Day 1 => "Absent", Task 1 / Bonus /
+    // Default classroom values: Day 1 => Not Present, Task 1 / Bonus /
     // Project / Quiz => empty. New sheets use the strict 5-column layout;
-    // pre-existing sheets keep their own header width with "Absent" placed
+    // pre-existing sheets keep their own header width with Not Present placed
     // under each Day-1-style column so old (Day 1..5) rooms stay aligned.
     let extrasTemplate: string[];
     if (isNewSheet) {
-      extrasTemplate = ["Absent", "", "", "", ""];
+      extrasTemplate = ["Not Present", "", "", "", ""];
     } else {
       try {
         const headerResp = await sheets.spreadsheets.values.get({
@@ -458,8 +458,8 @@ const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
         const extraCount = Math.max(headers.length - 14, 0);
         extrasTemplate = Array.from({ length: extraCount }, (_, i) => {
           const h = String(headers[14 + i] || "").toLowerCase().trim();
-          // First day column defaults to Absent; everything else empty.
-          return h === "day 1" || h === "day1" || h === "attendance day 1" ? "Absent" : "";
+          // First day column defaults to Not Present; everything else empty.
+          return h === "day 1" || h === "day1" || h === "attendance day 1" ? "Not Present" : "";
         });
       } catch {
         extrasTemplate = [];
@@ -789,3 +789,4 @@ export async function removeRoundColumn(sheetId: number, deleteIndex: number) {
   });
   return { success: true };
 }
+

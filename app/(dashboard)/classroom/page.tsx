@@ -30,7 +30,7 @@ async function ClassroomManagerHost({
   const [roundData, users, roundSettings] = await Promise.all([
     sheetId
       ? buildClassroomRoundData(sheetId, selectedRound)
-      : { students: [], attendanceDays: [], taskNames: [], startColIndex: 14, course: "", gradeOrder: ["bonus", "project", "quiz"] as ("bonus" | "project" | "quiz")[], headersLoaded: false },
+      : { students: [], attendanceDays: [], taskNames: [], quizNames: [], startColIndex: 14, course: "", gradeOrder: ["bonus", "project", "quiz"] as ("bonus" | "project" | "quiz")[], headersLoaded: false },
     getSystemUsers(),
     getRoundSettings(selectedRound),
   ]);

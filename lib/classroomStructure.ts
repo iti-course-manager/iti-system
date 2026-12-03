@@ -11,7 +11,7 @@
 export const MIN_DAYS = 1;
 export const MIN_TASKS = 1;
 
-export type ColumnKind = "day" | "task";
+export type ColumnKind = "day" | "task" | "quiz";
 
 export type NumberedColumn = { index: number; num: number };
 
@@ -21,10 +21,12 @@ export type NumberedColumn = { index: number; num: number };
 // invisible to numbering/deletion, which is conservative for the guards.
 
 function kindPattern(kind: ColumnKind): RegExp {
-  return kind === "day" ? /^day \d+$/ : /^task \d+$/;
+  if (kind === "day") return /^day \d+$/;
+  if (kind === "quiz") return /^quiz \d+$/;
+  return /^task \d+$/;
 }
 
-/** Absolute header indices of `Day N` / `Task N` columns (strict ^Name N$). */
+/** Absolute header indices of `Day N` / `Task N` / `Quiz N` columns (strict ^Name N$). */
 export function numberedColumns(headers: string[], kind: ColumnKind): NumberedColumn[] {
   const pattern = kindPattern(kind);
   const found: NumberedColumn[] = [];
@@ -61,15 +63,37 @@ export function nextTaskName(headers: string[]): string {
   return `Task ${maxColumnNumber(numberedColumns(headers, "task")) + 1}`;
 }
 
+/**
+ * Display-only dynamic Quiz N columns (quiz bank feeds these; classroom
+ * never edits them and they are NOT Final Quiz / NOT tasks).
+ */
+export function quizCount(headers: string[]): number {
+  return numberedColumns(headers, "quiz").length;
+}
+
+export function nextQuizName(headers: string[]): string {
+  return `Quiz ${maxColumnNumber(numberedColumns(headers, "quiz")) + 1}`;
+}
+
+/** Absolute indices of dynamic Quiz N columns. */
+export function quizNumberedColumns(headers: string[]): NumberedColumn[] {
+  return numberedColumns(headers, "quiz");
+}
+
 function permanentAnchor(headers: string[]): number {
   // First permanent column (Bonus/Project/Quiz in any order). Anchoring on
   // the FIRST permanent — not just Project — keeps the dynamic Day/Task
   // block contiguous: strict rooms are [..., Day 1, Task 1, Bonus, Project,
   // Quiz], so a Project-only anchor would wedge the new Task between Bonus
   // and Project and desync the positional reader/writer.
+  // Dynamic `Quiz N` columns are NOT permanent anchors — only the Final
+  // Quiz (or legacy Quiz Grade/Exam) column is.
+  const QUIZ_NUMBERED = /^quiz \d+$/;
   let anchor = -1;
   for (const key of ["bonus", "project", "quiz"]) {
-    const i = headers.findIndex((h) => h.includes(key));
+    const i = headers.findIndex(
+      (h) => h.includes(key) && !(key === "quiz" && QUIZ_NUMBERED.test(h)),
+    );
     if (i !== -1) anchor = anchor === -1 ? i : Math.min(anchor, i);
   }
   return anchor;

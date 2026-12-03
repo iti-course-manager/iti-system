@@ -83,7 +83,7 @@ export function ClassroomManager({
       // Remount when students OR structure change: column add/remove ops
       // leave cell values untouched, so a students-only comparison would
       // keep rendering a stale header/state mix (the old desync bug).
-      const headerSig = (d: ClassroomRoundData) => `${d.attendanceDays.join("|")}#${d.taskNames.join("|")}`;
+      const headerSig = (d: ClassroomRoundData) => `${d.attendanceDays.join("|")}#${d.taskNames.join("|")}#${(d.quizNames ?? []).join("|")}`;
       const changed = !prevRound
         || JSON.stringify(prevRound.students) !== JSON.stringify(result.data.students)
         || headerSig(prevRound) !== headerSig(result.data);
@@ -238,6 +238,7 @@ export function ClassroomManager({
           initialStudents={roundData.students}
           attendanceDays={roundData.attendanceDays}
           taskNames={roundData.taskNames}
+          quizNames={roundData.quizNames ?? []}
           selectedRound={selectedRound}
           startColIndex={roundData.startColIndex}
           canManageStructure={canManageStructure}

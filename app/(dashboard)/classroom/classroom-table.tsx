@@ -7,6 +7,8 @@ import type { ProjectSyncReport } from "@/lib/roundData";
 import { ProjectGradeSyncPanel } from "@/components/project-sync/ProjectGradeSyncPanel";
 import { StudentNameButton } from "@/components/student/student-profile-modal";
 import { getStudentStatus, parseGradeScore, isTaskMissing, isAbsence, type ClassroomStatus } from "@/lib/classroomStatus";
+import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
+import { ATTENDANCE_STATUSES, NOT_RECORDED, normalizeAttendance } from "@/lib/attendance";
 import type { RoundSettings } from "@/lib/roundSettings";
 import type { RoundStudent } from "@/lib/roundData";
 
@@ -23,6 +25,7 @@ export function ClassroomTable({
   initialStudents,
   attendanceDays,
   taskNames,
+  quizNames = [],
   selectedRound,
   startColIndex,
   canManageStructure,
@@ -39,6 +42,8 @@ export function ClassroomTable({
   initialStudents: Student[];
   attendanceDays: string[];
   taskNames: string[];
+  /** Display-only dynamic `Quiz N` columns (never edited here). */
+  quizNames?: string[];
   selectedRound?: string;
   startColIndex: number;
   canManageStructure: boolean;
@@ -210,8 +215,9 @@ export function ClassroomTable({
   }, [selectedRound]);
 
   // Status engine reads this round's settings (never hardcoded integers):
-  // Absent = 1 absence (Excused excluded); missing Tasks per task mode
-  // (Project/Quiz/Bonus never count); quiz/project minima gate pass/fail.
+  // "Not Present" (+ legacy "Absent") = absence; "Excused" excluded; blank =
+  // not recorded; missing Tasks per task mode (Project/Quiz/Bonus/Quiz N never
+  // count); quiz/project/total minima gate pass/fail (5 gates).
   const getRowStatus = (student: Student): ClassroomStatus => {
     let absences = 0;
     for (const day of attendanceDays) {
@@ -219,22 +225,30 @@ export function ClassroomTable({
     }
 
     let missingTasks = 0;
+    let taskSum = 0;
     for (const task of taskNames) {
       if (isTaskMissing(student.tasks[task])) missingTasks++;
+      const n = Number(String(student.tasks[task] ?? "").trim());
+      if (Number.isFinite(n)) taskSum += n;
     }
 
+    const presentDays = attendanceDays.length - absences;
+    const quiz = parseGradeScore(student.quizGrade);
+    const project = parseGradeScore(student.projectGrade);
+    const bonus = parseGradeScore(student.bonusPoints) ?? 0;
+    const total = computeWeightedTotal(
+      { presentDays, taskSum, projectGrade: project ?? 0, examGrade: quiz ?? 0, bonus },
+      DEFAULT_WEIGHTS,
+    );
+
     return getStudentStatus(
-      {
-        absences,
-        missingTasks,
-        quiz: parseGradeScore(student.quizGrade),
-        project: parseGradeScore(student.projectGrade),
-      },
+      { absences, missingTasks, quiz, project, total },
       {
         maxAbsences: roundSettings.maxAbsences,
         maxMissedTasks: roundSettings.maxMissedTasks,
         quizMin: roundSettings.quizMin,
         projectMin: roundSettings.projectMin,
+        minTotal: roundSettings.minTotal ?? 0,
       },
     );
   };
@@ -282,7 +296,7 @@ export function ClassroomTable({
     setRowMsg(null);
     try {
       // Intent only — the server resolves the position (after last Day) and
-      // the name (Day max+1) from live headers, then pre-fills Absent.
+      // the name (Day max+1) from live headers, then pre-fills Not Present.
       const result = await addRoundColumnAction(selectedRound, "day");
       if (!result.success) {
         setRowMsg({ text: result.error || "Failed to add day.", type: "error" });
@@ -422,7 +436,7 @@ export function ClassroomTable({
 
   const handleDisqualify = async (phone: string, name: string) => {
     if (!selectedRound) return;
-    if (!window.confirm(`Disqualify ${name} in ${selectedRound}? All Day columns become Absent and all Task columns become 0.`)) return;
+    if (!window.confirm(`Disqualify ${name} in ${selectedRound}? All Day columns become Not Present and all Task columns become 0.`)) return;
 
     setIsManipulating(true);
     setRowMsg(null);
@@ -777,6 +791,10 @@ export function ClassroomTable({
                     <span className="mb-1 block text-xs text-zinc-500">Project min to pass (0 = off)</span>
                     <input type="number" min="0" value={settingsDraft.projectMin} onChange={(e) => setDraftField("projectMin", Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
                   </label>
+                  <label>
+                    <span className="mb-1 block text-xs text-zinc-500">Min total to pass (0 = off)</span>
+                    <input type="number" min="0" value={settingsDraft.minTotal ?? 0} onChange={(e) => setDraftField("minTotal", Math.max(0, Number(e.target.value) || 0))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                  </label>
                 </div>
               </section>
 
@@ -810,6 +828,10 @@ export function ClassroomTable({
               ))}
               {taskNames.map((task, index) => (
                 <th key={`task-header-${task}-${index}`} className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold capitalize">{task}</th>
+              ))}
+              {/* Display-only dynamic Quiz N columns (read-only) */}
+              {quizNames.map((q, index) => (
+                <th key={`quiz-header-${q}-${index}`} className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold capitalize opacity-70" title="Read-only (quiz bank)">{q}</th>
               ))}
               <th className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold">Project</th>
               <th className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold">Quiz</th>
@@ -859,15 +881,16 @@ export function ClassroomTable({
                         onChange={(e) => handleAttendanceChange(student.id, day, e.target.value)}
                         disabled={syncingId === student.id}
                         className={`w-full min-h-[44px] rounded-lg border px-2 py-1.5 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-colors focus:outline-none disabled:opacity-50 ${
-                          student.attendance[day] === "Absent" ? "border-rose-500/25 bg-rose-950/40 text-rose-200 focus:border-rose-300/40" :
-                          student.attendance[day] === "Present" ? "border-emerald-500/25 bg-emerald-950/40 text-emerald-200 focus:border-emerald-300/40" :
-                          student.attendance[day] === "Excused" ? "border-amber-500/25 bg-amber-950/40 text-amber-200 focus:border-amber-300/40" : "border-white/10 bg-white/[0.06] text-zinc-200 focus:border-white/25"
+                          isAbsence(student.attendance[day]) ? "border-rose-500/25 bg-rose-950/40 text-rose-200 focus:border-rose-300/40" :
+                          normalizeAttendance(student.attendance[day]) === "Present" ? "border-emerald-500/25 bg-emerald-950/40 text-emerald-200 focus:border-emerald-300/40" :
+                          normalizeAttendance(student.attendance[day]) === "Excused" ? "border-amber-500/25 bg-amber-950/40 text-amber-200 focus:border-amber-300/40" : "border-white/10 bg-white/[0.06] text-zinc-200 focus:border-white/25"
                         }`}
                       >
-                        <option value="" disabled>-</option>
-                        <option value="Present">Present</option>
-                        <option value="Absent">Absent</option>
-                        <option value="Excused">Excused</option>
+                        {/* value is canonical; a blank cell is NOT an absence */}
+                        <option value={NOT_RECORDED}>not recorded</option>
+                        {[...ATTENDANCE_STATUSES].map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
                       </select>
                     </td>
                   ))}
@@ -900,6 +923,13 @@ export function ClassroomTable({
                           className="w-20 tnum rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 focus:glow-focus focus:outline-none disabled:opacity-50"
                         />
                       )}
+                    </td>
+                  ))}
+
+                  {/* Display-only dynamic Quiz N cells (read-only) */}
+                  {quizNames.map((q, qi) => (
+                    <td key={`quiz-cell-${student.id}-${q}-${qi}`} className="px-4 py-3 text-sm text-zinc-400 opacity-70">
+                      {student.quizValues?.[q.toLowerCase()] || "—"}
                     </td>
                   ))}
 

@@ -1,6 +1,8 @@
 import { readCourseSheet } from "@/lib/googleSheets";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import type { SystemSettings } from "@/lib/types";
+import { isAbsence } from "@/lib/classroomStatus";
+import { normalizeAttendance } from "@/lib/attendance";
 
 export type RoundStudent = {
   id: string;
@@ -16,12 +18,19 @@ export type RoundStudent = {
   projectGrade?: string;
   quizGrade?: string;
   bonusPoints?: string;
+  /** Display-only dynamic `Quiz N` cells, keyed by lowercased header. */
+  quizValues?: Record<string, string>;
 };
 
 export type ClassroomRoundData = {
   students: RoundStudent[];
   attendanceDays: string[];
   taskNames: string[];
+  /**
+   * Display-only dynamic `Quiz N` columns (quiz bank feeds these; classroom
+   * never edits them; NOT tasks; NOT the permanent Final `Quiz` column).
+   */
+  quizNames: string[];
   startColIndex: number;
   course: string;
   /**
@@ -111,7 +120,16 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
   const nationalIdColIdx = normalizedHeaders.findIndex((h) => h === "id" || h.includes("national"));
   const bonusColIdx = normalizedHeaders.findIndex((h) => h.includes("bonus"));
   const projectColIdx = normalizedHeaders.findIndex((h) => h.includes("project"));
-  const quizColIdx = normalizedHeaders.findIndex((h) => h.includes("quiz"));
+  // Final Quiz column: exact "quiz" first, then legacy exam/quiz-grade, then
+  // any quiz-ish column EXCEPT dynamic `Quiz N` (those are display-only).
+  const QUIZ_NUMBERED = /^quiz \d+$/;
+  const quizColIdx = normalizedHeaders.findIndex((h) => h === "quiz") !== -1
+    ? normalizedHeaders.findIndex((h) => h === "quiz")
+    : normalizedHeaders.findIndex((h) => h === "exam") !== -1
+      ? normalizedHeaders.findIndex((h) => h === "exam")
+      : normalizedHeaders.findIndex((h) => h.includes("quiz grade")) !== -1
+        ? normalizedHeaders.findIndex((h) => h.includes("quiz grade"))
+        : normalizedHeaders.findIndex((h) => h.includes("quiz") && !QUIZ_NUMBERED.test(h));
   const gradeOrder: ("bonus" | "project" | "quiz")[] =
     bonusColIdx !== -1 && projectColIdx !== -1 && quizColIdx !== -1
       ? ([
@@ -124,12 +142,19 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
           .map((s) => s.key)
       : ["project", "quiz", "bonus"];
 
+  // Display-only dynamic Quiz N columns (strict ^Quiz N$, not permanent Quiz).
+  const rawHeaders = rows.length > 0 ? rows[0].map((h) => String(h)) : [];
+  const quizNames = rawHeaders
+    .map((h) => h.trim())
+    .filter((h) => /^quiz \d+$/i.test(h));
+
   const students: RoundStudent[] = rows.map((row, index) => {
     const attendance: Record<string, string> = {};
     attendanceDays.forEach((day, i) => {
       const raw = row[startColIndex + i] || "";
-      // Normalize legacy "Attended" values to the current "Present" option
-      attendance[day] = raw.trim().toLowerCase() === "attended" ? "Present" : raw;
+      // Canonical vocabulary; legacy "Absent" reads as "Not Present",
+      // legacy "Attended" reads as "Present", blank stays not-recorded.
+      attendance[day] = normalizeAttendance(raw);
     });
 
     const tasks: Record<string, string> = {};
@@ -138,6 +163,12 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
     });
 
     const projectIdx = startColIndex + attendanceDays.length + taskNames.length;
+
+    // Display-only dynamic Quiz N cells for this row, keyed by lowercased header.
+    const quizValues: Record<string, string> = {};
+    normalizedHeaders.forEach((h, i) => {
+      if (/^quiz \d+$/.test(h)) quizValues[h] = String(row[i] ?? "");
+    });
 
     return {
       id: `student-${index}`,
@@ -151,12 +182,13 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
       projectGrade: projectColIdx !== -1 ? row[projectColIdx] || "" : row[projectIdx] || "",
       quizGrade: quizColIdx !== -1 ? row[quizColIdx] || "" : row[projectIdx + 1] || "",
       bonusPoints: bonusColIdx !== -1 ? row[bonusColIdx] || "" : row[projectIdx + 2] || "",
+      quizValues,
     };
   }).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم") && !s.name.toLowerCase().includes("name"));
 
   const course = students.length > 0 ? normalizeCourseName(rows[1]?.[9] || "") || "" : "";
 
-  return { students, attendanceDays, taskNames, startColIndex, course, gradeOrder, headersLoaded: rows.length > 0 };
+  return { students, attendanceDays, taskNames, quizNames, startColIndex, course, gradeOrder, headersLoaded: rows.length > 0 };
 }
 
 export async function buildGradeRoundData(sheetId: string, roundName: string, settings: SystemSettings): Promise<GradeRoundData> {
@@ -176,7 +208,7 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
       .filter(i => i !== -1);
     const taskColumns = headers
       .map((h, i) => (h.startsWith("task ") || (h.includes("task") && /\d/.test(h))) ? i : -1)
-      .filter(i => i !== -1);
+      .filter(i => i !== -1); // Quiz N is not a task
 
     const bonusIdx = headers.findIndex(h => h.includes("bonus"));
     const projectIdx = headers.findIndex(h => h.includes("project"));
@@ -197,7 +229,8 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
         dayColumns.forEach(idx => {
           const val = (row[idx] || "").trim().toLowerCase();
           if (val === "attended" || val === "present") presentDays++;
-          if (val === "absent") absentCount++;
+          // "Not Present" counts; legacy "Absent" counts; "Excused" + blank don't.
+          if (isAbsence(row[idx])) absentCount++;
         });
 
         let taskSum = 0;
@@ -235,3 +268,4 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
 
   return { students };
 }
+
