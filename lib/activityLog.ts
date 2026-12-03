@@ -13,7 +13,11 @@ export type ActivityAction =
   | "unfinalize"
   | "allocate"
   | "kick"
-  | "interview-status";
+  | "interview-status"
+  // P5 round membership hardening (no PII; actor email only):
+  | "member-add"
+  | "member-remove"
+  | "member-transfer";
 
 export type ActivityEntry = {
   /** ISO timestamp. */
@@ -30,6 +34,9 @@ const VALID_ACTIONS = new Set<string>([
   "allocate",
   "kick",
   "interview-status",
+  "member-add",
+  "member-remove",
+  "member-transfer",
 ]);
 
 export function isActivityAction(value: string): value is ActivityAction {
@@ -51,6 +58,12 @@ export function describeActivity(entry: ActivityEntry): string {
       return `${actor} removed a student from${round}`;
     case "interview-status":
       return `${actor} updated interview statuses`;
+    case "member-add":
+      return `${actor} added a student to${round}`;
+    case "member-remove":
+      return `${actor} removed a student from${round}`;
+    case "member-transfer":
+      return `${actor} transferred a student${round}`;
   }
 }
 

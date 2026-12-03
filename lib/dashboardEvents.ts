@@ -11,7 +11,11 @@ export type DashboardUpdateScope =
   | "allocate"
   | "kick"
   | "row-sync"
-  | "write-job";
+  | "write-job"
+  // P5 round membership hardening:
+  | "member-add"
+  | "member-remove"
+  | "member-transfer";
 
 /** Notifies open dashboards that aggregate numbers may have changed. */
 export function emitDashboardUpdate(scope: DashboardUpdateScope): void {

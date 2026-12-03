@@ -1,6 +1,6 @@
 "use server";
 
-import { allocateToRound, updateRoundStatuses, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache } from "@/lib/googleSheets";
+import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache } from "@/lib/googleSheets";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
@@ -8,6 +8,7 @@ import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { createInterviewAssignment, deleteInterviewAssignment, getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/interviewAssignments";
 import { buildQuizMap, extractQuizSheetId } from "@/lib/quizScore";
 import { normalizeSyncPhone } from "@/lib/projectGradeSync";
+import { checkAllocatable, findRegistrationColumns, type AllocationReport } from "@/lib/roundMembership";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -209,20 +210,98 @@ export async function syncInterviewStatusesAction() {
   }
 }
 
-export async function allocateToRoundAction(roundName: string, payload: { originalRow: (string | number | boolean)[], rowNumber: number }[]) {
+/**
+ * P5 ALLOCATION HARDENING. system_admin only. NEVER trusts client data:
+ * re-reads Form_Responses_1 server-side per row; verifies the row still
+ * exists, Interview ∈ {Approved, Pass}, and Round is empty; only then
+ * appends + writes Round. Payload `originalRow` is IGNORED. Returns a
+ * batch report: allocated count + per-row failures. Writes go through the
+ * serialized write queue; caches invalidated; ActivityLog + SSE emitted.
+ */
+export async function allocateToRoundAction(roundName: string, payload: { originalRow?: (string | number | boolean)[], rowNumber: number }[]) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "system_admin") {
       return { success: false, error: "Unauthorized" };
     }
+    if (!roundName || roundName.trim() === "") {
+      return { success: false, error: "Round name is empty" };
+    }
 
-    const passedRows = payload.map(p => p.originalRow);
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
 
-    if (passedRows.length > 0) {
-      await allocateToRound(roundName, passedRows);
+    // Server-side source of truth — read the master sheet ONCE, re-read per row.
+    const headers = await readRegistrationHeaders(spreadsheetId);
+    const mainRows = await readMainRegistrationSheet(spreadsheetId); // excludes header; sheet row = j + 2
+    const cols = findRegistrationColumns(headers);
+    if (mainRows.length === 0) {
+      return { success: false, error: "Could not read applications — please retry." };
+    }
 
-      // Update the "Round" column for passed students on the Main Registration Sheet
-      await updateRoundStatuses(roundName, payload.map(p => ({ rowNumber: p.rowNumber })));
+    // Ensure the Round column exists (create header if missing).
+    let roundColIndex = cols.roundIdx;
+    if (roundColIndex === -1) {
+      roundColIndex = headers.length;
+      const sheets = await getAuthClient();
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'Form_Responses_1'!${getColumnLetter(roundColIndex)}1`,
+        valueInputOption: "USER_ENTERED",
+        requestBody: { values: [["Round"]] },
+      });
+    }
+    const roundColLetter = getColumnLetter(roundColIndex);
+
+    const report: AllocationReport = { allocated: 0, failed: [] };
+    const seen = new Set<number>();
+    const valid: { rowNumber: number; regRow: (string | number | boolean)[] }[] = [];
+
+    for (const item of payload ?? []) {
+      const rn = Number(item?.rowNumber);
+      if (!Number.isInteger(rn) || rn < 2) {
+        report.failed.push({ rowNumber: Number.isFinite(rn) ? rn : -1, error: "Invalid row number" });
+        continue;
+      }
+      if (seen.has(rn)) {
+        report.failed.push({ rowNumber: rn, error: "Duplicate row in request" });
+        continue;
+      }
+      seen.add(rn);
+
+      // Re-read THIS row server-side; ignore any client-sent originalRow.
+      const regRow = mainRows[rn - 2];
+      if (!regRow) {
+        report.failed.push({ rowNumber: rn, error: "Row not found on Form_Responses_1" });
+        continue;
+      }
+      const interview = cols.interviewIdx !== -1 ? regRow[cols.interviewIdx] : "";
+      const roundCell = roundColIndex !== -1 ? regRow[roundColIndex] : "";
+      const check = checkAllocatable({ interview, roundCell, roundName });
+      if (!check.ok) {
+        report.failed.push({ rowNumber: rn, error: check.error });
+        continue;
+      }
+      valid.push({ rowNumber: rn, regRow });
+    }
+
+    if (valid.length > 0) {
+      // Append sanitized registration rows to the round tab.
+      await allocateToRound(roundName, valid.map(v => v.regRow));
+
+      // Write Round on master through the serialized write queue.
+      const { jobId } = enqueueBatchJob({
+        label: `Allocate ${valid.length} to ${roundName}`,
+        spreadsheetId,
+        entries: valid.map(v => ({
+          range: `'Form_Responses_1'!${roundColLetter}${v.rowNumber}`,
+          values: [[roundName]],
+        })),
+        createdBy: session.user.email || "",
+        invalidateTabs: ["Form_Responses_1"],
+      });
+      void jobId;
+      report.allocated = valid.length;
     }
 
     // Refresh any pages that depend on this data
@@ -237,10 +316,12 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       actor: session.user.email || "",
       action: "allocate",
       round: roundName,
-      detail: `${passedRows.length} students`,
+      detail: `${report.allocated} students allocated, ${report.failed.length} rejected`, // no PII
     });
 
-    return { success: true };
+    // Batch error report: overall success iff nothing was requested-failed
+    // is not the contract — caller inspects allocated/failed per row.
+    return { success: true, ...report };
   } catch (error: unknown) {
     console.error("Failed to allocate to round:", error);
     const msg = error instanceof Error ? error.message : "Failed to allocate";
