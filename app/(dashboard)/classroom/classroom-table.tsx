@@ -833,7 +833,12 @@ export function ClassroomTable({
                   }`}
                 >
                   <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100">
-                    <StudentNameButton name={student.name} phone={student.phone} className="w-full" />
+                    <StudentNameButton
+                      name={student.name}
+                      phone={student.phone}
+                      nationalId={student.nationalId}
+                      className="w-full"
+                    />
                     {(disqualified || passed) && (
                       <span className="mt-1 flex flex-wrap gap-1">
                         {disqualified && (
