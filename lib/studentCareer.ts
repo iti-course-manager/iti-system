@@ -97,6 +97,8 @@ export type StudentCareer = {
   enrollments: CareerEnrollment[];
   certificates: Certificate[];
   summary: CareerSummary;
+  conflicts: CareerMatchConflict[];
+  identityIncomplete: boolean;
 };
 
 export type CareerMatchConflictKind = "id-phone-mismatch" | "multiple-ids";
@@ -257,6 +259,8 @@ export function buildStudentCareer(input: {
   applications: CareerApplication[];
   enrollments: CareerEnrollment[];
   certificates?: Certificate[];
+  conflicts?: CareerMatchConflict[];
+  identityIncomplete?: boolean;
   canViewContact: boolean;
 }): StudentCareer {
   const applications = [...input.applications].sort(
@@ -291,5 +295,7 @@ export function buildStudentCareer(input: {
       certificateCount: certificates.filter((c) => c.status === "issued").length,
       courseFails: input.enrollments.filter((e) => FAILED_ENROLLMENT_STATUSES.has(e.status)).length,
     },
+    conflicts: input.conflicts ?? [],
+    identityIncomplete: input.identityIncomplete ?? nationalId === "",
   };
 }

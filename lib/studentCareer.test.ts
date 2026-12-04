@@ -163,6 +163,39 @@ describe("buildStudentCareer", () => {
     expect(career.enrollments[0]?.nationalId).toBeUndefined();
     expect(career.enrollments[0]?.phone).toBeUndefined();
   });
+
+  it("carries identity conflicts and the incomplete flag into the career", () => {
+    const career = buildStudentCareer({
+      phone: "01012345678",
+      displayName: "Ahmed Samy",
+      applications: [app()],
+      enrollments: [enr()],
+      conflicts: [
+        {
+          kind: "multiple-ids",
+          message: "Multiple National IDs share this phone number; identity was not merged.",
+        },
+      ],
+      identityIncomplete: true,
+      canViewContact: true,
+    });
+    expect(career.conflicts).toHaveLength(1);
+    expect(career.conflicts[0]?.kind).toBe("multiple-ids");
+    expect(career.identityIncomplete).toBe(true);
+  });
+
+  it("marks the career identity-complete when a valid ID resolves it", () => {
+    const career = buildStudentCareer({
+      nationalId: "29801011234567",
+      phone: "01012345678",
+      displayName: "Ahmed Samy",
+      applications: [app()],
+      enrollments: [enr()],
+      canViewContact: true,
+    });
+    expect(career.identityIncomplete).toBe(false);
+    expect(career.conflicts).toEqual([]);
+  });
 });
 
 const cert = (over: Partial<Certificate> = {}): Certificate => ({
