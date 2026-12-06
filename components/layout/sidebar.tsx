@@ -9,7 +9,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   CalendarCheck,
-  ClipboardList,
   Filter,
   GraduationCap,
   LayoutDashboard,
