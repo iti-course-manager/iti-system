@@ -17,6 +17,8 @@ export type RoundStudent = {
   nationalId: string;
   attendance: Record<string, string>;
   tasks: Record<string, string>;
+  /** Per-task integrity flag, keyed by lowercased task header. */
+  taskFlags?: Record<string, "" | "ai" | "copied">;
   projectGrade?: string;
   quizGrade?: string;
   bonusPoints?: string;
@@ -160,8 +162,12 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
     });
 
     const tasks: Record<string, string> = {};
+    const taskFlags: Record<string, "" | "ai" | "copied"> = {};
     taskNames.forEach((task, i) => {
       tasks[task] = row[startColIndex + attendanceDays.length + i] || "";
+      const sourceIdx = normalizedHeaders.indexOf(`${task.toLowerCase().trim()} source`);
+      const rawFlag = sourceIdx !== -1 ? String(row[sourceIdx] || "").trim().toLowerCase() : "";
+      taskFlags[task.toLowerCase().trim()] = rawFlag === "ai" || rawFlag === "copied" ? rawFlag : "";
     });
 
     const projectIdx = startColIndex + attendanceDays.length + taskNames.length;
@@ -181,6 +187,7 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
       nationalId: nationalIdColIdx !== -1 ? String(row[nationalIdColIdx] || "").trim() : "",
       attendance,
       tasks,
+      taskFlags,
       projectGrade: projectColIdx !== -1 ? row[projectColIdx] || "" : row[projectIdx] || "",
       quizGrade: quizColIdx !== -1 ? row[quizColIdx] || "" : row[projectIdx + 1] || "",
       bonusPoints: bonusColIdx !== -1 ? row[bonusColIdx] || "" : row[projectIdx + 2] || "",
