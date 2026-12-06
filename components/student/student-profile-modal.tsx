@@ -1,17 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, UserRound, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Award,
+  Download,
+  Plus,
+  ShieldAlert,
+  UserRound,
+  X,
+} from "lucide-react";
 import { getStudentCareerAction } from "@/app/(dashboard)/student/actions";
+import {
+  issueCertificateAction,
+  revokeCertificateAction,
+} from "@/app/(dashboard)/student/certificateActions";
+import type { Certificate } from "@/lib/certificates";
 import type { StudentCareer } from "@/lib/studentCareer";
 import { EmptyState } from "@/components/ui/empty-state";
 
 function StatusPill({ status }: { status: string }) {
   const tone =
-    status === "Pass"
+    status === "Pass" || status === "Approved"
       ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-      : status === "Disqualified" || status === "Reject"
+      : status === "Disqualified" || status === "Reject" || status === "Rejected"
         ? "border-rose-500/30 bg-rose-500/15 text-rose-300"
         : status === "Waitlist"
           ? "border-amber-500/30 bg-amber-500/15 text-amber-300"
@@ -44,58 +57,73 @@ function attendanceTone(value: string): string {
   return "border-white/10 bg-white/[0.04] text-zinc-500";
 }
 
+function certificateTone(status: Certificate["status"]): string {
+  return status === "issued"
+    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+    : "border-zinc-500/30 bg-zinc-500/15 text-zinc-400";
+}
+
 /**
  * Full 360° student profile: every application + every round enrollment,
- * fetched on open through the scope-enforcing server action. Contact
+ * fetched on open through the scope-enforcing server action. The P3 identity
+ * key is the National ID, with a phone fallback for legacy rows. Contact
  * columns arrive only for roles allowed to see them.
  */
 export function StudentProfileModal({
   phone,
+  nationalId,
   onClose,
 }: {
   phone: string | null;
+  nationalId?: string | null;
   onClose: () => void;
 }) {
   const [career, setCareer] = useState<StudentCareer | null>(null);
   const [found, setFound] = useState(true);
+  const [canIssueCertificates, setCanIssueCertificates] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [certError, setCertError] = useState<string | null>(null);
+  const [issuingRound, setIssuingRound] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
   const [isBuildingPdf, setIsBuildingPdf] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!phone) return;
-    let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fresh fetch per opened profile, mirrors InterviewTableRow prop sync
+  const open = Boolean(phone || nationalId);
+
+  const loadCareer = useCallback(async (): Promise<void> => {
+    if (!phone && !nationalId) return;
     setLoading(true);
     setError(null);
     setCareer(null);
     setFound(true);
-    void (async () => {
-      const res = await getStudentCareerAction(phone);
-      if (cancelled) return;
-      setLoading(false);
-      if (!res.success) {
-        setError(res.error);
-        return;
-      }
-      setCareer(res.career);
-      setFound(res.found);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [phone]);
+    const res = await getStudentCareerAction(phone ?? "", nationalId ?? undefined);
+    setLoading(false);
+    if (!res.success) {
+      setError(res.error);
+      return;
+    }
+    setCareer(res.career);
+    setFound(res.found);
+    setCanIssueCertificates(res.canIssueCertificates);
+  }, [phone, nationalId]);
 
   useEffect(() => {
-    if (!phone) return;
+    if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fresh fetch per opened profile, mirrors InterviewTableRow prop sync
+    void loadCareer();
+  }, [open, loadCareer]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [phone, onClose]);
+  }, [open, onClose]);
 
-  const downloadPdf = async () => {
+  const downloadCareerPdf = async () => {
     if (!career) return;
     setIsBuildingPdf(true);
     try {
@@ -117,16 +145,24 @@ export function StudentProfileModal({
           `Present ${e.presentDays}/${e.totalDays} · Total ${e.total || "—"}`,
         ]);
       }
+      for (const c of career.certificates) {
+        rows.push([
+          `Certificate · ${c.issuedAt || "undated"}`,
+          c.course,
+          c.status,
+          `${c.round || "—"} · ${c.certificateId}`,
+        ]);
+      }
       const doc = buildReportPdf({
         title: `Student Career — ${career.displayName}`,
-        subtitle: `${career.applications.length} applications · ${career.enrollments.length} rounds`,
+        subtitle: `${career.applications.length} applications · ${career.enrollments.length} rounds · ${career.certificates.length} certificates`,
         columns: ["Entry", "Course", "Status", "Details"],
         rows,
         summary: [
           { label: "Applications", value: String(career.summary.applicationCount) },
           { label: "Rounds", value: String(career.summary.roundCount) },
-          { label: "Interview passes", value: String(career.summary.interviewPasses) },
           { label: "Course passes", value: String(career.summary.coursePasses) },
+          { label: "Certificates", value: String(career.summary.certificateCount) },
         ],
       });
       doc.save(`career-${career.displayName.replace(/\s+/g, "-")}.pdf`);
@@ -135,9 +171,72 @@ export function StudentProfileModal({
     }
   };
 
+  const downloadCertificatePdf = async (certificate: Certificate) => {
+    setDownloadingId(certificate.certificateId);
+    setCertError(null);
+    try {
+      const { buildCertificatePdf } = await import("@/lib/certificatePdf");
+      buildCertificatePdf(certificate).save(
+        `certificate-${certificate.certificateId.replace(/[^\w-]+/g, "-")}.pdf`,
+      );
+    } catch {
+      setCertError("Failed to build the certificate PDF.");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const issueCertificate = async (round: string) => {
+    if (!career?.nationalId) return;
+    setIssuingRound(round);
+    setCertError(null);
+    try {
+      const res = await issueCertificateAction({ nationalId: career.nationalId, round });
+      if (!res.success) {
+        setCertError(res.error);
+        return;
+      }
+      await loadCareer();
+    } finally {
+      setIssuingRound(null);
+    }
+  };
+
+  const revokeCertificate = async (certificateId: string) => {
+    setRevokingId(certificateId);
+    setCertError(null);
+    try {
+      const res = await revokeCertificateAction(certificateId);
+      if (!res.success) {
+        setCertError(res.error);
+        return;
+      }
+      await loadCareer();
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
+  const activeCertificateFor = (course: string, round: string): Certificate | undefined =>
+    career?.certificates.find(
+      (c) =>
+        c.status === "issued" &&
+        c.course.trim() === course.trim() &&
+        c.round.trim() === round.trim(),
+    );
+
+  const eligibleEnrollments =
+    career?.enrollments.filter(
+      (e) =>
+        e.finalized &&
+        (e.finalStatus.trim() === "Pass" || e.status === "Pass") &&
+        career.nationalId !== "" &&
+        !activeCertificateFor(e.course, e.round),
+    ) ?? [];
+
   return (
     <AnimatePresence>
-      {phone && (
+      {open && (
         <motion.div
           key="student-profile"
           initial={{ opacity: 0 }}
@@ -148,7 +247,7 @@ export function StudentProfileModal({
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label={`Student profile`}
+          aria-label="Student profile"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
@@ -168,7 +267,11 @@ export function StudentProfileModal({
                     {career?.displayName ?? "Loading…"}
                   </h3>
                   <p className="truncate font-mono text-[11px] text-zinc-500">
-                    {career?.phone ? career.phone : "Student career"}
+                    {career?.nationalId
+                      ? `ID ${career.nationalId}`
+                      : career?.phone
+                        ? career.phone
+                        : phone || "Student career"}
                   </p>
                 </div>
               </div>
@@ -201,18 +304,131 @@ export function StudentProfileModal({
               {!loading && !error && career && !found && (
                 <EmptyState
                   icon={UserRound}
-                  title="No records found for this number."
-                  hint="The career joins registration rows and round enrollments by phone — nothing matched."
+                  title="No records found for this identity."
+                  hint="The career joins registration rows and round enrollments by National ID, falling back to phone for legacy rows."
                 />
               )}
               {!loading && !error && career && found && (
                 <>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {(career.identityIncomplete || career.conflicts.length > 0) && (
+                    <div className="space-y-2">
+                      {career.identityIncomplete && (
+                        <p className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+                          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                          No National ID is on file for this student yet; the profile was resolved
+                          by phone. Add the ID to a row to lock the identity.
+                        </p>
+                      )}
+                      {career.conflicts.map((conflict, i) => (
+                        <p
+                          key={`${conflict.kind}-${i}`}
+                          className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200"
+                        >
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                          {conflict.message}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  {career.nationalId && career.personal && (
+                    <section className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+                      <h4 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                        Identity
+                      </h4>
+                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <Stat label="National ID" value={career.nationalId} />
+                        <Stat label="Birthdate" value={career.personal.birthdate || "—"} />
+                        <Stat label="Gender" value={career.personal.gender || "—"} />
+                        <Stat label="Governorate" value={career.personal.governorate || "—"} />
+                      </div>
+                    </section>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     <Stat label="Applications" value={String(career.summary.applicationCount)} />
                     <Stat label="Rounds" value={String(career.summary.roundCount)} />
                     <Stat label="Interview passes" value={String(career.summary.interviewPasses)} />
                     <Stat label="Course passes" value={String(career.summary.coursePasses)} />
+                    <Stat label="Certificates" value={String(career.summary.certificateCount)} />
                   </div>
+
+                  <section className="space-y-2">
+                    <h4 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                      Certificates
+                    </h4>
+                    {certError && (
+                      <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-xs text-rose-300">
+                        {certError}
+                      </p>
+                    )}
+                    {career.certificates.map((certificate) => (
+                      <div
+                        key={certificate.certificateId}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-semibold text-zinc-100">
+                            <Award className="mr-1.5 inline h-4 w-4 text-rose-300" />
+                            {certificate.course}
+                            <span className="ml-2 font-mono text-[11px] font-normal text-zinc-500">
+                              {certificate.round || "—"}
+                            </span>
+                          </p>
+                          <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                            {certificate.certificateId} · {certificate.issuedAt || "undated"}
+                            {certificate.total ? ` · Total ${certificate.total}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${certificateTone(certificate.status)}`}
+                          >
+                            {certificate.status}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void downloadCertificatePdf(certificate)}
+                            disabled={downloadingId === certificate.certificateId}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-[11px] font-semibold text-zinc-300 transition-colors hover:bg-white/[0.08] disabled:opacity-50"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            {downloadingId === certificate.certificateId ? "Building…" : "PDF"}
+                          </button>
+                          {canIssueCertificates && certificate.status === "issued" && (
+                            <button
+                              type="button"
+                              onClick={() => void revokeCertificate(certificate.certificateId)}
+                              disabled={revokingId === certificate.certificateId}
+                              className="inline-flex h-9 items-center rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 text-[11px] font-semibold text-rose-300 transition-colors hover:bg-rose-500/20 disabled:opacity-50"
+                            >
+                              {revokingId === certificate.certificateId ? "Revoking…" : "Revoke"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {career.certificates.length === 0 && (
+                      <p className="text-xs text-zinc-600">No certificates issued yet.</p>
+                    )}
+
+                    {canIssueCertificates && eligibleEnrollments.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {eligibleEnrollments.map((e) => (
+                          <button
+                            key={e.round}
+                            type="button"
+                            onClick={() => void issueCertificate(e.round)}
+                            disabled={issuingRound === e.round}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 text-[11px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:opacity-50"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            {issuingRound === e.round ? "Issuing…" : `Issue · ${e.round}`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
 
                   <section className="space-y-2">
                     <h4 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
@@ -332,7 +548,7 @@ export function StudentProfileModal({
               <div className="flex flex-wrap justify-end gap-2 border-t border-white/[0.06] bg-black/40 p-4">
                 <button
                   type="button"
-                  onClick={downloadPdf}
+                  onClick={downloadCareerPdf}
                   disabled={isBuildingPdf}
                   className="btn-blood h-11 px-5 text-xs disabled:opacity-50"
                 >
@@ -352,30 +568,37 @@ export function StudentProfileModal({
 export function StudentNameButton({
   name,
   phone,
+  nationalId,
   className,
   title,
 }: {
   name: string;
   phone: string;
+  nationalId?: string;
   className?: string;
   title?: string;
 }) {
-  const [openPhone, setOpenPhone] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ phone: string; nationalId: string } | null>(null);
   const usablePhone = phone && phone !== "Unknown" ? phone : "";
-  if (!usablePhone) {
+  const usableId = nationalId && nationalId !== "Unknown" ? nationalId : "";
+  if (!usablePhone && !usableId) {
     return <span className={className}>{name}</span>;
   }
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpenPhone(usablePhone)}
+        onClick={() => setOpen({ phone: usablePhone, nationalId: usableId })}
         title={title ?? `Open career profile for ${name}`}
         className={`inline-flex min-h-[44px] min-w-0 cursor-pointer items-center text-left underline-offset-4 transition-colors hover:text-white hover:underline ${className ?? ""}`}
       >
         <span className="block min-w-0 flex-1 truncate" title={name}>{name}</span>
       </button>
-      <StudentProfileModal phone={openPhone} onClose={() => setOpenPhone(null)} />
+      <StudentProfileModal
+        phone={open?.phone || null}
+        nationalId={open?.nationalId || null}
+        onClose={() => setOpen(null)}
+      />
     </>
   );
 }

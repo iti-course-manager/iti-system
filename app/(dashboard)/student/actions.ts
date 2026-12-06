@@ -19,8 +19,11 @@ import {
   parseGradeScore,
 } from "@/lib/classroomStatus";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
+import { getCertificatesForStudent } from "@/lib/certificateStore";
 import {
   buildStudentCareer,
+  matchStudentCareer,
+  normalizeCareerNationalId,
   normalizeCareerPhone,
   type CareerApplication,
   type CareerEnrollment,
@@ -28,7 +31,13 @@ import {
 } from "@/lib/studentCareer";
 
 export type StudentCareerResult =
-  | { success: true; career: StudentCareer; found: boolean }
+  | {
+      success: true;
+      career: StudentCareer;
+      found: boolean;
+      /** Server-derived permission flag; the UI never decides certificate rights. */
+      canIssueCertificates: boolean;
+    }
   | { success: false; error: string };
 
 function lowered(headers: string[]): string[] {
@@ -40,14 +49,20 @@ function findHeader(headers: string[], predicate: (h: string) => boolean): numbe
 }
 
 /**
- * Full 360° career for one student, joined across tabs by normalized phone.
+ * Full 360° career for one student. P3 identity key is the National ID; the
+ * caller may pass that plus the phone from the row it clicked, and resolution
+ * falls back to the phone when a legacy row has no ID yet.
+ *
  * Reads are batched per click through the existing cached readers (no write
  * quota involved). Scope is enforced here, never in the UI: staff only ever
  * receive rounds in their assignedRounds and applications inside their own
  * interview-assignment scope; contact columns only go to roles that may see
  * them in the tables (everyone except instructors).
  */
-export async function getStudentCareerAction(rawPhone: string): Promise<StudentCareerResult> {
+export async function getStudentCareerAction(
+  rawPhone: string,
+  rawNationalId?: string,
+): Promise<StudentCareerResult> {
   const session = await getRequiredSession();
   const role = session.user.role;
   const isAdmin = role === "admin" || role === "system_admin";
@@ -55,7 +70,16 @@ export async function getStudentCareerAction(rawPhone: string): Promise<StudentC
   const canViewContact = role !== "instructor";
 
   const phone = normalizeCareerPhone(rawPhone);
-  if (!phone) return { success: false, error: "No phone number to look up." };
+  const nationalId = normalizeCareerNationalId(rawNationalId);
+  if (!phone && !nationalId) {
+    return { success: false, error: "No phone number or National ID to look up." };
+  }
+
+  const rowMatchesIdentity = (rowPhone: string, rowId: string): boolean => {
+    if (phone !== "" && normalizeCareerPhone(rowPhone) === phone) return true;
+    if (nationalId !== "" && normalizeCareerNationalId(rowId) === nationalId) return true;
+    return false;
+  };
 
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!sheetId) return { success: false, error: "Sheets are not configured." };
@@ -93,7 +117,8 @@ export async function getStudentCareerAction(rawPhone: string): Promise<StudentC
   let displayName = "";
   regRows.forEach((row, index) => {
     const cell = row[phoneCol !== -1 ? phoneCol : 5] || "";
-    if (normalizeCareerPhone(cell) !== phone) return;
+    const rowId = nationalIdCol !== -1 ? String(row[nationalIdCol] || "").trim() : "";
+    if (!rowMatchesIdentity(cell, rowId)) return;
     const course = normalizeCourseName(row[9] || "") || "Unknown";
     const university = String(row[6] || "").trim();
     const faculty = String(row[7] || "").trim();
@@ -110,7 +135,7 @@ export async function getStudentCareerAction(rawPhone: string): Promise<StudentC
       name,
       phone: cell,
       email: emailCol !== -1 ? String(row[emailCol] || "").trim() : "",
-      nationalId: nationalIdCol !== -1 ? String(row[nationalIdCol] || "").trim() : "",
+      nationalId: rowId,
       university,
       faculty,
       course,
@@ -151,6 +176,7 @@ export async function getStudentCareerAction(rawPhone: string): Promise<StudentC
       if (rows.length === 0) return;
       const rh = rows[0].map((h) => String(h).toLowerCase().trim());
       const rPhoneCol = rh.findIndex((h) => h.includes("phone"));
+      const rNationalIdCol = rh.findIndex((h) => h === "id" || h.includes("national"));
       const days = rh.filter((h) => h.includes("day ") || h.includes("attendance day"));
       const tasks = rh.filter(
         (h) => h.includes("task ") || (h.includes("task") && /\d/.test(h)),
@@ -164,7 +190,8 @@ export async function getStudentCareerAction(rawPhone: string): Promise<StudentC
 
       for (const row of rows.slice(1)) {
         const cell = row[rPhoneCol !== -1 ? rPhoneCol : 5] || "";
-        if (normalizeCareerPhone(cell) !== phone) continue;
+        const rowId = rNationalIdCol !== -1 ? String(row[rNationalIdCol] || "").trim() : "";
+        if (!rowMatchesIdentity(cell, rowId)) continue;
         const name = row[3] || row[2] || "Unknown";
         if (!displayName && name !== "Unknown") displayName = name;
         const attendance: Record<string, string> = {};
@@ -217,21 +244,34 @@ export async function getStudentCareerAction(rawPhone: string): Promise<StudentC
           total: totalCol !== -1 ? String(row[totalCol] || "") : "",
           finalStatus: statusCol !== -1 ? String(row[statusCol] || "") : "",
           finalized: finalizedNames.has(round),
+          nationalId: rowId,
+          phone: cell,
         });
       }
     }),
   );
 
+  const match = matchStudentCareer({ nationalId, phone, applications, enrollments });
+  const resolvedNationalId = match.nationalId;
+  const certificates = resolvedNationalId
+    ? await getCertificatesForStudent(resolvedNationalId).catch(() => [])
+    : [];
+
   const career = buildStudentCareer({
-    phone,
-    displayName: displayName || phone,
-    applications,
-    enrollments,
+    nationalId: resolvedNationalId,
+    phone: match.phone || phone,
+    displayName: displayName || match.phone || phone || "Student",
+    applications: match.applications,
+    enrollments: match.enrollments,
+    certificates,
+    conflicts: match.conflicts,
+    identityIncomplete: match.identityIncomplete,
     canViewContact,
   });
   return {
     success: true,
     career,
-    found: applications.length + enrollments.length > 0,
+    found: match.applications.length + match.enrollments.length > 0,
+    canIssueCertificates: isAdmin,
   };
 }

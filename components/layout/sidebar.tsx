@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
+  BookOpen,
   CalendarCheck,
+  ClipboardList,
   Filter,
   GraduationCap,
   LayoutDashboard,
@@ -29,6 +31,7 @@ const adminLinks = [
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
   { href: "/grades", label: "Final Grades", icon: GraduationCap },
+  { href: "/quizzes", label: "Question Bank", icon: BookOpen },
   { href: "/data-manager", label: "Data Manager", icon: Database, systemAdminOnly: true },
   { href: "/profile", label: "My Profile", icon: UserRound },
 ];
