@@ -1,4 +1,4 @@
-import { emitter } from "@/lib/emitter";
+﻿import { emitter } from "@/lib/emitter";
 
 // Server-only: wraps the Node EventEmitter. Client components must use
 // EventSource against /api/stream instead — never import this module.
@@ -15,7 +15,8 @@ export type DashboardUpdateScope =
   // P5 round membership hardening:
   | "member-add"
   | "member-remove"
-  | "member-transfer";
+  | "member-transfer"
+  | "certificate";
 
 /** Notifies open dashboards that aggregate numbers may have changed. */
 export function emitDashboardUpdate(scope: DashboardUpdateScope): void {

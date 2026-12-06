@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import {
   filterRoundTabs,
@@ -7,6 +7,7 @@ import {
 } from "@/lib/googleSheets";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getRequiredSession } from "@/lib/session";
+import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 import {
   issueCertificate,
   revokeCertificate,
@@ -92,7 +93,7 @@ export async function issueCertificateAction(input: {
   const finalStatus = cell(row, finalStatusCol) || cell(row, headerIndex(headers, (h) => h.includes("status")));
   const finalizedRound = finalized.some((entry) => entry.round === round);
 
-  return issueCertificate({
+  const result = await issueCertificate({
     nationalId,
     studentName,
     course,
@@ -103,6 +104,8 @@ export async function issueCertificateAction(input: {
     finalStatus,
     issuedBy: session.user.email || "",
   });
+  if (result.success) emitDashboardUpdate("certificate");
+  return result;
 }
 
 export async function revokeCertificateAction(certificateId: string): Promise<RevokeCertificateResult> {
@@ -111,5 +114,7 @@ export async function revokeCertificateAction(certificateId: string): Promise<Re
   if (role !== "admin" && role !== "system_admin") {
     return { success: false, error: "Only administrators can revoke certificates." };
   }
-  return revokeCertificate(certificateId, session.user.email || "");
+  const result = await revokeCertificate(certificateId, session.user.email || "");
+  if (result.success) emitDashboardUpdate("certificate");
+  return result;
 }

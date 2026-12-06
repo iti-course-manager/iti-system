@@ -46,7 +46,9 @@ set at creation time.
 
 ## How it works
 
-**Pipeline:** Interviews → Allocate → Classroom → Final Grades.
+**Pipeline:** Interviews → Allocate → Classroom → Final Grades. For the full
+role/data-flow reference, see the in-app **[System Guide](/guide)** (available
+to all signed-in roles) and `ARCHITECTURE.md`.
 
 - **Interviews** (admins; assigned instructors get a locked view) — triage
   applicants from the registration sheet (`Pass` / `Waitlist` / `Reject`),

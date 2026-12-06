@@ -32,12 +32,14 @@ const adminLinks = [
   { href: "/grades", label: "Final Grades", icon: GraduationCap },
   { href: "/quizzes", label: "Question Bank", icon: BookOpen },
   { href: "/data-manager", label: "Data Manager", icon: Database, systemAdminOnly: true },
+  { href: "/guide", label: "Guide", icon: BookOpen },
   { href: "/profile", label: "My Profile", icon: UserRound },
 ];
 
 const coordinatorLinks = [
   { href: "/coordinator", label: "Dashboard", icon: LayoutDashboard },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
+  { href: "/guide", label: "Guide", icon: BookOpen },
   { href: "/profile", label: "My Profile", icon: UserRound },
 ];
 
@@ -45,6 +47,7 @@ const instructorLinks = [
   { href: "/instructor", label: "Dashboard", icon: LayoutDashboard },
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
+  { href: "/guide", label: "Guide", icon: BookOpen },
   { href: "/profile", label: "My Profile", icon: UserRound },
 ];
 

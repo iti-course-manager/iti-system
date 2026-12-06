@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
@@ -25,6 +25,7 @@ import type {
   OverviewRound,
 } from "@/lib/dashboardOverview";
 import type { StaffCoverage } from "@/lib/dashboardStats";
+import type { ExamAnalyticsRow, CertificateAnalyticsRow } from "@/lib/examAnalytics";
 
 export type ActionItem = {
   title: string;
@@ -773,5 +774,94 @@ export function AtRiskTable({
         </p>
       ) : null}
     </section>
+  );
+}
+
+
+export function ExamAnalyticsPanel({ rows }: { rows: ExamAnalyticsRow[] }) {
+  return (
+    <div className="glass-panel animate-rise overflow-hidden p-5">
+      <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+        Exam / quiz outcomes
+      </h2>
+      <p className="mt-1 text-xs text-zinc-500">Submitted and graded attempts by course and quiz version.</p>
+      {rows.length === 0 ? (
+        <p className="mt-4 text-sm text-zinc-500">No submitted exam attempts yet.</p>
+      ) : (
+        <div className="mt-4 overflow-x-auto">
+          <table className="min-w-full text-left text-[13px]">
+            <thead className="text-zinc-500">
+              <tr className="border-b border-white/10">
+                <th className="py-2 pr-3 font-semibold">Course</th>
+                <th className="py-2 pr-3 font-semibold">Variant</th>
+                <th className="py-2 pr-3 font-semibold">Attempts</th>
+                <th className="py-2 pr-3 font-semibold">Pass rate</th>
+                <th className="py-2 font-semibold">Avg score</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {rows.map((row) => (
+                <tr key={row.key}>
+                  <td className="py-2 pr-3 font-medium text-zinc-200">{row.course}</td>
+                  <td className="py-2 pr-3 font-mono text-xs text-rose-300">{row.variant}</td>
+                  <td className="py-2 pr-3 tabular-nums text-zinc-300">{row.attempts}</td>
+                  <td className="py-2 pr-3">
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${row.passRate >= 70 ? "bg-emerald-500/15 text-emerald-300" : row.passRate >= 40 ? "bg-amber-500/15 text-amber-300" : "bg-rose-500/15 text-rose-300"}`}>
+                      {row.passRate}%
+                    </span>
+                  </td>
+                  <td className="py-2 tabular-nums text-zinc-300">{row.averageScore}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CertificateAnalyticsPanel({ rows }: { rows: CertificateAnalyticsRow[] }) {
+  const totalIssued = rows.reduce((s, r) => s + r.issued, 0);
+  const totalRevoked = rows.reduce((s, r) => s + r.revoked, 0);
+  return (
+    <div className="glass-panel animate-rise overflow-hidden p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+            Certificates
+          </h2>
+          <p className="mt-1 text-xs text-zinc-500">Issued and revoked records by course.</p>
+        </div>
+        <div className="text-right text-xs text-zinc-400">
+          <div><span className="font-semibold text-emerald-300 tabular-nums">{totalIssued}</span> issued</div>
+          <div><span className="font-semibold text-rose-300 tabular-nums">{totalRevoked}</span> revoked</div>
+        </div>
+      </div>
+      {rows.length === 0 ? (
+        <p className="mt-4 text-sm text-zinc-500">No certificates issued yet.</p>
+      ) : (
+        <div className="mt-4 space-y-2">
+          {rows.map((row) => {
+            const total = row.issued + row.revoked;
+            const issuedPct = total > 0 ? (row.issued / total) * 100 : 0;
+            return (
+              <div key={row.course} className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <div className="flex items-center justify-between gap-3 text-[13px]">
+                  <span className="font-medium text-zinc-200">{row.course}</span>
+                  <span className="text-xs text-zinc-400">
+                    <span className="text-emerald-300 tabular-nums">{row.issued}</span> issued · <span className="text-rose-300 tabular-nums">{row.revoked}</span> revoked
+                  </span>
+                </div>
+                <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="bg-emerald-500" style={{ width: `${issuedPct}%` }} />
+                  <div className="bg-rose-500" style={{ width: `${100 - issuedPct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

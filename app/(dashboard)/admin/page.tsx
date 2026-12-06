@@ -1,10 +1,12 @@
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+﻿import { DashboardShell } from "@/components/layout/dashboard-shell";
 import {
   ActionList,
   ActivityFeed,
   AtRiskTable,
+  CertificateAnalyticsPanel,
   DataQualityWidget,
   DisqualificationBreakdown,
+  ExamAnalyticsPanel,
   FinalizationHistory,
   FunnelCards,
   GradeDistribution,
@@ -42,6 +44,9 @@ import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getInterviewAssignments } from "@/lib/interviewAssignments";
 import { getSystemUsers } from "@/lib/users";
 import { displayNameOf } from "@/lib/userProfile";
+import { getExamAttempts } from "@/lib/examAttemptStore";
+import { getAllCertificates } from "@/lib/certificateStore";
+import { computeCertificateAnalytics, computeExamAnalytics } from "@/lib/examAnalytics";
 import { AdminAnalytics } from "./admin-analytics";
 
 export default async function AdminDashboardPage() {
@@ -53,7 +58,7 @@ export default async function AdminDashboardPage() {
   }
 
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
-  const [overview, allRows, headers, assignments, users, finalized, activity] =
+  const [overview, allRows, headers, assignments, users, finalized, activity, examAttempts, certificates] =
     await Promise.all([
       getDashboardOverview(),
       sheetId
@@ -66,6 +71,8 @@ export default async function AdminDashboardPage() {
       getSystemUsers().catch(() => []),
       getFinalizedRounds().catch(() => []),
       getRecentActivity(15).catch(() => []),
+      getExamAttempts().catch(() => []),
+      getAllCertificates().catch(() => []),
     ]);
 
   const activeRounds = overview.rounds.filter((r) => !r.finalized);
@@ -103,6 +110,9 @@ export default async function AdminDashboardPage() {
     })),
     overview.rounds.map((r) => r.name),
   );
+
+  const examAnalytics = computeExamAnalytics(examAttempts);
+  const certificateAnalytics = computeCertificateAnalytics(certificates);
 
   const actions: ActionItem[] = [];
   if (overview.funnel.unallocatedPass > 0) {
@@ -240,6 +250,11 @@ export default async function AdminDashboardPage() {
         <FinalizationHistory rounds={finalized} />
       </div>
 
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ExamAnalyticsPanel rows={examAnalytics} />
+        <CertificateAnalyticsPanel rows={certificateAnalytics} />
+      </div>
+
       <div className="mt-6">
         <ActivityFeed entries={activity} />
       </div>
@@ -253,3 +268,4 @@ export default async function AdminDashboardPage() {
     </DashboardShell>
   );
 }
+
