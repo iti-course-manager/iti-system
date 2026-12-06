@@ -4,6 +4,48 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## P5 Allocation hardening + P2 Classroom truth (2026-12-06) — committed as `01ed489` (seaglass alpha) on `main`
+
+- **`lib/attendance.ts`** — Present/Excused/Not Present; default Not Present;
+  blank = not recorded; legacy Absent→Not Present + Attended→Present dual-read
+- **`lib/classroomStatus.ts`** — 5-gate: absences, missed tasks, min Final Quiz,
+  min Final Project, min Total
+- **`lib/classroomStructure.ts`** — dynamic Quiz N columns (read-only, not a task)
+- **`lib/roundData.ts`** — quizNames/quizValues, exact Final Quiz resolution,
+  grade-order preserved, attendance normalization
+- **`app/(dashboard)/classroom/actions.ts`** — syncStudentRowAction per-cell
+  batchUpdate by resolved header (no longer clobbers dynamic columns)
+- **`app/(dashboard)/grades/page.tsx`** — reads RoundSettings instead of
+  DEFAULT_SETTINGS
+- **`lib/roundMembership.ts`** — checkAllocatable, buildTransferRow,
+  confirm-with-copy guard, carriedHeaders
+- **`app/(dashboard)/classroom/membership-actions.ts`** — add/remove/transfer
+  with confirm-with-copy, append-first-then-delete, deleteDimension 0-based
+- **`lib/activityLog.ts`** — member-add/member-remove/member-transfer actions
+- **`lib/dashboardEvents.ts`** — member-* scope
+- **`app/(dashboard)/interviews/actions.ts`** — allocateToRoundAction system_admin
+  only; server re-read per row; Interview ∈ {Approved, Pass} + Round empty;
+  batch error report; sheetsWriteQueue; ActivityLog + SSE
+- npm test: 31 suites / 310 tests green. eslint + tsc clean. Build green.
+
+## P4 Exam engine + P3 Identity/certificates (2026-12-06) — committed as `1b4a143` (big pickle) on `main`
+
+- **`lib/quizBank.ts` + `lib/quizBankStore.ts`** — course-owned question bank,
+  QuizSections, QuizVariants, BlanksJSON, ExpectedAnswerJSON
+- **`lib/courseQuiz.ts` + `lib/courseQuizStore.ts`** — course binding,
+  pass/duration overrides
+- **`lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts`** —
+  signed HMAC token, server deadline, submit verification + grading,
+  auto-grade → Approved/Rejected, no-show stays pending
+- **`lib/studentCareer.ts`** — National ID keyed profiles, phone fallback
+- **`lib/certificates.ts` + `lib/certificateStore.ts`** — issue/revoke,
+  eligibility on finalized Pass only
+- **`lib/certificatePdf.ts`** — PDF generation
+- **`app/(dashboard)/quizzes/*`** — question bank UI (list, new, editor)
+- **`app/(dashboard)/student/certificateActions.ts`** — certificate actions
+- **`components/layout/sidebar.tsx`** — `/quizzes` for admin/system_admin only
+- npm test: 38 suites / 402 tests green. eslint + tsc clean. Build green.
+
 ## P1 Foundations complete (2026-12-03) — committed as `ba3a1eb` on `main`
 
 - **`lib/authGate.ts` + `lib/authGate.test.ts`** — pure `isSystemAdmin` /
@@ -20,8 +62,6 @@
   in `SYSTEM_TAB_KEYS`, `data-manager/page.tsx` + `sidebar.tsx` role gates,
   `allocateToRoundAction` gate, `cacheInvalidation.test.ts`
 - npm test: 27 suites / 281 tests green. eslint + tsc clean.
-
-## P1 Foundations complete (2026-12-03) — committed as `226e16c` on `main`
 
 ## Plan review vs live sheets + doc drift fixes (2026-12-02) — docs only
 

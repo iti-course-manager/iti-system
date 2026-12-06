@@ -6,7 +6,7 @@
 > Maintainers: every agent that finishes a task touching a section below MUST
 > update that section in the same task. Do not let this file drift from reality.
 
-_Last verified against the working tree: 2026-12-02._
+_Last verified against the working tree: 2026-12-06._
 _Forward-looking changes (not yet shipped) live in `docs/spec-implementation-plan.md`._
 
 ---
@@ -29,7 +29,7 @@ have **no accounts** — staff manage everything on their behalf.
 | Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
 | Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
 | PDF           | jspdf + jspdf-autotable (data-manager reports) |
-| Tests         | vitest (`npm test`), 25 suites under `lib/`/`app/`, pure-function testing philosophy |
+| Tests         | vitest (`npm test`), 38 suites under `lib/`/`app/`, pure-function testing philosophy |
 | Lint/Types    | eslint 9 (`eslint-config-next`), TypeScript strict |
 
 ### Commands
@@ -63,7 +63,8 @@ app/
     coordinator/            # coordinator dashboard (scoped read)
     instructor/             # instructor dashboard (own assignments only)
     interviews/             # applicant triage + round allocation + assignments
-    classroom/              # attendance/grade grid, settings per round, kick
+    quizzes/                # question bank UI: list, new, editor (definition/questions/sections/binding/variants tabs)
+    classroom/              # attendance/grade grid, settings per round, kick, membership add/remove/transfer
     grades/                 # finalized rounds read-only + finalize action
     data-manager/           # raw sheet editor + advanced tools (see §7)
     profile/                # self-service name/phone/ID/avatar/password/theme
@@ -113,8 +114,16 @@ Two spreadsheets, both resolved per-call from env:
 | `SystemUsers` | `A:M`: Email, PasswordHash, Role, **D/E/F headers are blank**, Name, Phone, NationalId, Avatar, Theme, AnimationsEnabled, AccentColor | Email is the immutable identity key (login, JWT id, assignment matching). D = AssignedRounds, E = ResetToken, F = TokenExpiry — read **positionally** (`lib/users.ts` `row[3..5]`), because their header cells were never filled; do not reorder them. Header migration only touches 6–12. Avatars store a file token served by `GET /api/avatar/[token]`. K/L/M per-user appearance (`lib/appearance.ts`). Test accounts `admin\|system\|instructor\|coordinator@iti.local` skip profile requirements (`isTestAccount`). |
 | `InterviewAssignments` | Id, Course, StartDate, EndDate, University, Faculty, Instructors (comma emails), CreatedBy, CreatedAt | Empty university/faculty = "all". Auto-created on first read. Course names stored **normalized** (`lib/normalizeCourse.ts`). |
 | `FinalizedRounds` | Round, FinalizedAt, FinalizedBy, WeightsJSON | Auto-created on first finalize. WeightsJSON is the frozen `GradeWeights` snapshot used for all post-finalize math. Re-finalize refreshes the row; unfinalize deletes it. |
-| `ActivityLog` | Timestamp, ActorEmail, Type, Round, Course, Detail | Append-only audit feed written by `lib/activityLogStore.ts` (self-healing: creates tab if missing). Only 5 action types are logged: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`. No PII beyond names — no phones. Read via `getRecentActivity(n)`. |
-| `RoundSettings` | `Round, UpdatedAt, UpdatedBy, SettingsJSON` — **one JSON blob per round, not one column per setting** | Per-round classroom rules (`lib/roundSettings.ts` pure + `roundSettingsStore.ts` server IO). `SettingsJSON` keys: `taskMode, taskMax, maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin`. Missing row/key = `DEFAULT_ROUND_SETTINGS` (numeric tasks, taskMax 10, ≥2 absences or ≥3 missed tasks disqualify, quiz 0–30 with pass ≥10, project 0–100, no project gate). Unexpanded `SettingsJSON` keys default rather than error. |
+| `ActivityLog` | Timestamp, ActorEmail, Type, Round, Course, Detail | Append-only audit feed written by `lib/activityLogStore.ts` (self-healing: creates tab if missing). Action types: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`, `member-add`, `member-remove`, `member-transfer`. No PII beyond names — no phones. Read via `getRecentActivity(n)`. |
+| `RoundSettings` | `Round, UpdatedAt, UpdatedBy, SettingsJSON` — **one JSON blob per round, not one column per setting** | Per-round classroom rules (`lib/roundSettings.ts` pure + `roundSettingsStore.ts` server IO). `SettingsJSON` keys: `taskMode, taskMax, maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin, minTotal`. Missing row/key = `DEFAULT_ROUND_SETTINGS` (numeric tasks, taskMax 10, ≥2 absences or ≥3 missed tasks disqualify, quiz 0–30 with pass ≥10, project 0–100, no project gate). Unexpanded `SettingsJSON` keys default rather than error. |
+| `Courses` | `Course, DisplayName, InterviewRequired, Active, CreatedAt, UpdatedAt` | Course configuration — `InterviewRequired` is TRUE/FALSE text. Auto-created via `courseConfigStore.ts`. |
+| `QuizDefinitions` | `QuizId, Title, Description, DurationMinutes, TotalMarks, PassMark, Randomize, CategoryConfigJSON, Version, Status, CreatedBy, CreatedAt, UpdatedAt` | Quiz definition — `Status`: draft/active/archived. `CategoryConfigJSON`: `[{ name, questionCount, weight }]`. |
+| `QuizSections` | `SectionId, QuizId, SectionLabel, Type, Weight, QuestionCount, Order` | Section within a quiz — `Type`: mcq/code_completion/output_trace/essay/practical. `Weight`: share of TotalMarks. |
+| `QuizQuestions` | `QuestionId, CourseId, SectionId, Type, Category, Text, OptionsJSON, BlanksJSON, CorrectOptionIndex, ExpectedAnswerJSON, Points, Active, CreatedAt, UpdatedAt` | Course-owned question bank — `Type`: mcq_single/code_completion/output_trace/essay/practical. Correct answer never leaves server. |
+| `QuizVariants` | `VariantId, QuizId, VariantLabel, QuestionSelectionJSON, isActive, CreatedAt, UpdatedAt` | Model A/B/C/D per quiz — `QuestionSelectionJSON`: `[{ questionId, pointsOverride? }]`. Each student gets one variant. |
+| `CourseQuizzes` | `Course, QuizId, QuestionSelectionJSON, CategoryWeightsJSON, PassMarkOverride, DurationOverride, Active, CreatedAt, UpdatedAt` | Assembles a quiz from course-owned bank — `QuestionSelectionJSON` blank = all active questions. |
+| `ExamAttempts` | `AttemptId, QuizId, Version, Course, Round, ApplicantName, Phone, NationalId, Mode, Status, StartedAt, DeadlineAt, SubmittedAt, Score, MaxScore, PassMark, Passed, GradedBy, GradedAt, Notes, AnswersJSON` | One row per submitted attempt — `Mode`: auto/manual. `Status`: submitted/graded/expired/void. `AnswersJSON`: `[{ questionId, chosenIndex, pointsAwarded }]`. |
+| `Certificates` | `CertificateId, NationalId, StudentName, Course, Round, Total, Result, IssuedAt, IssuedBy, Status, TemplateVersion` | `Status`: issued/revoked. Issued only after finalized round with Pass. |
 
 > There is **no `Settings` tab**. Global display settings come from
 > `DEFAULT_SETTINGS` / `RoundSettings`; environment settings come from
@@ -172,7 +181,11 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 | Student 360° career | `lib/studentCareer.ts` + `app/(dashboard)/student/actions.ts` → `components/student/student-profile-modal.tsx` | Joins Form_Responses_1 rows with round-tab enrollments on the **normalized phone** (only key every tab shares). Result is a union snapshot, not an edit history. Rendered as a modal from Classroom, Grades, Interviews, Data Manager, dashboard sections. Statuses are current-state; no change tracking exists in Sheets. |
 | Dashboards | `lib/dashboardStats.ts` (pure, unit-tested) + `lib/dashboardOverview.ts` (live loader) + `components/dashboard/dashboard-sections.tsx` | All dashboard numbers are computed per request — no snapshots. `computeRoundHealth`, `computeRegistrationFunnel`, `bucketRegistrationsByWeek`, `computeCourseMix`, `computeStaffCoverage`, `computeDisqualificationBreakdown` (`codes` on `AtRiskStudent`), `computeAttendanceTrend`, `computeGradeHistogram` (+ `computeRoundMaxTotal` percent-of-max bands from stored `WeightsJSON`), `computeDataQuality`, `computeInterviewScoreboard` (attributed via `matchesInterviewFilters`), `computeProfileGaps` (skips test accounts), `computeOpsSummary`. **Grades avg/disqual logic always through roundSettings** — never hardcoded thresholds. |
 | Career/impersonation | — | Students have no accounts (see §1). |
-| Activity feed | `lib/activityLog.ts` + `activityLogStore.ts` | 5 types only; feed never renders phone numbers. |
+| Activity feed | `lib/activityLog.ts` + `activityLogStore.ts` | 8 action types: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`, `member-add`, `member-remove`, `member-transfer`. Feed never renders phone numbers. |
+| Quiz bank | `lib/quizBank.ts` + `lib/quizBankStore.ts` + `lib/courseQuiz.ts` + `lib/courseQuizStore.ts` | Course-owned question bank with QuizSections, QuizVariants, BlanksJSON, ExpectedAnswerJSON. Question types: mcq_single, code_completion, output_trace, essay, practical. Correct answers never leave server. |
+| Exam engine | `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` | Staff-authenticated kiosk (no public URL). Signed HMAC token + server deadline. Submit: verify + grade + single ExamAttempts write + verdict mapping (auto → Approved/Rejected, manual → staff verdict). No-show stays pending. |
+| Round membership | `lib/roundMembership.ts` + `app/(dashboard)/classroom/membership-actions.ts` | Add/remove/transfer students between rounds. Transfer carries every grade cell by header with confirm-with-copy guard. append-first-then-delete, deleteDimension 0-based. |
+| Certificates | `lib/certificates.ts` + `lib/certificateStore.ts` + `lib/certificatePdf.ts` | Issue/revoke. Eligibility only on finalized round with Pass. PDF generation. |
 
 ## 7. Data Manager sub-tools
 
