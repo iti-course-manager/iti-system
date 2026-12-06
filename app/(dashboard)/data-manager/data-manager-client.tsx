@@ -46,6 +46,11 @@ export type TabDataset = {
   title: string;
   sheetId: number;
   rows: string[][];
+  /** P6: which spreadsheet this tab lives in. */
+  spreadsheetId?: string;
+  /** P6: read-only vs editable. */
+  readOnly?: boolean;
+  source?: "main" | "settings";
 };
 
 type TabState = {
@@ -370,7 +375,7 @@ export function DataManagerClient({
   initialData,
   selectedTab,
 }: {
-  tabs: { title: string, sheetId: number }[],
+  tabs: { title: string, sheetId: number, readOnly?: boolean, source?: "main" | "settings", spreadsheetId?: string }[],
   initialData: TabDataset[],
   selectedTab: string,
 }) {
@@ -393,6 +398,9 @@ export function DataManagerClient({
 
   const active = tabsState[activeTab] ?? { rows: [], maxCols: 1, sheetId: 0 };
   const { rows, maxCols } = active;
+  // P6 read-only vs editable (server re-enforces on every write action).
+  const activeTabInfo = tabs.find((t) => t.title === activeTab);
+  const readOnly = activeTabInfo?.readOnly ?? false;
 
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [editBuffer, setEditBuffer] = useState<string[]>([]);
@@ -602,6 +610,7 @@ export function DataManagerClient({
   };
 
   const startEdit = (row: RowData) => {
+    if (readOnly) return; // P6: read-only tab
     setEditingRowId(row.id);
     setEditBuffer([...row.data]);
     setErrorMsg(null);
@@ -613,6 +622,7 @@ export function DataManagerClient({
   };
 
   const saveEdit = async (row: RowData) => {
+    if (readOnly) return; // P6: read-only tab (server re-enforces)
     setIsProcessing(true);
     setErrorMsg(null);
     const res = await updateRowAction(activeTab, row.sheetRowNumber, editBuffer);
@@ -626,7 +636,9 @@ export function DataManagerClient({
   };
 
   const deleteRow = async (row: RowData) => {
-    if (!confirm("Are you sure you want to delete this row permanently?")) return;
+    if (readOnly) return; // P6: read-only tab
+    // P6 DANGER ZONE: explicit destructive confirmation.
+    if (!confirm("⚠ Danger zone: permanently delete this row? This cannot be undone.")) return;
     setIsProcessing(true);
     setErrorMsg(null);
 
@@ -684,7 +696,7 @@ export function DataManagerClient({
               onChange={handleTabChange}
               className="field-dark focus:field-dark-focus w-auto py-2"
             >
-              {tabs.map(t => <option key={t.sheetId} value={t.title}>{t.title}</option>)}
+              {tabs.map(t => <option key={(t.source || 'main') + ':' + t.title} value={t.title}>{t.title}{(t.readOnly ? ' 🔒' : '')}</option>)}
             </select>
           </div>
           <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center lg:justify-end">
@@ -937,3 +949,4 @@ export function DataManagerClient({
     </div>
   );
 }
+
