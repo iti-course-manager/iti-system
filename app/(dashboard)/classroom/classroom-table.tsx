@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo, useRef, useTransition, useImperativeHandle } from "react";
 import { useRouter } from "next/navigation";
-import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction, kickStudentFromRoundAction, disqualifyStudentInRoundAction, toggleStaffForRound, upsertRoundSettingsAction, generateStructureAction } from "./actions";
+import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, deleteRoundAction, kickStudentFromRoundAction, disqualifyStudentInRoundAction, toggleStaffForRound, upsertRoundSettingsAction, generateStructureAction, setTaskIntegrityFlagAction } from "./actions";
 import type { ProjectSyncReport } from "@/lib/roundData";
 import { ProjectGradeSyncPanel } from "@/components/project-sync/ProjectGradeSyncPanel";
 import { StudentNameButton } from "@/components/student/student-profile-modal";
@@ -11,6 +11,7 @@ import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { ATTENDANCE_STATUSES, NOT_RECORDED, normalizeAttendance } from "@/lib/attendance";
 import { isClassroomSyncUpdate, parseSyncEvent } from "@/lib/sseSync";
 import type { RoundSettings } from "@/lib/roundSettings";
+import { flagChipVariant, normalizeTaskIntegrityFlag, type TaskIntegrityFlag } from "@/lib/taskIntegrity";
 import type { RoundStudent } from "@/lib/roundData";
 
 export type Student = RoundStudent;
@@ -167,6 +168,18 @@ export function ClassroomTable({
     }));
   };
 
+  const handleTaskFlagChange = async (student: Student, task: string, value: string) => {
+    if (!selectedRound) return;
+    const normalized = normalizeTaskIntegrityFlag(value);
+    const key = task.toLowerCase().trim();
+    setStudents(prev => prev.map(s => s.id === student.id ? { ...s, taskFlags: { ...(s.taskFlags || {}), [key]: normalized } } : s));
+    setRowMsg(null);
+    const result = await setTaskIntegrityFlagAction(selectedRound, student.rowNumber, task, normalized);
+    if (!result.success) {
+      setRowMsg({ text: result.error || "Failed to set task flag.", type: "error" });
+    }
+  };
+
   const handleGradeChange = (studentId: string, field: "projectGrade" | "quizGrade" | "bonusPoints", value: string) => {
     setStudents(prev => prev.map(s => {
       if (s.id === studentId) {
@@ -190,7 +203,12 @@ export function ClassroomTable({
       if (!isClassroomSyncUpdate(payload, selectedRound)) return;
       setStudents((prev) => prev.map((currentStudent) => {
         if (currentStudent.rowNumber === payload!.rowNumber && !pendingSaves.current.has(currentStudent.id)) {
-          return { ...currentStudent, ...(payload!.data as object) };
+          const data = (payload!.data || {}) as Record<string, unknown>;
+          const nextFlags = (data.taskFlags && typeof data.taskFlags === "object")
+            ? { ...(currentStudent.taskFlags || {}), ...(data.taskFlags as Record<string, TaskIntegrityFlag>) }
+            : currentStudent.taskFlags;
+          const { taskFlags: _ignoredTaskFlags, ...rest } = data; void _ignoredTaskFlags;
+          return { ...currentStudent, ...(rest as object), taskFlags: nextFlags };
         }
         return currentStudent;
       }));
@@ -894,16 +912,18 @@ export function ClassroomTable({
 
                   {/* Task Inputs: binary mode is a Submitted/Unclaimed
                       dropdown; numeric mode grades out of the round's max. */}
-                  {taskNames.map((task, index) => (
+                  {taskNames.map((task, index) => {
+                    const flag = normalizeTaskIntegrityFlag(student.taskFlags?.[task.toLowerCase().trim()] || "");
+                    const chip = flagChipVariant(flag);
+                    return (
                     <td key={`task-cell-${student.id}-${task}-${index}`} className="px-4 py-3">
+                      <div className="flex flex-col gap-1.5">
                       {roundSettings.taskMode === "binary" ? (
                         <select
                           value={isTaskMissing(student.tasks[task]) ? "Unclaimed" : "Submitted"}
                           onChange={(e) => handleTaskChange(student.id, task, e.target.value === "Submitted" ? "Submitted" : "Unclaimed")}
                           disabled={syncingId === student.id}
-                          className={`w-24 min-h-[44px] rounded-lg border px-2 py-1.5 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-colors focus:outline-none disabled:opacity-50 ${
-                            isTaskMissing(student.tasks[task]) ? "border-amber-500/25 bg-amber-950/40 text-amber-200 focus:border-amber-300/40" : "border-emerald-500/25 bg-emerald-950/40 text-emerald-200 focus:border-emerald-300/40"
-                          }`}
+                          className={`w-24 min-h-[44px] rounded-lg border px-2 py-1.5 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-colors focus:outline-none disabled:opacity-50 ${isTaskMissing(student.tasks[task]) ? "border-amber-500/25 bg-amber-950/40 text-amber-200 focus:border-amber-300/40" : "border-emerald-500/25 bg-emerald-950/40 text-emerald-200 focus:border-emerald-300/40"}`}
                         >
                           <option value="Unclaimed">Unclaimed</option>
                           <option value="Submitted">Submitted</option>
@@ -920,8 +940,29 @@ export function ClassroomTable({
                           className="w-20 tnum rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 focus:glow-focus focus:outline-none disabled:opacity-50"
                         />
                       )}
+                      <div className="flex items-center gap-1.5">
+                        {flag && (
+                          <span className={`inline-flex items-center rounded-md border px-1.5 py-px text-[10px] font-semibold ${chip === "amber" ? "border-amber-500/35 bg-amber-500/15 text-amber-200" : "border-rose-500/35 bg-rose-500/15 text-rose-200"}`}>
+                            {flag === "ai" ? "AI" : "Copied"}
+                          </span>
+                        )}
+                        {canManageStructure && (
+                          <select
+                            aria-label={`${task} integrity flag`}
+                            value={flag}
+                            onChange={(e) => handleTaskFlagChange(student, task, e.target.value)}
+                            className="min-h-[28px] rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-zinc-400 focus:outline-none"
+                          >
+                            <option value="">No flag</option>
+                            <option value="ai">AI</option>
+                            <option value="copied">Copied</option>
+                          </select>
+                        )}
+                      </div>
+                      </div>
                     </td>
-                  ))}
+                    );
+                  })}
 
                   {/* Display-only dynamic Quiz N cells (read-only) */}
                   {quizNames.map((q, qi) => (
@@ -1007,4 +1048,5 @@ export function ClassroomTable({
     </div>
   );
 }
+
 

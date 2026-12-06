@@ -1,6 +1,8 @@
-"use server";
+﻿"use server";
 
 import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds, isSystemTab, readMainRegistrationSheet, readRegistrationHeaders, invalidateTabCache, invalidateTabsCache, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
+import { taskSourceHeader, validateTaskIntegrityFlag } from "@/lib/taskIntegrity";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { isRoundFinalized } from "@/lib/finalized";
 import { buildClassroomRoundData } from "@/lib/roundData";
@@ -732,6 +734,86 @@ const GENERATE_SANITY_CAP = 30;
  *
  * Role matrix: same as upsertRoundSettingsAction (coordinators denied).
  */
+export async function setTaskIntegrityFlagAction(
+  roundName: string,
+  rowNumber: number,
+  taskName: string,
+  flag: string,
+): Promise<{ success: boolean; error?: string; jobId?: string }> {
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) {
+    return { success: false, error: "MAIN_SPREADSHEET_ID missing" };
+  }
+
+  try {
+    const session = await getServerSession(authOptions);
+    const role = session?.user?.role;
+    const isAdmin = !!role && ["admin", "system_admin"].includes(role);
+    const isAssignedInstructor =
+      role === "instructor" && !!session?.user.assignedRounds?.includes(roundName);
+    if (!session || (!isAdmin && !isAssignedInstructor)) {
+      return { success: false, error: "Unauthorized: cannot modify this round" };
+    }
+
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: "Round is finalized — see Final Grades." };
+    }
+
+    const validation = validateTaskIntegrityFlag(String(flag ?? "").trim().toLowerCase());
+    if (!validation.valid) {
+      return { success: false, error: "Invalid task integrity flag" };
+    }
+
+    const roundRows = await readCourseSheet(spreadsheetId, `'${roundName}'!A:ZZ`);
+    if (roundRows.length === 0) {
+      return { success: false, error: "Round is empty" };
+    }
+
+    const headers = roundRows[0].map((h) => String(h || "").trim());
+    const normalizedHeaders = headers.map((h) => h.toLowerCase());
+    const taskIdx = normalizedHeaders.indexOf(taskName.trim().toLowerCase());
+    if (taskIdx === -1 || !/^task\s+\d+$/i.test(headers[taskIdx])) {
+      return { success: false, error: "Task column not found" };
+    }
+
+    const sourceHeader = taskSourceHeader(headers[taskIdx]);
+    let sourceIdx = normalizedHeaders.findIndex((h) => h === sourceHeader.toLowerCase());
+    if (sourceIdx === -1) {
+      const sheets = await getAuthClient();
+      const tabs = await getAllTabsWithIds();
+      const tab = tabs.find((t) => t.title === roundName);
+      if (!tab) return { success: false, error: "Round tab not found" };
+
+      sourceIdx = headers.length; // append at end
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${roundName}'!${getColumnLetter(sourceIdx)}1`,
+        valueInputOption: "RAW",
+        requestBody: { values: [[sourceHeader]] },
+      });
+      invalidateTabCache(roundName);
+    }
+
+    const range = `'${roundName}'!${getColumnLetter(sourceIdx)}${rowNumber}`;
+    const { jobId } = enqueueBatchJob({
+      label: `task-integrity:${roundName}:${headers[taskIdx]}:row${rowNumber}`,
+      spreadsheetId,
+      entries: [{ range, values: [[validation.value]] }],
+      createdBy: session.user.email || "",
+      invalidateTabs: [roundName],
+    });
+
+    invalidateTabCache(roundName);
+    revalidatePath("/classroom");
+    emitDashboardUpdate("row-sync");
+    emitter.emit('sync-update', buildSyncUpdateEvent(roundName, rowNumber, { taskFlags: { [headers[taskIdx].toLowerCase().trim()]: validation.value } } as unknown as Record<string, unknown>));
+
+    return { success: true, jobId };
+  } catch (error) {
+    console.error("Set task integrity flag error:", error);
+    return { success: false, error: "Failed to set task integrity flag" };
+  }
+}
 export async function generateStructureAction(roundName: string, targetDays: number, targetTasks: number) {
   try {
     const session = await getServerSession(authOptions);
@@ -928,5 +1010,7 @@ export async function getRoundDataAction(roundName: string) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to load round data" };
   }
 }
+
+
 
 
