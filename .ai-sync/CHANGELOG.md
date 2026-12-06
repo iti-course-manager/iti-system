@@ -4,7 +4,30 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
-## P6 Data Manager full dataset + P7 classroom/grades analytics (2026-12-06) — committed as `af86148` (seaglass alpha) on `main`
+## Task integrity flags (ai / copied) — committed as `e233afe` (big pickle) on `main`
+
+- **`lib/taskIntegrity.ts`** — validateTaskIntegrityFlag, normalizeTaskIntegrityFlag,
+  flagChipVariant, task-source header helpers
+- **`lib/taskIntegrity.test.ts`** — 8 tests (valid/invalid flags, chip variants)
+- **`lib/roundData.ts`** — taskFlags on RoundStudent, reads header-resolved
+  "Task N Source" columns
+- **`app/(dashboard)/classroom/actions.ts`** — setTaskIntegrityFlagAction
+  (system_admin / assigned instructor gated, finalized-round blocked,
+  write queue, cache invalidation, SSE emit)
+- **`app/(dashboard)/classroom/classroom-table.tsx`** — amber "AI" / red "Copied"
+  chips on task cells + flag selector UI
+- Flags are display/audit-only; do not affect grade/status/finalization math
+- npm test: 43 suites / 429 tests green. eslint + tsc clean. Build green.
+
+## docs/ spec-implementation-plan.md + data-sources.md — committed as `91fa339` (seaglass alpha) on `main`
+
+- **`docs/spec-implementation-plan.md`** — full implementation plan for all 8
+  functional areas, phased order (P0–P7), role matrix, test matrix, open
+  decisions, Appendix A tab header contracts, migration map M0–M7
+- **`docs/data-sources.md`** — live/fake data-source mapping, IDs redacted,
+  no fake mirror
+
+## P6 Built-in guide route + P7 exam/certificate analytics — committed as `657f6ca` (big pickle) on `main`
 
 - **`lib/dataManagerTabs.ts`** — mergeTabs, isReadOnlyTab, isEditableTab,
   SETTINGS_TABS, DANGER_ZONE_ACK (+3 tests)
