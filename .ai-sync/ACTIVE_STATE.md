@@ -10,12 +10,12 @@
 
 ## ⚠️ Working-tree status
 
-`origin/main` is at the 2026-11-24 sweep (`b3cdd17` + doc follow-up `16fac78`).
-As of 2026-12-06 the tree holds all committed implementation work:
-P1 foundations (`ba3a1eb`), P2 classroom truth + P5 allocation hardening
-(seaglass alpha, `01ed489`), P3 identity + certificates + P4 exam engine
-(big pickle, `1b4a143`). Untracked `docs/` directory remains. See
-`.ai-sync/CHANGELOG.md` for the history.
+`origin/main` is at commit `af86148` (seaglass P6+P7). All committed implementation work:
+P1 foundations (`ba3a1eb`), P2 classroom truth + P5 allocation hardening (seaglass alpha,
+`01ed489`), P3 identity + certificates + P4 exam engine (big pickle, `1b4a143`),
+P6 Data Manager + P7 analytics (seaglass alpha, `af86148`). Untracked `docs/`
+directory remains. Big pickle branch `bigpickle/p6-guide-p7-exam-analytics`
+still in progress. See `.ai-sync/CHANGELOG.md` for the history.
 
 ## ✅ Fully working (verified by tests / build passes)
 
@@ -24,7 +24,7 @@ P1 foundations (`ba3a1eb`), P2 classroom truth + P5 allocation hardening
 - Role homes + route gating via `proxy.ts` + server-side re-checks.
 - Test accounts (`@iti.local`) bypass profile requirements.
 
-**Tests:** 38 vitest suites, 402 tests green (2026-12-06, `npm test`).
+**Tests:** 41 vitest suites, 418 tests green (2026-12-06, `npm test`).
 
 ### P1 Foundations — COMPLETE
 - `lib/roundSettings.ts`: `minTotal` added to RoundSettings type,
@@ -179,6 +179,65 @@ Done in the immediate past cycles (all green):
     updateRowAction, deleteRowAction, addRowAction via shared
     requireSystemAdmin
   - npm test: 27 suites / 281 tests green. eslint + tsc clean.
+
+### P2 Classroom truth + P5 Allocation hardening — COMPLETE (seaglass alpha, `01ed489`)
+
+- `lib/attendance.ts`: Present/Excused/Not Present; default Not Present; blank =
+  not recorded; legacy Absent→Not Present + Attended→Present dual-read
+- `isAbsence`: accepts Not Present + legacy Absent; Excused/blank excluded
+- `lib/classroomStatus.ts`: 5-gate (absences, missed tasks, min Final Quiz,
+  min Final Project, min Total)
+- `lib/classroomStructure.ts`: dynamic Quiz N columns (read-only, not a task)
+- `lib/roundData.ts`: quizNames/quizValues, exact Final Quiz resolution,
+  grade-order preserved, attendance normalization
+- `app/(dashboard)/classroom/actions.ts`: syncStudentRowAction per-cell
+  batchUpdate by resolved header
+- `app/(dashboard)/grades/page.tsx`: reads RoundSettings instead of
+  DEFAULT_SETTINGS
+- `lib/roundMembership.ts`: checkAllocatable, buildTransferRow,
+  confirm-with-copy guard, carriedHeaders
+- `app/(dashboard)/classroom/membership-actions.ts`: add/remove/transfer
+  with confirm-with-copy, append-first-then-delete, deleteDimension 0-based
+- `lib/activityLog.ts`: member-add/member-remove/member-transfer actions
+- `lib/dashboardEvents.ts`: member-* scope
+- `app/(dashboard)/interviews/actions.ts`: allocateToRoundAction system_admin
+  only; server re-read per row; Interview ∈ {Approved, Pass} + Round empty;
+  batch error report; sheetsWriteQueue; ActivityLog + SSE
+
+### P3 Identity + certificates + P4 Exam engine + question bank — COMPLETE
+(big pickle, `1b4a143`)
+
+- `lib/quizBank.ts` + `lib/quizBankStore.ts`: course-owned question bank,
+  QuizSections, QuizVariants, BlanksJSON, ExpectedAnswerJSON
+- `lib/courseQuiz.ts` + `lib/courseQuizStore.ts`: course binding,
+  pass/duration overrides
+- `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts`:
+  signed HMAC token, server deadline, submit verification + grading,
+  auto-grade → Approved/Rejected, no-show stays pending
+- `lib/studentCareer.ts`: National ID keyed profiles, phone fallback
+- `lib/certificates.ts` + `lib/certificateStore.ts` + `lib/certificatePdf.ts`:
+  issue/revoke, eligibility on finalized Pass only, PDF generation
+- `app/(dashboard)/quizzes/*`: question bank UI (list, new, editor)
+- `app/(dashboard)/student/certificateActions.ts`: certificate actions
+- Sidebar: `/quizzes` for admin/system_admin only
+
+### P6 Data Manager full dataset + P7 classroom/grades analytics — COMPLETE
+(seaglass alpha, `af86148`)
+
+- `lib/dataManagerTabs.ts`: mergeTabs, isReadOnlyTab, isEditableTab,
+  SETTINGS_TABS, DANGER_ZONE_ACK
+- `lib/sseSync.ts`: buildSyncUpdateEvent, parseSyncEvent, isClassroomSyncUpdate,
+  hasNoPii
+- `lib/gradeDisqualified.ts`: full 5-gate (maxAbsences, maxMissedTasks,
+  quizMin, projectMin, minTotal) with blank pending
+- Every main + settings tab exposed; read-only vs editable marked per tab
+- Danger-zone confirm for bulk edits/deletes; sheetsWriteQueue + cache
+  invalidation kept; system_admin-only retained
+- Bug #37 CLOSED: grades page now applies quizMin/projectMin/minTotal from
+  RoundSettings (full 5-gate); blank quiz/project pending
+- Percent-of-max excluding bonus verified; computeGradeHistogram uses
+  computeWeightedTotal + clamps into top bucket
+- SSE sync-update scope for classroom rows + membership events
 
 ---
 

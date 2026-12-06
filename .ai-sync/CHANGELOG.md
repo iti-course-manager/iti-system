@@ -4,6 +4,24 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## P6 Data Manager full dataset + P7 classroom/grades analytics (2026-12-06) — committed as `af86148` (seaglass alpha) on `main`
+
+- **`lib/dataManagerTabs.ts`** — mergeTabs, isReadOnlyTab, isEditableTab,
+  SETTINGS_TABS, DANGER_ZONE_ACK (+3 tests)
+- **`lib/sseSync.ts`** — buildSyncUpdateEvent, parseSyncEvent,
+  isClassroomSyncUpdate, hasNoPii (+6 tests)
+- **`lib/gradeDisqualified.ts`** — full 5-gate (maxAbsences, maxMissedTasks,
+  quizMin, projectMin, minTotal) with blank pending (+38 tests)
+- Every main + settings tab exposed; read-only vs editable marked per tab
+- Danger-zone confirm for bulk edits/deletes; sheetsWriteQueue + cache
+  invalidation kept; system_admin-only retained
+- Bug #37 CLOSED: grades page now applies quizMin/projectMin/minTotal from
+  RoundSettings (full 5-gate); blank quiz/project pending
+- Percent-of-max excluding bonus verified; computeGradeHistogram uses
+  computeWeightedTotal + clamps into top bucket
+- SSE sync-update scope for classroom rows + membership events
+- npm test: 41 suites / 418 tests green. eslint + tsc clean. Build green.
+
 ## P5 Allocation hardening + P2 Classroom truth (2026-12-06) — committed as `01ed489` (seaglass alpha) on `main`
 
 - **`lib/attendance.ts`** — Present/Excused/Not Present; default Not Present;

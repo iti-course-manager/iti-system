@@ -29,7 +29,7 @@ have **no accounts** — staff manage everything on their behalf.
 | Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
 | Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
 | PDF           | jspdf + jspdf-autotable (data-manager reports) |
-| Tests         | vitest (`npm test`), 38 suites under `lib/`/`app/`, pure-function testing philosophy |
+| Tests         | vitest (`npm test`), 41 suites under `lib/`/`app/`, pure-function testing philosophy |
 | Lint/Types    | eslint 9 (`eslint-config-next`), TypeScript strict |
 
 ### Commands
@@ -195,9 +195,8 @@ Fix bugs in the canonical module; never fork the logic into a copy.
   PDF export (`dataManagerReportTemplates.ts`, `dataManagerPdf.ts`).
 - Editing is raw sheet access: respect every §4 storage convention, always
   invalidate caches, always route bulk writes through the write queue.
-- Current gate: `admin` + `system_admin` (page `data-manager/page.tsx`). The
-  spec narrows this to `system_admin` only — see
-  `docs/spec-implementation-plan.md` §5 Area 8.
+- Current gate: `system_admin` only (page `data-manager/page.tsx` + all 3
+  `data-manager/actions.ts` write actions). See P1 role-gate changes.
 
 ## 8. Theming engine (ITI brand)
 
@@ -249,9 +248,9 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 11. Never rename a live round tab (foreign keys — §4).
 12. Emit SSE events (`lib/emitter.ts`) after mutations users watch live:
     `sync-update` (classroom rows) and `dashboard-update` (scopes:
-    finalize/unfinalize/allocate/kick/row-sync/write-job). Emitters live in
-    grades/actions.ts, classroom/actions.ts, interviews/actions.ts,
-    lib/sheetsWriteQueue.ts.
+    finalize/unfinalize/allocate/kick/row-sync/write-job/member-*).
+    Emitters live in grades/actions.ts, classroom/actions.ts,
+    interviews/actions.ts, lib/sheetsWriteQueue.ts, lib/sseSync.ts.
 
 ## 10. Testing conventions
 
