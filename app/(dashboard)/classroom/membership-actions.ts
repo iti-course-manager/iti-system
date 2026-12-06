@@ -23,6 +23,7 @@ import {
 } from "@/lib/googleSheets";
 import { allocateToRound } from "@/lib/googleSheets";
 import { emitter } from "@/lib/emitter";
+import { buildSyncUpdateEvent } from "@/lib/sseSync";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 import { logActivity } from "@/lib/activityLogStore";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
@@ -170,7 +171,7 @@ export async function addRoundMemberAction(roundName: string, rowNumber: number)
     });
 
     invalidateAll([roundName]);
-    emitter.emit("sync-update", { roundName, rowNumber: rn, data: {} });
+    emitter.emit("sync-update", buildSyncUpdateEvent(roundName, rn, {}));
     emitDashboardUpdate("member-add");
     await logActivity({ actor: auth.session.user.email || "", action: "member-add", round: roundName, detail: "1 student added" });
 
@@ -219,7 +220,7 @@ export async function removeRoundMemberAction(roundName: string, phone: string) 
     }
 
     invalidateAll([roundName]);
-    emitter.emit("sync-update", { roundName, rowNumber: rowIndex + 1, data: {} });
+    emitter.emit("sync-update", buildSyncUpdateEvent(roundName, rowIndex + 1, {}));
     emitDashboardUpdate("member-remove");
     await logActivity({ actor: auth.session.user.email || "", action: "member-remove", round: roundName, detail: "1 student removed" });
 
@@ -329,8 +330,8 @@ export async function transferRoundMemberAction(
     }
 
     invalidateAll([sourceRound, targetRound]);
-    emitter.emit("sync-update", { roundName: sourceRound, rowNumber: rowIndex + 1, data: {} });
-    emitter.emit("sync-update", { roundName: targetRound, rowNumber: targetRows.length + 1, data: {} });
+    emitter.emit("sync-update", buildSyncUpdateEvent(sourceRound, rowIndex + 1, {}));
+    emitter.emit("sync-update", buildSyncUpdateEvent(targetRound, targetRows.length + 1, {}));
     emitDashboardUpdate("member-transfer");
     await logActivity({
       actor: auth.session.user.email || "",
@@ -345,4 +346,6 @@ export async function transferRoundMemberAction(
     return { success: false, error: error instanceof Error ? error.message : "Failed to transfer member" };
   }
 }
+
+
 

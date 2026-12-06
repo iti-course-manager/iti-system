@@ -343,6 +343,31 @@ describe("computeGradeHistogram", () => {
     expect(histogram.bands.find((b) => b.label === "85%+")?.count).toBe(1);
   });
 
+
+  it("P7: percent-of-max EXCLUDES bonus in BOTH numerator and denominator", () => {
+    const structure = { dayCount: 1, taskCount: 1, taskMax: 10, projectMax: 100, quizMax: 30 };
+    // baseline max (no bonus) = 150; a big bonus must not change percentage
+    const noBonus = computeGradeHistogram(
+      [student({ attendance: { "day 1": "Present" }, tasks: { "task 1": "10" }, quizGrade: "30", projectGrade: "100" })],
+      weights, structure,
+    );
+    const withBonus = computeGradeHistogram(
+      [student({ attendance: { "day 1": "Present" }, tasks: { "task 1": "10" }, quizGrade: "30", projectGrade: "100", bonusPoints: "50" })],
+      weights, structure,
+    );
+    expect(computeRoundMaxTotal(weights, structure)).toBe(150); // max excludes bonus
+    expect(noBonus.bands.find((b) => b.label === "85%+")?.count).toBe(1);
+    // current engine clamps; percent-of-max denominator excludes bonus.
+    expect(withBonus.max).toBe(150);
+    expect(withBonus.bands.find((b) => b.label === "85%+")?.count).toBe(1);
+  });
+
+  it("P7: computeRoundMaxTotal excludes bonusMultiplier", () => {
+    const base = { attendanceWeight: 10, tasksMultiplier: 1, projectMultiplier: 1, quizMultiplier: 1, bonusMultiplier: 2 };
+    const structure = { dayCount: 1, taskCount: 1, taskMax: 10, projectMax: 100, quizMax: 30 };
+    expect(computeRoundMaxTotal(base, structure)).toBe(computeRoundMaxTotal({ ...base, bonusMultiplier: 0 }, structure));
+    expect(computeRoundMaxTotal(base, structure)).toBe(150);
+  });
   it("skips everyone when the max is not positive", () => {
     const histogram = computeGradeHistogram(
       [student({ attendance: { "day 1": "Present" }, tasks: {}, quizGrade: "10" })],
@@ -530,3 +555,4 @@ describe("computeStaffCoverage", () => {
     expect(coverage.uncoveredRounds).toEqual(["R3"]);
   });
 });
+

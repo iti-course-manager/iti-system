@@ -16,6 +16,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { invalidateUsersCache } from "@/lib/users";
 import { NOT_PRESENT } from "@/lib/attendance";
+import { buildSyncUpdateEvent } from "@/lib/sseSync";
 
 type StudentSyncData = {
   attendance: Record<string, string>;
@@ -99,12 +100,8 @@ export async function syncStudentRowAction(
       });
     }
     
-    // Broadcast the update via SSE
-    emitter.emit('sync-update', {
-      roundName,
-      rowNumber,
-      data
-    });
+    // Broadcast the update via SSE (scope=sync-update; no PII)
+    emitter.emit('sync-update', buildSyncUpdateEvent(roundName, rowNumber, data as Record<string, unknown>));
     emitDashboardUpdate("row-sync");
 
     invalidateTabCache(roundName);

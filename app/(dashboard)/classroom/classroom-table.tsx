@@ -9,6 +9,7 @@ import { StudentNameButton } from "@/components/student/student-profile-modal";
 import { getStudentStatus, parseGradeScore, isTaskMissing, isAbsence, type ClassroomStatus } from "@/lib/classroomStatus";
 import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { ATTENDANCE_STATUSES, NOT_RECORDED, normalizeAttendance } from "@/lib/attendance";
+import { isClassroomSyncUpdate, parseSyncEvent } from "@/lib/sseSync";
 import type { RoundSettings } from "@/lib/roundSettings";
 import type { RoundStudent } from "@/lib/roundData";
 
@@ -184,24 +185,15 @@ export function ClassroomTable({
     const eventSource = new EventSource('/api/stream');
 
     eventSource.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data);
-        if (payload.ping) return;
-        
-        if (payload.roundName === selectedRound && payload.rowNumber && payload.data) {
-          setStudents((prev) => prev.map((currentStudent) => {
-            if (currentStudent.rowNumber === payload.rowNumber && !pendingSaves.current.has(currentStudent.id)) {
-              return {
-                ...currentStudent,
-                ...payload.data
-              };
-            }
-            return currentStudent;
-          }));
+      // P7 sync-update scope + classroom-row filtering (pure, tested).
+      const payload = parseSyncEvent(event.data);
+      if (!isClassroomSyncUpdate(payload, selectedRound)) return;
+      setStudents((prev) => prev.map((currentStudent) => {
+        if (currentStudent.rowNumber === payload!.rowNumber && !pendingSaves.current.has(currentStudent.id)) {
+          return { ...currentStudent, ...(payload!.data as object) };
         }
-      } catch (e) {
-        console.error("SSE parse error", e);
-      }
+        return currentStudent;
+      }));
     };
 
     eventSource.onerror = () => {
@@ -1015,3 +1007,4 @@ export function ClassroomTable({
     </div>
   );
 }
+

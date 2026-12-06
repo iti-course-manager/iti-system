@@ -3,6 +3,8 @@ import { normalizeCourseName } from "@/lib/normalizeCourse";
 import type { SystemSettings } from "@/lib/types";
 import { isAbsence } from "@/lib/classroomStatus";
 import { normalizeAttendance } from "@/lib/attendance";
+import { getStudentStatus, parseGradeScore } from "@/lib/classroomStatus";
+import { DEFAULT_ROUND_SETTINGS, type RoundSettings } from "@/lib/roundSettings";
 
 export type RoundStudent = {
   id: string;
@@ -191,7 +193,22 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
   return { students, attendanceDays, taskNames, quizNames, startColIndex, course, gradeOrder, headersLoaded: rows.length > 0 };
 }
 
-export async function buildGradeRoundData(sheetId: string, roundName: string, settings: SystemSettings): Promise<GradeRoundData> {
+
+
+/** P7 known bug #37: grades 5-gate from RoundSettings (pure). */
+export function gradeDisqualified(
+  input: { absences: number; missingTasks: number; quiz: number | null; project: number | null; total: number | null },
+  roundRules: RoundSettings,
+): boolean {
+  return getStudentStatus(input, {
+    maxAbsences: roundRules.maxAbsences,
+    maxMissedTasks: roundRules.maxMissedTasks,
+    quizMin: roundRules.quizMin,
+    projectMin: roundRules.projectMin,
+    minTotal: roundRules.minTotal,
+  }) === "Disqualified";
+}
+export async function buildGradeRoundData(sheetId: string, roundName: string, settings: SystemSettings, roundRules: RoundSettings = DEFAULT_ROUND_SETTINGS): Promise<GradeRoundData> {
   const rows = await readCourseSheet(sheetId, ROUND_RANGE(roundName));
 
   let students: StudentGrade[] = [];
@@ -212,8 +229,16 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
 
     const bonusIdx = headers.findIndex(h => h.includes("bonus"));
     const projectIdx = headers.findIndex(h => h.includes("project"));
-    // New strict-layout rooms name the column "Quiz"; legacy rooms use "Exam".
-    const examIdx = headers.findIndex(h => h.includes("exam") || h.includes("quiz"));
+    // Final Quiz: exact "quiz" first, then legacy exam/quiz-grade, then
+    // quiz-ish EXCEPT dynamic display-only `Quiz N`. Legacy rooms use "Exam".
+    const QUIZ_NUMBERED = /^quiz \d+$/;
+    const examIdx = headers.findIndex(h => h === "quiz") !== -1
+      ? headers.findIndex(h => h === "quiz")
+      : headers.findIndex(h => h === "exam") !== -1
+        ? headers.findIndex(h => h === "exam")
+        : headers.findIndex(h => h.includes("quiz grade")) !== -1
+          ? headers.findIndex(h => h.includes("quiz grade"))
+          : headers.findIndex(h => h.includes("exam") || (h.includes("quiz") && !QUIZ_NUMBERED.test(h)));
 
     students = rows.slice(1)
       .filter(row => {
@@ -247,7 +272,16 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
         const examGrade = examIdx !== -1 ? parseFloat(row[examIdx] || "0") || 0 : 0;
 
         const totalScore = (bonus * settings.bonusMultiplier) + (presentDays * settings.attendancePoints) + projectGrade + examGrade + taskSum;
-        const isDisqualified = absentCount >= settings.disqualifyAfterAbsences || missedTasksCount >= settings.disqualifyAfterMissedTasks;
+
+        // P7 known bug #37: full 5-gate (was only absences + missed tasks).
+        // Blank quiz/project cells stay pending (not auto-fail); totalScore
+        // is the known total for the minTotal gate.
+        const examScore = examIdx !== -1 ? parseGradeScore(row[examIdx]) : null;
+        const projectScore = projectIdx !== -1 ? parseGradeScore(row[projectIdx]) : null;
+        const isDisqualified = gradeDisqualified(
+          { absences: absentCount, missingTasks: missedTasksCount, quiz: examScore, project: projectScore, total: totalScore },
+          roundRules,
+        );
 
         return {
           id: `student-${index + 2}`,
@@ -268,4 +302,6 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
 
   return { students };
 }
+
+
 

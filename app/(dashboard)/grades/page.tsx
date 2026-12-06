@@ -36,7 +36,7 @@ async function GradesManagerHost({
 
   let students: StudentGrade[] = [];
   if (sheetId) {
-    const data = await buildGradeRoundData(sheetId, selectedRound, settings);
+    const data = await buildGradeRoundData(sheetId, selectedRound, settings, roundSettings); // P7: full 5-gate from RoundSettings
     students = data.students;
   }
   const finalizedRounds = await getFinalizedRounds();
