@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { verifyStudentSession } from "@/lib/studentAuth";
 import { loadStudentPortal, type StudentPortalView } from "@/lib/studentPortalData";
-import { STUDENT_COOKIE } from "./actions";
+import { STUDENT_COOKIE } from "@/lib/studentPortalConstants";
 import { StudentPortalClient } from "./student-portal-client";
 
 export const dynamic = "force-dynamic";

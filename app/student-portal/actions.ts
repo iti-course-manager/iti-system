@@ -10,6 +10,7 @@
  */
 
 import { cookies } from "next/headers";
+import { STUDENT_COOKIE } from "@/lib/studentPortalConstants";
 import { revalidatePath } from "next/cache";
 import {
   readMainRegistrationSheet,
@@ -20,7 +21,6 @@ import {
 } from "@/lib/googleSheets";
 import { findStudentRegistration, signStudentSession, type StudentSession } from "@/lib/studentAuth";
 
-export const STUDENT_COOKIE = "student_session";
 const SESSION_MS = 4 * 60 * 60_000; // 4h
 
 function secret(): string {
@@ -130,3 +130,4 @@ async function recordDataConsent(
     // Consent recording must never block login; the checkbox itself was given.
   }
 }
+
