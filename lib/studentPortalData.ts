@@ -1,0 +1,249 @@
+/**
+ * Student portal data assembly (server-only usage; pure pieces testable).
+ * Scoped STRICTLY to the caller's own identity (National ID + phone).
+ * No PII for other students. Reuses lib/studentCareer pure matchers.
+ * Contact columns shown are the student's OWN.
+ */
+
+import {
+  filterRoundTabs,
+  getMainSheetTabs,
+  readCourseSheet,
+  readMainRegistrationSheet,
+  readRegistrationHeaders,
+} from "@/lib/googleSheets";
+import { getFinalizedRounds } from "@/lib/finalizedRounds";
+import { getInterviewAssignments, type InterviewAssignment } from "@/lib/interviewAssignments";
+import { matchesInterviewFilters } from "@/lib/interviewFilter";
+import { getRoundSettings } from "@/lib/roundSettingsStore";
+import { getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
+import { normalizeCourseName } from "@/lib/normalizeCourse";
+import {
+  buildStudentCareer,
+  matchStudentCareer,
+  normalizeCareerNationalId,
+  normalizeCareerPhone,
+  type CareerApplication,
+  type CareerEnrollment,
+  type StudentCareer,
+} from "@/lib/studentCareer";
+import type { StudentSession } from "@/lib/studentAuth";
+
+export type Appointment = {
+  course: string;
+  startDate: string;
+  endDate: string;
+  university: string;
+  faculty: string;
+  /** "all" when unrestricted; no instructor emails (PII). */
+  universityScope: string;
+  facultyScope: string;
+};
+
+export type StudentPortalView = {
+  career: StudentCareer;
+  appointments: Appointment[];
+  found: boolean;
+};
+
+function lowered(headers: string[]): string[] {
+  return headers.map((h) => String(h ?? "").toLowerCase().trim());
+}
+
+function findHeader(headers: string[], predicate: (h: string) => boolean): number {
+  return lowered(headers).findIndex(predicate);
+}
+
+/** Pure appointment filtering for one student's course/university/faculty/timestamp. */
+export function appointmentsForStudent(
+  assignments: InterviewAssignment[],
+  student: { course: string; university: string; faculty: string; timestamp: string },
+): Appointment[] {
+  return assignments
+    .filter((a) =>
+      matchesInterviewFilters(
+        { course: student.course, university: student.university, faculty: student.faculty, timestamp: student.timestamp },
+        {
+          course: a.course,
+          university: a.university || "All",
+          faculty: a.faculty || "All",
+          startDate: a.startDate,
+          endDate: a.endDate,
+        },
+      ),
+    )
+    .map((a) => ({
+      course: a.course,
+      startDate: a.startDate,
+      endDate: a.endDate,
+      university: student.university,
+      faculty: student.faculty,
+      universityScope: a.university || "all",
+      facultyScope: a.faculty || "all",
+    }))
+    .sort((x, y) => x.startDate.localeCompare(y.startDate));
+}
+
+export async function loadStudentPortal(session: StudentSession): Promise<StudentPortalView> {
+  const phone = normalizeCareerPhone(session.phone);
+  const nationalId = normalizeCareerNationalId(session.nationalId);
+
+  const emptyCareer = buildStudentCareer({ nationalId, phone, displayName: session.name || "Student", applications: [], enrollments: [], canViewContact: true });
+  if (!phone && !nationalId) return { career: emptyCareer, appointments: [], found: false };
+
+  const sheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!sheetId) throw new Error("Sheets are not configured.");
+
+  const rowMatchesIdentity = (rowPhone: string, rowId: string): boolean => {
+    if (phone !== "" && normalizeCareerPhone(rowPhone) === phone) return true;
+    if (nationalId !== "" && normalizeCareerNationalId(rowId) === nationalId) return true;
+    return false;
+  };
+
+  const [headers, regRows, allTabs, finalized, assignments] = await Promise.all([
+    readRegistrationHeaders(sheetId),
+    readMainRegistrationSheet(sheetId),
+    getMainSheetTabs().catch(() => [] as string[]),
+    getFinalizedRounds().catch(() => [] as { round: string }[]),
+    getInterviewAssignments().catch(() => [] as InterviewAssignment[]),
+  ]);
+
+  const finalizedNames = new Set((finalized as { round: string }[]).map((f) => f.round));
+  const interviewCol = findHeader(headers, (h) => h === "interview");
+  const roundCol = findHeader(headers, (h) => h === "round");
+  const finalStatusCol = findHeader(headers, (h) => h.includes("final status"));
+  const emailCol = findHeader(headers, (h) => h.includes("email") || h.includes("e-mail"));
+  const nationalIdCol = findHeader(headers, (h) => h === "id" || h.includes("national"));
+  const phoneCol = findHeader(headers, (h) => h.includes("phone"));
+
+  const applications: CareerApplication[] = [];
+  let displayName = session.name || "";
+  let ownUniversity = "";
+  let ownFaculty = "";
+  let ownCourse = "";
+  let ownTimestamp = "";
+
+  regRows.forEach((row, index) => {
+    const cell = row[phoneCol !== -1 ? phoneCol : 5] || "";
+    const rowId = nationalIdCol !== -1 ? String(row[nationalIdCol] || "").trim() : "";
+    if (!rowMatchesIdentity(cell, rowId)) return;
+    const course = normalizeCourseName(row[9] || "") || "Unknown";
+    const university = String(row[6] || "").trim();
+    const faculty = String(row[7] || "").trim();
+    const name = row[3] || row[2] || "Unknown";
+    if (!displayName && name !== "Unknown") displayName = name;
+    if (ownCourse === "") {
+      ownCourse = course === "Unknown" ? "" : course;
+      ownUniversity = university;
+      ownFaculty = faculty;
+      ownTimestamp = String(row[0] || "");
+    }
+    applications.push({
+      rowNumber: index + 2,
+      timestamp: row[0] || "",
+      name,
+      phone: cell,
+      email: emailCol !== -1 ? String(row[emailCol] || "").trim() : "", // own data only; scrubbed by buildStudentCareer w/ canViewContact=true... we only ever read own
+      nationalId: rowId,
+      university,
+      faculty,
+      course,
+      interviewStatus: interviewCol !== -1 ? String(row[interviewCol] || "").trim() : "",
+      round: roundCol !== -1 ? String(row[roundCol] || "").trim() : "",
+      finalStatus: finalStatusCol !== -1 ? String(row[finalStatusCol] || "").trim() : "",
+    });
+  });
+
+  // Enrollments across rounds, scoped to self.
+  const roundTabs = filterRoundTabs(allTabs);
+  const enrollments: CareerEnrollment[] = [];
+  await Promise.all(
+    roundTabs.map(async (round) => {
+      let rows: string[][];
+      try { rows = await readCourseSheet(sheetId, `'${round}'!A:Z`); } catch { return; }
+      if (rows.length === 0) return;
+      const rh = rows[0].map((h) => String(h ?? "").toLowerCase().trim());
+      const rPhoneCol = rh.findIndex((h) => h.includes("phone"));
+      const rNationalIdCol = rh.findIndex((h) => h === "id" || h.includes("national"));
+      const days = rh.filter((h) => h.includes("day ") || h.includes("attendance day"));
+      const tasks = rh.filter((h) => h.includes("task ") || (h.includes("task") && /\d/.test(h)));
+      const dayStart = rh.findIndex((h) => h.includes("day 1") || h.includes("attendance day"));
+      const bonusCol = rh.findIndex((h) => h.includes("bonus"));
+      const projectCol = rh.findIndex((h) => h.includes("project"));
+      const quizCol = rh.findIndex((h) => h === "quiz" || (h.includes("quiz") && !/^quiz \d+$/.test(h)) || h.includes("exam"));
+      const totalCol = rh.findIndex((h) => h === "total");
+      const statusCol = rh.findIndex((h) => h.includes("final status"));
+
+      for (const row of rows.slice(1)) {
+        const cell = row[rPhoneCol !== -1 ? rPhoneCol : 5] || "";
+        const rowId = rNationalIdCol !== -1 ? String(row[rNationalIdCol] || "").trim() : "";
+        if (!rowMatchesIdentity(cell, rowId)) continue;
+        const attendance: Record<string, string> = {};
+        let presentDays = 0;
+        let absences = 0;
+        days.forEach((day, i) => {
+          const raw = dayStart !== -1 ? String(row[dayStart + i] || "") : "";
+          const value = raw.trim().toLowerCase() === "attended" ? "Present" : raw;
+          attendance[day] = value;
+          if (value.trim().toLowerCase() === "present") presentDays++;
+          if (isAbsence(value)) absences++;
+        });
+        const taskVals: Record<string, string> = {};
+        let missingTasks = 0;
+        tasks.forEach((task, i) => {
+          const raw = dayStart !== -1 ? String(row[dayStart + days.length + i] || "") : "";
+          taskVals[task] = raw;
+          if (isTaskMissing(raw)) missingTasks++;
+        });
+        const projectGrade = projectCol !== -1 ? String(row[projectCol] || "") : "";
+        const quizGrade = quizCol !== -1 ? String(row[quizCol] || "") : "";
+        const settings = await getRoundSettings(round).catch(() => null);
+        const status = getStudentStatus(
+          { absences, missingTasks, quiz: parseGradeScore(quizGrade), project: parseGradeScore(projectGrade) },
+          settings
+            ? { maxAbsences: settings.maxAbsences, maxMissedTasks: settings.maxMissedTasks, quizMin: settings.quizMin, projectMin: settings.projectMin, minTotal: settings.minTotal }
+            : undefined,
+        );
+        enrollments.push({
+          round,
+          course: normalizeCourseName(row[9] || "") || round,
+          status,
+          presentDays,
+          totalDays: days.length,
+          attendance,
+          tasks: taskVals,
+          projectGrade,
+          quizGrade,
+          bonusPoints: bonusCol !== -1 ? String(row[bonusCol] || "") : "",
+          total: totalCol !== -1 ? String(row[totalCol] || "") : "",
+          finalStatus: statusCol !== -1 ? String(row[statusCol] || "") : "",
+          finalized: finalizedNames.has(round),
+          nationalId: rowId,
+          phone: cell,
+        });
+      }
+    }),
+  );
+
+  const match = matchStudentCareer({ nationalId, phone, applications, enrollments });
+
+  const career = buildStudentCareer({
+    nationalId: match.nationalId,
+    phone: match.phone || phone,
+    displayName: displayName || match.phone || phone || session.name || "Student",
+    applications: match.applications,
+    enrollments: match.enrollments,
+    conflicts: match.conflicts,
+    identityIncomplete: match.identityIncomplete,
+    canViewContact: true, // student views own contact data
+  });
+
+  const appointments = appointmentsForStudent(assignments as InterviewAssignment[], {
+    course: ownCourse || career.applications[0]?.course || "",
+    university: ownUniversity || career.applications[0]?.university || "",
+    faculty: ownFaculty || career.applications[0]?.faculty || "",
+    timestamp: ownTimestamp || career.applications[0]?.timestamp || "",
+  });
+
+  return { career, appointments, found: match.applications.length > 0 || match.enrollments.length > 0 };
+}
