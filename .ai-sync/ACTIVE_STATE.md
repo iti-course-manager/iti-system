@@ -4,21 +4,26 @@
 > This file is the live pulse of the repository. If reality and this file
 > disagree, fix the file in the same task.
 >
-> Verified: 2026-12-07, against the working tree.
+> Verified: 2026-12-08, against the working tree.
 
 ---
 
 ## ⚠️ Working-tree status
 
-`origin/main` is at commit `4324f15` (lead merge of docs + task integrity).
-All 7 implementation phases complete and pushed:
+`origin/main` is at commit `3c2579a` (lead merge of Arabic/RTL + eligibility +
+notifications from big pickle + student portal + reports from seaglass).
+All 7 implementation phases + student portal + reports + Arabic/RTL +
+eligibility + notifications complete and pushed:
+
 P1 foundations (`ba3a1eb`), P2 classroom truth + P5 allocation hardening
 (seaglass alpha, `01ed489` + `af86148`), P3 identity + certificates +
 P4 exam engine + question bank (big pickle, `1b4a143` + `657f6ca`),
 P6 Data Manager + P7 analytics (seaglass alpha, `af86148`),
 P6 guide route + P7 exam/certificate analytics (big pickle, `657f6ca`),
 docs/ committed (seaglass alpha, `91fa339`), task integrity flags
-(big pickle, `e233afe`). Working tree clean.
+(big pickle, `e233afe`), student portal + reports (seaglass alpha,
+`885b60b`), Arabic/RTL + eligibility + notifications (big pickle,
+`3c2579a`). Working tree clean.
 
 ## ✅ Fully working (verified by tests / build passes)
 
@@ -26,8 +31,10 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 - Credentials login (bcrypt), JWT sessions, password reset via SMTP + reset tokens.
 - Role homes + route gating via `proxy.ts` + server-side re-checks.
 - Test accounts (`@iti.local`) bypass profile requirements.
+- Student portal auth (separate HMAC httpOnly cookie, National ID + phone
+  verification against existing registration).
 
-**Tests:** 43 vitest suites, 429 tests green (2026-12-07, `npm test`).
+**Tests:** 54 vitest suites, 474 tests green (2026-12-08, `npm test`).
 
 ### P1 Foundations — COMPLETE
 - `lib/roundSettings.ts`: `minTotal` added to RoundSettings type,
@@ -147,5 +154,50 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
   chips on task cells + flag selector UI
 - Flags are display/audit-only; do not affect grade/status/finalization math
 - 43 suites / 429 tests green. eslint + tsc clean. Build green.
+
+### Student Portal + Reports — COMPLETE (seaglass alpha, `885b60b`)
+
+- `app/student-portal/page.tsx` + `student-portal-client.tsx` + `actions.ts`:
+  separate student auth (HMAC httpOnly `student_session` cookie), National ID +
+  phone verification against existing registration, own-data-only view
+  (applications, enrollments, grades, status, appointment dates), data-usage
+  consent checkbox, Arabic + RTL, Excel export per list
+- `app/(dashboard)/reports/page.tsx` + `reports-client.tsx` (`system_admin`/
+  `admin` only): acceptance rates + performance breakdown by university/
+  college/faculty/course, filter + breakdown, Excel export
+- `lib/studentAuth.ts` + `lib/studentPortalData.ts` + `lib/studentReports.ts`:
+  pure logic for student auth, career data matching, report calculations
+- `lib/studentPortalI18n.ts`: AR/EN labels for student portal
+- `lib/excelExport.ts` + `lib/excelExport.test.ts`: SpreadsheetML 2003 XML
+  export, no `xlsx` dependency
+- `lib/studentReportsStore.ts`: cache for student reports
+- `lib/studentPortalConstants.ts`: constants
+- `proxy.ts`: `/student-portal` added to public paths
+- 45 suites / 450 tests green. eslint + tsc clean. Build green.
+
+### Arabic/RTL + Eligibility + Notifications — COMPLETE (big pickle, `3c2579a`)
+
+- `lib/i18n.ts` + `components/providers/i18n-provider.tsx` + `app/actions/locale.ts`:
+  EN/AR translations, locale cookie, `t()` helper
+- `components/layout/language-toggle.tsx` + `app/layout.tsx` + `header.tsx` +
+  `sidebar.tsx` + `mobile-nav.tsx`: RTL `<html dir>`/`lang`, language toggle
+  in header/sidebar
+- `lib/nationalIdSecurity.ts`: AES-256-GCM encryption of National ID at rest,
+  decrypt/mask/display helpers, `canViewFullNationalId` role check
+- `lib/users.ts` + `app/(dashboard)/admin/users/*` + `app/(dashboard)/profile/actions.ts`:
+  encrypt National ID on save, hash-equality duplicate check, mask for non-admin
+- `lib/eligibility.ts`: auto eligibility policy (college/year/age), pure + tested
+- `lib/roundPolicy.ts`: round capacity + status transitions (No-show/Retake/Appeal),
+  pure + tested
+- `lib/quizBankImport.ts`: Excel-row parsing/validation for bulk question import,
+  pure + tested
+- `lib/examRandomization.ts`: seeded per-candidate question/answer randomization,
+  pure + tested
+- `lib/certificatePdf.ts`: QR code on PDF certificates (verification metadata,
+  no National ID)
+- `lib/notifications/templates.ts`: WhatsApp/Email templates for interview/
+  acceptance/rejection/round assignment
+- `package.json` + `package-lock.json`: `qrcode` + `@types/qrcode` added
+- 39 tests across 9 new test files. eslint + tsc clean. Build green.
 
 ---

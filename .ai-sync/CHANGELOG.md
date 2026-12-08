@@ -4,6 +4,53 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## Student Portal + Reports (2026-12-08) — committed as `885b60b` (seaglass alpha) on `main`
+
+- **`app/student-portal/page.tsx` + `student-portal-client.tsx` + `actions.ts`**:
+  separate student auth (HMAC httpOnly `student_session` cookie), National ID +
+  phone verification against existing registration, own-data-only view
+  (applications, enrollments, grades, status, appointment dates), data-usage
+  consent checkbox, Arabic + RTL, Excel export per list
+- **`app/(dashboard)/reports/page.tsx` + `reports-client.tsx`** (`system_admin`/
+  `admin` only): acceptance rates + performance breakdown by university/
+  college/faculty/course, filter + breakdown, Excel export
+- **`lib/studentAuth.ts` + `lib/studentPortalData.ts` + `lib/studentReports.ts`**:
+  pure logic for student auth, career data matching, report calculations
+- **`lib/studentPortalI18n.ts`**: AR/EN labels for student portal
+- **`lib/excelExport.ts` + `lib/excelExport.test.ts`**: SpreadsheetML 2003 XML
+  export, no `xlsx` dependency
+- **`lib/studentReportsStore.ts`**: cache for student reports
+- **`lib/studentPortalConstants.ts`**: constants
+- **`proxy.ts`**: `/student-portal` added to public paths
+- npm test: 54 suites / 474 tests green. eslint + tsc clean. Build green.
+
+## Arabic/RTL + Eligibility + Notifications (2026-12-08) — committed as `3c2579a` (big pickle) on `main`
+
+- **`lib/i18n.ts` + `components/providers/i18n-provider.tsx` + `app/actions/locale.ts`**:
+  EN/AR translations, locale cookie, `t()` helper
+- **`components/layout/language-toggle.tsx` + `app/layout.tsx` + `header.tsx` +
+  `sidebar.tsx` + `mobile-nav.tsx`**: RTL `<html dir>`/`lang`, language toggle
+  in header/sidebar
+- **`lib/nationalIdSecurity.ts`**: AES-256-GCM encryption of National ID at rest,
+  decrypt/mask/display helpers, `canViewFullNationalId` role check
+- **`lib/users.ts` + `app/(dashboard)/admin/users/*` +
+  `app/(dashboard)/profile/actions.ts`**: encrypt National ID on save,
+  hash-equality duplicate check, mask for non-admin
+- **`lib/eligibility.ts`**: auto eligibility policy (college/year/age), pure +
+  tested
+- **`lib/roundPolicy.ts`**: round capacity + status transitions (No-show/Retake/
+  Appeal), pure + tested
+- **`lib/quizBankImport.ts`**: Excel-row parsing/validation for bulk question
+  import, pure + tested
+- **`lib/examRandomization.ts`**: seeded per-candidate question/answer
+  randomization, pure + tested
+- **`lib/certificatePdf.ts`**: QR code on PDF certificates (verification
+  metadata, no National ID)
+- **`lib/notifications/templates.ts`**: WhatsApp/Email templates for interview/
+  acceptance/rejection/round assignment
+- **`package.json` + `package-lock.json`**: `qrcode` + `@types/qrcode` added
+- npm test: 54 suites / 474 tests green. eslint + tsc clean. Build green.
+
 ## Task integrity flags (ai / copied) — committed as `e233afe` (big pickle) on `main`
 
 - **`lib/taskIntegrity.ts`** — validateTaskIntegrityFlag, normalizeTaskIntegrityFlag,

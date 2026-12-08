@@ -6,7 +6,7 @@
 > Maintainers: every agent that finishes a task touching a section below MUST
 > update that section in the same task. Do not let this file drift from reality.
 
-_Last verified against the working tree: 2026-12-06._
+_Last verified against the working tree: 2026-12-08._
 _Forward-looking changes (not yet shipped) live in `docs/spec-implementation-plan.md`._
 
 ---
@@ -17,7 +17,9 @@ Internal staff platform for ITI (Information Technology Institute) short-course
 program management: applicant intake/interview triage, classroom attendance +
 grading, finalization with weighted totals, and read-only grade publication.
 Staff roles are `system_admin`, `admin`, `instructor`, `coordinator`. Students
-have **no accounts** — staff manage everything on their behalf.
+have **separate portal accounts** (National ID + phone verified against existing
+registration, HMAC httpOnly cookie) to view their own status, results, grades,
+and appointment dates — staff manage everything else on their behalf.
 
 ## 2. Tech stack
 
@@ -29,7 +31,7 @@ have **no accounts** — staff manage everything on their behalf.
 | Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
 | Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
 | PDF           | jspdf + jspdf-autotable (data-manager reports) |
-| Tests         | vitest (`npm test`), 41 suites under `lib/`/`app/`, pure-function testing philosophy |
+| Tests         | vitest (`npm test`), 54 suites under `lib/`/`app/`, pure-function testing philosophy |
 | Lint/Types    | eslint 9 (`eslint-config-next`), TypeScript strict |
 
 ### Commands
@@ -69,6 +71,8 @@ app/
     data-manager/           # raw sheet editor + advanced tools (see §7)
     profile/                # self-service name/phone/ID/avatar/password/theme
     student/                # actions only (no route page) — student 360° career modal backend
+    student-portal/         # student auth + own data view (National ID + phone verified), Arabic + RTL
+    (dashboard)/reports/    # admin/system_admin only — acceptance rates + performance breakdown, Excel export
   api/
     auth/[...nextauth]      # next-auth handlers
     avatar/ + avatar/[token]# upload (POST, auth) / serve (GET, auth)
@@ -180,12 +184,23 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 | Quiz grade sync | `lib/quizScore.ts` + `lib/quizGradeSync.ts` | External Google Form Quiz sheet ("Form Responses 1" tab): scores like `"15 / 20"`, phone matched with the same normalization; writes back to round tabs. |
 | Student 360° career | `lib/studentCareer.ts` + `app/(dashboard)/student/actions.ts` → `components/student/student-profile-modal.tsx` | Joins Form_Responses_1 rows with round-tab enrollments on the **normalized phone** (only key every tab shares). Result is a union snapshot, not an edit history. Rendered as a modal from Classroom, Grades, Interviews, Data Manager, dashboard sections. Statuses are current-state; no change tracking exists in Sheets. |
 | Dashboards | `lib/dashboardStats.ts` (pure, unit-tested) + `lib/dashboardOverview.ts` (live loader) + `components/dashboard/dashboard-sections.tsx` | All dashboard numbers are computed per request — no snapshots. `computeRoundHealth`, `computeRegistrationFunnel`, `bucketRegistrationsByWeek`, `computeCourseMix`, `computeStaffCoverage`, `computeDisqualificationBreakdown` (`codes` on `AtRiskStudent`), `computeAttendanceTrend`, `computeGradeHistogram` (+ `computeRoundMaxTotal` percent-of-max bands from stored `WeightsJSON`), `computeDataQuality`, `computeInterviewScoreboard` (attributed via `matchesInterviewFilters`), `computeProfileGaps` (skips test accounts), `computeOpsSummary`. **Grades avg/disqual logic always through roundSettings** — never hardcoded thresholds. |
-| Career/impersonation | — | Students have no accounts (see §1). |
+| Career/impersonation | — | Students have separate portal accounts (National ID + phone verified) to view their own status, results, grades, and appointment dates. Staff manage everything else. |
 | Activity feed | `lib/activityLog.ts` + `activityLogStore.ts` | 8 action types: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`, `member-add`, `member-remove`, `member-transfer`. Feed never renders phone numbers. |
 | Quiz bank | `lib/quizBank.ts` + `lib/quizBankStore.ts` + `lib/courseQuiz.ts` + `lib/courseQuizStore.ts` | Course-owned question bank with QuizSections, QuizVariants, BlanksJSON, ExpectedAnswerJSON. Question types: mcq_single, code_completion, output_trace, essay, practical. Correct answers never leave server. |
 | Exam engine | `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` | Staff-authenticated kiosk (no public URL). Signed HMAC token + server deadline. Submit: verify + grade + single ExamAttempts write + verdict mapping (auto → Approved/Rejected, manual → staff verdict). No-show stays pending. |
 | Round membership | `lib/roundMembership.ts` + `app/(dashboard)/classroom/membership-actions.ts` | Add/remove/transfer students between rounds. Transfer carries every grade cell by header with confirm-with-copy guard. append-first-then-delete, deleteDimension 0-based. |
-| Certificates | `lib/certificates.ts` + `lib/certificateStore.ts` + `lib/certificatePdf.ts` | Issue/revoke. Eligibility only on finalized round with Pass. PDF generation. |
+| Certificates | `lib/certificates.ts` + `lib/certificateStore.ts` + `lib/certificatePdf.ts` | Issue/revoke. Eligibility only on finalized round with Pass. PDF generation. QR code on PDF (verification metadata, no National ID). |
+| Student portal auth | `lib/studentAuth.ts` + `app/student-portal/actions.ts` | Separate HMAC httpOnly `student_session` cookie. National ID + phone verified against existing registration. Own-identity-only sessions. |
+| Student portal data | `lib/studentPortalData.ts` + `app/student-portal/page.tsx` + `student-portal-client.tsx` | Own data only: applications, enrollments, grades, status, appointment dates. No instructor emails. Arabic + RTL. Data-usage consent checkbox. |
+| Student reports | `lib/studentReports.ts` + `app/(dashboard)/reports/page.tsx` | Acceptance rates + performance breakdown by university/college/faculty/course. Excel export per list. `system_admin`/`admin` only. |
+| Student portal i18n | `lib/studentPortalI18n.ts` | AR/EN labels for student portal. |
+| Excel export | `lib/excelExport.ts` | SpreadsheetML 2003 XML export. No `xlsx` dependency. |
+| National ID security | `lib/nationalIdSecurity.ts` | AES-256-GCM encryption of National ID at rest. `encrypt/decrypt/mask/display/canViewFullNationalId/hashNationalId/nationalIdsEqual`. |
+| Eligibility | `lib/eligibility.ts` | Auto eligibility policy (college/year/age). Pure + tested. |
+| Quiz bank import | `lib/quizBankImport.ts` | Excel-row parsing + required-field/option validation + shortage summary. Pure + tested. |
+| Exam randomization | `lib/examRandomization.ts` | Seeded per-candidate question/answer randomization. Pure + tested. |
+| Notifications templates | `lib/notifications/templates.ts` | WhatsApp/Email templates for interview/acceptance/rejection/round assignment. |
+| Round policy | `lib/roundPolicy.ts` | Round capacity + status transitions (No-show/Retake/Appeal). Pure + tested. |
 
 ## 7. Data Manager sub-tools
 
