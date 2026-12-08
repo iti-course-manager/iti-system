@@ -1,14 +1,15 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { navLinksForRole, roleLabel } from "@/components/layout/sidebar";
 import { APP_NAME } from "@/lib/constants";
 import type { UserRole } from "@/lib/types";
+import { useI18n } from "@/components/providers/i18n-provider";
 
 function isActiveLink(pathname: string, href: string): boolean {
   return (
@@ -17,21 +18,12 @@ function isActiveLink(pathname: string, href: string): boolean {
   );
 }
 
-/**
- * Mobile navigation: hamburger button (md and below) opening a full-screen
- * overlay menu. Links are shared with the desktop sidebar — same role
- * filtering, same active-glow treatment.
- *
- * Visibility is CSS-first on purpose: the overlay and links render fully
- * opaque with plain CSS entrance keyframes, so a stalled JS animation
- * thread can never strand the menu invisible. No framer-motion here.
- */
 export function MobileNav({ role, name }: { role: UserRole; name?: string | null }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const links = navLinksForRole(role);
+  const { t } = useI18n();
 
-  // Escape to close + body scroll-lock while open.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +36,7 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open ]);
+  }, [open]);
 
   return (
     <>
@@ -65,7 +57,6 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
           aria-modal="true"
           aria-label="Navigation menu"
         >
-          {/* Tap-outside layer (phones have no Escape key). */}
           <button
             type="button"
             aria-label="Close navigation menu"
@@ -109,14 +100,12 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
           </div>
 
           <nav className="relative min-h-0 flex-1 space-y-1.5 overflow-y-auto px-4 py-2" aria-label="Mobile">
-            {links.length === 0 ? (
-              <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center text-sm text-zinc-400">
-                No navigation items for your role.
-              </p>
-            ) : (
-              links.map((link, i) => {
+            {links
+              .filter((l) => !("systemAdminOnly" in l && l.systemAdminOnly) || role === "system_admin")
+              .map((link, i) => {
                 const active = isActiveLink(pathname, link.href);
                 const Icon = link.icon;
+                const label = t(link.labelKey);
                 return (
                   <div
                     key={link.href}
@@ -133,18 +122,17 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
                       }`}
                     >
                       <Icon className={`h-5 w-5 shrink-0 ${active ? "text-itiAccent" : "text-zinc-500"}`} />
-                      <span className="truncate">{link.label}</span>
+                      <span className="truncate">{label}</span>
                     </Link>
                   </div>
                 );
-              })
-            )}
+              })}
           </nav>
 
           <div className="relative space-y-2 border-t border-white/[0.06] p-4">
             <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-itiAccent/30 to-black text-white">
-                <ShieldCheck className="h-4 w-4" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-itiAccent/30 to-black text-white ring-1 ring-white/10">
+                <X className="h-4 w-4 opacity-0" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-zinc-200">{roleLabel(role)}</p>
@@ -156,7 +144,7 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
                 className="flex h-11 min-w-[88px] items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-zinc-200 transition-colors hover:bg-white/[0.08] active:scale-95"
               >
                 <LogOut className="h-4 w-4" />
-                Sign out
+                {t("header.signOut")}
               </button>
             </div>
           </div>

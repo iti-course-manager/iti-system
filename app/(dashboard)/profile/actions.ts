@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
@@ -10,6 +10,7 @@ import {
   validateEgyptianNationalId,
   asSheetText,
 } from "@/lib/validators";
+import { encryptNationalId, nationalIdsEqual } from "@/lib/nationalIdSecurity";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 
@@ -52,7 +53,7 @@ export async function updateOwnProfileAction(input: {
       const duplicate = users.find(
         (u) =>
           !isTestAccount(u.email) &&
-          u.nationalId.replace(/[\s-]/g, "") === nationalId &&
+          nationalIdsEqual(u.nationalId, nationalId) &&
           u.email !== user.email,
       );
       if (duplicate) {
@@ -86,7 +87,7 @@ export async function updateOwnProfileAction(input: {
             user.tokenExpiry || "",
             name,
             asSheetText(phone),
-            asSheetText(nationalId),
+            asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
             user.avatar || "",
             ...appearanceCells({
               theme: user.theme,

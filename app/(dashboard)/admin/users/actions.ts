@@ -1,12 +1,12 @@
-"use server";
+﻿"use server";
 
 import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
-import { toSafeUser } from "@/lib/userProfile";
 import { appearanceCells, DEFAULT_APPEARANCE } from "@/lib/appearance";
 import { isTestAccount } from "@/lib/userProfile";
 import { asSheetText, isValidEmail, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
+import { encryptNationalId, nationalIdsEqual } from "@/lib/nationalIdSecurity";
 import bcrypt from "bcryptjs";
 import { revalidatePath, revalidateTag } from "next/cache";
 
@@ -51,26 +51,21 @@ async function validateProfile(
 
   const idCheck = validateEgyptianNationalId(profile.nationalId);
   if (!idCheck.valid) return { success: false, error: idCheck.error };
+  const nationalId = profile.nationalId.replace(/[\s-]/g, "");
 
-  const cleanId = profile.nationalId.replace(/[\s-]/g, "");
   const users = await getSystemUsers();
+  const excluded = excludeEmail?.toLowerCase().trim();
   const duplicate = users.find(
     (u) =>
       !isTestAccount(u.email) &&
-      u.nationalId.replace(/[\s-]/g, "") === cleanId &&
-      u.email !== (excludeEmail || "").toLowerCase().trim(),
+      nationalIdsEqual(u.nationalId, nationalId) &&
+      u.email !== excluded,
   );
   if (duplicate) {
     return { success: false, error: "National ID is already registered to another account" };
   }
 
-  return { success: true, normalized: { name, phone: phoneCheck.normalized!, nationalId: cleanId } };
-}
-
-export async function getUsersAction() {
-  const session = await getRequiredSession();
-  if (session.user.role !== "system_admin") throw new Error("Unauthorized");
-  return (await getSystemUsers()).map(toSafeUser);
+  return { success: true, normalized: { name, phone: phoneCheck.normalized!, nationalId } };
 }
 
 export async function addUserAction(
@@ -111,7 +106,7 @@ export async function addUserAction(
         "",
         name,
         asSheetText(phone),
-        asSheetText(nationalId),
+        asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
         "",
         ...appearanceCells(DEFAULT_APPEARANCE),
       ]],
@@ -180,7 +175,7 @@ export async function updateUserAction(
         user.tokenExpiry || "",
         name,
         asSheetText(phone),
-        asSheetText(nationalId),
+        asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
         user.avatar || "",
         ...appearanceCells({ theme: user.theme, animationsEnabled: user.animationsEnabled, accentColor: user.accentColor }),
       ]],
@@ -233,7 +228,7 @@ export async function reorderUsersAction(orderedEmails: string[]) {
           u.tokenExpiry || "",
           u.name,
           asSheetText(u.phone),
-          asSheetText(u.nationalId),
+          asSheetText(u.nationalId ? encryptNationalId(u.nationalId) : ""),
           u.avatar || "",
           ...appearanceCells({ theme: u.theme, animationsEnabled: u.animationsEnabled, accentColor: u.accentColor }),
         ];

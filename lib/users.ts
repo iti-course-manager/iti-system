@@ -1,5 +1,6 @@
-import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+﻿import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { parseAppearancePrefs } from "@/lib/appearance";
+import { decryptNationalId } from "@/lib/nationalIdSecurity";
 import { cache } from "react";
 import bcrypt from "bcryptjs";
 
@@ -120,6 +121,8 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
 
     return rows.slice(1).map((row, index) => {
       const prefs = parseAppearancePrefs({ theme: row[10], animations: row[11], accent: row[12] });
+      const rawNationalId = String(row[8] || "").trim().replace(/^'/, "");
+      const decryptedNationalId = decryptNationalId(rawNationalId) ?? rawNationalId;
       return {
         email: row[0]?.toLowerCase().trim() || "",
         passwordHash: row[1] || "",
@@ -130,7 +133,8 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
         name: String(row[6] || "").trim(),
         // Strip the text-marker apostrophe if the API surfaces it.
         phone: String(row[7] || "").trim().replace(/^'/, ""),
-        nationalId: String(row[8] || "").trim().replace(/^'/, ""),
+        // Decrypted for in-app use; stored value may be encrypted (enc:v1:...).
+        nationalId: decryptedNationalId,
         avatar: String(row[9] || "").trim(),
         theme: prefs.theme,
         animationsEnabled: prefs.animationsEnabled,

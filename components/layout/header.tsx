@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -7,6 +7,8 @@ import { LogOut } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { LanguageToggle } from "@/components/layout/language-toggle";
+import { useI18n } from "@/components/providers/i18n-provider";
 import type { UserRole } from "@/lib/types";
 
 export function Header({
@@ -19,6 +21,7 @@ export function Header({
   role: string;
 }) {
   const { data } = useSession();
+  const { t } = useI18n();
   const photo = data?.user?.image || null;
 
   return (
@@ -41,6 +44,7 @@ export function Header({
 
       <div className="flex shrink-0 items-center gap-3">
         <GlobalSearch />
+        <LanguageToggle />
         <div className="hidden items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/[0.07] px-3 py-1.5 md:flex">
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse-dot" />
           <span className="text-xs font-medium text-emerald-300/90">Sheets live</span>
@@ -48,7 +52,7 @@ export function Header({
 
         <Link
           href="/profile"
-          title="My Profile"
+          title={t("header.profile")}
           className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] py-1.5 pl-1.5 pr-3 transition-colors hover:border-white/[0.14] hover:bg-white/[0.06]"
         >
           <UserAvatar src={photo} name={name} size="sm" />
@@ -63,7 +67,7 @@ export function Header({
         <button
           type="button"
           onClick={() => signOut({ callbackUrl: "/login" })}
-          title="Sign out"
+          title={t("header.signOut")}
           className="btn-ghost-dark h-11 w-11"
         >
           <LogOut className="h-4 w-4" />
