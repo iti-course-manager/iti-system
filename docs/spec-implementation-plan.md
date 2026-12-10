@@ -827,6 +827,7 @@ server-side.
 | **P5** | Allocation hardening + round membership (add/remove/transfer with grades carried) | `interviews/actions.ts`, `round-allocator.tsx`, `lib/interviewFilter.ts`, `classroom/actions.ts` (`kick`/add/transfer) | P4 | system_admin-only E2E + approved-only + batch re-check + transfer keeps grades |
 | **P6** | Data Manager gate + full dataset + guide | `data-manager/*`, `app/(dashboard)/guide/*`, sidebar | P2–P5 | Gate tests + guide renders for all roles |
 | **P7** | Analytics + hardening | `lib/dashboardStats.ts`, `lib/dashboardOverview.ts`, components | P2–P6 | Percent-of-max excluding bonus; load/SSE checks; production build |
+| **P8** | Exam integrity, eligibility, notifications, round scheduling | `lib/notifications/dispatch.ts`, `lib/eligibility.ts` (wired), `lib/quizBankImport.ts` (wired), `lib/examRandomization.ts` (wired), `lib/roundPolicy.ts` (wired), `interviews/actions.ts` (no-show, capacity, scheduling), `app/(dashboard)/interviews/*` (scheduling UI, no-show UI, appeal UI), `app/(dashboard)/quizzes/*` (bulk import UI, insufficient warning, randomization), `lib/certificatePdf.ts` (QR verify page) | P3–P7 | Notification E2E; eligibility E2E; quota review; build green |
 
 **Recommended first coding slice after approval:** **P1** (foundations + role
 gates + `minTotal` schema) because it is low-risk, testable, and unblocks
@@ -862,6 +863,12 @@ safety net.
 | `lib/interviewFilter.test.ts` | Approved/Rejected/Waitlist aliases; date/faculty/university filters; fail-open timestamps |
 | `lib/dashboardStats.test.ts` | minTotal reason; percent-of-max excludes bonus; finalized weights snapshot |
 | `lib/cacheInvalidation.test.ts` | every new store invalidator wired |
+| `lib/notifications/dispatch.test.ts` | WhatsApp/Email dispatch using templates; delivery/retry on failure; rate limiting |
+| `lib/eligibility.test.ts` | auto eligibility (college/year/age) from National ID; auto-reject/flag ineligible |
+| `lib/quizBankImport.test.ts` | Excel-row parsing + required-field validation + shortage summary (wired) |
+| `lib/examRandomization.test.ts` | seeded per-candidate question + option order randomization (wired) |
+| `lib/roundPolicy.test.ts` | round capacity + status transitions (No-show/Retake/Appeal) (wired) |
+| `lib/notifications/templates.test.ts` | template rendering for interview/acceptance/rejection/round allocation |
 
 ### 10.2 Integration/action tests
 
@@ -875,6 +882,12 @@ safety net.
 | `student/actions.ts` | profile scope; ID resolution; PII scrub |
 | `exam` route/action | role + assignment scope; token issue; submit idempotency; write failure; expiry |
 | `quizzes` actions | admin/system_admin only; version bump; archive; share |
+| `interviews/actions.ts` (notifications) | dispatch WhatsApp/Email on interview scheduled, decision (approved/declined/waitlist), round allocation |
+| `interviews/actions.ts` (no-show) | mark no-show for missed deadline; Waitlist→Approved promotion when seat opens |
+| `interviews/actions.ts` (scheduling) | round date/time slot creation; capacity per round/course; fill-rate tracking |
+| `quizzes/actions.ts` (bulk import) | Excel import using quizBankImport; duplicate detection; per-category shortage report |
+| `quizzes/actions.ts` (randomization) | wire seeded per-candidate question + option order into exam/quiz selection |
+| `interviews/actions.ts` (screen-change) | screen-change detection during quiz; flag attempts with excessive switches |
 
 ### 10.3 E2E / smoke scenarios
 
@@ -902,6 +915,21 @@ safety net.
     tabs refreshed; kick returns a student to the interview pool.
 12. Staff flags a student's `Task 2` as `ai` / `copied`; the classroom cell
     renders a chip; clearing the flag removes it; finalized rounds freeze flags.
+13. Staff creates an interview Round with date/time slots + capacity; an
+    applicant books a slot; when capacity fills, further applicants are
+    waitlisted.
+14. Applicant misses exam deadline → marked No-show; staff promotes a
+    Waitlisted applicant to Approved when a seat opens.
+15. Staff bulk-imports questions from Excel into a course question bank;
+    categories with fewer active questions than `questions_to_pick` show an
+    insufficient-question warning.
+16. Staff launches an auto-graded exam; each applicant receives a different
+    question order and shuffled options; screen changes during the exam are
+    counted and flagged.
+17. Admin rejects an applicant; applicant and staff receive WhatsApp/Email
+    notification with the decision reason.
+18. Staff verifies a certificate via QR code; the verification page shows
+    student name, course, and result without exposing National ID.
 
 ### 10.4 Non-functional checks
 
@@ -925,6 +953,13 @@ safety net.
 | Renaming classroom headers breaks old rooms | Wrong grades | Append-only changes; substring aliases; keep legacy headers readable; M3 dry run |
 | `minTotal` makes everyone fail | Operational surprise | Validation warning when min > achievable max; default 0; preview count before save |
 | Coordinate role creep | Privilege escalation | Server-side gate tests for every action; UI is advisory only |
+| WhatsApp/Email provider down | Notifications not delivered | Queue + retry; fallback to in-app notification badge; admin alert |
+| Eligibility check rejects valid applicant | Applicant unable to apply | Manual override by admin; audit log shows reason |
+| Bulk Excel import malformed | Questions not imported | Row-level error report; valid rows imported, invalid rows listed |
+| Screen-change detection false positive | Legitimate student flagged | Threshold-based (multiple rapid switches); staff review before action |
+| QR code certificate tampered | Fake certificates | Signed verification token; verify against backend, not just QR text |
+| Round capacity exceeded | Over-enrollment | Capacity check at allocation time; waitlist auto-promotion |
+| Screen-change detection false positive | Legitimate student flagged | Threshold-based (multiple rapid switches); staff review before action |
 | Exam token leakage | Answer/identity exposure | No answers in token; sessionStorage; short expiry; no URL; no logs |
 | Quiz edited mid-exam | Unfair grading | Version pinning; active quiz edits create a new version |
 | Header contract drifts | Wrong/stale reads | Header-contract health check; `docs/data-sources.md` |
@@ -996,6 +1031,40 @@ safety net.
     column (`"" | "ai" | "copied"`). Flags do not alter the numeric grade; staff
     set them by cell edit; they render as chips/badges in the classroom UI,
     go through the write queue, and freeze with finalized rows.
+
+**P8 — In progress (2026-12-08):**
+
+18. **WhatsApp/Email Notifications.** Delivery provider wiring for
+    `lib/notifications/templates.ts`; dispatch on interview scheduled, decision
+    (approved/declined/waitlist), round allocation. Templates ready; provider
+    credentials/dispatch path to be implemented.
+19. **Auto Eligibility Check.** `lib/eligibility.ts` exists as pure helper;
+    wire into registration/interview flow to validate college/academic year/age
+    from National ID and auto-reject/flag ineligible applicants.
+20. **Bulk Excel Question Import.** `lib/quizBankImport.ts` exists as pure
+    helper; wire into quizzes UI/action for bulk import with duplicate
+    detection and per-category shortage report.
+21. **Insufficient Question Warning.** `get_course_bank_warnings()` exists as
+    pure helper; wire into quiz create/assign flow to warn when a category has
+    fewer active questions than `questions_to_pick`.
+22. **Randomize Questions & Answers per Candidate.** `lib/examRandomization.ts`
+    exists as pure helper; wire seeded per-candidate question order + shuffled
+    option orders into quiz/exam selection flow.
+23. **Screen-Change Detection During Quiz.** `QuizAttempt.screen_changes`
+    field exists; wire into quiz/exam UI to detect tab/window switches and flag
+    potential cheating.
+24. **No-show Status.** `lib/roundPolicy.ts` exists as pure helper; wire into
+    interviews actions/UI to mark applicants who miss exam deadline and keep
+    them distinct from pending.
+25. **Round Scheduling with Slots & Capacity.** `lib/roundPolicy.ts` exists as
+    pure helper; wire into interviews actions/UI for date/time slot creation,
+    capacity per round/course, and fill-rate tracking.
+26. **Retake/Appeal Policy.** `lib/roundPolicy.ts` includes `Retake`/`Appeal`
+    status transitions; wire into interviews actions/UI for admin review
+    workflow.
+27. **Certificate QR Code Verification.** `lib/certificatePdf.ts` already
+    renders QR with verification metadata; add public verification page to
+    verify QR token without exposing National ID.
 
 ---
 
