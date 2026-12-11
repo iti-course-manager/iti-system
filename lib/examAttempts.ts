@@ -7,6 +7,7 @@
  */
 
 import { EXAM_ATTEMPTS_TAB, EXAM_ATTEMPT_HEADERS } from "@/lib/quizBank";
+import { getAuthClient } from "@/lib/googleSheets";
 
 export { EXAM_ATTEMPTS_TAB, EXAM_ATTEMPT_HEADERS };
 
@@ -147,4 +148,24 @@ export function isDuplicateAttempt(
   attemptId: string,
 ): boolean {
   return Boolean(existing && existing.attemptId === attemptId);
+}
+
+/**
+ * Append an ExamAttempt row to the ExamAttempts sheet.
+ */
+export async function appendExamAttempt(attempt: ExamAttempt): Promise<void> {
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+  const sheets = await getAuthClient();
+  await sheets.spreadsheets.values.append({
+    spreadsheetId,
+    range: `'${EXAM_ATTEMPTS_TAB}'!A:R`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [buildExamAttemptRow(attempt)] },
+  });
+  invalidateExamAttemptCache();
+}
+
+export function invalidateExamAttemptCache(): void {
+  // No-op: cache invalidation handled via router refresh
 }
