@@ -299,3 +299,86 @@ export function buildStudentCareer(input: {
     identityIncomplete: input.identityIncomplete ?? nationalId === "",
   };
 }
+
+/**
+ * Builds one 360° career per unique student across all applications and
+ * round enrollments. Identity is resolved via `matchStudentCareer`
+ * (National ID first, phone fallback), so a student appearing in multiple
+ * rounds or with a legacy phone-only row is grouped once. Certificates are
+ * matched to the resolved National ID. Contact columns are scrubbed unless
+ * `canViewContact` is true (staff see everything; students/other viewers
+ * get redacted contact data).
+ */
+export function buildStudentCareers(input: {
+  applications: CareerApplication[];
+  enrollments: CareerEnrollment[];
+  certificates?: Certificate[];
+  canViewContact?: boolean;
+}): StudentCareer[] {
+  const { applications, enrollments, certificates = [], canViewContact = false } = input;
+
+  // Collect unique identity seeds (National ID preferred, phone fallback)
+  // from both applications and enrollments.
+  const seeds = new Map<string, { nationalId: string; phone: string }>();
+  const addSeed = (nationalId: string, phone: string) => {
+    const key = nationalId || phone;
+    if (!key) return;
+    if (!seeds.has(key)) seeds.set(key, { nationalId, phone });
+  };
+  for (const app of applications) {
+    addSeed(normalizeCareerNationalId(app.nationalId), normalizeCareerPhone(app.phone));
+  }
+  for (const enr of enrollments) {
+    addSeed(
+      normalizeCareerNationalId(enr.nationalId),
+      normalizeCareerPhone(enr.phone),
+    );
+  }
+
+  const careers: StudentCareer[] = [];
+  for (const seed of seeds.values()) {
+    const match = matchStudentCareer({
+      nationalId: seed.nationalId || undefined,
+      phone: seed.phone,
+      applications,
+      enrollments,
+    });
+
+    const latestApp = [...match.applications].sort(
+      (a, b) => timestampRank(b.timestamp) - timestampRank(a.timestamp),
+    )[0];
+    const displayName =
+      latestApp?.name || seed.phone || seed.nationalId || "Student";
+
+    // Match certificates to this student by National ID.
+    const studentCerts = certificates.filter((c) => {
+      const cid = normalizeCareerNationalId(c.nationalId);
+      if (cid && match.nationalId && cid === match.nationalId) return true;
+      return false;
+    });
+
+    careers.push(
+      buildStudentCareer({
+        nationalId: match.nationalId,
+        phone: match.phone || seed.phone,
+        displayName,
+        applications: match.applications,
+        enrollments: match.enrollments,
+        certificates: studentCerts,
+        conflicts: match.conflicts,
+        identityIncomplete: match.identityIncomplete,
+        canViewContact,
+      }),
+    );
+  }
+
+  return careers.sort((a, b) => {
+    const ta = parseSheetDate(a.applications[0]?.timestamp ?? "");
+    const tb = parseSheetDate(b.applications[0]?.timestamp ?? "");
+    if (!ta && !tb) return 0;
+    if (!ta) return 1;
+    if (!tb) return -1;
+    return tb.getTime() - ta.getTime();
+  });
+}
+

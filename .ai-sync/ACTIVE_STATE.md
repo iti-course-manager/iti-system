@@ -221,7 +221,10 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 - `lib/screenChange.ts` + `lib/screenChange.test.ts`: screen-change detection
 - `lib/certificatePdf.ts`: QR code on PDF certificates
 - `app/(dashboard)/interviews/actions.ts`: `startExamAttemptAction` (randomized, seeded)
-- `app/(dashboard)/interviews/exam/*`: kiosk UI with screen-change detection
+- `app/(dashboard)/interviews/exam/page.tsx`: server page, `system_admin` gate, launches an exam
+- `app/(dashboard)/interviews/exam/actions.ts`: `startExamForApplicantAction` (signs HMAC token via `lib/examToken`, randomizes server-side) + `submitExamAttemptAction` (verifies token, re-hydrates pinned questions, grades via `lib/examGrading`, persists via `lib/examAttemptStore`, rejects expired/duplicate/mismatched)
+- `app/(dashboard)/interviews/exam/exam-start-form.tsx`: client launch form (applicant, phone, National ID, course, quiz, duration)
+- `app/(dashboard)/interviews/exam/exam-kiosk.tsx`: client kiosk — countdown timer driven by server deadline, `lib/screenChange` tracker (>3 switches flags), submit handler
 - `app/verify/page.tsx`: public certificate verification (no PII exposure)
 - `app/(dashboard)/interviews/schedule-actions.ts`: round slot creation + capacity
 - `app/(dashboard)/interviews/schedule-client.tsx`: slot booking UI
@@ -231,7 +234,14 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 - `lib/noShowStatus.ts` + `lib/noShowStatus.test.ts`: no-show tracking
 - `lib/interviewScheduleStore.ts`: Settings tab IO for InterviewSlots
 
+### Student Monitor — COMPLETE (2026-12-14)
+- `lib/studentCareer.ts`: new `buildStudentCareers()` — one 360° career per unique student (National ID first, phone fallback), contact scrubbed unless `canViewContact`
+- `app/(dashboard)/students/monitor/page.tsx`: server page (all staff roles), loads all applications + all round enrollments + certificates, builds careers
+- `app/(dashboard)/students/monitor/monitor-table.tsx`: client table — course/university/faculty search filters, attendance (present/total, %), grades (project/quiz/total), status/finalStatus, certificate count
+- `app/(dashboard)/students/monitor/actions.ts`: `exportStudentsToExcelAction` — SpreadsheetML export via `lib/excelExport`
+
 **Total: 65 suites / 570 tests green. eslint + tsc clean. Build green.**
+- 2026-12-14: Fixed JSX parse error and wired Bulk Import panel state/handler in `app/(dashboard)/quizzes/quiz-list-client.tsx` (`tsc --noEmit`, `eslint`, `npm test` green).
 
 ---
 

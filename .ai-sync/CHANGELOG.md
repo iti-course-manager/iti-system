@@ -4,6 +4,25 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## P8 — Exam Kiosk UI + Student Monitor (2026-12-14)
+
+**Exam kiosk (`app/(dashboard)/interviews/exam/`):**
+- `app/(dashboard)/interviews/exam/page.tsx`: server page, `system_admin` gate, launches an exam via `startExamAttemptAction`.
+- `app/(dashboard)/interviews/exam/actions.ts`: `startExamForApplicantAction` (signs an HMAC exam token via `lib/examToken`, randomizes questions server-side) + `submitExamAttemptAction` (verifies token, re-hydrates pinned questions, grades via `lib/examGrading`, persists score/status/answers/screenChanges via `lib/examAttemptStore`, rejects expired/duplicate/mismatched attempts).
+- `app/(dashboard)/interviews/exam/exam-start-form.tsx`: client launch form (applicant, phone, National ID, course, quiz, duration).
+- `app/(dashboard)/interviews/exam/exam-kiosk.tsx`: client kiosk with countdown timer driven by server deadline, `lib/screenChange` tracker (visibilitychange/blur/focus/pageshow, >3 switches flags), submit handler.
+
+**Student monitor (`app/(dashboard)/students/monitor/`):**
+- `lib/studentCareer.ts`: new `buildStudentCareers()` — one 360° career per unique student (National ID first, phone fallback), contact scrubbed unless `canViewContact`.
+- `app/(dashboard)/students/monitor/page.tsx`: server page (all staff roles), loads all applications + all round enrollments + certificates, builds careers.
+- `app/(dashboard)/students/monitor/monitor-table.tsx`: client table with course/university/faculty search filters, attendance (present/total, %), grades (project/quiz/total), status/finalStatus, certificate count.
+- `app/(dashboard)/students/monitor/actions.ts`: `exportStudentsToExcelAction` — SpreadsheetML export via `lib/excelExport`.
+
+**Total: 65 suites / 570 tests green. eslint + tsc clean. Build green.** (`/interviews/exam` and `/students/monitor` routes verified in `npx next build --webpack`.)
+
+## Fix Quiz List Bulk Import JSX & Wiring (2026-12-14)
+- `app/(dashboard)/quizzes/quiz-list-client.tsx`: restored missing `{quizzes.length === 0 ? (` ternary opener (fixing build parse error), removed duplicate `accept` prop, and wired `handleImport` + state (`importQuizId`, `importCourseId`, `selectedFile`, `importing`, `importError`, `importResult`) to `importQuizQuestionsAction` with proper `QuizSummary` fields and `rowIssues` rendering.
+
 ## P8 — Exam Integrity, Eligibility, Notifications, Round Scheduling (2026-12-13) — committed as `ecc46b7` (lead merge) on `main`
 
 **seaglass alpha (`seaglass/p8-ui-heavy`, `7760101`):**

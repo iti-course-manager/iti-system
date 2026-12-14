@@ -65,12 +65,15 @@ app/
     coordinator/            # coordinator dashboard (scoped read)
     instructor/             # instructor dashboard (own assignments only)
     interviews/             # applicant triage + round allocation + assignments
+      exam/                 # exam kiosk: launch form + supervised kiosk (screen-change detection, signed token, server grading)
+      schedule/             # round slot creation + capacity + fill-rate tracking
     quizzes/                # question bank UI: list, new, editor (definition/questions/sections/binding/variants tabs)
     classroom/              # attendance/grade grid, settings per round, kick, membership add/remove/transfer
     grades/                 # finalized rounds read-only + finalize action
     data-manager/           # raw sheet editor + advanced tools (see §7)
     profile/                # self-service name/phone/ID/avatar/password/theme
     student/                # actions only (no route page) — student 360° career modal backend
+    students/monitor/       # staff student 360° monitor across all rounds (attendance, grades, status, Excel export)
     student-portal/         # student auth + own data view (National ID + phone verified), Arabic + RTL
     (dashboard)/reports/    # admin/system_admin only — acceptance rates + performance breakdown, Excel export
   api/
@@ -201,6 +204,8 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 | Exam randomization | `lib/examRandomization.ts` | Seeded per-candidate question/answer randomization. Pure + tested. |
 | Notifications templates | `lib/notifications/templates.ts` | WhatsApp/Email templates for interview/acceptance/rejection/round assignment. |
 | Round policy | `lib/roundPolicy.ts` | Round capacity + status transitions (No-show/Retake/Appeal). Pure + tested. |
+| Exam kiosk | `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` + `lib/screenChange.ts` | Staff-authenticated kiosk (no public URL). Signed HMAC token + server deadline. Submit: verify token → re-hydrate pinned questions → grade → single ExamAttempts write + verdict. Screen-change tracker flags >3 tab/window switches. |
+| Student monitor | `lib/studentCareer.ts` (`buildStudentCareers`) + `app/(dashboard)/students/monitor/` | Staff 360° view across all rounds: one career per unique student (National ID keyed, phone fallback), attendance/grades/status per round, certificate count, course/university/faculty filters, Excel export. All staff roles read-only. |
 
 ## 7. Data Manager sub-tools
 
