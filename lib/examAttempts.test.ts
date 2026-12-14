@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  EXAM_ATTEMPT_HEADERS,
   buildExamAttemptRow,
   examVerdict,
   isDuplicateAttempt,
@@ -29,12 +30,30 @@ const attempt: ExamAttempt = {
   gradedAt: "2026-01-01T10:45:01.000Z",
   notes: "",
   answersJson: "[]",
+  screenChanges: "",
 };
 
 describe("parseExamAttemptRow", () => {
   it("round-trips a built row", () => {
     const parsed = parseExamAttemptRow(buildExamAttemptRow(attempt).map(String));
     expect(parsed).toEqual(attempt);
+  });
+
+  it("keeps the header and row contracts aligned", () => {
+    expect(EXAM_ATTEMPT_HEADERS).toContain("ScreenChanges");
+    expect(EXAM_ATTEMPT_HEADERS.at(-1)).toBe("ScreenChanges");
+    expect(buildExamAttemptRow(attempt)).toHaveLength(EXAM_ATTEMPT_HEADERS.length);
+  });
+
+  it("stores screen-change JSON and defaults legacy rows to empty", () => {
+    const payload = JSON.stringify({ count: 4, flagged: true, maxAllowed: 3, events: [] });
+    const parsed = parseExamAttemptRow([
+      ...buildExamAttemptRow({ ...attempt, screenChanges: payload }).map(String),
+    ]);
+    expect(parsed?.screenChanges).toBe(payload);
+
+    const legacy = parseExamAttemptRow(buildExamAttemptRow(attempt).map(String).slice(0, 20));
+    expect(legacy?.screenChanges).toBe("");
   });
 
   it("defaults unknown mode/status and a missing version", () => {

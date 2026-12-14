@@ -36,6 +36,8 @@ export type ExamAttempt = {
   gradedAt: string;
   notes: string;
   answersJson: string;
+  /** JSON payload from lib/screenChange.ts (count/flagged/maxAllowed/events). */
+  screenChanges: string;
 };
 
 const MODES: ExamMode[] = ["auto", "manual"];
@@ -93,6 +95,7 @@ export function parseExamAttemptRow(row: string[]): ExamAttempt | null {
     gradedAt: String(row[17] || "").trim(),
     notes: String(row[18] || "").trim(),
     answersJson: String(row[19] || ""),
+    screenChanges: String(row[20] || ""),
   };
 }
 
@@ -118,6 +121,7 @@ export function buildExamAttemptRow(attempt: ExamAttempt): (string | number | bo
     attempt.gradedAt,
     attempt.notes,
     attempt.answersJson,
+    attempt.screenChanges,
   ];
 }
 
@@ -159,7 +163,7 @@ export async function appendExamAttempt(attempt: ExamAttempt): Promise<void> {
   const sheets = await getAuthClient();
   await sheets.spreadsheets.values.append({
     spreadsheetId,
-    range: `'${EXAM_ATTEMPTS_TAB}'!A:R`,
+    range: `'${EXAM_ATTEMPTS_TAB}'!A:U`,
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [buildExamAttemptRow(attempt)] },
   });

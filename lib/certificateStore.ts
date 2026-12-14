@@ -16,6 +16,7 @@ import {
   buildCertificateId,
   checkCertificateEligibility,
   findActiveCertificate,
+  findCertificateByVerificationCode,
   normalizeCertificateNationalId,
   parseCertificateRows,
   serializeCertificate,
@@ -108,6 +109,19 @@ export async function getCertificatesForStudent(nationalId: string): Promise<Cer
   return all
     .filter((certificate) => normalizeCertificateNationalId(certificate.nationalId) === id)
     .map((certificate) => ({ ...certificate }));
+}
+
+/**
+ * Public verification lookup by certificate id (the code printed on the
+ * certificate/QR). Returns null for blank or unknown codes.
+ */
+export async function getCertificateByVerificationCode(
+  code: string,
+): Promise<Certificate | null> {
+  if (!String(code ?? "").trim()) return null;
+  const all = await getAllCertificatesCached();
+  const found = findCertificateByVerificationCode(all, code);
+  return found ? { ...found } : null;
 }
 
 export type IssueCertificateInput = {

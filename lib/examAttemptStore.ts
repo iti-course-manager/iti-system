@@ -72,7 +72,7 @@ async function fetchExamAttempts(): Promise<ExamAttempt[]> {
     try {
       response = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${EXAM_ATTEMPTS_TAB}'!A:T`,
+        range: `'${EXAM_ATTEMPTS_TAB}'!A:U`,
       });
     } catch (error) {
       if (isParseRangeError(error)) {
@@ -182,7 +182,7 @@ export async function updateExamAttempt(
   const sheetRow = rowIndex + 1;
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `'${EXAM_ATTEMPTS_TAB}'!A${sheetRow}:T${sheetRow}`,
+    range: `'${EXAM_ATTEMPTS_TAB}'!A${sheetRow}:U${sheetRow}`,
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [buildExamAttemptRow(updated)] },
   });
