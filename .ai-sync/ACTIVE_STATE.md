@@ -200,4 +200,38 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 - `package.json` + `package-lock.json`: `qrcode` + `@types/qrcode` added
 - 39 tests across 9 new test files. eslint + tsc clean. Build green.
 
+### P8 — Exam Integrity, Eligibility, Notifications, Round Scheduling — COMPLETE
+
+**Both agents' work merged into `origin/main`:**
+
+**seaglass alpha (`seaglass/p8-ui-heavy`, `7760101`):**
+- `lib/quizBankWarnings.ts`: per-category shortage warnings
+- `lib/quizBankImport.ts`: Excel bulk import parsing
+- `lib/quizImportValidation.ts`: validation + shortage summary
+- `lib/xlsxReader.ts` + `lib/importFile.ts`: dependency-free XLSX/CSV reader
+- `app/(dashboard)/quizzes/questions-tab.tsx`: import UI with shortage warnings
+- `app/(dashboard)/quizzes/actions.ts`: `importQuizQuestionsAction` + `saveQuizDefinitionAction` (warning on insufficient questions)
+
+**big pickle (`bigpickle/p8-logic-heavy`, `37f3027`):**
+- `lib/notifications/dispatch.ts` + `lib/notifications/dispatch.test.ts`: WhatsApp/Email dispatch
+- `lib/notifications/templates.ts`: interview/acceptance/rejection/round assignment templates
+- `lib/eligibility.ts` + `lib/eligibility.test.ts`: auto eligibility (college/year/age)
+- `lib/roundPolicy.ts` + `lib/roundPolicy.test.ts`: round capacity + status transitions (No-show/Retake/Appeal)
+- `lib/examRandomization.ts` + `lib/examRandomization.test.ts`: seeded per-candidate randomization
+- `lib/screenChange.ts` + `lib/screenChange.test.ts`: screen-change detection
+- `lib/certificatePdf.ts`: QR code on PDF certificates
+- `app/(dashboard)/interviews/actions.ts`: `startExamAttemptAction` (randomized, seeded)
+- `app/(dashboard)/interviews/exam/*`: kiosk UI with screen-change detection
+- `app/verify/page.tsx`: public certificate verification (no PII exposure)
+- `app/(dashboard)/interviews/schedule-actions.ts`: round slot creation + capacity
+- `app/(dashboard)/interviews/schedule-client.tsx`: slot booking UI
+- `app/(dashboard)/interviews/schedule/page.tsx`: scheduling dashboard
+- `lib/interviewSchedule.ts` + `lib/interviewScheduleStore.ts` + `lib/interviewSchedule.test.ts`: round slot IO
+- `lib/appeal.ts` + `lib/appeal.test.ts`: retake/appeal workflow
+- `lib/noShowStatus.ts` + `lib/noShowStatus.test.ts`: no-show tracking
+- `lib/interviewScheduleStore.ts`: Settings tab IO for InterviewSlots
+
+**Total: 65 suites / 570 tests green. eslint + tsc clean. Build green.**
+
 ---
+
