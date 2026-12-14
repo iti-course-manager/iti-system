@@ -4,10 +4,12 @@ import {
   buildCertificateId,
   checkCertificateEligibility,
   findActiveCertificate,
+  findCertificateByVerificationCode,
   isCertificateStatus,
   parseCertificateRow,
   parseCertificateRows,
   serializeCertificate,
+  toCertificateVerification,
   type Certificate,
 } from "@/lib/certificates";
 
@@ -155,5 +157,41 @@ describe("certificate status helpers", () => {
     expect(isCertificateStatus("revoked")).toBe(true);
     expect(isCertificateStatus("deleted")).toBe(false);
     expect(isCertificateStatus("")).toBe(false);
+  });
+});
+
+describe("public certificate verification", () => {
+  const revoked: Certificate = { ...base, certificateId: "CERT-REVOKED-1", status: "revoked" };
+
+  it("looks up a certificate by verification code, ignoring case and padding", () => {
+    expect(
+      findCertificateByVerificationCode([revoked, base], `  ${base.certificateId.toLowerCase()}  `)
+        ?.certificateId,
+    ).toBe(base.certificateId);
+  });
+
+  it("returns undefined for blank or unknown codes", () => {
+    expect(findCertificateByVerificationCode([base], "   ")).toBeUndefined();
+    expect(findCertificateByVerificationCode([base], "CERT-DOES-NOT-EXIST")).toBeUndefined();
+  });
+
+  it("exposes a public view without the National ID", () => {
+    const view = toCertificateVerification(base);
+    expect(view).toMatchObject({
+      certificateId: base.certificateId,
+      studentName: base.studentName,
+      course: base.course,
+      result: base.result,
+      status: "issued",
+      valid: true,
+    });
+    expect("nationalId" in view).toBe(false);
+    expect(JSON.stringify(view)).not.toContain(base.nationalId);
+  });
+
+  it("marks a revoked certificate as not valid", () => {
+    const view = toCertificateVerification(revoked);
+    expect(view.status).toBe("revoked");
+    expect(view.valid).toBe(false);
   });
 });

@@ -152,6 +152,48 @@ export function findActiveCertificate(
   );
 }
 
+/** Public verification view: never includes the National ID or issuer. */
+export type CertificateVerification = {
+  certificateId: string;
+  studentName: string;
+  course: string;
+  result: string;
+  issuedAt: string;
+  status: CertificateStatus;
+  valid: boolean;
+};
+
+/**
+ * Looks up a certificate by its human-readable id (the verification code),
+ * ignoring case and surrounding whitespace. Blank/unknown codes return
+ * undefined.
+ */
+export function findCertificateByVerificationCode(
+  certificates: Certificate[],
+  code: string | undefined | null,
+): Certificate | undefined {
+  const normalized = String(code ?? "").trim().toLowerCase();
+  if (!normalized) return undefined;
+  return (certificates ?? []).find(
+    (certificate) => certificate.certificateId.trim().toLowerCase() === normalized,
+  );
+}
+
+/** Projects a certificate into the safe public view used by /verify. */
+export function toCertificateVerification(
+  certificate: Certificate,
+): CertificateVerification {
+  return {
+    certificateId: certificate.certificateId,
+    studentName: certificate.studentName,
+    course: certificate.course,
+    result: certificate.result,
+    issuedAt: certificate.issuedAt,
+    status: certificate.status,
+    valid: certificate.status === "issued",
+  };
+}
+
 export type CertificateEligibilityInput = {
   nationalId: string;
   finalized: boolean;

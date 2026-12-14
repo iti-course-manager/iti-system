@@ -100,6 +100,7 @@ export const EXAM_ATTEMPT_HEADERS = [
   "GradedAt",
   "Notes",
   "AnswersJSON",
+  "ScreenChanges",
 ];
 
 export type QuestionType =

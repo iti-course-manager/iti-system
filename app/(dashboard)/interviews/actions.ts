@@ -1,6 +1,6 @@
 "use server";
 
-import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache } from "@/lib/googleSheets";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
@@ -12,8 +12,7 @@ import { checkAllocatable, findRegistrationColumns, type AllocationReport } from
 import { evaluateEligibility, type EligibilityPolicy } from "@/lib/eligibility";
 import { sendNotification, type NotificationDispatchInput } from "@/lib/notifications/dispatch";
 import { randomizeExamQuestions } from "@/lib/examRandomization";
-import { selectQuestions } from "@/lib/quizBank";
-import { EXAM_ATTEMPTS_TAB, buildExamAttemptRow, appendExamAttempt, type ExamAttempt } from "@/lib/examAttempts";
+import { appendExamAttempt, type ExamAttempt } from "@/lib/examAttempts";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -463,7 +462,12 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       const academicYear = yearColIdx !== -1 ? Number(String(regRow[yearColIdx] || "").trim()) : null;
       if (nationalId || college) {
         const eligibility = evaluateEligibility(
-          { nationalId, college, academicYear },
+          {
+            nationalId,
+            college,
+            academicYear,
+            referenceDate: new Date().toISOString().slice(0, 10),
+          },
           DEFAULT_ELIGIBILITY_POLICY,
         );
         if (eligibility.decision === "reject") {
@@ -537,6 +541,66 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
   }
 }
 
+export async function bulkUpdateInterviewStatusAction(
+  status: string,
+  rowNumbers: number[],
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "system_admin") {
+      return { success: false, error: "Unauthorized" };
+    }
+
+    if (!INTERVIEW_STATUSES.includes(status as (typeof INTERVIEW_STATUSES)[number])) {
+      return { success: false, error: "Invalid status" };
+    }
+
+    const targets = [...new Set(rowNumbers)].filter(
+      (n) => Number.isInteger(n) && n > 1,
+    );
+    if (targets.length === 0) {
+      return { success: false, error: "No valid rows selected" };
+    }
+    // Safety ceiling (raises the old 500-row cap — the queue paces any size
+    // in 100-range chunks; this only guards against absurd payloads).
+    if (targets.length > 5000) {
+      return { success: false, error: "Too many rows selected (max 5000). Narrow the filters and retry." };
+    }
+
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
+    const sheets = await getAuthClient();
+
+    const statusColIndex = await resolveInterviewColumn(spreadsheetId, sheets);
+    const colLetter = getColumnLetter(statusColIndex);
+
+    // Enqueue only — the worker serializes concurrent users' writes and the
+    // client polls /api/sheets-jobs for progress. The worker invalidates the
+    // tab cache on completion; the client refreshes then.
+    const { jobId, total } = enqueueBatchJob({
+      label: `Bulk ${status} (${targets.length} rows)`,
+      spreadsheetId,
+      entries: targets.map((rowNumber) => ({
+        range: `'Form_Responses_1'!${colLetter}${rowNumber}`,
+        values: [[status]],
+      })),
+      createdBy: session.user.email || "",
+      invalidateTabs: ["Form_Responses_1"],
+    });
+    await logActivity({
+      actor: session.user.email || "",
+      action: "interview-status",
+      round: "",
+      detail: `enqueued ${targets.length} rows → ${status}`,
+    });
+
+    return { success: true, jobId, total };
+  } catch (error: unknown) {
+    console.error("Failed to bulk update statuses:", error);
+    return { success: false, error: "Failed to update statuses" };
+  }
+}
+
 /**
  * P4 exam engine: create a staff-authenticated exam attempt.
  * Selects questions per category, randomizes question order + answer options
@@ -558,7 +622,10 @@ export async function startExamAttemptAction(
 ): Promise<{
   success: true;
   attemptId: string;
-  questions: Array<{ questionId: string; text: string; options: string[]; correctOptionIndex: number; points: number }>;
+  /** Randomized question set for display; correct answers stay server-side. */
+  questions: Array<{ questionId: string; text: string; options: string[]; points: number }>;
+  /** Seed used for randomization so grading can reproduce the same set. */
+  seed: string;
   deadlineAt: string;
 } | { success: false; error: string }> {
   const session = await getServerSession(authOptions);
@@ -616,6 +683,7 @@ export async function startExamAttemptAction(
       gradedAt: "",
       notes: "",
       answersJson: JSON.stringify(answers),
+      screenChanges: "",
     };
 
     await appendExamAttempt(attempt);
@@ -628,8 +696,8 @@ export async function startExamAttemptAction(
         text: q.text,
         options: q.options.map((o) => o.text),
         points: pointsMap.get(q.questionId) ?? 0,
-        correctOptionIndex: q.correctOptionIndex,
       })),
+      seed,
       deadlineAt,
     };
   } catch (error: unknown) {
