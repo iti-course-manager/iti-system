@@ -7,6 +7,8 @@ import {
   archiveQuizDefinition,
   archiveQuizQuestion,
   archiveQuizVariant,
+  getQuizDefinition,
+  getQuizQuestions,
   invalidateQuizBankCache,
   replaceQuizSections,
   upsertQuizDefinition,
@@ -14,6 +16,8 @@ import {
   upsertQuizVariant,
 } from "@/lib/quizBankStore";
 import { invalidateCourseQuizCache, upsertCourseQuiz } from "@/lib/courseQuizStore";
+import { planQuizImport } from "@/lib/quizImportValidation";
+import { rowsFromUpload } from "@/lib/importFile";
 import type {
   QuestionType,
   QuizCategory,
@@ -308,6 +312,113 @@ export async function saveCourseBindingAction(
   } catch (error) {
     console.error("Failed to save course binding:", error);
     return { success: false, error: "Failed to save course binding." };
+  }
+}
+
+export type QuizImportActionResult =
+  | {
+      success: true;
+      imported: number;
+      skipped: number;
+      rowIssues: { rowNumber: number; messages: string[] }[];
+      shortages: { category: string; requested: number; available: number }[];
+      shortageSummary: string;
+    }
+  | {
+      success: false;
+      error: string;
+      rowIssues?: { rowNumber: number; messages: string[] }[];
+    };
+
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORT_ROWS = 2000;
+
+/**
+ * Bulk-imports questions from an uploaded .xlsx / .csv / .tsv file.
+ * Parses the file server-side, validates every row (shared
+ * lib/quizBankImport parser + missing category + duplicate text + invalid
+ * correct index), reports category shortages, and writes only valid rows as
+ * MCQ questions into the given course/section. Admin/system_admin only.
+ */
+export async function importQuizQuestionsAction(input: {
+  quizId: string;
+  courseId: string;
+  sectionId?: string;
+  fileName: string;
+  fileBase64: string;
+}): Promise<QuizImportActionResult> {
+  const gate = await requireQuizAdmin();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  try {
+    const quizId = String(input?.quizId || "").trim();
+    const courseId = String(input?.courseId || "").trim();
+    if (!quizId || !courseId) return { success: false, error: "Quiz and course are required." };
+
+    const bytes = Buffer.from(String(input?.fileBase64 || ""), "base64");
+    if (bytes.length === 0) return { success: false, error: "The uploaded file is empty." };
+    if (bytes.length > MAX_IMPORT_BYTES) return { success: false, error: "File too large (max 5 MB)." };
+
+    const quiz = await getQuizDefinition(quizId);
+    if (!quiz) return { success: false, error: "Quiz not found." };
+
+    let rawRows: string[][];
+    try {
+      rawRows = rowsFromUpload({ fileName: String(input?.fileName || ""), bytes });
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : "Could not read the file." };
+    }
+    if (rawRows.length === 0) return { success: false, error: "The file has no rows." };
+    if (rawRows.length > MAX_IMPORT_ROWS) return { success: false, error: `Too many rows (max ${MAX_IMPORT_ROWS}).` };
+
+    const bank = await getQuizQuestions();
+    const plan = planQuizImport({
+      rawRows,
+      existing: bank.map((q) => ({ text: q.text, category: q.category, active: q.active })),
+      categories: quiz.categories,
+    });
+
+    if (plan.rows.length === 0) {
+      return {
+        success: false,
+        error: "No valid rows to import.",
+        rowIssues: plan.rowIssues,
+      };
+    }
+
+    const rowIssues = [...plan.rowIssues];
+    let imported = 0;
+    for (const row of plan.rows) {
+      const q = row.question;
+      const result = await upsertQuizQuestion({
+        courseId,
+        sectionId: String(input?.sectionId || ""),
+        type: "mcq_single",
+        category: q.category,
+        text: q.prompt,
+        options: q.options.map((o) => o.text),
+        blanks: [],
+        correctOptionIndex: q.correctOptionIndex,
+        expectedAnswer: "",
+        points: q.points,
+        active: q.isActive,
+      });
+      if (result.ok) imported++;
+      else rowIssues.push({ rowNumber: row.rowNumber, messages: [result.error] });
+    }
+
+    refreshQuizPaths(quizId);
+    return {
+      success: true,
+      imported,
+      skipped: rowIssues.length,
+      rowIssues,
+      shortages: plan.shortages,
+      shortageSummary: plan.shortageSummary,
+    };
+  } catch (error) {
+    console.error("Failed to import quiz questions:", error);
+    return { success: false, error: "Failed to import questions." };
   }
 }
 

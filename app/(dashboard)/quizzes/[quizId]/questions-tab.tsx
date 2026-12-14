@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, Pencil, Plus, Save, X } from "lucide-react";
+import { Archive, Pencil, Plus, Save, Upload, X } from "lucide-react";
+import { formatBankWarnings, getCourseBankWarnings } from "@/lib/quizBankWarnings";
 import type {
   QuizBlank,
   QuizDefinition,
@@ -12,6 +13,7 @@ import type {
 } from "@/lib/quizBank";
 import {
   archiveQuestionAction,
+  importQuizQuestionsAction,
   saveQuizQuestionAction,
 } from "../actions";
 import { errorClass, inputClass, labelClass, panelClass, successClass } from "./styles";
@@ -91,6 +93,24 @@ export function QuestionsTab({
   const [courseFilter, setCourseFilter] = useState(courses[0] ?? "");
   const [draft, setDraft] = useState<QuestionDraft | null>(null);
 
+  // Bulk import state (task 1) + category-shortage warnings (task 2).
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importCourseId, setImportCourseId] = useState(courses[0] ?? "");
+  const [importSectionId, setImportSectionId] = useState(sections[0]?.sectionId ?? "");
+  const [importing, setImporting] = useState(false);
+  const [importedCount, setImportedCount] = useState<number | null>(null);
+  const [importShortages, setImportShortages] = useState("");
+  const [importIssues, setImportIssues] = useState<{ rowNumber: number; messages: string[] }[]>([]);
+
+  const bankWarnings = useMemo(
+    () =>
+      getCourseBankWarnings(
+        questions.map((q) => ({ category: q.category, active: q.active })),
+        quiz.categories,
+      ),
+    [questions, quiz.categories],
+  );
+
   const courseOptions = useMemo(() => {
     const merged = new Set(courses);
     questions.forEach((question) => {
@@ -147,6 +167,59 @@ export function QuestionsTab({
     });
   };
 
+  const handleImport = () => {
+    const file = fileInputRef.current?.files?.[0];
+    if (!file) {
+      setError("Choose a file first.");
+      return;
+    }
+    if (!importCourseId) {
+      setError("Select a course for the imported questions.");
+      return;
+    }
+    setError(null);
+    setSaved(false);
+    setImporting(true);
+    setImportIssues([]);
+    setImportShortages("");
+    setImportedCount(null);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const bytes = new Uint8Array(reader.result as ArrayBuffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      const fileBase64 = btoa(binary);
+      startTransition(async () => {
+        const result = await importQuizQuestionsAction({
+          quizId: quiz.quizId,
+          courseId: importCourseId,
+          sectionId: importSectionId,
+          fileName: file.name,
+          fileBase64,
+        });
+        if (!result.success) {
+          setError(result.error);
+          setImportIssues(result.rowIssues ?? []);
+        } else {
+          setImportedCount(result.imported);
+          setImportIssues(result.rowIssues);
+          setImportShortages(result.shortageSummary);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+          router.refresh();
+        }
+        setImporting(false);
+      });
+    };
+    reader.onerror = () => {
+      setError("Could not read the file.");
+      setImporting(false);
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
   const handleArchive = (questionId: string) => {
     if (!window.confirm("Archive this question?")) return;
     setError(null);
@@ -164,6 +237,80 @@ export function QuestionsTab({
     <div className="space-y-4">
       {error ? <div className={errorClass}>{error}</div> : null}
       {saved ? <div className={successClass}>Question saved.</div> : null}
+
+      {/* Task 2: insufficient-question warning per category */}
+      {bankWarnings.length > 0 ? (
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-300" role="alert">
+          <p className="font-medium">Insufficient questions for this quiz</p>
+          <ul className="mt-1 list-inside list-disc text-xs text-amber-200/80">
+            {bankWarnings.map((w) => (
+              <li key={w.category}>{w.message}</li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-amber-200/60">{formatBankWarnings(bankWarnings)}</p>
+        </div>
+      ) : null}
+
+      {/* Task 1: bulk import from .xlsx / .csv */}
+      <div className={panelClass}>
+        <div className="flex items-center gap-2">
+          <Upload className="h-4 w-4 text-zinc-400" />
+          <h2 className="text-sm font-semibold text-zinc-200">Bulk import questions</h2>
+        </div>
+        <p className="text-[11px] text-zinc-500">
+          Upload .xlsx, .csv, .tsv or .txt. Columns: Question, Option 1–4, Correct, Category, Points, Active.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className={labelClass}>Course</label>
+            <select className={inputClass} value={importCourseId} onChange={(e) => setImportCourseId(e.target.value)}>
+              <option value="">Select course…</option>
+              {courseOptions.map((course) => (
+                <option key={course} value={course}>{course}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass}>Section (this quiz)</label>
+            <select className={inputClass} value={importSectionId} onChange={(e) => setImportSectionId(e.target.value)}>
+              <option value="">Unassigned</option>
+              {sections.map((section) => (
+                <option key={section.sectionId} value={section.sectionId}>{section.sectionLabel || section.type}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass}>File</label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.csv,.tsv,.txt"
+              className="block w-full text-xs text-zinc-400 file:mr-2 file:rounded-lg file:border-0 file:bg-white/[0.06] file:px-3 file:py-2 file:text-xs file:text-zinc-200"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-blood h-9 px-4" onClick={handleImport} disabled={importing || isPending}>
+            <Upload className="h-3.5 w-3.5" /> {importing ? "Importing…" : "Import questions"}
+          </button>
+          {importedCount !== null ? <span className="text-xs text-emerald-300">Imported {importedCount} question(s).</span> : null}
+        </div>
+        {importShortages ? (
+          <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-2 text-xs text-amber-300" role="alert">
+            {importShortages}
+          </div>
+        ) : null}
+        {importIssues.length > 0 ? (
+          <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-2 text-xs text-rose-300">
+            <p className="font-medium">Rows not imported:</p>
+            <ul className="mt-1 list-inside list-disc">
+              {importIssues.map((issue, i) => (
+                <li key={`${issue.rowNumber}-${i}`}>Row {issue.rowNumber}: {issue.messages.join(", ")}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
 
       <div className={panelClass}>
         <div className="flex flex-wrap items-end justify-between gap-3">
