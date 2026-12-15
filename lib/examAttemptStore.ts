@@ -14,6 +14,7 @@ import {
   parseExamAttemptRow,
   type ExamAttempt,
 } from "@/lib/examAttempts";
+import { getCollection, upsertExamAttemptInDb } from "@/lib/db";
 
 const cacheTtlMs = 5 * 60_000;
 let cacheBox: { data: ExamAttempt[]; ts: number } | null = null;
@@ -92,8 +93,51 @@ async function fetchExamAttempts(): Promise<ExamAttempt[]> {
   }
 }
 
+/**
+ * Read all exam attempts from the DB `exam_attempts` collection.
+ * Falls back to an empty array if the collection doesn't exist yet.
+ */
+export async function getAllExamAttemptsFromDb(): Promise<ExamAttempt[]> {
+  try {
+    const col = await getCollection("exam_attempts");
+    const docs = col.find() as Record<string, unknown>[];
+    return docs.map((doc) => ({
+      attemptId: String(doc.attemptId || ""),
+      quizId: String(doc.quizId || ""),
+      version: Number(doc.version ?? 1),
+      course: String(doc.course || ""),
+      applicantName: String(doc.applicantName || ""),
+      phone: String(doc.phone || ""),
+      nationalId: String(doc.nationalId || ""),
+      mode: (doc.mode === "manual" ? "manual" : "auto") as ExamAttempt["mode"],
+      status: (doc.status as ExamAttempt["status"]) || "submitted",
+      startedAt: String(doc.startedAt || ""),
+      deadlineAt: String(doc.deadlineAt || ""),
+      submittedAt: String(doc.submittedAt || ""),
+      score: Number(doc.score ?? 0),
+      maxScore: Number(doc.maxScore ?? 0),
+      passMark: Number(doc.passMark ?? 0),
+      passed: Boolean(doc.passed),
+      gradedBy: String(doc.gradedBy || ""),
+      gradedAt: String(doc.gradedAt || ""),
+      notes: String(doc.notes || ""),
+      answersJson: String(doc.answersJson || ""),
+      screenChanges: String(doc.screenChanges || ""),
+    }));
+  } catch (error) {
+    console.error("Error getting exam attempts from DB:", error);
+    return [];
+  }
+}
+
 async function getExamAttemptsCached(): Promise<ExamAttempt[]> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  // Try DB first, fall back to Sheets during the migration window.
+  const fromDb = await getAllExamAttemptsFromDb();
+  if (fromDb.length > 0) {
+    cacheBox = { data: fromDb, ts: Date.now() };
+    return fromDb;
+  }
   const data = await fetchExamAttempts();
   cacheBox = { data, ts: Date.now() };
   return data;
@@ -124,6 +168,10 @@ export async function appendExamAttempt(
   await ensureTabIfMissing(spreadsheetId);
   await addSheetRow(EXAM_ATTEMPTS_TAB, buildExamAttemptRow(attempt), spreadsheetId);
   invalidateExamAttemptCache();
+
+  // Also write to DB (source of truth).
+  await upsertExamAttemptInDb(attempt);
+
   return { created: true, attempt };
 }
 
@@ -187,5 +235,9 @@ export async function updateExamAttempt(
     requestBody: { values: [buildExamAttemptRow(updated)] },
   });
   invalidateExamAttemptCache();
+
+  // Also write to DB (source of truth).
+  await upsertExamAttemptInDb(updated);
+
   return updated;
 }
