@@ -251,3 +251,9 @@ export async function upsertActivityLogInDb(
     await saveDb();
   }
 }
+
+export async function deleteInterviewAssignmentInDb(id: string): Promise<void> {
+  const col = await getCollection("interview_assignments");
+  col.remove({ id } as never);
+  await saveDb();
+}

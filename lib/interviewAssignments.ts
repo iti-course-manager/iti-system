@@ -1,5 +1,6 @@
 import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
+import { getCollection, createInterviewAssignmentInDb, deleteInterviewAssignmentInDb } from "@/lib/db";
 
 export const INTERVIEW_ASSIGNMENTS_TAB = "InterviewAssignments";
 
@@ -142,11 +143,54 @@ async function fetchInterviewAssignments(): Promise<InterviewAssignment[]> {
   }
 }
 
+/**
+ * Read all interview assignments from the DB `interview_assignments` collection.
+ * Falls back to an empty array if the collection doesn't exist yet (before
+ * migration runs).
+ */
+export async function getInterviewAssignmentsFromDb(): Promise<InterviewAssignment[]> {
+  try {
+    const col = await getCollection("interview_assignments");
+    const docs = col.find() as Record<string, unknown>[];
+    const result: InterviewAssignment[] = [];
+    for (const doc of docs) {
+      result.push({
+        id: String(doc.id || ""),
+        course: String(doc.course || ""),
+        startDate: String(doc.startDate || ""),
+        endDate: String(doc.endDate || ""),
+        university: String(doc.university || ""),
+        faculty: String(doc.faculty || ""),
+        universities: Array.isArray(doc.universities)
+          ? (doc.universities as string[])
+          : String(doc.universities || "").split(",").map((s) => s.trim()).filter(Boolean),
+        faculties: Array.isArray(doc.faculties)
+          ? (doc.faculties as string[])
+          : String(doc.faculties || "").split(",").map((s) => s.trim()).filter(Boolean),
+        instructors: Array.isArray(doc.instructors)
+          ? (doc.instructors as string[])
+          : String(doc.instructors || "").split(",").map((s) => s.trim()).filter(Boolean),
+        createdBy: String(doc.createdBy || ""),
+        createdAt: String(doc.createdAt || ""),
+        rowNumber: -1, // DB records have no sheet row
+      });
+    }
+    return result;
+  } catch (error) {
+    console.error("Error getting interview assignments from DB:", error);
+    return [];
+  }
+}
+
 export const getInterviewAssignments = cache(async (): Promise<InterviewAssignment[]> => {
   if (assignmentsCache && Date.now() - assignmentsCache.ts < assignmentsCacheTtlMs) {
     return assignmentsCache.data;
   }
-  const data = await fetchInterviewAssignments();
+  // Try DB first, fall back to Sheets during the migration window.
+  let data = await getInterviewAssignmentsFromDb();
+  if (data.length === 0) {
+    data = await fetchInterviewAssignments();
+  }
   assignmentsCache = { data, ts: Date.now() };
   return data;
 });
@@ -198,6 +242,21 @@ export async function createInterviewAssignment(data: {
       new Date().toISOString(),
     ], spreadsheetId);
 
+    // Also write to DB (source of truth).
+    await createInterviewAssignmentInDb({
+      id,
+      course: data.course,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      university: joinScope(data.university),
+      faculty: joinScope(data.faculty),
+      universities: (Array.isArray(data.university) ? data.university : [data.university]).filter(Boolean),
+      faculties: (Array.isArray(data.faculty) ? data.faculty : [data.faculty]).filter(Boolean),
+      instructors: data.instructors.map((s) => s.toLowerCase().trim()),
+      createdBy: data.createdBy,
+      createdAt: new Date().toISOString(),
+    });
+
     invalidateInterviewAssignmentsCache();
     return { success: true };
   } catch (error) {
@@ -209,12 +268,24 @@ export async function createInterviewAssignment(data: {
 export async function deleteInterviewAssignment(rowNumber: number): Promise<{ success: boolean; error?: string }> {
   try {
     const spreadsheetId = getSettingsSpreadsheetId();
-    const tabs = await getSettingsTabsWithIds();
-    const tab = tabs.find((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB);
-    if (!tab) return { success: false, error: "Assignments tab not found" };
 
-    // deleteDimension is 0-indexed: sheet row N -> startIndex N - 1.
-    await deleteSheetRow(tab.sheetId, rowNumber - 1, spreadsheetId);
+    // If we have a valid sheet row number, delete from Sheets too.
+    if (Number.isInteger(rowNumber) && rowNumber > 1) {
+      const tabs = await getSettingsTabsWithIds();
+      const tab = tabs.find((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB);
+      if (tab) {
+        // deleteDimension is 0-indexed: sheet row N -> startIndex N - 1.
+        await deleteSheetRow(tab.sheetId, rowNumber - 1, spreadsheetId);
+      }
+    }
+
+    // Also delete from DB (source of truth). Look up the assignment by
+    // rowNumber from the cached data, then delete by id.
+    const assignments = await getInterviewAssignments();
+    const target = assignments.find((a) => a.rowNumber === rowNumber);
+    if (target) {
+      await deleteInterviewAssignmentInDb(target.id);
+    }
 
     invalidateInterviewAssignmentsCache();
     return { success: true };
