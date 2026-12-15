@@ -16,6 +16,7 @@ import {
   validateCourseQuiz,
   type CourseQuiz,
 } from "@/lib/courseQuiz";
+import { getCollection, upsertCourseQuizInDb } from "@/lib/db";
 
 const cacheTtlMs = 5 * 60_000;
 let cacheBox: { data: Map<string, CourseQuiz>; ts: number } | null = null;
@@ -96,8 +97,52 @@ async function fetchCourseQuizzes(): Promise<Map<string, CourseQuiz>> {
   }
 }
 
+/**
+ * Read all course quizzes from the DB `course_quizzes` collection.
+ * Falls back to an empty map if the collection doesn't exist yet.
+ */
+export async function getAllCourseQuizzesFromDb(): Promise<Map<string, CourseQuiz>> {
+  const out = new Map<string, CourseQuiz>();
+  try {
+    const col = await getCollection("course_quizzes");
+    const docs = col.find() as Record<string, unknown>[];
+    for (const doc of docs) {
+      try {
+        const questionIds = Array.isArray(doc.questionIds)
+          ? (doc.questionIds as string[])
+          : JSON.parse(String(doc.questionIds || "[]"));
+        const categoryWeights = doc.categoryWeights
+          ? JSON.parse(String(doc.categoryWeights))
+          : null;
+        out.set(String(doc.course || ""), {
+          course: String(doc.course || ""),
+          quizId: String(doc.quizId || ""),
+          questionIds,
+          categoryWeights,
+          passMarkOverride: doc.passMarkOverride != null ? Number(doc.passMarkOverride) : null,
+          durationOverride: doc.durationOverride != null ? Number(doc.durationOverride) : null,
+          active: doc.active !== false,
+          createdAt: String(doc.createdAt || ""),
+          updatedAt: String(doc.updatedAt || ""),
+        });
+      } catch {
+        // Skip malformed rows.
+      }
+    }
+  } catch (error) {
+    console.error("Error getting course quizzes from DB:", error);
+  }
+  return out;
+}
+
 async function getCourseQuizzesCached(): Promise<Map<string, CourseQuiz>> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  // Try DB first, fall back to Sheets during the migration window.
+  const fromDb = await getAllCourseQuizzesFromDb();
+  if (fromDb.size > 0) {
+    cacheBox = { data: fromDb, ts: Date.now() };
+    return fromDb;
+  }
   const data = await fetchCourseQuizzes();
   cacheBox = { data, ts: Date.now() };
   return data;
@@ -180,6 +225,20 @@ export async function upsertCourseQuiz(input: {
     await addSheetRow(COURSE_QUIZZES_TAB, payload, spreadsheetId);
   }
   invalidateCourseQuizCache();
+
+  // Also write to DB (source of truth).
+  await upsertCourseQuizInDb({
+    course: validation.binding.course,
+    quizId: validation.binding.quizId,
+    questionIds: validation.binding.questionIds,
+    categoryWeights: validation.binding.categoryWeights,
+    passMarkOverride: validation.binding.passMarkOverride,
+    durationOverride: validation.binding.durationOverride,
+    active: validation.binding.active,
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+  });
+
   return {
     ok: true,
     binding: {
