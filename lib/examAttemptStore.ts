@@ -59,7 +59,7 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-async function fetchExamAttempts(): Promise<ExamAttempt[]> {
+export async function fetchExamAttempts(): Promise<ExamAttempt[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();

@@ -40,7 +40,7 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-async function fetchAllRoundSettings(): Promise<Map<string, RoundSettings>> {
+export async function fetchAllRoundSettings(): Promise<Map<string, RoundSettings>> {
   const out = new Map<string, RoundSettings>();
   let spreadsheetId: string;
   try {

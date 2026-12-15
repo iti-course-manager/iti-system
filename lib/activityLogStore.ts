@@ -51,7 +51,7 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-async function fetchActivity(): Promise<ActivityEntry[]> {
+export async function fetchActivity(): Promise<ActivityEntry[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();

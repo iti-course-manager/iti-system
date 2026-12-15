@@ -61,7 +61,7 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-async function fetchCourseQuizzes(): Promise<Map<string, CourseQuiz>> {
+export async function fetchCourseQuizzes(): Promise<Map<string, CourseQuiz>> {
   const out = new Map<string, CourseQuiz>();
   let spreadsheetId: string;
   try {

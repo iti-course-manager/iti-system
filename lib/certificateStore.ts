@@ -75,7 +75,7 @@ async function readCertificateRows(spreadsheetId: string): Promise<string[][]> {
   }
 }
 
-async function fetchAllCertificates(): Promise<Certificate[]> {
+export async function fetchAllCertificates(): Promise<Certificate[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
