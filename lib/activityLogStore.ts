@@ -6,9 +6,11 @@ import {
   invalidateTabsCache,
 } from "@/lib/googleSheets";
 import { cache } from "react";
+import { getCollection, upsertActivityLogInDb } from "@/lib/db";
 import {
   ACTIVITY_HEADERS,
   ACTIVITY_LOG_TAB,
+  ActivityAction,
   parseActivityRows,
   serializeActivityEntry,
   type ActivityEntry,
@@ -82,10 +84,40 @@ async function fetchActivity(): Promise<ActivityEntry[]> {
   }
 }
 
+/**
+ * Read all activity log entries from the DB `activity_log` collection.
+ * Falls back to an empty array if the collection doesn't exist yet.
+ */
+export async function getAllActivityFromDb(): Promise<ActivityEntry[]> {
+  try {
+    const col = await getCollection("activity_log");
+    const docs = col.find() as Record<string, unknown>[];
+    return docs
+      .map((doc) => ({
+        at: String(doc.at || ""),
+        actor: String(doc.actor || ""),
+        action: String(doc.action || "interview-status") as ActivityAction,
+        round: String(doc.round || ""),
+        course: String(doc.course || ""),
+        detail: String(doc.detail || ""),
+      }))
+      .sort((a, b) => (b.at || "").localeCompare(a.at || "")); // newest first
+  } catch (error) {
+    console.error("Error getting activity log from DB:", error);
+    return [];
+  }
+}
+
 export const getRecentActivity = cache(
   async (limit = 15): Promise<ActivityEntry[]> => {
     if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) {
       return cacheBox.data.slice(0, limit);
+    }
+    // Try DB first, fall back to Sheets during the migration window.
+    const fromDb = await getAllActivityFromDb();
+    if (fromDb.length > 0) {
+      cacheBox = { data: fromDb, ts: Date.now() };
+      return fromDb.slice(0, limit);
     }
     const data = await fetchActivity();
     cacheBox = { data, ts: Date.now() };
@@ -109,6 +141,18 @@ export async function logActivity(entry: Omit<ActivityEntry, "at">): Promise<voi
       spreadsheetId,
     );
     invalidateActivityCache();
+
+    // Also write to DB (source of truth).
+    const now = new Date().toISOString();
+    await upsertActivityLogInDb({
+      id: `${entry.action}-${now}`,
+      at: now,
+      actor: entry.actor,
+      action: entry.action,
+      round: entry.round,
+      course: "",
+      detail: entry.detail,
+    });
   } catch (error) {
     console.error("Error logging activity:", error);
   }
