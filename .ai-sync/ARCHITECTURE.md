@@ -27,7 +27,7 @@ and appointment dates — staff manage everything else on their behalf.
 |---------------|--------|
 | Framework     | Next.js 16.3.5 (App Router, React 19, Server Components + Server Actions) |
 | Auth          | next-auth v4 credentials provider, JWT sessions (email + bcryptjs hash, `_local` test accounts) |
-| Database      | **Google Sheets via `googleapis` service account** — two spreadsheets (main data + settings). No SQL/ORM. Password-reset mail via nodemailer |
+| Database      | **Embedded LokiJS database** (`./data/iti.db.json`, `DB_PATH` env) as primary store. **Google Sheets via `googleapis` service account** as synchronized mirror (manual admin sync page or 2:00 AM cron). No SQL/ORM. Password-reset mail via nodemailer |
 | Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
 | Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
 | PDF           | jspdf + jspdf-autotable (data-manager reports) |

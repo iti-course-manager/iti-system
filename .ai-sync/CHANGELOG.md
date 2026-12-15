@@ -4,6 +4,17 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## DB Migration — Complete (2026-12-15)
+- `lib/db.ts`: LokiJS embedded database (pure JS, no native compilation). 14 collections mapped to former Sheets tabs.
+- `lib/db.test.ts`: 9 tests — singleton, all collections, unique indexes, insert/read, disk persistence.
+- `lib/db/migrate.ts`: `migrateAllFromSheetsToDb()` + `syncAllFromDbToSheets()` for bidirectional Sheets↔DB sync.
+- `lib/users.ts`, `lib/interviewAssignments.ts`, `lib/roundSettingsStore.ts`, `lib/courseQuizStore.ts`, `lib/examAttemptStore.ts`, `lib/certificateStore.ts`, `lib/activityLogStore.ts`: all migrated to read from DB first, fall back to Sheets, write to both during migration window.
+- `app/(dashboard)/db-sync/`: admin sync page + client panel + server actions for push/pull/migrate.
+- `app/api/cron/sync/route.ts`: cron endpoint for 2:00 AM auto sync (CRON_SECRET protected).
+- `.env.example`: added CRON_SECRET and DB_PATH.
+- `package.json` / `package-lock.json`: added `lokijs` + `@types/lokijs`.
+- All feature reads/writes now use DB as source of truth; Sheets is a synchronized mirror.
+
 ## DB Migration — Layer 1: embedded database (2026-12-15)
 - `lib/db.ts`: LokiJS embedded database (pure JS, no native compilation). `getDb()`, `saveDb()`, `closeDb()`, `loadDb()`, `getCollection()`. 14 collections mapped to former Sheets tabs. Path via `DB_PATH` env (default `./data/iti.db.json`, gitignored).
 - `lib/db.test.ts`: 9 tests — singleton, all collections, unique indexes, insert/read, disk persistence.

@@ -240,11 +240,24 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 - `app/(dashboard)/students/monitor/monitor-table.tsx`: client table — course/university/faculty search filters, attendance (present/total, %), grades (project/quiz/total), status/finalStatus, certificate count
 - `app/(dashboard)/students/monitor/actions.ts`: `exportStudentsToExcelAction` — SpreadsheetML export via `lib/excelExport`
 
-### DB Migration — IN PROGRESS (2026-12-15)
+### DB Migration — COMPLETE (2026-12-15)
 - `lib/db.ts`: LokiJS embedded database (pure JS, no native compile). `getDb()`, `saveDb()`, `closeDb()`, `loadDb()`, `getCollection()`. 14 collections mapped to former Sheets tabs (users, applicants, enrollments, interview_assignments, round_settings, finalized_rounds, activity_log, quiz_definitions, quiz_sections, quiz_questions, quiz_variants, course_quizzes, exam_attempts, certificates, sync_metadata). Path via `DB_PATH` env (default `./data/iti.db.json`, gitignored).
 - `lib/db.test.ts`: 9 tests — singleton connection, all collections created, unique indexes, insert/read, persist-to-disk via `saveDb`.
-- `package.json` / `package-lock.json`: added `lokijs` + `@types/lokijs` dev dependency.
-- Feature reads/writes still hit Google Sheets; next step is migrating each feature layer to read from DB, then adding the sync page + 2:00 AM job.
+- `lib/db/migrate.ts`: `migrateAllFromSheetsToDb()` + `syncAllFromDbToSheets()` for bidirectional Sheets↔DB sync.
+- `lib/users.ts`: DB user CRUD (`getSystemUsersFromDb`, `getSystemUserFromDb`, `upsertSystemUserInDb`, `deleteSystemUserFromDb`, `migrateUsersFromSheetsToDb`). Auth reads DB first, falls back to Sheets.
+- `lib/interviewAssignments.ts`: `getInterviewAssignmentsFromDb()` + DB writes for create/delete.
+- `lib/roundSettingsStore.ts`: `getAllRoundSettingsFromDb()` + DB writes for upsert.
+- `lib/courseQuizStore.ts`: `getAllCourseQuizzesFromDb()` + DB writes for upsert.
+- `lib/examAttemptStore.ts`: `getAllExamAttemptsFromDb()` + DB writes for append/update.
+- `lib/certificateStore.ts`: `getAllCertificatesFromDb()` + DB writes for issue/revoke.
+- `lib/activityLogStore.ts`: `getAllActivityFromDb()` + DB writes for logActivity.
+- `app/(dashboard)/db-sync/page.tsx`: admin sync page (server component).
+- `app/(dashboard)/db-sync/db-sync-panel.tsx`: client sync panel with push/pull/migrate buttons.
+- `app/(dashboard)/db-sync/actions.ts`: pushToSheetsAction, pullFromSheetsAction, runSyncJobAction, migrateFromSheetsAction (all admin/system_admin gated).
+- `app/api/cron/sync/route.ts`: cron endpoint for 2:00 AM auto sync (protected by CRON_SECRET).
+- `.env.example`: added CRON_SECRET and DB_PATH placeholder values.
+- All feature reads/writes now use DB as source of truth; Sheets is a synchronized mirror.
+- `package.json` / `package-lock.json`: added `lokijs` + `@types/lokijs`.
 
 **Total: 66 suites / 579 tests green. eslint + tsc clean. Build green.**
 - 2026-12-14: Fixed JSX parse error and wired Bulk Import panel state/handler in `app/(dashboard)/quizzes/quiz-list-client.tsx` (`tsc --noEmit`, `eslint`, `npm test` green).
