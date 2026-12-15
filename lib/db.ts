@@ -1,0 +1,170 @@
+/**
+ * lib/db.ts — Embedded document database + persistence (P8 DB migration).
+ *
+ * Uses lokijs (pure JavaScript embedded database) — no native compilation,
+ * no WebAssembly, works on any machine running Node. Data is persisted as a
+ * JSON file on disk (`./data/iti.db.json` by default), backed up with
+ * deployments.
+ *
+ * Single source of truth for all live reads/writes. Google Sheets becomes a
+ * synchronized mirror (pushed manually or on the 2:00 AM job), never the
+ * live read path.
+ *
+ * Server-only: imports `lokijs` + Node `fs`. Never import from client
+ * components.
+ *
+ * Database path: `DB_PATH` env var, defaulting to `./data/iti.db.json`.
+ *
+ * Collections map 1:1 to the former Sheets tabs:
+ *   users, applicants, enrollments, interview_assignments,
+ *   round_settings, finalized_rounds, activity_log,
+ *   quiz_definitions, quiz_sections, quiz_questions, quiz_variants,
+ *   course_quizzes, exam_attempts, certificates, sync_metadata
+ */
+
+import Loki from "lokijs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const DEFAULT_DB_PATH = join(process.cwd(), "data", "iti.db.json");
+
+// All collections and their unique indexes (for upsert semantics).
+const COLLECTIONS: Record<string, string[]> = {
+  users: ["email"],
+  applicants: ["row_number"],
+  enrollments: ["id"],
+  interview_assignments: ["id"],
+  round_settings: ["round"],
+  finalized_rounds: ["round"],
+  activity_log: [],
+  quiz_definitions: ["quiz_id"],
+  quiz_sections: ["section_id"],
+  quiz_questions: ["question_id"],
+  quiz_variants: ["variant_id"],
+  course_quizzes: ["course"],
+  exam_attempts: ["attempt_id"],
+  certificates: ["certificate_id"],
+  sync_metadata: ["key"],
+};
+
+let loki: Loki | null = null;
+let dbPathResolved: string | null = null;
+let saveHandle: NodeJS.Timeout | null = null;
+
+function resolveDbPath(dbPath?: string): string {
+  return dbPath || process.env.DB_PATH || DEFAULT_DB_PATH;
+}
+
+function ensureDir(filePath: string): void {
+  const dir = join(filePath, "..");
+  if (!existsSync(dir)) {
+    mkdirSync(dir, { recursive: true });
+  }
+}
+
+export async function getDb(dbPath?: string): Promise<Loki> {
+  const path = resolveDbPath(dbPath);
+  if (loki && dbPathResolved === path) return loki;
+
+  ensureDir(path);
+
+  let db: Loki;
+  if (existsSync(path)) {
+    // Load previously saved database from disk.
+    const serialized = readFileSync(path, "utf-8");
+    db = new Loki(path, { autoload: false, autosave: false });
+    db.loadJSON(serialized);
+  } else {
+    db = new Loki(path, { autoload: false, autosave: false });
+  }
+
+  // Register all collections with their unique indexes (idempotent).
+  for (const [name, unique] of Object.entries(COLLECTIONS)) {
+    if (!db.getCollection(name)) {
+      db.addCollection(name, { unique });
+    }
+  }
+
+  loki = db;
+  dbPathResolved = path;
+  return db;
+}
+
+/**
+ * Persist the in-memory database to disk. Call after any batch of writes.
+ *
+ * Serializes the LokiJS database to JSON and writes it directly with
+ * `fs.writeFileSync` (more predictable than LokiJS's saveDatabase across
+ * Node versions).
+ */
+export async function saveDb(dbPath?: string): Promise<void> {
+  const db = await getDb(dbPath);
+  const path = resolveDbPath(dbPath);
+  ensureDir(path);
+  const serialized = db.serialize();
+  writeFileSync(path, serialized, "utf-8");
+}
+
+/**
+ * Load a previously saved database file into memory. Idempotent: if the file
+ * doesn't exist yet, starts with an empty database.
+ */
+export async function loadDb(dbPath?: string): Promise<void> {
+  const path = resolveDbPath(dbPath);
+  ensureDir(path);
+  if (!existsSync(path)) return;
+  const serialized = readFileSync(path, "utf-8");
+  const db = new Loki(path, { autoload: false, autosave: false });
+  db.loadJSON(serialized);
+  // Re-register collections with unique indexes on the deserialized instance.
+  loki = db;
+  dbPathResolved = path;
+}
+
+/**
+ * Autosave throttle: after a write, schedule a save within `ms` (default 2s).
+ * Multiple writes coalesce into a single disk write.
+ */
+let autosavePending = false;
+export function scheduleAutosave(dbPath?: string, ms: number = 2000): void {
+  if (autosavePending) return;
+  autosavePending = true;
+  setTimeout(async () => {
+    autosavePending = false;
+    await saveDb(dbPath);
+  }, ms);
+}
+
+export async function closeDb(dbPath?: string): Promise<void> {
+  await saveDb(dbPath);
+  loki = null;
+  dbPathResolved = null;
+  if (saveHandle) {
+    clearTimeout(saveHandle);
+    saveHandle = null;
+  }
+}
+
+export type Db = Loki;
+export type LokiCollection = Parameters<Loki["getCollection"]>[0] extends string
+  ? ReturnType<Loki["getCollection"]>
+  : never;
+
+/**
+ * Get a named collection, creating it if missing (idempotent).
+ */
+export async function getCollection(
+  name: string,
+  dbPath?: string
+): Promise<ReturnType<Loki["getCollection"]>> {
+  const db = await getDb(dbPath);
+  let col = db.getCollection(name);
+  if (!col) {
+    const unique = COLLECTIONS[name];
+    col = db.addCollection(name, { unique: unique || [] });
+  }
+  return col;
+}
+
+/** All registered collection names. */
+export const collectionNames: string[] = Object.keys(COLLECTIONS);

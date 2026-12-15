@@ -240,7 +240,13 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 - `app/(dashboard)/students/monitor/monitor-table.tsx`: client table — course/university/faculty search filters, attendance (present/total, %), grades (project/quiz/total), status/finalStatus, certificate count
 - `app/(dashboard)/students/monitor/actions.ts`: `exportStudentsToExcelAction` — SpreadsheetML export via `lib/excelExport`
 
-**Total: 65 suites / 570 tests green. eslint + tsc clean. Build green.**
+### DB Migration — IN PROGRESS (2026-12-15)
+- `lib/db.ts`: LokiJS embedded database (pure JS, no native compile). `getDb()`, `saveDb()`, `closeDb()`, `loadDb()`, `getCollection()`. 14 collections mapped to former Sheets tabs (users, applicants, enrollments, interview_assignments, round_settings, finalized_rounds, activity_log, quiz_definitions, quiz_sections, quiz_questions, quiz_variants, course_quizzes, exam_attempts, certificates, sync_metadata). Path via `DB_PATH` env (default `./data/iti.db.json`, gitignored).
+- `lib/db.test.ts`: 9 tests — singleton connection, all collections created, unique indexes, insert/read, persist-to-disk via `saveDb`.
+- `package.json` / `package-lock.json`: added `lokijs` + `@types/lokijs` dev dependency.
+- Feature reads/writes still hit Google Sheets; next step is migrating each feature layer to read from DB, then adding the sync page + 2:00 AM job.
+
+**Total: 66 suites / 579 tests green. eslint + tsc clean. Build green.**
 - 2026-12-14: Fixed JSX parse error and wired Bulk Import panel state/handler in `app/(dashboard)/quizzes/quiz-list-client.tsx` (`tsc --noEmit`, `eslint`, `npm test` green).
 
 ---

@@ -4,6 +4,12 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## DB Migration — Layer 1: embedded database (2026-12-15)
+- `lib/db.ts`: LokiJS embedded database (pure JS, no native compilation). `getDb()`, `saveDb()`, `closeDb()`, `loadDb()`, `getCollection()`. 14 collections mapped to former Sheets tabs. Path via `DB_PATH` env (default `./data/iti.db.json`, gitignored).
+- `lib/db.test.ts`: 9 tests — singleton, all collections, unique indexes, insert/read, disk persistence.
+- `package.json` / `package-lock.json`: added `lokijs` + `@types/lokijs`.
+- Feature reads/writes still hit Google Sheets; DB is the foundation, not yet wired to features.
+
 ## P8 — Exam Kiosk UI + Student Monitor (2026-12-14)
 
 **Exam kiosk (`app/(dashboard)/interviews/exam/`):**
