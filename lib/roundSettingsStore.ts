@@ -1,6 +1,7 @@
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
 import { DEFAULT_ROUND_SETTINGS, ROUND_SETTINGS_TAB, validateRoundSettings, type RoundSettings } from "@/lib/roundSettings";
+import { getCollection, upsertRoundSettingInDb } from "@/lib/db";
 
 // Server-only: googleapis access. Client components must import from
 // lib/roundSettings.ts (pure) instead — never from this module.
@@ -83,8 +84,40 @@ async function fetchAllRoundSettings(): Promise<Map<string, RoundSettings>> {
   }
 }
 
+/**
+ * Read all round settings from the DB `round_settings` collection.
+ * Falls back to an empty map if the collection doesn't exist yet.
+ */
+export async function getAllRoundSettingsFromDb(): Promise<Map<string, RoundSettings>> {
+  const out = new Map<string, RoundSettings>();
+  try {
+    const col = await getCollection("round_settings");
+    const docs = col.find() as Record<string, unknown>[];
+    for (const doc of docs) {
+      const round = String(doc.round || "").trim();
+      if (!round) continue;
+      try {
+        const parsed = JSON.parse(String(doc.settingsJSON || "{}")) as unknown;
+        const checked = validateRoundSettings(parsed);
+        out.set(round, checked.valid ? checked.settings : { ...DEFAULT_ROUND_SETTINGS });
+      } catch {
+        out.set(round, { ...DEFAULT_ROUND_SETTINGS });
+      }
+    }
+  } catch (error) {
+    console.error("Error getting round settings from DB:", error);
+  }
+  return out;
+}
+
 async function getAllRoundSettingsCached(): Promise<Map<string, RoundSettings>> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  // Try DB first, fall back to Sheets during the migration window.
+  const fromDb = await getAllRoundSettingsFromDb();
+  if (fromDb.size > 0) {
+    cacheBox = { data: fromDb, ts: Date.now() };
+    return fromDb;
+  }
   const data = await fetchAllRoundSettings();
   cacheBox = { data, ts: Date.now() };
   return data;
@@ -140,4 +173,12 @@ export async function upsertRoundSettings(data: {
     await addSheetRow(ROUND_SETTINGS_TAB, [data.round, new Date().toISOString(), data.updatedBy, JSON.stringify(data.settings)], spreadsheetId);
   }
   invalidateRoundSettingsCache();
+
+  // Also write to DB (source of truth).
+  await upsertRoundSettingInDb({
+    round: data.round,
+    updatedAt: new Date().toISOString(),
+    updatedBy: data.updatedBy,
+    settingsJSON: JSON.stringify(data.settings),
+  });
 }
