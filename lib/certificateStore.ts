@@ -10,6 +10,7 @@ import {
   getSettingsSpreadsheetId,
   invalidateTabsCache,
 } from "@/lib/googleSheets";
+import { getCollection, upsertCertificateInDb } from "@/lib/db";
 import {
   CERTIFICATES_TAB,
   CERTIFICATE_HEADERS,
@@ -90,8 +91,41 @@ async function fetchAllCertificates(): Promise<Certificate[]> {
   }
 }
 
+/**
+ * Read all certificates from the DB `certificates` collection.
+ * Falls back to an empty array if the collection doesn't exist yet.
+ */
+export async function getAllCertificatesFromDb(): Promise<Certificate[]> {
+  try {
+    const col = await getCollection("certificates");
+    const docs = col.find() as Record<string, unknown>[];
+    return docs.map((doc) => ({
+      certificateId: String(doc.certificateId || ""),
+      nationalId: String(doc.nationalId || ""),
+      studentName: String(doc.studentName || ""),
+      course: String(doc.course || ""),
+      round: String(doc.round || ""),
+      total: String(doc.total || ""),
+      result: String(doc.result || ""),
+      issuedAt: String(doc.issuedAt || ""),
+      issuedBy: String(doc.issuedBy || ""),
+      status: (doc.status as Certificate["status"]) || "issued",
+      templateVersion: String(doc.templateVersion || "1"),
+    }));
+  } catch (error) {
+    console.error("Error getting certificates from DB:", error);
+    return [];
+  }
+}
+
 async function getAllCertificatesCached(): Promise<Certificate[]> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  // Try DB first, fall back to Sheets during the migration window.
+  const fromDb = await getAllCertificatesFromDb();
+  if (fromDb.length > 0) {
+    cacheBox = { data: fromDb, ts: Date.now() };
+    return fromDb;
+  }
   const data = await fetchAllCertificates();
   cacheBox = { data, ts: Date.now() };
   return data;
@@ -191,6 +225,10 @@ export async function issueCertificate(
     return { success: false, error: "Failed to write the certificate." };
   }
   invalidateCertificateCache();
+
+  // Also write to DB (source of truth).
+  await upsertCertificateInDb(certificate);
+
   return { success: true, certificate };
 }
 
@@ -249,6 +287,10 @@ export async function revokeCertificate(
     return { success: false, error: "Failed to revoke the certificate." };
   }
   invalidateCertificateCache();
+
+  // Also write to DB (source of truth).
+  await upsertCertificateInDb(updated);
+
   return { success: true };
 }
 
