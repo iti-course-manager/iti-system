@@ -1,6 +1,7 @@
 ﻿import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { parseAppearancePrefs } from "@/lib/appearance";
 import { decryptNationalId } from "@/lib/nationalIdSecurity";
+import { getDb, saveDb, getCollection } from "@/lib/db";
 import { cache } from "react";
 import bcrypt from "bcryptjs";
 
@@ -148,3 +149,127 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
     return [];
   }
 }
+
+/** Map a DB user document to the SystemUser type. */
+function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
+  return {
+    email: String(doc.email || "").toLowerCase().trim(),
+    passwordHash: String(doc.passwordHash || ""),
+    role: String(doc.role || "coordinator"),
+    assignedRounds: Array.isArray(doc.assignedRounds)
+      ? (doc.assignedRounds as string[])
+      : String(doc.assignedRounds || "").split(",").map((s) => s.trim()).filter(Boolean),
+    resetToken: String(doc.resetToken || ""),
+    tokenExpiry: String(doc.tokenExpiry || ""),
+    name: String(doc.name || ""),
+    phone: String(doc.phone || ""),
+    nationalId: String(doc.nationalId || ""),
+    avatar: String(doc.avatar || ""),
+    theme: String(doc.theme || "dark"),
+    animationsEnabled: Boolean(doc.animationsEnabled !== undefined ? doc.animationsEnabled : true),
+    accentColor: String(doc.accentColor || "#E30613"),
+    // DB users have no sheet row; -1 signals "not from a sheet".
+    rowIndex: -1,
+  };
+}
+
+/**
+ * Read all users from the DB `users` collection. Falls back to an empty
+ * array if the collection doesn't exist yet (before migration runs).
+ */
+export async function getSystemUsersFromDb(): Promise<SystemUser[]> {
+  try {
+    const db = await getDb();
+    const col = db.getCollection("users");
+    const docs = col.find() as Record<string, unknown>[];
+    return docs.map(dbUserToSystemUser);
+  } catch (error) {
+    console.error("Error getting system users from DB:", error);
+    return [];
+  }
+}
+
+/**
+ * Read a single user from the DB `users` collection by email.
+ */
+export async function getSystemUserFromDb(email: string): Promise<SystemUser | null> {
+  try {
+    const db = await getDb();
+    const col = db.getCollection("users");
+    const doc = col.findOne({ email: String(email || "").toLowerCase().trim() }) as
+      | Record<string, unknown>
+      | null;
+    return doc ? dbUserToSystemUser(doc) : null;
+  } catch (error) {
+    console.error("Error getting system user from DB:", error);
+    return null;
+  }
+}
+
+/**
+ * Insert or update a user in the DB `users` collection. Also persists to disk.
+ */
+export async function upsertSystemUserInDb(user: SystemUser): Promise<void> {
+  try {
+    const col = await getCollection("users");
+    const email = String(user.email || "").toLowerCase().trim();
+    const existing = col.findOne({ email } as never) as Record<string, unknown> | null;
+    const doc: Record<string, unknown> = {
+      email,
+      passwordHash: user.passwordHash,
+      role: user.role,
+      assignedRounds: user.assignedRounds ?? [],
+      resetToken: user.resetToken ?? "",
+      tokenExpiry: user.tokenExpiry ?? "",
+      name: user.name,
+      phone: user.phone,
+      nationalId: user.nationalId,
+      avatar: user.avatar,
+      theme: user.theme,
+      animationsEnabled: user.animationsEnabled,
+      accentColor: user.accentColor,
+      rowIndex: -1,
+    };
+    if (existing) {
+      col.update({ ...existing, ...doc });
+    } else {
+      col.insert(doc);
+    }
+    await saveDb();
+  } catch (error) {
+    console.error("Error upserting system user in DB:", error);
+    throw error;
+  }
+}
+
+/**
+ * Delete a user from the DB `users` collection by email.
+ */
+export async function deleteSystemUserFromDb(email: string): Promise<void> {
+  try {
+    const db = await getDb();
+    const col = await db.getCollection("users");
+    const emailKey = String(email || "").toLowerCase().trim();
+    col.remove({ email: emailKey });
+    await saveDb();
+  } catch (error) {
+    console.error("Error deleting system user from DB:", error);
+    throw error;
+  }
+}
+
+/**
+ * One-time migration: copy all users from the Sheets `SystemUsers` tab into
+ * the DB `users` collection. Idempotent — upserts by email, so re-running is
+ * safe. Returns the number of users migrated.
+ */
+export async function migrateUsersFromSheetsToDb(): Promise<number> {
+  const sheetUsers = await getSystemUsers();
+  let count = 0;
+  for (const user of sheetUsers) {
+    await upsertSystemUserInDb(user);
+    count++;
+  }
+  return count;
+}
+

@@ -1,7 +1,10 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import type { UserRole } from "@/lib/types";
-import { getSystemUsers } from "@/lib/users";
+import {
+  getSystemUsers,
+  getSystemUserFromDb,
+} from "@/lib/users";
 import { avatarUrlFor } from "@/lib/userProfile";
 import bcrypt from "bcryptjs";
 
@@ -15,18 +18,26 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials.password) return null;
-        
-        const users = await getSystemUsers();
-        const user = users.find((entry) => entry.email === credentials.email.toLowerCase().trim());
-        
+
+        // Try DB first, fall back to Sheets during the migration window.
+        let user = await getSystemUserFromDb(credentials.email);
+        if (!user) {
+          const sheetUsers = await getSystemUsers();
+          const found = sheetUsers.find(
+            (entry) => entry.email === credentials.email.toLowerCase().trim()
+          );
+          user = found ?? null;
+        }
+
         if (!user) return null;
-        
+
         const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!isValid) return null;
-        
-        const userFromSheet = { ...user, AssignedRounds: user.assignedRounds?.join(',') || "" };
-        const roundsArray = userFromSheet.AssignedRounds ? userFromSheet.AssignedRounds.split(',').map((r: string) => r.trim()).filter(Boolean) : [];
-        
+
+        const roundsArray = user.assignedRounds
+          ? user.assignedRounds.map((r: string) => r.trim()).filter(Boolean)
+          : [];
+
         return {
           id: user.email,
           name: user.name.trim() || user.email.split("@")[0],
@@ -57,10 +68,13 @@ export const authOptions: NextAuthOptions = {
         token.animationsEnabled = user.animationsEnabled;
         token.accentColor = user.accentColor;
       } else if (trigger === "update" && typeof token.id === "string") {
-        // Profile edits call session.update(): refresh token fields from the sheet.
-        const users = await getSystemUsers();
-        const fresh = users.find((u) => u.email === token.id);
-        if (fresh) {
+        // Profile edits call session.update(): refresh token fields from DB.
+        const fresh = await getSystemUserFromDb(token.id);
+        if (!fresh) {
+          const sheetUsers = await getSystemUsers();
+          const found = sheetUsers.find((u) => u.email === token.id);
+          if (found) token.role = found.role as UserRole;
+        } else {
           token.name = fresh.name.trim() || fresh.email.split("@")[0];
           token.role = fresh.role as UserRole;
           token.assignedRounds = fresh.assignedRounds;
