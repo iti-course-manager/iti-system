@@ -168,3 +168,86 @@ export async function getCollection(
 
 /** All registered collection names. */
 export const collectionNames: string[] = Object.keys(COLLECTIONS);
+
+/* ========================================================================
+   DB-based CRUD per collection (used by migration + feature migration)
+   ======================================================================== */
+
+export async function createInterviewAssignmentInDb(
+  assignment: Record<string, unknown>
+): Promise<void> {
+  const col = await getCollection("interview_assignments");
+  const existing = col.findOne({ id: assignment.id } as never);
+  if (existing) {
+    col.update({ ...existing, ...assignment });
+  } else {
+    col.insert(assignment);
+  }
+  await saveDb();
+}
+
+export async function upsertRoundSettingInDb(
+  setting: Record<string, unknown>
+): Promise<void> {
+  const col = await getCollection("round_settings");
+  const existing = col.findOne({ round: setting.round } as never);
+  if (existing) {
+    col.update({ ...existing, ...setting });
+  } else {
+    col.insert(setting);
+  }
+  await saveDb();
+}
+
+export async function upsertCourseQuizInDb(
+  quiz: Record<string, unknown>
+): Promise<void> {
+  const col = await getCollection("course_quizzes");
+  const existing = col.findOne({ course: quiz.course } as never);
+  if (existing) {
+    col.update({ ...existing, ...quiz });
+  } else {
+    col.insert(quiz);
+  }
+  await saveDb();
+}
+
+export async function upsertExamAttemptInDb(
+  attempt: Record<string, unknown>
+): Promise<void> {
+  const col = await getCollection("exam_attempts");
+  const existing = col.findOne({ attemptId: attempt.attemptId } as never);
+  if (existing) {
+    col.update({ ...existing, ...attempt });
+  } else {
+    col.insert(attempt);
+  }
+  await saveDb();
+}
+
+export async function upsertCertificateInDb(
+  cert: Record<string, unknown>
+): Promise<void> {
+  const col = await getCollection("certificates");
+  const existing = col.findOne({ certificateId: cert.certificateId } as never);
+  if (existing) {
+    col.update({ ...existing, ...cert });
+  } else {
+    col.insert(cert);
+  }
+  await saveDb();
+}
+
+export async function upsertActivityLogInDb(
+  log: Record<string, unknown>
+): Promise<void> {
+  const col = await getCollection("activity_log");
+  // Activity log entries are append-only; insert if not exists by id+timestamp.
+  const existing = col.findOne(
+    { id: log.id, timestamp: log.timestamp } as never
+  );
+  if (!existing) {
+    col.insert(log);
+    await saveDb();
+  }
+}
