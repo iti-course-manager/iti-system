@@ -27,7 +27,6 @@ export const adminLinks = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/users", label: "System Users", icon: Settings, systemAdminOnly: true },
   { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal, systemAdminOnly: true },
-  { href: "/admin/settings", label: "DB Sync", icon: Database, systemAdminOnly: true },
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
   { href: "/grades", label: "Final Grades", icon: GraduationCap },
