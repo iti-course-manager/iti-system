@@ -2,11 +2,18 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Database } from "lucide-react";
 import {
   getEnvSettingsAction,
   saveEnvSettingsAction,
   restartServerAction,
 } from "./actions";
+import {
+  pushToSheetsAction,
+  pullFromSheetsAction,
+  runSyncJobAction,
+  migrateFromSheetsAction,
+} from "@/app/(dashboard)/db-sync/actions";
 import type { FieldState } from "@/lib/envSettings";
 
 export function SettingsClient() {
@@ -20,6 +27,71 @@ export function SettingsClient() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSaving, startSave] = useTransition();
   const [isRestarting, startRestart] = useTransition();
+
+  // DB ↔ Sheets sync state
+  const [syncStatus, setSyncStatus] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [isMigrating, setIsMigrating] = useState(false);
+
+  const handlePushToSheets = async () => {
+    setSyncStatus(null);
+    setIsSyncing(true);
+    try {
+      const result = await pushToSheetsAction();
+      if (result.success) {
+        setSyncStatus({ text: `Pushed ${result.summary} collections to Sheets.`, type: "success" });
+      } else {
+        setSyncStatus({ text: result.error || "Push failed.", type: "error" });
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handlePullFromSheets = async () => {
+    setSyncStatus(null);
+    setIsSyncing(true);
+    try {
+      const result = await pullFromSheetsAction();
+      if (result.success) {
+        setSyncStatus({ text: `Pulled ${result.summary} collections from Sheets.`, type: "success" });
+      } else {
+        setSyncStatus({ text: result.error || "Pull failed.", type: "error" });
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleRunSyncJob = async () => {
+    setSyncStatus(null);
+    setIsSyncing(true);
+    try {
+      const result = await runSyncJobAction();
+      if (result.success) {
+        setSyncStatus({ text: `Sync job ran: ${result.summary}.`, type: "success" });
+      } else {
+        setSyncStatus({ text: result.error || "Sync job failed.", type: "error" });
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleMigrate = async () => {
+    setIsMigrating(true);
+    setSyncStatus(null);
+    try {
+      const result = await migrateFromSheetsAction();
+      if (result.success) {
+        setSyncStatus({ text: result.summary || "Migration complete.", type: "success" });
+      } else {
+        setSyncStatus({ text: result.error || "Migration failed.", type: "error" });
+      }
+    } finally {
+      setIsMigrating(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -161,6 +233,66 @@ export function SettingsClient() {
             {saveMsg.text}
           </p>
         )}
+
+        {/* Database ↔ Sheets Sync Panel */}
+        <div className="glass-panel noise-overlay p-4 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] md:p-6">
+          <div className="flex items-center gap-2 mb-3">
+            <Database className="h-5 w-5 text-itiAccent" />
+            <h2 className="text-base font-bold tracking-tight text-zinc-100">Database ↔ Sheets Sync</h2>
+          </div>
+          <p className="mt-1 text-[13px] text-zinc-500 mb-4">
+            The embedded database (<span className="font-mono">./data/iti.db.json</span>) is the live source of truth.
+            Google Sheets is a synchronized mirror. Push DB changes to Sheets, or pull Sheets data into the DB.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={handlePushToSheets}
+              className="btn-blood h-10 px-4 w-full disabled:opacity-50"
+            >
+              {isSyncing ? "Working…" : "Push DB → Sheets"}
+            </button>
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={handlePullFromSheets}
+              className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
+            >
+              {isSyncing ? "Working…" : "Pull Sheets → DB"}
+            </button>
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={handleRunSyncJob}
+              className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
+            >
+              {isSyncing ? "Working…" : "Run Full Sync Job"}
+            </button>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={isMigrating}
+              onClick={handleMigrate}
+              className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
+            >
+              {isMigrating ? "Migrating…" : "Sheets → DB Migration"}
+            </button>
+            <p className="text-[11px] text-zinc-500 col-span-2">
+              One-time import of all existing Sheets data into the DB (idempotent).
+            </p>
+          </div>
+          {syncStatus && (
+            <div
+              className={`rounded-xl border p-3 text-sm font-medium animate-pop ${syncStatus.type === "success" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : "border-rose-500/25 bg-rose-500/10 text-rose-300"}`}
+              role="alert"
+              aria-live="polite"
+            >
+              {syncStatus.text}
+            </div>
+          )}
+        </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
