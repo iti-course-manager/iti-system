@@ -87,7 +87,7 @@ export function ReportPreviewModal({
             </div>
           )}
           <div className="overflow-hidden rounded-xl border border-white/[0.07]">
-            <div className="max-h-[40vh] overflow-y-auto">
+            <div className="max-h-[40vh] overflow-auto">
               <table className="table-shell text-left">
                 <thead className="sticky top-0 z-10 bg-black/60 text-[11px] uppercase text-zinc-500 backdrop-blur-xl">
                   <tr>
