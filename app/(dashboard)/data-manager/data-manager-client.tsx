@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { updateRowAction, deleteRowAction, addRowAction } from "./actions";
 import { Database, Filter, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Dialog } from "@/components/ui/dialog";
 import { AnalyzePanel } from "./analyze-panel";
 import { QuickFilterBar } from "./quick-filter-bar";
 import { PresetManager } from "./preset-manager";
@@ -106,63 +107,53 @@ function AddRecordModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-4">
-      <div className="glass-panel noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-2xl animate-pop flex-col overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] p-4">
-          <h2 className="text-lg font-semibold text-zinc-100">Add New Record to {activeTab}</h2>
-          <button onClick={onClose} disabled={isPending} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
-        </div>
-
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {errorMsg && (
-            <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300 animate-pop">
-              {errorMsg}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {headers.map((header, idx) => (
-              <div key={idx} className="space-y-1">
-                <label className="text-xs font-medium text-zinc-400">{header}</label>
-                <input
-                  type="text"
-                  value={formData[idx]}
-                  onChange={e => {
-                    const newForm = [...formData];
-                    newForm[idx] = e.target.value;
-                    setFormData(newForm);
-                  }}
-                  disabled={isPending}
-                  className="field-dark focus:field-dark-focus py-2"
-                />
-              </div>
-            ))}
+    <Dialog open={true} onClose={onClose} title={`Add New Record to ${activeTab}`}>
+      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        {errorMsg && (
+          <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300 animate-pop">
+            {errorMsg}
           </div>
-        </div>
+        )}
 
-        <div className="flex justify-end gap-3 border-t border-white/[0.06] bg-white/[0.02] p-4">
-          <button
-            onClick={onClose}
-            disabled={isPending}
-            className="btn-ghost-dark h-9 px-4"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={isPending}
-            className="btn-blood h-9 px-6"
-          >
-            {isPending && (
-              <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-            )}
-            Save Record
-          </button>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {headers.map((header, idx) => (
+            <div key={idx} className="space-y-1">
+              <label className="text-xs font-medium text-zinc-400">{header}</label>
+              <input
+                type="text"
+                value={formData[idx]}
+                onChange={e => {
+                  const newForm = [...formData];
+                  newForm[idx] = e.target.value;
+                  setFormData(newForm);
+                }}
+                disabled={isPending}
+                className="field-dark focus:field-dark-focus py-2"
+              />
+            </div>
+          ))}
         </div>
       </div>
-    </div>
+      <div className="flex justify-end gap-3 border-t border-white/[0.06] bg-white/[0.02] p-4">
+        <button
+          onClick={onClose}
+          disabled={isPending}
+          className="btn-ghost-dark h-9 px-4"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleSave}
+          disabled={isPending}
+          className="btn-blood h-9 px-6"
+        >
+          {isPending && (
+            <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+          )}
+          Save Record
+        </button>
+      </div>
+    </Dialog>
   );
 }
 

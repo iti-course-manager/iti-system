@@ -13,6 +13,7 @@ import { isClassroomSyncUpdate, parseSyncEvent } from "@/lib/sseSync";
 import type { RoundSettings } from "@/lib/roundSettings";
 import { flagChipVariant, normalizeTaskIntegrityFlag, type TaskIntegrityFlag } from "@/lib/taskIntegrity";
 import type { RoundStudent } from "@/lib/roundData";
+import { Dialog } from "@/components/ui/dialog";
 
 export type Student = RoundStudent;
 
@@ -669,161 +670,145 @@ export function ClassroomTable({
       </div>
 
       {isStaffModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
-          <div className="glass-panel noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-md animate-pop flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] p-4">
-              <h2 className="text-lg font-semibold text-zinc-100">Assign Staff to {selectedRound}</h2>
-              <button onClick={() => setIsStaffModalOpen(false)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4">
-              {staffList && staffList.length > 0 ? (
-                <ul className="space-y-3">
-                  {staffList.map(staff => (
-                    <StaffToggleItem key={staff.email} staff={staff} selectedRound={selectedRound || ""} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="py-4 text-center text-sm text-zinc-500">No instructors or coordinators found.</p>
-              )}
-            </div>
+        <Dialog open={isStaffModalOpen} onClose={() => setIsStaffModalOpen(false)} title={`Assign Staff to ${selectedRound}`}>
+          <div className="flex-1 overflow-y-auto p-4">
+            {staffList && staffList.length > 0 ? (
+              <ul className="space-y-3">
+                {staffList.map(staff => (
+                  <StaffToggleItem key={staff.email} staff={staff} selectedRound={selectedRound || ""} />
+                ))}
+              </ul>
+            ) : (
+              <p className="py-4 text-center text-sm text-zinc-500">No instructors or coordinators found.</p>
+            )}
           </div>
-        </div>
+        </Dialog>
       )}
 
       {isSettingsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
-          <div className="glass-panel noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-lg animate-pop flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] p-4">
-              <h2 className="text-lg font-semibold text-zinc-100">Round Settings — {selectedRound}</h2>
-              <button onClick={() => setIsSettingsModalOpen(false)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
-            </div>
-            <div className="flex-1 space-y-5 overflow-y-auto p-4">
-              {/* Task evaluation mode */}
-              <section>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Task evaluation</h3>
-                <div className="flex items-center gap-2">
-                  {(["binary", "numeric"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      onClick={() => setDraftField("taskMode", mode)}
-                      className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold capitalize transition-all duration-150 active:scale-[0.98] ${
-                        settingsDraft.taskMode === mode
-                          ? "border-itiAccent/50 bg-itiAccent/15 text-white shadow-[0_0_14px_-4px_color-mix(in_srgb,var(--theme-accent)_80%,transparent)]"
-                          : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
-                      }`}
-                    >
-                      {mode === "binary" ? "Binary (Submitted / Unclaimed)" : "Numeric (graded)"}
-                    </button>
-                  ))}
-                </div>
-                {settingsDraft.taskMode === "numeric" && (
-                  <label className="mt-2 block">
-                    <span className="mb-1 block text-xs text-zinc-500">Maximum per task</span>
-                    <input
-                      type="number" min="1" max="100"
-                      value={settingsDraft.taskMax}
-                      onChange={(e) => setDraftField("taskMax", Math.max(1, Math.floor(Number(e.target.value) || 1)))}
-                      className="w-28 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent"
-                    />
-                  </label>
-                )}
+        <Dialog open={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} title={`Round Settings — ${selectedRound}`}>
+          <div className="flex-1 space-y-5 overflow-y-auto p-4">
+            {/* Task evaluation mode */}
+            <section>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Task evaluation</h3>
+              <div className="flex items-center gap-2">
+                {(["binary", "numeric"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    onClick={() => setDraftField("taskMode", mode)}
+                    className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold capitalize transition-all duration-150 active:scale-[0.98] ${
+                      settingsDraft.taskMode === mode
+                        ? "border-itiAccent/50 bg-itiAccent/15 text-white shadow-[0_0_14px_-4px_color-mix(in_srgb,var(--theme-accent)_80%,transparent)]"
+                        : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
+                    }`}
+                  >
+                    {mode === "binary" ? "Binary (Submitted / Unclaimed)" : "Numeric (graded)"}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-end gap-2">
+                <label className="flex-1">
+                  <span className="mb-1 block text-xs text-zinc-500">Maximum per task</span>
+                  <input
+                    type="number" min="1" max="100"
+                    value={settingsDraft.taskMax}
+                    onChange={(e) => setDraftField("taskMax", Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                    className="w-28 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent"
+                  />
+                </label>
                 <p className="mt-1.5 text-xs text-zinc-600">
                   Switching modes re-labels existing task cells on the next edit (scores ↔ Submitted); both read as done either way.
                 </p>
-              </section>
+              </div>
+            </section>
 
-              {/* Bulk structure generation (top-up only, never deletes) */}
-              <section>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Bulk structure (top-up)</h3>
-                <div className="flex items-end gap-2">
-                  <label className="flex-1">
-                    <span className="mb-1 block text-xs text-zinc-500">Days (now {attendanceDays.length})</span>
-                    <input
-                      type="number" min="1" max="30"
-                      value={genDays}
-                      onChange={(e) => setGenDays(e.target.value)}
-                      disabled={isGenerating || !headersLoaded}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent disabled:opacity-50"
-                    />
-                  </label>
-                  <label className="flex-1">
-                    <span className="mb-1 block text-xs text-zinc-500">Tasks (now {taskNames.length})</span>
-                    <input
-                      type="number" min="1" max="30"
-                      value={genTasks}
-                      onChange={(e) => setGenTasks(e.target.value)}
-                      disabled={isGenerating || !headersLoaded}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent disabled:opacity-50"
-                    />
-                  </label>
-                  <button
-                    onClick={handleGenerate}
+            {/* Bulk structure generation (top-up only, never deletes) */}
+            <section>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Bulk structure (top-up)</h3>
+              <div className="flex items-end gap-2">
+                <label className="flex-1">
+                  <span className="mb-1 block text-xs text-zinc-500">Days (now {attendanceDays.length})</span>
+                  <input
+                    type="number" min="1" max="30"
+                    value={genDays}
+                    onChange={(e) => setGenDays(e.target.value)}
                     disabled={isGenerating || !headersLoaded}
-                    className="shrink-0 rounded-xl border border-itiAccent/30 bg-itiAccent/10 px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-itiAccent/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    {isGenerating ? "Generating…" : "Generate"}
-                  </button>
-                </div>
-                {!headersLoaded && (
-                  <p className="mt-1.5 text-xs text-amber-300/80">Headers unavailable — generation paused.</p>
-                )}
-              </section>
-
-              {/* Pass / disqualification rules */}
-              <section>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Disqualification &amp; passing rules</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  <label>
-                    <span className="mb-1 block text-xs text-zinc-500">Max absences</span>
-                    <input type="number" min="1" value={settingsDraft.maxAbsences} onChange={(e) => setDraftField("maxAbsences", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
-                  </label>
-                  <label>
-                    <span className="mb-1 block text-xs text-zinc-500">Max missed tasks</span>
-                    <input type="number" min="1" value={settingsDraft.maxMissedTasks} onChange={(e) => setDraftField("maxMissedTasks", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
-                  </label>
-                  <label>
-                    <span className="mb-1 block text-xs text-zinc-500">Quiz max</span>
-                    <input type="number" min="1" value={settingsDraft.quizMax} onChange={(e) => setDraftField("quizMax", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
-                  </label>
-                  <label>
-                    <span className="mb-1 block text-xs text-zinc-500">Quiz min to pass (0 = off)</span>
-                    <input type="number" min="0" value={settingsDraft.quizMin} onChange={(e) => setDraftField("quizMin", Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
-                  </label>
-                  <label>
-                    <span className="mb-1 block text-xs text-zinc-500">Project max</span>
-                    <input type="number" min="1" value={settingsDraft.projectMax} onChange={(e) => setDraftField("projectMax", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
-                  </label>
-                  <label>
-                    <span className="mb-1 block text-xs text-zinc-500">Project min to pass (0 = off)</span>
-                    <input type="number" min="0" value={settingsDraft.projectMin} onChange={(e) => setDraftField("projectMin", Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
-                  </label>
-                  <label>
-                    <span className="mb-1 block text-xs text-zinc-500">Min total to pass (0 = off)</span>
-                    <input type="number" min="0" value={settingsDraft.minTotal ?? 0} onChange={(e) => setDraftField("minTotal", Math.max(0, Number(e.target.value) || 0))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
-                  </label>
-                </div>
-              </section>
-
-              {settingsMsg && (
-                <p className={`rounded-xl border p-3 text-sm font-medium animate-pop ${settingsMsg.type === "success" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : "border-rose-500/25 bg-rose-500/10 text-rose-300"}`}>
-                  {settingsMsg.text}
-                </p>
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent disabled:opacity-50"
+                  />
+                </label>
+                <label className="flex-1">
+                  <span className="mb-1 block text-xs text-zinc-500">Tasks (now {taskNames.length})</span>
+                  <input
+                    type="number" min="1" max="30"
+                    value={genTasks}
+                    onChange={(e) => setGenTasks(e.target.value)}
+                    disabled={isGenerating || !headersLoaded}
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent disabled:opacity-50"
+                  />
+                </label>
+                <button
+                  onClick={handleGenerate}
+                  disabled={isGenerating || !headersLoaded}
+                  className="shrink-0 rounded-xl border border-itiAccent/30 bg-itiAccent/10 px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-itiAccent/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {isGenerating ? "Generating…" : "Generate"}
+                </button>
+              </div>
+              {!headersLoaded && (
+                <p className="mt-1.5 text-xs text-amber-300/80">Headers unavailable — generation paused.</p>
               )}
+            </section>
 
-              <button
-                onClick={handleSaveSettings}
-                disabled={isSavingSettings}
-                className="w-full rounded-xl border border-itiAccent/40 bg-itiAccent/15 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-itiAccent/25 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
-              >
-                {isSavingSettings ? "Saving…" : "Save Round Settings"}
-              </button>
-            </div>
+            {/* Pass / disqualification rules */}
+            <section>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Disqualification &amp; passing rules</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Max absences</span>
+                  <input type="number" min="1" value={settingsDraft.maxAbsences} onChange={(e) => setDraftField("maxAbsences", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Max missed tasks</span>
+                  <input type="number" min="1" value={settingsDraft.maxMissedTasks} onChange={(e) => setDraftField("maxMissedTasks", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Quiz max</span>
+                  <input type="number" min="1" value={settingsDraft.quizMax} onChange={(e) => setDraftField("quizMax", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Quiz min to pass (0 = off)</span>
+                  <input type="number" min="0" value={settingsDraft.quizMin} onChange={(e) => setDraftField("quizMin", Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Project max</span>
+                  <input type="number" min="1" value={settingsDraft.projectMax} onChange={(e) => setDraftField("projectMax", Math.max(1, Math.floor(Number(e.target.value) || 1)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Project min to pass (0 = off)</span>
+                  <input type="number" min="0" value={settingsDraft.projectMin} onChange={(e) => setDraftField("projectMin", Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Min total to pass (0 = off)</span>
+                  <input type="number" min="0" value={settingsDraft.minTotal ?? 0} onChange={(e) => setDraftField("minTotal", Math.max(0, Number(e.target.value) || 0))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+              </div>
+            </section>
+
+            {settingsMsg && (
+              <p className={`rounded-xl border p-3 text-sm font-medium animate-pop ${settingsMsg.type === "success" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : "border-rose-500/25 bg-rose-500/10 text-rose-300"}`}>
+                {settingsMsg.text}
+              </p>
+            )}
+
+            <button
+              onClick={handleSaveSettings}
+              disabled={isSavingSettings}
+              className="w-full rounded-xl border border-itiAccent/40 bg-itiAccent/15 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-itiAccent/25 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
+            >
+              {isSavingSettings ? "Saving…" : "Save Round Settings"}
+            </button>
           </div>
-        </div>
+        </Dialog>
       )}
 
       <div className="glass-panel overflow-hidden">

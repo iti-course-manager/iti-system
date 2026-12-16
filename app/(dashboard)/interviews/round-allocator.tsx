@@ -10,6 +10,7 @@ import { parseSheetDate } from "@/lib/dates";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { SearchX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Dialog } from "@/components/ui/dialog";
 import { StudentNameButton } from "@/components/student/student-profile-modal";
 import { APPLY_ASSIGNMENT_FILTERS_EVENT, type AssignmentFilterPayload } from "./filter-signal";
 import type { InterviewAssignment } from "@/lib/interviewAssignments";
@@ -886,69 +887,58 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
 
       {/* Quiz Sync Modal */}
       {isQuizModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
-          <div className="glass-panel hud-ring noise-overlay mesh-ghost w-full max-w-lg animate-pop overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.06] bg-black/40 px-4 py-3">
-              <h3 className="text-sm font-semibold text-zinc-100">Sync Quiz Grades</h3>
-              <button
-                onClick={() => setIsQuizModalOpen(false)}
-                disabled={isQuizSyncing}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200 disabled:opacity-50"
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="space-y-4 p-4">
-              <p className="text-[13px] leading-relaxed text-zinc-400">
-                Pulls quiz scores from an external Google Form sheet and evaluates each
-                matched applicant: <span className="font-semibold text-emerald-300">≥ 50% → Pass</span>,
-                below → <span className="font-semibold text-rose-300">Reject</span>. Matched
-                Interview statuses are overwritten.
-                {isLocked && (
-                  <> Only applicants within your assignment scope will be evaluated.</>
-                )}
-              </p>
-              <div>
-                <label
-                  htmlFor="quiz-sheet-url"
-                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500"
-                >
-                  External Quiz Google Sheet URL
-                </label>
-                <input
-                  id="quiz-sheet-url"
-                  type="text"
-                  placeholder="https://docs.google.com/spreadsheets/d/…"
-                  value={quizUrl}
-                  onChange={(e) => setQuizUrl(e.target.value)}
-                  disabled={isQuizSyncing}
-                  className="field-dark focus:field-dark-focus py-2 placeholder:text-zinc-600 disabled:opacity-50"
-                />
-                <p className="mt-1.5 text-xs text-zinc-600">
-                  Reads the <span className="font-mono text-zinc-400">Form Responses 1</span> tab
-                  (phone in column D, score like <span className="font-mono text-zinc-400">15 / 20</span> in column B).
-                </p>
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  onClick={() => setIsQuizModalOpen(false)}
-                  disabled={isQuizSyncing}
-                  className="btn-ghost-dark h-10 px-4 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleQuizSync}
-                  disabled={isQuizSyncing || !quizUrl.trim()}
-                  className="btn-blood h-10 px-5 disabled:opacity-50"
-                >
-                  {isQuizSyncing ? "Evaluating…" : "Sync & Evaluate"}
-                </button>
-              </div>
-            </div>
+        <Dialog
+          open={isQuizModalOpen}
+          onClose={() => setIsQuizModalOpen(false)}
+          title="Sync Quiz Grades"
+        >
+          <p className="text-[13px] leading-relaxed text-zinc-400">
+            Pulls quiz scores from an external Google Form sheet and evaluates each
+            matched applicant: <span className="font-semibold text-emerald-300">≥ 50% → Pass</span>,
+            below → <span className="font-semibold text-rose-300">Reject</span>. Matched
+            Interview statuses are overwritten.
+            {isLocked && (
+              <> Only applicants within your assignment scope will be evaluated.</>
+            )}
+          </p>
+          <div>
+            <label
+              htmlFor="quiz-sheet-url"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500"
+            >
+              External Quiz Google Sheet URL
+            </label>
+            <input
+              id="quiz-sheet-url"
+              type="text"
+              placeholder="https://docs.google.com/spreadsheets/d/…"
+              value={quizUrl}
+              onChange={(e) => setQuizUrl(e.target.value)}
+              disabled={isQuizSyncing}
+              className="field-dark focus:field-dark-focus py-2 placeholder:text-zinc-600 disabled:opacity-50"
+            />
+            <p className="mt-1.5 text-xs text-zinc-600">
+              Reads the <span className="font-mono text-zinc-400">Form Responses 1</span> tab
+              (phone in column D, score like <span className="font-mono text-zinc-400">15 / 20</span> in column B).
+            </p>
           </div>
-        </div>
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => setIsQuizModalOpen(false)}
+              disabled={isQuizSyncing}
+              className="btn-ghost-dark h-10 px-4 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleQuizSync}
+              disabled={isQuizSyncing || !quizUrl.trim()}
+              className="btn-blood h-10 px-5 disabled:opacity-50"
+            >
+              {isQuizSyncing ? "Evaluating…" : "Sync & Evaluate"}
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* Live Preview Table */}
