@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { migrateAllFromSheetsToDb, syncAllFromDbToSheets } from "@/lib/db/migrate";
+import { syncAllFromDbToSheets } from "@/lib/db/migrate";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +11,8 @@ export const dynamic = "force-dynamic";
  * Configure your external cron service (Vercel Cron, GitHub Actions, etc.)
  * to call this endpoint daily at 02:00.
  *
- * Flow: pull Sheets→DB, then push DB→Sheets. Any errors are logged and
- * returned but never throw — the job should always complete so the next
- * scheduled run isn't blocked.
+ * Flow: push DB → Sheets only, so the spreadsheet always matches the DB.
+ * Any errors are logged and returned but never throw.
  */
 export async function GET(req: Request): Promise<NextResponse> {
   const secret = process.env.CRON_SECRET;
@@ -26,18 +25,7 @@ export async function GET(req: Request): Promise<NextResponse> {
   }
 
   try {
-    // Step 1: Pull Sheets → DB
-    const pullSummary = await migrateAllFromSheetsToDb();
-    const pullTotal = Object.values(pullSummary).reduce(
-      (s, c) => s + c.migrated,
-      0
-    );
-    const pullErrors = Object.entries(pullSummary)
-      .filter(([, c]) => c.error)
-      .map(([k, c]) => `${k}: ${c.error}`)
-      .join("; ");
-
-    // Step 2: Push DB → Sheets
+    // Push DB → Sheets only (spreadsheet matches the DB)
     const pushSummary = await syncAllFromDbToSheets();
     const pushTotal = Object.values(pushSummary).reduce(
       (s, c) => s + c.migrated,
@@ -48,12 +36,10 @@ export async function GET(req: Request): Promise<NextResponse> {
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
 
-    const allErrors = [pullErrors, pushErrors].filter(Boolean).join("; ");
     return NextResponse.json({
-      success: allErrors.length === 0,
-      pulled: pullTotal,
+      success: pushErrors.length === 0,
       pushed: pushTotal,
-      errors: allErrors || null,
+      errors: pushErrors || null,
       ranAt: new Date().toISOString(),
     });
   } catch (error: unknown) {
