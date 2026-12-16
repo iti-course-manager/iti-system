@@ -1,10 +1,7 @@
 ﻿import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { I18nProvider } from "@/components/providers/i18n-provider";
-import { normalizeLocale, isRtlLocale } from "@/lib/i18n";
-import { LOCALE_COOKIE } from "@/lib/i18n";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,20 +21,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const cookieStore = await cookies();
-  const locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE)?.value);
-  const dir = isRtlLocale(locale) ? "rtl" : "ltr";
+// Applies the persisted theme before first paint (no flash of wrong theme).
+// Mirrors lib/theme.ts resolveTheme: iti-theme = light | dark | system.
+const NO_FLASH_THEME = `(function(){try{var t=localStorage.getItem('iti-theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      lang={locale}
-      dir={dir}
-      className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full">
-        <I18nProvider locale={locale}>{children}</I18nProvider>
+        <script dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME }} />
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

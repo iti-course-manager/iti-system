@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -21,32 +21,32 @@ import {
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 import { APP_NAME } from "@/lib/constants";
-import { useI18n } from "@/components/providers/i18n-provider";
 
+// English-only labels (i18n removed from the UI).
 export const adminLinks = [
-  { href: "/admin", labelKey: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/admin/users", labelKey: "nav.systemUsers", icon: Settings, systemAdminOnly: true },
-  { href: "/admin/settings", labelKey: "nav.settings", icon: SlidersHorizontal, systemAdminOnly: true },
-  { href: "/admin/settings", labelKey: "nav.dbSync", icon: Database, systemAdminOnly: true },
-  { href: "/interviews", labelKey: "nav.interviews", icon: Filter },
-  { href: "/classroom", labelKey: "nav.classrooms", icon: CalendarCheck },
-  { href: "/grades", labelKey: "nav.finalGrades", icon: GraduationCap },
-  { href: "/quizzes", labelKey: "nav.questionBank", icon: BookOpen },
-  { href: "/data-manager", labelKey: "nav.dataManager", icon: Database, systemAdminOnly: true },
-  { href: "/guide", labelKey: "nav.guide", icon: BookOpen },
-  { href: "/profile", labelKey: "nav.myProfile", icon: UserRound },
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/users", label: "System Users", icon: Settings, systemAdminOnly: true },
+  { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal, systemAdminOnly: true },
+  { href: "/admin/settings", label: "DB Sync", icon: Database, systemAdminOnly: true },
+  { href: "/interviews", label: "Interviews", icon: Filter },
+  { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
+  { href: "/grades", label: "Final Grades", icon: GraduationCap },
+  { href: "/quizzes", label: "Question Bank", icon: BookOpen },
+  { href: "/data-manager", label: "Data Manager", icon: Database, systemAdminOnly: true },
+  { href: "/guide", label: "System Guide", icon: BookOpen },
+  { href: "/profile", label: "My Profile", icon: UserRound },
 ] as const;
 
 export const instructorLinks = [
-  { href: "/classroom", labelKey: "nav.myStudents", icon: CalendarCheck },
-  { href: "/guide", labelKey: "nav.guide", icon: BookOpen },
-  { href: "/profile", labelKey: "nav.myProfile", icon: UserRound },
+  { href: "/classroom", label: "My Students", icon: CalendarCheck },
+  { href: "/guide", label: "System Guide", icon: BookOpen },
+  { href: "/profile", label: "My Profile", icon: UserRound },
 ] as const;
 
 export const coordinatorLinks = [
-  { href: "/coordinator", labelKey: "nav.coordinatorDashboard", icon: LayoutDashboard },
-  { href: "/guide", labelKey: "nav.guide", icon: BookOpen },
-  { href: "/profile", labelKey: "nav.myProfile", icon: UserRound },
+  { href: "/coordinator", label: "Coordinator Dashboard", icon: LayoutDashboard },
+  { href: "/guide", label: "System Guide", icon: BookOpen },
+  { href: "/profile", label: "My Profile", icon: UserRound },
 ] as const;
 
 export function navLinksForRole(role: UserRole) {
@@ -77,7 +77,6 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
       return false;
     }
   });
-  const { t } = useI18n();
 
   function toggle() {
     setCollapsed((v) => {
@@ -94,7 +93,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
 
   return (
     <aside
-      className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/10 bg-[#0a0a0a]/95 backdrop-blur-md transition-[width] duration-300 ease-in-out md:flex ${
+      className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg)]/95 backdrop-blur-md transition-[width] duration-300 ease-in-out md:flex ${
         collapsed ? "w-[76px]" : "w-[260px]"
       }`}
     >
@@ -106,7 +105,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-expanded={!collapsed}
-        className="group absolute -right-3 top-7 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-[#141414] text-zinc-500 shadow-md transition-all hover:scale-110 hover:border-itiPrimary/50 hover:bg-[#1a1a1a] hover:text-white"
+        className="group absolute -right-3 top-7 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--panel)] text-[var(--muted)] shadow-md transition-all hover:scale-110 hover:border-itiPrimary/50 hover:bg-[var(--panel-2)] hover:text-white"
       >
         {collapsed ? (
           <ChevronsRight className="h-3.5 w-3.5" />
@@ -115,13 +114,13 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
         )}
       </button>
 
-      <div className={`flex h-16 items-center border-b border-white/10 ${collapsed ? "justify-center px-2" : "gap-3 px-5"}`}>
+      <div className={`flex h-16 items-center border-b border-[var(--border-subtle)] ${collapsed ? "justify-center px-2" : "gap-3 px-5"}`}>
         <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 p-1 ring-1 ring-white/10">
           <Image src="/ITI_icon.png" alt="ITI" width={32} height={32} className="h-8 w-8 object-contain" />
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold tracking-tight text-zinc-100">{APP_NAME}</p>
+            <p className="truncate text-[15px] font-bold tracking-tight text-[var(--text)]">{APP_NAME}</p>
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-itiPrimary">
               {roleLabel(role)}
             </p>
@@ -131,7 +130,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
 
       <nav className={`flex-1 space-y-1 py-5 ${collapsed ? "px-2" : "px-3"}`}>
         {!collapsed && (
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-zinc-500">
+          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">
             Navigation
           </p>
         )}
@@ -141,7 +140,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
           const Icon = link.icon as LucideIcon;
           const active =
             pathname === link.href || (link.href !== "/admin" && pathname.startsWith(link.href + "/"));
-          const label = t(link.labelKey);
+          const label = link.label;
           return (
             <Link
               key={link.href}
@@ -152,7 +151,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
               } ${
                 active
                   ? "bg-itiPrimary/15 font-semibold text-itiPrimary shadow-[inset_0_0_0_1px_rgba(227,6,19,0.25)]"
-                  : "font-medium text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
+                  : "font-medium text-zinc-400 hover:bg-white/5 hover:text-[var(--text)]"
               }`}
             >
               <Icon className={`h-4 w-4 shrink-0 ${active ? "text-itiPrimary" : ""}`} />
@@ -162,7 +161,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
         })}
       </nav>
 
-      <div className={`border-t border-white/10 ${collapsed ? "px-2 py-4" : "p-4"}`}>
+      <div className={`border-t border-[var(--border-subtle)] ${collapsed ? "px-2 py-4" : "p-4"}`}>
         <div className={`flex items-center ${collapsed ? "justify-center" : "gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"}`}>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-itiPrimary/30 to-black text-white ring-1 ring-white/10">
             <ShieldCheck className="h-4 w-4" />
@@ -170,7 +169,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-zinc-200">{roleLabel(role)}</p>
-              <p className="truncate text-[11px] text-zinc-500">{name ?? "Signed in"}</p>
+              <p className="truncate text-[11px] text-[var(--muted)]">{name ?? "Signed in"}</p>
             </div>
           )}
         </div>

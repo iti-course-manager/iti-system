@@ -1,8 +1,23 @@
 @import "tailwindcss";
 
+/*
+ * Theme surfaces. `data-theme="light" | "dark"` is set on <html> by
+ * components/providers/theme-provider.tsx (localStorage `iti-theme`:
+ * light | dark | system; system follows prefers-color-scheme).
+ * Dark is the authored default. Accent is ITI red in BOTH modes.
+ */
 :root {
-  --background: #000000;
-  --foreground: #ffffff;
+  --bg: #0a0a0a;
+  --text: #f1f5f9;
+  --panel: #141414;
+  --panel-2: #1b1b1b;
+  --panel-solid: #0c0c0e;
+  --border-subtle: rgb(255 255 255 / 0.1);
+  --muted: #a1a1aa;
+
+  --background: var(--bg);
+  --foreground: var(--text);
+
   /* Canonical user accent (ITI red default). Set per-session by the
      appearance provider; primary surfaces below derive from it. */
   --theme-accent: #E30613;
@@ -11,6 +26,32 @@
   /* Ambience switch: 0 = pure black + ITI red (default), 1 = violet depth.
      Flip live in devtools to preview both. */
   --ambient-violet: 0;
+}
+
+[data-theme="dark"] {
+  --bg: #0a0a0a;
+  --text: #f1f5f9;
+  --panel: #141414;
+  --panel-2: #1b1b1b;
+  --panel-solid: #0c0c0e;
+  --border-subtle: rgb(255 255 255 / 0.1);
+  --muted: #a1a1aa;
+  --background: var(--bg);
+  --foreground: var(--text);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f8fafc;
+  --text: #0f172a;
+  --panel: #ffffff;
+  --panel-2: #f1f5f9;
+  --panel-solid: #ffffff;
+  --border-subtle: rgb(15 23 42 / 0.1);
+  --muted: #64748b;
+  --background: var(--bg);
+  --foreground: var(--text);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -24,13 +65,13 @@
   /* Legacy aliases (kept so old classes keep resolving) */
   --color-navy: #0a0a0d;
   --color-accent: #e30613;
-  --color-surface: #000000;
+  --color-surface: var(--bg);
 
-  /* Premium dark scale — the void */
-  --color-void: #000000;
-  --color-abyss: #09090b;
-  --color-panel: #0c0c0e;
-  --color-panel-2: #121212;
+  /* Surfaces follow data-theme (dark default, light override). */
+  --color-void: var(--bg);
+  --color-abyss: var(--panel-solid);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
   --color-edge: #4a1620;
   --color-edge-2: #6b2230;
 
@@ -44,11 +85,11 @@
   --color-blood-400: #ff4d57;
   --color-blood-300: #ff8a91;
 
-  /* Text — high-contrast white + crisp silver */
-  --color-mist-100: #ffffff;
-  --color-mist-300: #d4d4d8;
-  --color-mist-500: #a1a1aa;
-  --color-mist-600: #71717a;
+  /* Text follows data-theme (dark: white/silver, light: slate). */
+  --color-mist-100: var(--text);
+  --color-mist-300: color-mix(in srgb, var(--text) 82%, transparent);
+  --color-mist-500: var(--muted);
+  --color-mist-600: color-mix(in srgb, var(--muted) 75%, transparent);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -67,6 +108,9 @@
   /* Ambient drift for decorative absolute layers ONLY (transform-based,
      compositor-cheap). Never put on content — it moves the whole box. */
   --animate-drift: drift 14s ease-in-out infinite alternate;
+  /* Off-canvas mobile drawer + backdrop (plan Phase 3). */
+  --animate-drawer-in: drawer-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
 
   @keyframes rise {
     from {
@@ -135,6 +179,22 @@
       transform: scale(1.06) translate3d(1.5%, 1%, 0);
     }
   }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 body {
@@ -181,6 +241,14 @@ select option:checked {
   background-color: color-mix(in srgb, var(--theme-accent) 45%, transparent);
   color: #fff;
 }
+[data-theme="light"] select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+[data-theme="light"] select option:checked {
+  background-color: color-mix(in srgb, var(--theme-accent) 18%, white);
+  color: #0f172a;
+}
 
 /* Slim scrollbars tinted with the dynamic accent */
 * {
@@ -202,20 +270,20 @@ select option:checked {
 /* ---- Shared primitives ---- */
 
 @utility glass-panel {
-  background: rgb(18 18 18 / 0.5);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgb(255 255 255 / 0.1);
+  border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-panel);
-  border-radius: 1rem;
+  border-radius: 1rem; /* rounded-2xl */
 }
 
 @utility field-dark {
   width: 100%;
-  min-height: 2.75rem;
-  background: rgb(5 5 7 / 0.8);
+  min-height: 2.75rem; /* 44px touch target */
+  background: color-mix(in srgb, var(--panel-2) 92%, transparent);
   border: 1px solid color-mix(in srgb, var(--theme-accent) 22%, transparent);
-  color: var(--color-mist-100);
+  color: var(--text);
   border-radius: 0.625rem;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
@@ -228,7 +296,7 @@ select option:checked {
 @utility field-dark-focus {
   border-color: color-mix(in srgb, var(--accent) 70%, transparent);
   box-shadow: 0 0 15px color-mix(in srgb, var(--accent) 50%, transparent);
-  background: rgb(9 9 11 / 0.95);
+  background: var(--panel);
 }
 
 /* Sleek grading-table input: softly rounded, illuminates with the user
@@ -320,10 +388,18 @@ select option:checked {
 
 @utility table-shell {
   width: 100%;
+  min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
+  /* text-sm on mobile, text-base from md (plan Phase 3). */
   font-size: 0.875rem;
-  color: var(--color-mist-300);
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+}
+
+@media (min-width: 768px) {
+  .table-shell {
+    font-size: 1rem;
+  }
 }
 
 /* ---- Command-center atmosphere ---- */
@@ -461,65 +537,65 @@ body.disable-animations *::after {
    The app is authored dark-first with hardcoded dark utilities, so light
    mode remaps the most-used surfaces, text, borders, and badges. Colored
    fills keep their hue at lower emphasis and stay legible on light. */
-.light body {
+[data-theme="light"] body {
   background: #f4f5f7;
   color: #18181b;
 }
-.light .glass-panel {
+[data-theme="light"] .glass-panel {
   background: rgb(255 255 255 / 0.78);
   border-color: rgb(0 0 0 / 0.08);
   box-shadow: 0 8px 28px -14px rgb(0 0 0 / 0.25);
 }
-.light .field-dark {
+[data-theme="light"] .field-dark {
   background: #ffffff;
   color: #18181b;
   border-color: rgb(0 0 0 / 0.12);
 }
-.light .field-dark::placeholder {
+[data-theme="light"] .field-dark::placeholder {
   color: #a1a1aa;
 }
-.light thead {
+[data-theme="light"] thead {
   background: rgb(244 244 245 / 0.95);
 }
-.light .text-zinc-100 {
+[data-theme="light"] .text-zinc-100 {
   color: #18181b;
 }
-.light .text-zinc-200 {
+[data-theme="light"] .text-zinc-200 {
   color: #27272a;
 }
-.light .text-zinc-300 {
+[data-theme="light"] .text-zinc-300 {
   color: #3f3f46;
 }
-.light .text-zinc-400 {
+[data-theme="light"] .text-zinc-400 {
   color: #52525c;
 }
-.light [class*="border-white"] {
+[data-theme="light"] [class*="border-white"] {
   border-color: rgb(0 0 0 / 0.1);
 }
-.light [class*="bg-white/"] {
+[data-theme="light"] [class*="bg-white/"] {
   background-color: rgb(0 0 0 / 0.04);
 }
-.light .text-rose-200,
-.light .text-rose-300 {
+[data-theme="light"] .text-rose-200,
+[data-theme="light"] .text-rose-300 {
   color: #be123c;
 }
-.light .text-emerald-200,
-.light .text-emerald-300 {
+[data-theme="light"] .text-emerald-200,
+[data-theme="light"] .text-emerald-300 {
   color: #047857;
 }
-.light .text-amber-200,
-.light .text-amber-300 {
+[data-theme="light"] .text-amber-200,
+[data-theme="light"] .text-amber-300 {
   color: #b45309;
 }
-.light .text-sky-200,
-.light .text-sky-300 {
+[data-theme="light"] .text-sky-200,
+[data-theme="light"] .text-sky-300 {
   color: #0369a1;
 }
-.light .text-violet-200,
-.light .text-violet-300 {
+[data-theme="light"] .text-violet-200,
+[data-theme="light"] .text-violet-300 {
   color: #6d28d9;
 }
-.light .text-cyan-200,
-.light .text-cyan-300 {
+[data-theme="light"] .text-cyan-200,
+[data-theme="light"] .text-cyan-300 {
   color: #0e7490;
 }
