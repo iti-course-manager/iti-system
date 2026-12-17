@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   pushToSheetsAction,
   pullFromSheetsAction,
@@ -114,41 +115,41 @@ export function DbSyncPanel() {
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <button
-            type="button"
+          <Button
+            variant="primary"
             disabled={isRunning}
             onClick={handlePushToSheets}
-            className="btn-blood h-10 px-4 w-full disabled:opacity-50"
+            className="w-full"
           >
             {isRunning ? "Working…" : "Push DB → Sheets"}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
             disabled={isRunning}
             onClick={handlePullFromSheets}
-            className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
+            className="w-full"
           >
             {isRunning ? "Working…" : "Pull Sheets → DB"}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
             disabled={isRunning}
             onClick={handleRunSyncJob}
-            className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
+            className="w-full"
           >
             {isRunning ? "Working…" : "Run Full Sync Job"}
-          </button>
+          </Button>
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             disabled={isMigrating}
             onClick={handleMigrate}
-            className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
+            className="w-full"
           >
             {isMigrating ? "Migrating…" : "One-time Sheets → DB Migration"}
-          </button>
+          </Button>
           <p className="text-[11px] text-zinc-500 col-span-2">
             One-time import of all existing Sheets data into the DB. Safe to
             re-run (idempotent upserts).
