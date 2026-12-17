@@ -32,7 +32,7 @@ UI primitives (button/input/badge/dialog), sidebar dedup fix, DB Sync moved
 into Settings page. Working tree has 12 modified files pending commit
 (globals.css redesign + layout/shell rewrites for the UI/UX remodel).
 
-Working tree NOT clean — 12 files modified, uncommitted.
+All major feature tracks, security/data-integrity/UI/UX hardening passes, System Guide overhaul, and `.gitignore` DB-untracking are verified and committed cleanly (`npm test`: 69 suites / 599 tests green, `tsc --noEmit`: 0 errors, `npm run lint`: 0 errors / 0 warnings, `npx next build --webpack`: 0 CSS warnings across 28/28 routes). `data/` and `data/iti.db.json` are untracked and gitignored.
 
 ## ✅ Fully working (verified by tests / build passes)
 

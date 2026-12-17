@@ -60,8 +60,15 @@ app/
   login/ forgot-password/ reset-password/   # auth surface (public)
   (dashboard)/              # gated shell; proxy.ts (middleware) + layout re-checks
     admin/                  # admin dashboard (analytics; chart suite)
+      operations/           # admin/system_admin live operations hub (active rounds, interview slots, pending exam reviews, activity feed)
       users/                # system_admin-only user CRUD
-      settings/             # system_admin-only .env.local editor (lib/envSettings.ts; secrets masked, never rendered)
+      settings/             # system_admin-only .env.local editor + DB ↔ Sheets sync
+    courses/
+      page.tsx              # courses directory (admin/system_admin/instructor)
+      [slug]/               # editable course profile (text/syllabus/files/links + all rounds + Course & Round reports)
+    students/
+      monitor/              # admin/system_admin student directory + Excel export
+      [id]/                 # full dedicated student profile (system_admin/admin/instructor, scope & PII enforced)
     coordinator/            # coordinator dashboard (scoped read)
     instructor/             # instructor dashboard (own assignments only)
     interviews/             # applicant triage + round allocation + assignments
