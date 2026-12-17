@@ -41,6 +41,10 @@ yarn-error.log*
 # uploaded profile photos (must be backed up with deployments)
 uploads/
 
+# embedded database (contains live user/student data — never commit)
+data/
+*.db.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
