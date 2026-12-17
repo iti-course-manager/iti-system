@@ -89,7 +89,7 @@ async function fetchFinalizedRounds(): Promise<FinalizedRound[]> {
     return parseFinalizedRows(rows);
   } catch (error) {
     console.error("Error getting finalized rounds:", error);
-    return [];
+    throw error;
   }
 }
 
@@ -110,9 +110,14 @@ export function parseFinalizedRows(rows: string[][]): FinalizedRound[] {
 
 export const getFinalizedRounds = cache(async (): Promise<FinalizedRound[]> => {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  const data = await fetchFinalizedRounds();
-  cacheBox = { data, ts: Date.now() };
-  return data;
+  try {
+    const data = await fetchFinalizedRounds();
+    cacheBox = { data, ts: Date.now() };
+    return data;
+  } catch {
+    // Never negative-cache transient Sheets errors (would bypass finalized guards for 5 min).
+    return cacheBox?.data ?? [];
+  }
 });
 
 /** Creates or refreshes the tracking row (re-finalize = refresh totals). */

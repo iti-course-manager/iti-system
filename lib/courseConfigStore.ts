@@ -5,7 +5,7 @@
 
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
-import { COURSES_TAB, DEFAULT_COURSE_CONFIG, type CourseConfig, parseCourseConfigRow, validateCourseConfig } from "@/lib/courseConfig";
+import { COURSES_TAB, DEFAULT_COURSE_CONFIG, type CourseConfig, parseCourseConfigRow } from "@/lib/courseConfig";
 
 // Server-only: googleapis access. Client components must import from
 // lib/courseConfig.ts (pure) instead — never from this module.
@@ -134,18 +134,25 @@ export async function upsertCourseConfig(data: {
   const rows = response.data.values || [];
   const rowIdx = rows.findIndex((r) => String(r[0] || "").trim() === data.course);
   const now = new Date().toISOString();
-  const payload = [[data.course, data.displayName, String(data.interviewRequired), String(data.active), now, now]];
 
   if (rowIdx !== -1) {
+    const existing = await getCourseConfig(data.course);
+    const createdAt = existing?.createdAt || now;
     const sheetRow = rowIdx + 1;
     await sheets.spreadsheets.values.update({
       spreadsheetId,
       range: `'${COURSES_TAB}'!A${sheetRow}:F${sheetRow}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: payload },
+      requestBody: {
+        values: [[data.course, data.displayName, String(data.interviewRequired), String(data.active), createdAt, now]],
+      },
     });
   } else {
-    await addSheetRow(COURSES_TAB, [...payload[0], now, now], spreadsheetId);
+    await addSheetRow(
+      COURSES_TAB,
+      [data.course, data.displayName, String(data.interviewRequired), String(data.active), now, now],
+      spreadsheetId,
+    );
   }
   invalidateCourseConfigCache();
 }

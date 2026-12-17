@@ -17,6 +17,7 @@ import { getInterviewAssignments, type InterviewAssignment } from "@/lib/intervi
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
 import { getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
+import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import {
   buildStudentCareer,
@@ -65,8 +66,8 @@ export function appointmentsForStudent(
         { course: student.course, university: student.university, faculty: student.faculty, timestamp: student.timestamp },
         {
           course: a.course,
-          university: a.university || "All",
-          faculty: a.faculty || "All",
+          university: a.universities.length > 0 ? a.universities : a.university || "All",
+          faculty: a.faculties.length > 0 ? a.faculties : a.faculty || "All",
           startDate: a.startDate,
           endDate: a.endDate,
         },
@@ -160,14 +161,17 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
   await Promise.all(
     roundTabs.map(async (round) => {
       let rows: string[][];
-      try { rows = await readCourseSheet(sheetId, `'${round}'!A:Z`); } catch { return; }
+      try { rows = await readCourseSheet(sheetId, `'${round}'!A:ZZ`); } catch { return; }
       if (rows.length === 0) return;
       const rh = rows[0].map((h) => String(h ?? "").toLowerCase().trim());
       const rPhoneCol = rh.findIndex((h) => h.includes("phone"));
       const rNationalIdCol = rh.findIndex((h) => h === "id" || h.includes("national"));
-      const days = rh.filter((h) => h.includes("day ") || h.includes("attendance day"));
-      const tasks = rh.filter((h) => h.includes("task ") || (h.includes("task") && /\d/.test(h)));
-      const dayStart = rh.findIndex((h) => h.includes("day 1") || h.includes("attendance day"));
+      const dayCols = rh
+        .map((h, i) => (h.includes("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
+        .filter((x): x is { name: string; idx: number } => x !== null);
+      const taskCols = rh
+        .map((h, i) => (!h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h))) ? { name: h, idx: i } : null))
+        .filter((x): x is { name: string; idx: number } => x !== null);
       const bonusCol = rh.findIndex((h) => h.includes("bonus"));
       const projectCol = rh.findIndex((h) => h.includes("project"));
       const quizCol = rh.findIndex((h) => h === "quiz" || (h.includes("quiz") && !/^quiz \d+$/.test(h)) || h.includes("exam"));
@@ -181,8 +185,8 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
         const attendance: Record<string, string> = {};
         let presentDays = 0;
         let absences = 0;
-        days.forEach((day, i) => {
-          const raw = dayStart !== -1 ? String(row[dayStart + i] || "") : "";
+        dayCols.forEach(({ name: day, idx }) => {
+          const raw = String(row[idx] || "");
           const value = raw.trim().toLowerCase() === "attended" ? "Present" : raw;
           attendance[day] = value;
           if (value.trim().toLowerCase() === "present") presentDays++;
@@ -190,33 +194,46 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
         });
         const taskVals: Record<string, string> = {};
         let missingTasks = 0;
-        tasks.forEach((task, i) => {
-          const raw = dayStart !== -1 ? String(row[dayStart + days.length + i] || "") : "";
+        let taskSum = 0;
+        taskCols.forEach(({ name: task, idx }) => {
+          const raw = String(row[idx] || "");
           taskVals[task] = raw;
           if (isTaskMissing(raw)) missingTasks++;
+          const n = Number(raw.trim());
+          if (Number.isFinite(n)) taskSum += n;
         });
         const projectGrade = projectCol !== -1 ? String(row[projectCol] || "") : "";
         const quizGrade = quizCol !== -1 ? String(row[quizCol] || "") : "";
+        const bonusNum = bonusCol !== -1 ? parseGradeScore(String(row[bonusCol] || "")) ?? 0 : 0;
+        const parsedQuiz = parseGradeScore(quizGrade);
+        const parsedProject = parseGradeScore(projectGrade);
+        const computedTotal = computeWeightedTotal(
+          { presentDays, taskSum, projectGrade: parsedProject ?? 0, examGrade: parsedQuiz ?? 0, bonus: bonusNum },
+          DEFAULT_WEIGHTS,
+        );
+        const effectiveTotal = parsedQuiz !== null && parsedProject !== null ? computedTotal : null;
         const settings = await getRoundSettings(round).catch(() => null);
         const status = getStudentStatus(
-          { absences, missingTasks, quiz: parseGradeScore(quizGrade), project: parseGradeScore(projectGrade) },
+          { absences, missingTasks, quiz: parsedQuiz, project: parsedProject, total: effectiveTotal },
           settings
             ? { maxAbsences: settings.maxAbsences, maxMissedTasks: settings.maxMissedTasks, quizMin: settings.quizMin, projectMin: settings.projectMin, minTotal: settings.minTotal }
             : undefined,
         );
+        const appFinalForRound =
+          applications.find((a) => a.round === round && a.finalStatus)?.finalStatus || "";
         enrollments.push({
           round,
           course: normalizeCourseName(row[9] || "") || round,
           status,
           presentDays,
-          totalDays: days.length,
+          totalDays: dayCols.length,
           attendance,
           tasks: taskVals,
           projectGrade,
           quizGrade,
           bonusPoints: bonusCol !== -1 ? String(row[bonusCol] || "") : "",
           total: totalCol !== -1 ? String(row[totalCol] || "") : "",
-          finalStatus: statusCol !== -1 ? String(row[statusCol] || "") : "",
+          finalStatus: (statusCol !== -1 ? String(row[statusCol] || "") : "") || appFinalForRound,
           finalized: finalizedNames.has(round),
           nationalId: rowId,
           phone: cell,

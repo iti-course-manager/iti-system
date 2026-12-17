@@ -202,28 +202,30 @@ export function planBootRecovery(entries: PersistedJob[], now: number): BootReco
   return { restore, resume, orphaned };
 }
 
-/** Best-effort ledger write — the queue works in memory even if this fails. */
+/** Best-effort ledger write — serialized to avoid concurrent `.tmp` races. */
 function persistLedger(): void {
   const s = store();
-  s.lastPersist = (async () => {
-    // Windows file locks (AV scanners, concurrent readers) can transiently
-    // fail the atomic rename — retry briefly instead of losing the flush.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        pruneFinished();
-        const payload = [...store().jobs.values()].map(toPersisted);
-        const file = ledgerPath();
-        await fs.mkdir(path.dirname(file), { recursive: true });
-        const tmp = `${file}.tmp`;
-        await fs.writeFile(tmp, JSON.stringify(payload), "utf8");
-        await fs.rename(tmp, file);
-        return;
-      } catch {
-        if (attempt < 2) await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+  s.lastPersist = s.lastPersist
+    .catch(() => undefined)
+    .then(async () => {
+      // Windows file locks (AV scanners, concurrent readers) can transiently
+      // fail the atomic rename — retry briefly instead of losing the flush.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          pruneFinished();
+          const payload = [...store().jobs.values()].map(toPersisted);
+          const file = ledgerPath();
+          await fs.mkdir(path.dirname(file), { recursive: true });
+          const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+          await fs.writeFile(tmp, JSON.stringify(payload), "utf8");
+          await fs.rename(tmp, file);
+          return;
+        } catch {
+          if (attempt < 2) await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+        }
       }
-    }
-    // Ignore: in-memory queue remains authoritative.
-  })();
+      // Ignore: in-memory queue remains authoritative.
+    });
   s.lastPersist.catch(() => undefined);
 }
 

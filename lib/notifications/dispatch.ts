@@ -39,6 +39,15 @@ function emailTransport() {
   return createTransport({ host, port, secure: port === 465, auth: { user, pass } });
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function sendEmail(
   to: string,
   subject: string,
@@ -54,7 +63,7 @@ export async function sendEmail(
       to,
       subject,
       text: body,
-      html: body.replace(/\n/g, "<br>"),
+      html: escapeHtml(body).replace(/\n/g, "<br>"),
     });
     return { success: true, messageId: info.messageId ?? undefined };
   } catch (error: unknown) {

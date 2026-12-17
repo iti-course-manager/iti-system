@@ -10,7 +10,7 @@
  */
 
 import { migrateUsersFromSheetsToDb } from "@/lib/users";
-import { getInterviewAssignments } from "@/lib/interviewAssignments";
+import { getInterviewAssignmentsFromSheets } from "@/lib/interviewAssignments";
 import { fetchAllRoundSettings } from "@/lib/roundSettingsStore";
 import { fetchCourseQuizzes } from "@/lib/courseQuizStore";
 import { fetchExamAttempts } from "@/lib/examAttemptStore";
@@ -50,11 +50,10 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     };
   }
 
-  // Interview assignments — getInterviewAssignments() reads DB first, falls
-  // back to Sheets on empty. On first migration run DB is empty so it reads
-  // from Sheets.
+  // Interview assignments — always read directly from Sheets (never DB-first)
+  // so re-running migration actually pulls latest Sheets changes.
   try {
-    const rows = await getInterviewAssignments();
+    const rows = await getInterviewAssignmentsFromSheets();
     let count = 0;
     for (const row of rows) {
       // createInterviewAssignment writes to both Sheets and DB; for migration

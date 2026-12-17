@@ -113,14 +113,17 @@ export const getRecentActivity = cache(
     if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) {
       return cacheBox.data.slice(0, limit);
     }
-    // Try DB first, fall back to Sheets during the migration window.
+    // Sheets is authoritative (dual-written on logActivity); fall back to DB if Sheets is empty.
+    const data = await fetchActivity();
+    if (data.length > 0) {
+      cacheBox = { data, ts: Date.now() };
+      return data.slice(0, limit);
+    }
     const fromDb = await getAllActivityFromDb();
     if (fromDb.length > 0) {
       cacheBox = { data: fromDb, ts: Date.now() };
       return fromDb.slice(0, limit);
     }
-    const data = await fetchActivity();
-    cacheBox = { data, ts: Date.now() };
     return data.slice(0, limit);
   },
 );

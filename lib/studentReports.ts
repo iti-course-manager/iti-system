@@ -15,7 +15,7 @@ export type ReportDimension = "university" | "college" | "faculty" | "course";
 export const REPORT_DIMENSIONS: ReportDimension[] = ["university", "college", "faculty", "course"];
 
 const ACCEPTED_INTERVIEW = new Set(["pass", "approved"]);
-const PASSED_FINAL = new Set(["pass", "passed"]);
+const PASSED_FINAL = new Set(["pass", "passed", "succeeded"]);
 const FAILED_FINAL = new Set(["disqualified", "fail", "failed", "reject", "rejected"]);
 
 export type GroupRate = {

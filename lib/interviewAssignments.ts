@@ -182,16 +182,20 @@ export async function getInterviewAssignmentsFromDb(): Promise<InterviewAssignme
   }
 }
 
+export const getInterviewAssignmentsFromSheets = fetchInterviewAssignments;
+
 export const getInterviewAssignments = cache(async (): Promise<InterviewAssignment[]> => {
   if (assignmentsCache && Date.now() - assignmentsCache.ts < assignmentsCacheTtlMs) {
     return assignmentsCache.data;
   }
-  // Try DB first, fall back to Sheets during the migration window.
-  let data = await getInterviewAssignmentsFromDb();
+  // Sheets is authoritative (dual-written on create/delete); fall back to DB only if Sheets is empty.
+  let data = await fetchInterviewAssignments();
   if (data.length === 0) {
-    data = await fetchInterviewAssignments();
+    data = await getInterviewAssignmentsFromDb();
   }
-  assignmentsCache = { data, ts: Date.now() };
+  if (data.length > 0) {
+    assignmentsCache = { data, ts: Date.now() };
+  }
   return data;
 });
 
@@ -265,26 +269,42 @@ export async function createInterviewAssignment(data: {
   }
 }
 
-export async function deleteInterviewAssignment(rowNumber: number): Promise<{ success: boolean; error?: string }> {
+export async function deleteInterviewAssignment(
+  rowNumberOrId: number | string,
+): Promise<{ success: boolean; error?: string }> {
   try {
     const spreadsheetId = getSettingsSpreadsheetId();
+    const isId = typeof rowNumberOrId === "string" && rowNumberOrId.trim() !== "";
+    const assignments = await getInterviewAssignments();
+    const target = isId
+      ? assignments.find((a) => a.id === rowNumberOrId)
+      : assignments.find((a) => a.rowNumber === rowNumberOrId);
 
-    // If we have a valid sheet row number, delete from Sheets too.
-    if (Number.isInteger(rowNumber) && rowNumber > 1) {
+    // Resolve actual sheet row number from Sheets (DB records have rowNumber: -1).
+    let sheetRowNumber =
+      typeof rowNumberOrId === "number" && Number.isInteger(rowNumberOrId) && rowNumberOrId > 1
+        ? rowNumberOrId
+        : -1;
+    const targetId = isId ? rowNumberOrId : target?.id;
+    if (sheetRowNumber <= 1 && targetId) {
+      const sheetRows = await fetchInterviewAssignments();
+      const sheetMatch = sheetRows.find((r) => r.id === targetId);
+      if (sheetMatch && sheetMatch.rowNumber > 1) {
+        sheetRowNumber = sheetMatch.rowNumber;
+      }
+    }
+
+    if (sheetRowNumber > 1) {
       const tabs = await getSettingsTabsWithIds();
       const tab = tabs.find((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB);
       if (tab) {
         // deleteDimension is 0-indexed: sheet row N -> startIndex N - 1.
-        await deleteSheetRow(tab.sheetId, rowNumber - 1, spreadsheetId);
+        await deleteSheetRow(tab.sheetId, sheetRowNumber - 1, spreadsheetId);
       }
     }
 
-    // Also delete from DB (source of truth). Look up the assignment by
-    // rowNumber from the cached data, then delete by id.
-    const assignments = await getInterviewAssignments();
-    const target = assignments.find((a) => a.rowNumber === rowNumber);
-    if (target) {
-      await deleteInterviewAssignmentInDb(target.id);
+    if (targetId) {
+      await deleteInterviewAssignmentInDb(targetId);
     }
 
     invalidateInterviewAssignmentsCache();

@@ -131,7 +131,14 @@ export function validateEgyptianMobile(raw: string): {
   return { valid: true, normalized };
 }
 
-/** Sheets coerces long digit strings to numbers; prefix keeps them as text. */
+/**
+ * Sheets coerces long digit strings to numbers and evaluates cells starting
+ * with `=`, `+`, `-` (non-numeric), `@`, `\t`, `\r` as formulas; prefixing `'`
+ * keeps them safely stored as plain text.
+ */
 export function asSheetText(value: string): string {
-  return /^\d{10,}$/.test(value) ? "'" + value : value;
+  if (/^\d{10,}$/.test(value)) return "'" + value;
+  if (/^[=+@\t\r]/.test(value)) return "'" + value;
+  if (value.startsWith("-") && !/^-\d+(\.\d+)?$/.test(value)) return "'" + value;
+  return value;
 }

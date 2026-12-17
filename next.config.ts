@@ -1,18 +1,32 @@
 import type { NextConfig } from "next";
 
-const tunnelOrigins = [
-  'localhost:3000', 
-  '0pdwbqq0-3000.uks1.devtunnels.ms', 
-  '*.uks1.devtunnels.ms', 
-  '*.devtunnels.ms',
-  '*.loca.lt'
-];
+const devTunnelOrigins =
+  process.env.NODE_ENV !== "production"
+    ? ["localhost:3000", "*.devtunnels.ms", "*.loca.lt"]
+    : undefined;
 
 const nextConfig: NextConfig = {
-  experimental: {
-    serverActions: {
-      allowedOrigins: tunnelOrigins,
-    },
+  ...(devTunnelOrigins
+    ? {
+        experimental: {
+          serverActions: {
+            allowedOrigins: devTunnelOrigins,
+          },
+        },
+      }
+    : {}),
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
   },
 };
 

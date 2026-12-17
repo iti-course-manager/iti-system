@@ -23,7 +23,7 @@
  */
 
 import Loki from "lokijs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const DEFAULT_DB_PATH = join(process.cwd(), "data", "iti.db.json");
@@ -31,25 +31,36 @@ const DEFAULT_DB_PATH = join(process.cwd(), "data", "iti.db.json");
 // All collections and their unique indexes (for upsert semantics).
 const COLLECTIONS: Record<string, string[]> = {
   users: ["email"],
-  applicants: ["row_number"],
+  applicants: ["rowNumber"],
   enrollments: ["id"],
   interview_assignments: ["id"],
   round_settings: ["round"],
   finalized_rounds: ["round"],
   activity_log: [],
-  quiz_definitions: ["quiz_id"],
-  quiz_sections: ["section_id"],
-  quiz_questions: ["question_id"],
-  quiz_variants: ["variant_id"],
+  quiz_definitions: ["quizId"],
+  quiz_sections: ["sectionId"],
+  quiz_questions: ["questionId"],
+  quiz_variants: ["variantId"],
   course_quizzes: ["course"],
-  exam_attempts: ["attempt_id"],
-  certificates: ["certificate_id"],
+  exam_attempts: ["attemptId"],
+  certificates: ["certificateId"],
   sync_metadata: ["key"],
 };
 
-let loki: Loki | null = null;
-let dbPathResolved: string | null = null;
+const globalForDb = globalThis as unknown as {
+  __itiLoki?: Loki | null;
+  __itiDbPath?: string | null;
+};
+
 let saveHandle: NodeJS.Timeout | null = null;
+
+function getLokiRef(): Loki | null {
+  return globalForDb.__itiLoki ?? null;
+}
+function setLokiRef(db: Loki | null, path: string | null): void {
+  globalForDb.__itiLoki = db;
+  globalForDb.__itiDbPath = path;
+}
 
 function resolveDbPath(dbPath?: string): string {
   return dbPath || process.env.DB_PATH || DEFAULT_DB_PATH;
@@ -64,7 +75,8 @@ function ensureDir(filePath: string): void {
 
 export async function getDb(dbPath?: string): Promise<Loki> {
   const path = resolveDbPath(dbPath);
-  if (loki && dbPathResolved === path) return loki;
+  const existing = getLokiRef();
+  if (existing && globalForDb.__itiDbPath === path) return existing;
 
   ensureDir(path);
 
@@ -85,24 +97,26 @@ export async function getDb(dbPath?: string): Promise<Loki> {
     }
   }
 
-  loki = db;
-  dbPathResolved = path;
+  setLokiRef(db, path);
   return db;
 }
 
 /**
  * Persist the in-memory database to disk. Call after any batch of writes.
- *
- * Serializes the LokiJS database to JSON and writes it directly with
- * `fs.writeFileSync` (more predictable than LokiJS's saveDatabase across
- * Node versions).
  */
 export async function saveDb(dbPath?: string): Promise<void> {
   const db = await getDb(dbPath);
   const path = resolveDbPath(dbPath);
   ensureDir(path);
   const serialized = db.serialize();
-  writeFileSync(path, serialized, "utf-8");
+  const tmpPath = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  try {
+    writeFileSync(tmpPath, serialized, "utf-8");
+    renameSync(tmpPath, path);
+  } catch (error) {
+    try { unlinkSync(tmpPath); } catch {}
+    throw error;
+  }
 }
 
 /**
@@ -116,9 +130,12 @@ export async function loadDb(dbPath?: string): Promise<void> {
   const serialized = readFileSync(path, "utf-8");
   const db = new Loki(path, { autoload: false, autosave: false });
   db.loadJSON(serialized);
-  // Re-register collections with unique indexes on the deserialized instance.
-  loki = db;
-  dbPathResolved = path;
+  for (const [name, unique] of Object.entries(COLLECTIONS)) {
+    if (!db.getCollection(name)) {
+      db.addCollection(name, { unique });
+    }
+  }
+  setLokiRef(db, path);
 }
 
 /**
@@ -129,16 +146,20 @@ let autosavePending = false;
 export function scheduleAutosave(dbPath?: string, ms: number = 2000): void {
   if (autosavePending) return;
   autosavePending = true;
-  setTimeout(async () => {
+  saveHandle = setTimeout(async () => {
     autosavePending = false;
-    await saveDb(dbPath);
+    saveHandle = null;
+    try {
+      await saveDb(dbPath);
+    } catch (error) {
+      console.error("Failed to autosave DB:", error);
+    }
   }, ms);
 }
 
 export async function closeDb(dbPath?: string): Promise<void> {
   await saveDb(dbPath);
-  loki = null;
-  dbPathResolved = null;
+  setLokiRef(null, null);
   if (saveHandle) {
     clearTimeout(saveHandle);
     saveHandle = null;
@@ -242,10 +263,15 @@ export async function upsertActivityLogInDb(
   log: Record<string, unknown>
 ): Promise<void> {
   const col = await getCollection("activity_log");
-  // Activity log entries are append-only; insert if not exists by id+timestamp.
-  const existing = col.findOne(
-    { id: log.id, timestamp: log.timestamp } as never
-  );
+  // Activity log entries are append-only; deduplicate by (at, actor, action, round, detail).
+  const query: Record<string, unknown> = {
+    at: log.at ?? log.timestamp,
+    actor: log.actor,
+    action: log.action,
+    round: log.round ?? "",
+    detail: log.detail ?? "",
+  };
+  const existing = col.findOne(query as never);
   if (!existing) {
     col.insert(log);
     await saveDb();
@@ -254,6 +280,6 @@ export async function upsertActivityLogInDb(
 
 export async function deleteInterviewAssignmentInDb(id: string): Promise<void> {
   const col = await getCollection("interview_assignments");
-  col.remove({ id } as never);
+  col.findAndRemove({ id } as never);
   await saveDb();
 }

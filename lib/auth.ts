@@ -1,10 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import type { UserRole } from "@/lib/types";
-import {
-  getSystemUsers,
-  getSystemUserFromDb,
-} from "@/lib/users";
+import { getSystemUsers } from "@/lib/users";
 import { avatarUrlFor } from "@/lib/userProfile";
 import bcrypt from "bcryptjs";
 
@@ -19,15 +16,12 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials.password) return null;
 
-        // Try DB first, fall back to Sheets during the migration window.
-        let user = await getSystemUserFromDb(credentials.email);
-        if (!user) {
-          const sheetUsers = await getSystemUsers();
-          const found = sheetUsers.find(
-            (entry) => entry.email === credentials.email.toLowerCase().trim()
-          );
-          user = found ?? null;
-        }
+        const targetEmail = credentials.email.toLowerCase().trim();
+        // Sheets is authoritative for user CRUD/password resets/round revocations;
+        // fail closed if Sheets is unavailable (never fall back to stale DB hashes).
+        const sheetUsers = await getSystemUsers();
+        const user =
+          sheetUsers.find((entry) => entry.email === targetEmail) ?? null;
 
         if (!user) return null;
 
@@ -48,16 +42,18 @@ export const authOptions: NextAuthOptions = {
           theme: user.theme,
           animationsEnabled: user.animationsEnabled,
           accentColor: user.accentColor,
+          pwFingerprint: user.passwordHash.slice(-12),
         };
       },
     }),
   ],
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   pages: { signIn: "/login" },
   // @ts-expect-error NextAuth v4 types don't include trustHost but the runtime uses it
   trustHost: true,
   callbacks: {
     async jwt({ token, user, trigger }) {
+      const REVALIDATE_MS = 5 * 60_000;
       if (user) {
         token.role = user.role;
         token.id = user.id;
@@ -67,26 +63,47 @@ export const authOptions: NextAuthOptions = {
         token.theme = user.theme;
         token.animationsEnabled = user.animationsEnabled;
         token.accentColor = user.accentColor;
-      } else if (trigger === "update" && typeof token.id === "string") {
-        // Profile edits call session.update(): refresh token fields from DB.
-        const fresh = await getSystemUserFromDb(token.id);
-        if (!fresh) {
-          const sheetUsers = await getSystemUsers();
-          const found = sheetUsers.find((u) => u.email === token.id);
-          if (found) token.role = found.role as UserRole;
-        } else {
-          token.name = fresh.name.trim() || fresh.email.split("@")[0];
-          token.role = fresh.role as UserRole;
-          token.assignedRounds = fresh.assignedRounds;
-          token.picture = avatarUrlFor(fresh.avatar) || undefined;
-          token.theme = fresh.theme;
-          token.animationsEnabled = fresh.animationsEnabled;
-          token.accentColor = fresh.accentColor;
+        token.pwFingerprint = (user as { pwFingerprint?: string }).pwFingerprint;
+        token.revalidatedAt = Date.now();
+        token.revoked = false;
+      } else if (
+        typeof token.id === "string" &&
+        (trigger === "update" ||
+          !token.revalidatedAt ||
+          Date.now() - Number(token.revalidatedAt) > REVALIDATE_MS)
+      ) {
+        // Revalidate role, rounds, password hash, and account existence against authoritative SystemUsers.
+        const sheetUsers = await getSystemUsers();
+        if (sheetUsers.length > 0) {
+          const fresh = sheetUsers.find((u) => u.email === token.id);
+          const pwChanged =
+            typeof token.pwFingerprint === "string" &&
+            token.pwFingerprint.length > 0 &&
+            fresh &&
+            fresh.passwordHash.slice(-12) !== token.pwFingerprint;
+          if (!fresh || pwChanged) {
+            token.revoked = true;
+            delete (token as { role?: UserRole }).role;
+            token.assignedRounds = [];
+          } else {
+            token.revoked = false;
+            token.name = fresh.name.trim() || fresh.email.split("@")[0];
+            token.role = fresh.role as UserRole;
+            token.assignedRounds = fresh.assignedRounds ?? [];
+            token.picture = avatarUrlFor(fresh.avatar) || undefined;
+            token.theme = fresh.theme;
+            token.animationsEnabled = fresh.animationsEnabled;
+            token.accentColor = fresh.accentColor;
+          }
+          token.revalidatedAt = Date.now();
         }
       }
       return token;
     },
     async session({ session, token }) {
+      if (token.revoked || !token.role) {
+        return null as unknown as typeof session;
+      }
       if (session.user) {
         session.user.role = token.role;
         session.user.id = token.id as string;

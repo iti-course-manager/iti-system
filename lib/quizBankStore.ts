@@ -447,7 +447,13 @@ export async function upsertQuizVariant(input: {
     variant.variantId,
     variant.quizId,
     variant.variantLabel,
-    JSON.stringify(variant.questionIds.map((id) => ({ questionId: id }))),
+    JSON.stringify(
+      variant.questionIds.map((id) =>
+        variant.pointsOverrides[id] !== undefined
+          ? { questionId: id, pointsOverride: variant.pointsOverrides[id] }
+          : { questionId: id },
+      ),
+    ),
     String(variant.isActive),
     variant.createdAt,
     variant.updatedAt,
@@ -464,7 +470,13 @@ export async function archiveQuizVariant(variantId: string): Promise<boolean> {
     existing.variantId,
     existing.quizId,
     existing.variantLabel,
-    JSON.stringify(existing.questionIds.map((id) => ({ questionId: id }))),
+    JSON.stringify(
+      existing.questionIds.map((id) =>
+        existing.pointsOverrides[id] !== undefined
+          ? { questionId: id, pointsOverride: existing.pointsOverrides[id] }
+          : { questionId: id },
+      ),
+    ),
     "FALSE",
     existing.createdAt,
     new Date().toISOString(),

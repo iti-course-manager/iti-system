@@ -211,10 +211,24 @@ export function matchStudentCareer(input: {
     }
   }
 
+  let idPhones: Set<string> | null = null;
+  if (matchedBy === "national-id") {
+    idPhones = new Set<string>();
+    for (const row of rows) {
+      if (normalizeCareerNationalId(row.nationalId) !== resolvedId) continue;
+      const rp = normalizeCareerPhone(row.phone);
+      if (rp) idPhones.add(rp);
+    }
+  }
+
+  const effectivePhone =
+    phone || (idPhones && idPhones.size === 1 ? [...idPhones][0]! : "");
+  const resolvedPhone = phone || (idPhones ? ([...idPhones][0] ?? "") : "");
+
   const includesRow = (row: IdentityRow): boolean => {
     const rowId = normalizeCareerNationalId(row.nationalId);
     const rowPhone = normalizeCareerPhone(row.phone);
-    const phoneMatches = phone !== "" && rowPhone === phone;
+    const phoneMatches = effectivePhone !== "" && rowPhone === effectivePhone;
 
     if (matchedBy === "national-id") {
       // ID wins: a row with a different non-empty ID is always a different person.
@@ -228,11 +242,14 @@ export function matchStudentCareer(input: {
   };
 
   if (matchedBy === "national-id") {
-    const mismatchedPhone = rows.some((row) => {
-      if (normalizeCareerNationalId(row.nationalId) !== resolvedId) return false;
-      const rowPhone = normalizeCareerPhone(row.phone);
-      return rowPhone !== "" && rowPhone !== phone;
-    });
+    const mismatchedPhone =
+      phone !== ""
+        ? rows.some((row) => {
+            if (normalizeCareerNationalId(row.nationalId) !== resolvedId) return false;
+            const rowPhone = normalizeCareerPhone(row.phone);
+            return rowPhone !== "" && rowPhone !== phone;
+          })
+        : (idPhones?.size ?? 0) > 1;
     if (mismatchedPhone) {
       conflicts.push({
         kind: "id-phone-mismatch",
@@ -244,7 +261,7 @@ export function matchStudentCareer(input: {
   return {
     matchedBy,
     nationalId: resolvedId,
-    phone,
+    phone: resolvedPhone,
     applications: input.applications.filter(includesRow),
     enrollments: input.enrollments.filter(includesRow),
     conflicts,
@@ -336,6 +353,7 @@ export function buildStudentCareers(input: {
   }
 
   const careers: StudentCareer[] = [];
+  const seenCanonical = new Set<string>();
   for (const seed of seeds.values()) {
     const match = matchStudentCareer({
       nationalId: seed.nationalId || undefined,
@@ -343,12 +361,15 @@ export function buildStudentCareers(input: {
       applications,
       enrollments,
     });
+    const canonicalKey = match.nationalId || match.phone || seed.phone || seed.nationalId;
+    if (canonicalKey && seenCanonical.has(canonicalKey)) continue;
+    if (canonicalKey) seenCanonical.add(canonicalKey);
 
     const latestApp = [...match.applications].sort(
       (a, b) => timestampRank(b.timestamp) - timestampRank(a.timestamp),
     )[0];
     const displayName =
-      latestApp?.name || seed.phone || seed.nationalId || "Student";
+      latestApp?.name || (canViewContact ? seed.phone || seed.nationalId : "") || "Student";
 
     // Match certificates to this student by National ID.
     const studentCerts = certificates.filter((c) => {

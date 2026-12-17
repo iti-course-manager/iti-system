@@ -44,7 +44,7 @@ export function maxColumnNumber(cols: NumberedColumn[]): number {
 /** Display counts using the same Day/Task detection as the UI parser. */
 function blockCount(headers: string[], kind: ColumnKind): number {  return kind === "day"
     ? headers.filter((h) => h.includes("day ") || h.includes("attendance day")).length
-    : headers.filter((h) => h.includes("task ") || (h.includes("task") && /\d/.test(h))).length;
+    : headers.filter((h) => !h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h)))).length;
 }
 
 export function dayCount(headers: string[]): number {

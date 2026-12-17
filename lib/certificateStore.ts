@@ -11,6 +11,7 @@ import {
   invalidateTabsCache,
 } from "@/lib/googleSheets";
 import { getCollection, upsertCertificateInDb } from "@/lib/db";
+import { asSheetText } from "@/lib/validators";
 import {
   CERTIFICATES_TAB,
   CERTIFICATE_HEADERS,
@@ -120,14 +121,17 @@ export async function getAllCertificatesFromDb(): Promise<Certificate[]> {
 
 async function getAllCertificatesCached(): Promise<Certificate[]> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  // Try DB first, fall back to Sheets during the migration window.
+  // Sheets is authoritative (dual-written on every issue/revoke); fall back to DB only if Sheets is empty.
+  const data = await fetchAllCertificates();
+  if (data.length > 0) {
+    cacheBox = { data, ts: Date.now() };
+    return data;
+  }
   const fromDb = await getAllCertificatesFromDb();
   if (fromDb.length > 0) {
     cacheBox = { data: fromDb, ts: Date.now() };
     return fromDb;
   }
-  const data = await fetchAllCertificates();
-  cacheBox = { data, ts: Date.now() };
   return data;
 }
 
@@ -249,7 +253,7 @@ export async function revokeCertificate(
     return { success: false, error: "Failed to load certificates." };
   }
 
-  const rowIdx = rows.findIndex((row) => String(row[0] || "").trim() === targetId);
+  const rowIdx = rows.findIndex((row, idx) => idx >= 1 && String(row[0] || "").trim() === targetId);
   if (rowIdx === -1) return { success: false, error: "Certificate not found." };
   const current = rows[rowIdx] ?? [];
   if (String(current[9] || "").trim().toLowerCase() === "revoked") {
@@ -280,7 +284,7 @@ export async function revokeCertificate(
       spreadsheetId,
       range: `'${CERTIFICATES_TAB}'!A${sheetRow}:K${sheetRow}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [serializeCertificate(updated)] },
+      requestBody: { values: [serializeCertificate(updated).map((c) => asSheetText(String(c ?? "")))] },
     });
   } catch (error) {
     console.error("Error revoking certificate:", error);

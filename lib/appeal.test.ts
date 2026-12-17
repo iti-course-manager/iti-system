@@ -5,8 +5,6 @@ import {
   isAppealWindowOpen,
   type AppealPolicy,
   type AppealRequest,
-  type AppealEvidence,
-  type AppealDecision,
   DEFAULT_APPEAL_POLICY,
 } from "@/lib/appeal";
 

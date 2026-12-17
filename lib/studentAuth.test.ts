@@ -13,7 +13,7 @@ const SECRET = "test-secret";
 describe("student identity normalization", () => {
   it("digit-only National ID + phone normalization", () => {
     expect(normalizeNationalId("' 29812345678901 ")).toBe("29812345678901");
-    expect(normalizeStudentPhone("+20 101 234 5678")).toBe("201012345678");
+    expect(normalizeStudentPhone("+20 101 234 5678")).toBe("01012345678");
     expect(normalizeStudentPhone("01012345678")).toBe("01012345678");
     expect(normalizeStudentPhone("")).toBe("");
   });
@@ -35,8 +35,10 @@ describe("findStudentRegistration — National ID link (own data only)", () => {
     expect(found?.nationalId).toBe("29812345678901");
   });
 
-  it("matches by National ID alone; falls back phone-only when no ID recorded", () => {
-    expect(findStudentRegistration(H, rows, "29812345678901", "")?.name).toBe("Ali");
+  it("requires phone match when phone is recorded; falls back when phone or ID is absent", () => {
+    expect(findStudentRegistration(H, rows, "29812345678901", "")).toBeNull();
+    const noPhone = [["t", "a", "AliNoPhone", "AliNoPhone", "29812345678901", "", "U", "F", "", "Python"]];
+    expect(findStudentRegistration(H, noPhone, "29812345678901", "")?.name).toBe("AliNoPhone");
     const noId = [["t", "a", "NoID", "NoID", "", "01055555555", "U", "F", "", "C"]];
     expect(findStudentRegistration(H, noId, "", "01055555555")?.name).toBe("NoID");
   });

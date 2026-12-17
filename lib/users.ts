@@ -1,8 +1,9 @@
 ﻿import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { parseAppearancePrefs } from "@/lib/appearance";
-import { decryptNationalId } from "@/lib/nationalIdSecurity";
+import { decryptNationalId, encryptNationalId, isEncryptedNationalId } from "@/lib/nationalIdSecurity";
 import { getDb, saveDb, getCollection } from "@/lib/db";
 import { cache } from "react";
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 
 import type { SystemUser } from "@/lib/userProfile";
@@ -24,7 +25,9 @@ export function invalidateUsersCache(): void {
 export const getSystemUsers = cache(async (): Promise<SystemUser[]> => {
   if (usersCache && Date.now() - usersCache.ts < usersCacheTtlMs) return usersCache.data;
   const users = await fetchSystemUsers();
-  usersCache = { data: users, ts: Date.now() };
+  if (users.length > 0) {
+    usersCache = { data: users, ts: Date.now() };
+  }
   return users;
 });
 
@@ -65,8 +68,15 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
             ]
           }
         });
-        // Add headers and initial admin user
-        const defaultAdminPass = await bcrypt.hash(process.env.ADMIN_PASSWORD || "admin123", 10);
+        // Add headers and initial admin user — never fall back to a hardcoded weak password.
+        const initialPlainPassword =
+          process.env.ADMIN_PASSWORD || randomBytes(18).toString("base64url");
+        if (!process.env.ADMIN_PASSWORD) {
+          console.warn(
+            "[SystemUsers] ADMIN_PASSWORD not set; generated a one-time bootstrap admin password. Set ADMIN_PASSWORD in .env.local or reset via SystemUsers.",
+          );
+        }
+        const defaultAdminPass = await bcrypt.hash(initialPlainPassword, 10);
         const defaultAdminEmail = process.env.ADMIN_EMAIL || "admin@iti.local";
 
         await sheets.spreadsheets.values.append({
@@ -123,7 +133,9 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
     return rows.slice(1).map((row, index) => {
       const prefs = parseAppearancePrefs({ theme: row[10], animations: row[11], accent: row[12] });
       const rawNationalId = String(row[8] || "").trim().replace(/^'/, "");
-      const decryptedNationalId = decryptNationalId(rawNationalId) ?? rawNationalId;
+      const decryptedNationalId = isEncryptedNationalId(rawNationalId)
+        ? (decryptNationalId(rawNationalId) ?? "")
+        : rawNationalId;
       return {
         email: row[0]?.toLowerCase().trim() || "",
         passwordHash: row[1] || "",
@@ -152,6 +164,10 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
 
 /** Map a DB user document to the SystemUser type. */
 function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
+  const rawNationalId = String(doc.nationalId || "").trim();
+  const decryptedNationalId = isEncryptedNationalId(rawNationalId)
+    ? (decryptNationalId(rawNationalId) ?? "")
+    : rawNationalId;
   return {
     email: String(doc.email || "").toLowerCase().trim(),
     passwordHash: String(doc.passwordHash || ""),
@@ -163,7 +179,7 @@ function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
     tokenExpiry: String(doc.tokenExpiry || ""),
     name: String(doc.name || ""),
     phone: String(doc.phone || ""),
-    nationalId: String(doc.nationalId || ""),
+    nationalId: decryptedNationalId,
     avatar: String(doc.avatar || ""),
     theme: String(doc.theme || "dark"),
     animationsEnabled: Boolean(doc.animationsEnabled !== undefined ? doc.animationsEnabled : true),
@@ -223,7 +239,7 @@ export async function upsertSystemUserInDb(user: SystemUser): Promise<void> {
       tokenExpiry: user.tokenExpiry ?? "",
       name: user.name,
       phone: user.phone,
-      nationalId: user.nationalId,
+      nationalId: user.nationalId ? encryptNationalId(user.nationalId) : "",
       avatar: user.avatar,
       theme: user.theme,
       animationsEnabled: user.animationsEnabled,
@@ -250,7 +266,7 @@ export async function deleteSystemUserFromDb(email: string): Promise<void> {
     const db = await getDb();
     const col = await db.getCollection("users");
     const emailKey = String(email || "").toLowerCase().trim();
-    col.remove({ email: emailKey });
+    col.findAndRemove({ email: emailKey } as never);
     await saveDb();
   } catch (error) {
     console.error("Error deleting system user from DB:", error);

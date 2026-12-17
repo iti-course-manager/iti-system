@@ -24,6 +24,7 @@ export const SETTINGS_TABS = [
   "CourseQuizzes",
   "ExamAttempts",
   "Certificates",
+  "InterviewSlots",
 ] as const;
 
 export type TabSource = "main" | "settings";

@@ -47,8 +47,20 @@ export function buildSpreadsheetML(headers: string[], rows: unknown[][], sheetNa
         if (typeof value === "number" && Number.isFinite(value)) return cell("Number", value);
         if (typeof value === "boolean") return cell("String", value ? "true" : "false");
         const text = String(value);
+        const trimmed = text.trim();
+        // Keep leading-zero strings (Egyptian phones) and long digit strings (National IDs) as String.
+        const preserveAsText =
+          (trimmed.length > 1 && trimmed.startsWith("0") && /^\d+$/.test(trimmed)) ||
+          /^\d{10,}$/.test(trimmed);
+        if (preserveAsText) return cell("String", text);
         const n = Number(text);
-        return text.trim() !== "" && Number.isFinite(n) ? cell("Number", n) : cell("String", text);
+        if (trimmed !== "" && Number.isFinite(n)) return cell("Number", n);
+        // Neutralize spreadsheet formula prefixes on exported text cells.
+        const safeText =
+          /^[=+@\t\r]/.test(text) || (text.startsWith("-") && !/^-\d+(\.\d+)?$/.test(text))
+            ? `'${text}`
+            : text;
+        return cell("String", safeText);
       });
       return `<Row>${cells.join("")}</Row>`;
     })

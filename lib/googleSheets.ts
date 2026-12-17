@@ -465,7 +465,17 @@ const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
         extrasTemplate = [];
       }
     }
-    const rowsToAppend = sanitizedStudentData.map(row => [...row, ...extrasTemplate]);
+    const safeCell = (val: string | number | boolean) => {
+      if (typeof val === "string") {
+        if (/^\d{10,}$/.test(val)) return "'" + val;
+        if (/^[=+@\t\r]/.test(val)) return "'" + val;
+        if (val.startsWith("-") && !/^-\d+(\.\d+)?$/.test(val)) return "'" + val;
+      }
+      return val;
+    };
+    const rowsToAppend = sanitizedStudentData.map((row) =>
+      [...row, ...extrasTemplate].map(safeCell),
+    );
 
     // Append the studentData to the specific round tab
     await sheets.spreadsheets.values.append({
@@ -588,6 +598,8 @@ const SYSTEM_TAB_KEYS = new Set([
   "coursequizzes",
   "examattempts",
   "certificates",
+  "activitylog",
+  "interviewslots",
 ]);
 
 export function normalizeTabKey(title: string): string {
@@ -610,14 +622,16 @@ export async function updateSheetRow(tabName: string, rowNumber: number, rowData
   const targetId = spreadsheetId || process.env.MAIN_SPREADSHEET_ID;
   if (!targetId) throw new Error("Missing MAIN_SPREADSHEET_ID (or pass a settings spreadsheet ID)");
   
-  const processedRowData = rowData.map(val => {
-    if (typeof val === 'string' && /^\d{10,}$/.test(val)) {
-      return "'" + val;
+  const processedRowData = rowData.map((val) => {
+    if (typeof val === "string") {
+      if (/^\d{10,}$/.test(val)) return "'" + val;
+      if (/^[=+@\t\r]/.test(val)) return "'" + val;
+      if (val.startsWith("-") && !/^-\d+(\.\d+)?$/.test(val)) return "'" + val;
     }
     return val;
   });
 
-  const endCol = String.fromCharCode(65 + Math.max(0, processedRowData.length - 1));
+  const endCol = getColumnLetter(Math.max(0, processedRowData.length - 1));
   const range = `'${tabName}'!A${rowNumber}:${endCol}${rowNumber}`;
 
   await sheets.spreadsheets.values.update({
@@ -659,9 +673,11 @@ export async function addSheetRow(tabName: string, rowData: (string|number|boole
   const targetId = spreadsheetId || process.env.MAIN_SPREADSHEET_ID;
   if (!targetId) throw new Error("Missing MAIN_SPREADSHEET_ID (or pass a settings spreadsheet ID)");
 
-  const processedRowData = rowData.map(val => {
-    if (typeof val === 'string' && /^\d{10,}$/.test(val)) {
-      return "'" + val;
+  const processedRowData = rowData.map((val) => {
+    if (typeof val === "string") {
+      if (/^\d{10,}$/.test(val)) return "'" + val;
+      if (/^[=+@\t\r]/.test(val)) return "'" + val;
+      if (val.startsWith("-") && !/^-\d+(\.\d+)?$/.test(val)) return "'" + val;
     }
     return val;
   });

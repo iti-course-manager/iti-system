@@ -8,9 +8,11 @@ import { getCollection, upsertRoundSettingInDb } from "@/lib/db";
 
 const cacheTtlMs = 5 * 60_000;
 let cacheBox: { data: Map<string, RoundSettings>; ts: number } | null = null;
+let pendingFetch: Promise<Map<string, RoundSettings>> | null = null;
 
 export function invalidateRoundSettingsCache(): void {
   cacheBox = null;
+  pendingFetch = null;
 }
 
 async function ensureTab(spreadsheetId: string): Promise<void> {
@@ -112,15 +114,23 @@ export async function getAllRoundSettingsFromDb(): Promise<Map<string, RoundSett
 
 async function getAllRoundSettingsCached(): Promise<Map<string, RoundSettings>> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  // Try DB first, fall back to Sheets during the migration window.
-  const fromDb = await getAllRoundSettingsFromDb();
-  if (fromDb.size > 0) {
-    cacheBox = { data: fromDb, ts: Date.now() };
-    return fromDb;
-  }
-  const data = await fetchAllRoundSettings();
-  cacheBox = { data, ts: Date.now() };
-  return data;
+  if (pendingFetch) return pendingFetch;
+  pendingFetch = (async () => {
+    try {
+      // Sheets is authoritative (dual-written on every save); fall back to DB only if Sheets is empty.
+      const data = await fetchAllRoundSettings();
+      if (data.size > 0) {
+        cacheBox = { data, ts: Date.now() };
+        return data;
+      }
+      const fromDb = await getAllRoundSettingsFromDb();
+      cacheBox = { data: fromDb, ts: Date.now() };
+      return fromDb;
+    } finally {
+      pendingFetch = null;
+    }
+  })();
+  return pendingFetch;
 }
 
 /** Round settings with legacy defaults when the round was never configured. */

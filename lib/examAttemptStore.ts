@@ -132,14 +132,17 @@ export async function getAllExamAttemptsFromDb(): Promise<ExamAttempt[]> {
 
 async function getExamAttemptsCached(): Promise<ExamAttempt[]> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  // Try DB first, fall back to Sheets during the migration window.
+  // Sheets is authoritative (dual-written on every attempt); fall back to DB only if Sheets is empty.
+  const data = await fetchExamAttempts();
+  if (data.length > 0) {
+    cacheBox = { data, ts: Date.now() };
+    return data;
+  }
   const fromDb = await getAllExamAttemptsFromDb();
   if (fromDb.length > 0) {
     cacheBox = { data: fromDb, ts: Date.now() };
     return fromDb;
   }
-  const data = await fetchExamAttempts();
-  cacheBox = { data, ts: Date.now() };
   return data;
 }
 

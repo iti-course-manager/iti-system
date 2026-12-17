@@ -4,7 +4,6 @@ import {
   evaluateNoShow,
   normalizeNoShowStatus,
   promotionCandidates,
-  type NoShowEvaluation,
   type PromotionCandidate,
 } from "@/lib/noShowStatus";
 

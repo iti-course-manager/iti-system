@@ -302,4 +302,35 @@ describe("matchStudentCareer", () => {
     expect(match.applications).toHaveLength(1);
     expect(match.enrollments).toHaveLength(1);
   });
+
+  it("backfills phone and includes un-ID'd enrollments when navigating by National ID without phone", () => {
+    const match = matchStudentCareer({
+      nationalId: idA,
+      phone: "",
+      applications: [app({ rowNumber: 2, nationalId: idA, phone: "01011111111" })],
+      enrollments: [enr({ round: "R-Legacy", nationalId: "", phone: "01011111111" })],
+    });
+
+    expect(match.matchedBy).toBe("national-id");
+    expect(match.phone).toBe("01011111111");
+    expect(match.enrollments.map((e) => e.round)).toEqual(["R-Legacy"]);
+    expect(match.conflicts).toEqual([]);
+  });
+
+  it("flags id-phone-mismatch when National ID lookup with empty phone sees conflicting row phones", () => {
+    const match = matchStudentCareer({
+      nationalId: idA,
+      phone: "",
+      applications: [
+        app({ rowNumber: 2, nationalId: idA, phone: "01011111111" }),
+        app({ rowNumber: 3, nationalId: idA, phone: "01022222222" }),
+      ],
+      enrollments: [enr({ round: "R-Legacy", nationalId: "", phone: "01011111111" })],
+    });
+
+    expect(match.matchedBy).toBe("national-id");
+    expect(match.phone).toBe("01011111111");
+    expect(match.enrollments).toEqual([]);
+    expect(match.conflicts.map((c) => c.kind)).toContain("id-phone-mismatch");
+  });
 });

@@ -27,7 +27,7 @@ export function normalizeNationalId(raw: unknown): string {
 
 export function normalizeStudentPhone(raw: unknown): string {
   const d = String(raw ?? "").trim().replace(/^'/, "").replace(/\D/g, "");
-  if (d.startsWith("20") && d.length === 12) return d; // +20 international
+  if (d.startsWith("20") && d.length === 12) return `0${d.slice(2)}`; // +20 -> 01x
   return d;
 }
 
@@ -107,13 +107,16 @@ export function findStudentRegistration(
 
   // Prefer National ID match (rows carrying another non-empty ID never merge).
   if (queryId) {
+    let sawIdMatch = false;
     for (const row of rows) {
       if (idCell(row) !== queryId) continue;
+      sawIdMatch = true;
       const recordedPhone = phoneCell(row);
-      if (queryPhone && recordedPhone && queryPhone !== recordedPhone) return null; // ID match + phone mismatch
-      if (queryPhone && !recordedPhone) { /* legacy: no phone on record, ID alone */ }
+      // When a phone is on record, require it to match (prevents ID-only bypass).
+      if (recordedPhone && (!queryPhone || queryPhone !== recordedPhone)) continue;
       return matchRow(row);
     }
+    if (sawIdMatch) return null;
   }
 
   // Phone-only fallback when NO National ID can be resolved on either side.

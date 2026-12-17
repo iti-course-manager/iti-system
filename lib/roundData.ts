@@ -1,9 +1,8 @@
 import { readCourseSheet } from "@/lib/googleSheets";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import type { SystemSettings } from "@/lib/types";
-import { isAbsence } from "@/lib/classroomStatus";
+import { getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
 import { normalizeAttendance } from "@/lib/attendance";
-import { getStudentStatus, parseGradeScore } from "@/lib/classroomStatus";
 import { DEFAULT_ROUND_SETTINGS, type RoundSettings } from "@/lib/roundSettings";
 
 export type RoundStudent = {
@@ -65,6 +64,11 @@ export type StudentGrade = {
   taskSum: number;
   totalScore: number;
   isDisqualified?: boolean;
+  status?: "Pass" | "Active" | "Disqualified";
+  absentCount?: number;
+  missedTasksCount?: number;
+  examScore?: number | null;
+  projectScore?: number | null;
 };
 
 export type GradeRoundData = {
@@ -85,7 +89,7 @@ export type ProjectSyncReport = {
   skipped?: number;
 };
 
-const ROUND_RANGE = (roundName: string) => `'${roundName}'!A:Z`;
+const ROUND_RANGE = (roundName: string) => `'${roundName}'!A:ZZ`;
 
 export async function buildClassroomRoundData(sheetId: string, roundName: string): Promise<ClassroomRoundData> {
   const rows = await readCourseSheet(sheetId, ROUND_RANGE(roundName));
@@ -108,7 +112,7 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
       .filter(h => h.includes("day ") || h.includes("attendance day"))
       .map(h => h.replace("attendance", "").trim());
     taskNames = headers
-      .filter(h => h.includes("task ") || (h.includes("task") && /\d/.test(h)));
+      .filter(h => !h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h))));
   }
 
   // Fallbacks if headers are totally missing
@@ -155,7 +159,9 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
   const students: RoundStudent[] = rows.map((row, index) => {
     const attendance: Record<string, string> = {};
     attendanceDays.forEach((day, i) => {
-      const raw = row[startColIndex + i] || "";
+      const colIdx = normalizedHeaders.indexOf(day.toLowerCase().trim());
+      const resolvedIdx = colIdx !== -1 ? colIdx : startColIndex + i;
+      const raw = row[resolvedIdx] || "";
       // Canonical vocabulary; legacy "Absent" reads as "Not Present",
       // legacy "Attended" reads as "Present", blank stays not-recorded.
       attendance[day] = normalizeAttendance(raw);
@@ -164,7 +170,9 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
     const tasks: Record<string, string> = {};
     const taskFlags: Record<string, "" | "ai" | "copied"> = {};
     taskNames.forEach((task, i) => {
-      tasks[task] = row[startColIndex + attendanceDays.length + i] || "";
+      const colIdx = normalizedHeaders.indexOf(task.toLowerCase().trim());
+      const resolvedIdx = colIdx !== -1 ? colIdx : startColIndex + attendanceDays.length + i;
+      tasks[task] = row[resolvedIdx] || "";
       const sourceIdx = normalizedHeaders.indexOf(`${task.toLowerCase().trim()} source`);
       const rawFlag = sourceIdx !== -1 ? String(row[sourceIdx] || "").trim().toLowerCase() : "";
       taskFlags[task.toLowerCase().trim()] = rawFlag === "ai" || rawFlag === "copied" ? rawFlag : "";
@@ -231,8 +239,8 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
       .map((h, i) => (h.startsWith("day ") || h.includes("attendance day")) ? i : -1)
       .filter(i => i !== -1);
     const taskColumns = headers
-      .map((h, i) => (h.startsWith("task ") || (h.includes("task") && /\d/.test(h))) ? i : -1)
-      .filter(i => i !== -1); // Quiz N is not a task
+      .map((h, i) => (!h.includes("source") && (h.startsWith("task ") || (h.includes("task") && /\d/.test(h)))) ? i : -1)
+      .filter(i => i !== -1); // Quiz N and Task N Source are not tasks
 
     const bonusIdx = headers.findIndex(h => h.includes("bonus"));
     const projectIdx = headers.findIndex(h => h.includes("project"));
@@ -269,7 +277,7 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
         let missedTasksCount = 0;
         taskColumns.forEach(idx => {
           const rawVal = row[idx];
-          if (!rawVal || rawVal.trim() === "" || rawVal === "0") missedTasksCount++;
+          if (isTaskMissing(rawVal)) missedTasksCount++;
           const val = parseFloat(rawVal);
           if (!isNaN(val)) taskSum += val;
         });
@@ -285,10 +293,18 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
         // is the known total for the minTotal gate.
         const examScore = examIdx !== -1 ? parseGradeScore(row[examIdx]) : null;
         const projectScore = projectIdx !== -1 ? parseGradeScore(row[projectIdx]) : null;
-        const isDisqualified = gradeDisqualified(
-          { absences: absentCount, missingTasks: missedTasksCount, quiz: examScore, project: projectScore, total: totalScore },
-          roundRules,
+        const effectiveTotal = examScore !== null && projectScore !== null ? totalScore : null;
+        const computedStatus = getStudentStatus(
+          { absences: absentCount, missingTasks: missedTasksCount, quiz: examScore, project: projectScore, total: effectiveTotal },
+          {
+            maxAbsences: roundRules.maxAbsences,
+            maxMissedTasks: roundRules.maxMissedTasks,
+            quizMin: roundRules.quizMin,
+            projectMin: roundRules.projectMin,
+            minTotal: roundRules.minTotal,
+          },
         );
+        const isDisqualified = computedStatus === "Disqualified";
 
         return {
           id: `student-${index + 2}`,
@@ -303,6 +319,11 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
           taskSum,
           totalScore,
           isDisqualified,
+          status: computedStatus,
+          absentCount,
+          missedTasksCount,
+          examScore,
+          projectScore,
         };
       });
   }

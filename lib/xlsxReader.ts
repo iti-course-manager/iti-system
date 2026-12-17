@@ -21,6 +21,9 @@ type ZipEntry = {
 const EOCD_SIG = 0x06054b50;
 const CENTRAL_SIG = 0x02014b50;
 
+const MAX_ENTRY_BYTES = 15 * 1024 * 1024;
+const MAX_COLS = 128;
+
 function listZipEntries(buf: Buffer): Map<string, ZipEntry> {
   let eocd = -1;
   const min = Math.max(0, buf.length - 22 - 0xffff);
@@ -43,10 +46,12 @@ function listZipEntries(buf: Buffer): Map<string, ZipEntry> {
     const extraLen = buf.readUInt16LE(offset + 30);
     const commentLen = buf.readUInt16LE(offset + 32);
     const localOffset = buf.readUInt32LE(offset + 42);
+    if (offset + 46 + nameLen > buf.length || localOffset + 30 > buf.length) break;
     const name = buf.toString("utf8", offset + 46, offset + 46 + nameLen);
     const localNameLen = buf.readUInt16LE(localOffset + 26);
     const localExtraLen = buf.readUInt16LE(localOffset + 28);
     const dataOffset = localOffset + 30 + localNameLen + localExtraLen;
+    if (dataOffset < 0 || dataOffset + compressedSize > buf.length) break;
     entries.set(name, { name, method, compressedSize, dataOffset });
     offset += 46 + nameLen + extraLen + commentLen;
   }
@@ -55,8 +60,13 @@ function listZipEntries(buf: Buffer): Map<string, ZipEntry> {
 
 function readZipEntry(buf: Buffer, entry: ZipEntry): Buffer {
   const raw = buf.subarray(entry.dataOffset, entry.dataOffset + entry.compressedSize);
-  if (entry.method === 0) return Buffer.from(raw);
-  if (entry.method === 8) return inflateRawSync(raw);
+  if (entry.method === 0) {
+    if (raw.length > MAX_ENTRY_BYTES) throw new Error("XLSX entry exceeds maximum allowed size.");
+    return Buffer.from(raw);
+  }
+  if (entry.method === 8) {
+    return inflateRawSync(raw, { maxOutputLength: MAX_ENTRY_BYTES });
+  }
   throw new Error(`Unsupported ZIP compression method ${entry.method}.`);
 }
 
@@ -66,10 +76,14 @@ function readEntryText(buf: Buffer, entries: Map<string, ZipEntry>, name: string
   return readZipEntry(buf, entry).toString("utf8");
 }
 
+function safeFromCodePoint(cp: number): string {
+  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+}
+
 function decodeXml(text: string): string {
   return String(text)
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeFromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => safeFromCodePoint(Number(dec)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -119,6 +133,9 @@ function parseSheetRows(xml: string, shared: string[]): string[][] {
       const ref = attr(attrs, "r");
       const type = attr(attrs, "t");
       const idx = ref ? colIndexFromRef(ref) : cells.length;
+      if (idx < 0 || idx >= MAX_COLS) {
+        throw new Error(`Column index ${idx + 1} exceeds maximum allowed (${MAX_COLS}).`);
+      }
       let value = "";
       if (type === "inlineStr") {
         const texts: string[] = [];

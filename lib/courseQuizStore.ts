@@ -111,9 +111,12 @@ export async function getAllCourseQuizzesFromDb(): Promise<Map<string, CourseQui
         const questionIds = Array.isArray(doc.questionIds)
           ? (doc.questionIds as string[])
           : JSON.parse(String(doc.questionIds || "[]"));
-        const categoryWeights = doc.categoryWeights
-          ? JSON.parse(String(doc.categoryWeights))
-          : null;
+        const categoryWeights =
+          doc.categoryWeights == null
+            ? null
+            : typeof doc.categoryWeights === "object"
+              ? (doc.categoryWeights as Record<string, number>)
+              : JSON.parse(String(doc.categoryWeights));
         out.set(String(doc.course || ""), {
           course: String(doc.course || ""),
           quizId: String(doc.quizId || ""),
@@ -137,14 +140,17 @@ export async function getAllCourseQuizzesFromDb(): Promise<Map<string, CourseQui
 
 async function getCourseQuizzesCached(): Promise<Map<string, CourseQuiz>> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  // Try DB first, fall back to Sheets during the migration window.
+  // Sheets is authoritative (dual-written on every upsert); fall back to DB only if Sheets is empty.
+  const data = await fetchCourseQuizzes();
+  if (data.size > 0) {
+    cacheBox = { data, ts: Date.now() };
+    return data;
+  }
   const fromDb = await getAllCourseQuizzesFromDb();
   if (fromDb.size > 0) {
     cacheBox = { data: fromDb, ts: Date.now() };
     return fromDb;
   }
-  const data = await fetchCourseQuizzes();
-  cacheBox = { data, ts: Date.now() };
   return data;
 }
 
