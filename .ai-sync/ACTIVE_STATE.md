@@ -271,6 +271,7 @@ Working tree NOT clean — 12 files modified, uncommitted.
 **Total: 67 suites / 584 tests green. eslint + tsc clean. Build green.**
 - 2026-12-14: Fixed JSX parse error and wired Bulk Import panel state/handler in `app/(dashboard)/quizzes/quiz-list-client.tsx` (`tsc --noEmit`, `eslint`, `npm test` green).
 - 2026-12-17: Fixed `app/globals.css` build failure — removed extra `}` after `.noise-overlay::after`, flattened nested `&` selectors in `.hud-ring`, removed `@utility` directive. `npx next build --webpack` green.
+- 2026-12-17: Fixed DB sync buttons — replaced raw `<button>` elements using undefined `btn-blood`/`btn-ghost` classes with the shared `Button` component, adding hover/active states. (`app/(dashboard)/db-sync/db-sync-panel.tsx`)
 
 ---
 

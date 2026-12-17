@@ -4,6 +4,13 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## Fix DB Sync Button Styling (2026-12-17)
+- `app/(dashboard)/db-sync/db-sync-panel.tsx`: replaced raw `<button>`
+  elements using undefined `btn-blood`/`btn-ghost` classes with the shared
+  `Button` component (primary/ghost variants). Buttons now have proper
+  padding, border-radius, accent hover states, active scale feedback, and
+  disabled styling — clear hover/active affordance.
+
 ## UI/UX Remodel + Build Fix (2026-12-17)
 - `app/globals.css`: redesigned design-system CSS — removed invalid `@utility` directive, flattened nested `&` selectors, removed extra `}` brace. `npx next build --webpack` green.
 - `components/layout/sidebar.tsx`: English-only labels, mobile drawer toggle with router, collapsed/expanded widths, theme-aware styling.
