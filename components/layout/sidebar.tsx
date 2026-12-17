@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -11,7 +11,6 @@ import {
   Filter,
   GraduationCap,
   LayoutDashboard,
-  Settings,
   Database,
   ChevronsLeft,
   ChevronsRight,
@@ -25,7 +24,7 @@ import { APP_NAME } from "@/lib/constants";
 // English-only labels (i18n removed from the UI).
 export const adminLinks = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/users", label: "System Users", icon: Settings, systemAdminOnly: true },
+  { href: "/admin/users", label: "System Users", icon: ShieldCheck, systemAdminOnly: true },
   { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal, systemAdminOnly: true },
   { href: "/interviews", label: "Interviews", icon: Filter },
   { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
@@ -69,6 +68,7 @@ const STORAGE_KEY = "iti:sidebar-collapsed";
 
 export function Sidebar({ role, name }: { role: UserRole; name?: string | null }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "1";
@@ -80,11 +80,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
   function toggle() {
     setCollapsed((v) => {
       const next = !v;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
+      try { localStorage.setItem(STORAGE_KEY, next ? "1" : "0"); } catch {}
       window.dispatchEvent(new Event("iti:sidebar-toggle"));
       return next;
     });
@@ -92,83 +88,71 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
 
   return (
     <aside
-      className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg)]/95 backdrop-blur-md transition-[width] duration-300 ease-in-out md:flex ${
-        collapsed ? "w-[76px]" : "w-[260px]"
-      }`}
+      className={`sticky top-0 z-40 flex h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--panel)] backdrop-blur-md transition-[width] duration-300 ease-in-out md:flex ${collapsed ? "w-[72px]" : "w-[256px]"}`}
     >
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-[#e30613]/50 to-transparent" />
-
       <button
         type="button"
         onClick={toggle}
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-expanded={!collapsed}
-        className="group absolute -right-3 top-7 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--panel)] text-[var(--muted)] shadow-md transition-all hover:scale-110 hover:border-itiPrimary/50 hover:bg-[var(--panel-2)] hover:text-white"
+        className="absolute -right-3 top-6 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--panel)] text-[var(--text)] shadow-sm transition-all hover:bg-white/[0.06] hover:text-white"
       >
         {collapsed ? (
-          <ChevronsRight className="h-3.5 w-3.5" />
+          <ChevronsRight className="h-4 w-4" />
         ) : (
-          <ChevronsLeft className="h-3.5 w-3.5" />
+          <ChevronsLeft className="h-4 w-4" />
         )}
       </button>
 
-      <div className={`flex h-16 items-center border-b border-[var(--border-subtle)] ${collapsed ? "justify-center px-2" : "gap-3 px-5"}`}>
+      {/* Header */}
+      <div className={`flex h-16 items-center border-b border-[var(--border-subtle)] ${collapsed ? "justify-center px-2" : "gap-3 px-4"}`}>
         <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 p-1 ring-1 ring-white/10">
-          <Image src="/ITI_icon.png" alt="ITI" width={32} height={32} className="h-8 w-8 object-contain" />
+          <Image src="/ITI_icon.png" alt="ITI" width={32} height={32} className="h-9 w-9 object-contain" />
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold tracking-tight text-[var(--text)]">{APP_NAME}</p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-itiPrimary">
-              {roleLabel(role)}
-            </p>
+            <p className="truncate text-[14px] font-bold tracking-tight text-[var(--text)]">{APP_NAME}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--theme-accent)]">{roleLabel(role)}</p>
           </div>
         )}
       </div>
 
-      <nav className={`flex-1 space-y-1 py-5 ${collapsed ? "px-2" : "px-3"}`}>
+      <nav className={`flex-1 space-y-1 py-4 ${collapsed ? "px-2" : "px-3"}`}>
         {!collapsed && (
-          <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">
+          <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">
             Navigation
           </p>
         )}
         {navLinksForRole(role)
           .filter((l) => !("systemAdminOnly" in l && l.systemAdminOnly) || role === "system_admin")
           .map((link) => {
-          const Icon = link.icon as LucideIcon;
-          const active =
-            pathname === link.href || (link.href !== "/admin" && pathname.startsWith(link.href + "/"));
-          const label = link.label;
-          return (
-            <Link
-              key={link.href}
-              href={link.href}
-              title={collapsed ? label : undefined}
-              className={`flex items-center gap-3 rounded-xl text-sm transition-all duration-200 ${
-                collapsed ? "justify-center px-0 py-2.5" : "px-3 py-2.5"
-              } ${
-                active
-                  ? "bg-itiPrimary/15 font-semibold text-itiPrimary shadow-[inset_0_0_0_1px_rgba(227,6,19,0.25)]"
-                  : "font-medium text-zinc-400 hover:bg-white/5 hover:text-[var(--text)]"
-              }`}
-            >
-              <Icon className={`h-4 w-4 shrink-0 ${active ? "text-itiPrimary" : ""}`} />
-              {!collapsed && <span className="truncate">{label}</span>}
-            </Link>
-          );
-        })}
+            const Icon = link.icon as LucideIcon;
+            const active =
+              pathname === link.href || (link.href !== "/admin" && pathname.startsWith(link.href + "/"));
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => router.push(link.href)}
+                className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${collapsed ? "justify-center px-0" : "px-4"} ${active ? "bg-itiAccent/15 font-semibold text-[var(--theme-accent)] shadow-[inset_0_0_0_1px_rgba(227,6,19,0.25)]" : "font-medium text-[var(--muted)] hover:bg-white/[0.04] hover:text-[var(--text)]"}`}
+              >
+                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[var(--theme-accent)]" : ""}`} />
+                {!collapsed && <span className="truncate">{link.label}</span>}
+              </Link>
+            );
+          })}
       </nav>
 
-      <div className={`border-t border-[var(--border-subtle)] ${collapsed ? "px-2 py-4" : "p-4"}`}>
-        <div className={`flex items-center ${collapsed ? "justify-center" : "gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5"}`}>
+      <div className={`border-t border-[var(--border-subtle)] ${collapsed ? "px-2 py-3" : "p-4"}`}>
+        <div className={`flex items-center ${collapsed ? "justify-center px-2" : "gap-3 rounded-xl border border-white/[0.05] bg-white/[0.03] px-3 py-2.5"}`}>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-itiPrimary/30 to-black text-white ring-1 ring-white/10">
             <ShieldCheck className="h-4 w-4" />
           </span>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-zinc-200">{roleLabel(role)}</p>
-              <p className="truncate text-[11px] text-[var(--muted)]">{name ?? "Signed in"}</p>
+              <p className="truncate text-[10px] font-semibold text-[var(--text)]">{roleLabel(role)}</p>
+              <p className="truncate text-[10px] text-[var(--muted)]">{name ?? "Signed in"}</p>
             </div>
           )}
         </div>

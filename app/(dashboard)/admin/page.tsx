@@ -46,8 +46,9 @@ import { getSystemUsers } from "@/lib/users";
 import { displayNameOf } from "@/lib/userProfile";
 import { getExamAttempts } from "@/lib/examAttemptStore";
 import { getAllCertificates } from "@/lib/certificateStore";
-import { computeCertificateAnalytics, computeExamAnalytics } from "@/lib/examAnalytics";
+import { computeExamAnalytics, computeCertificateAnalytics } from "@/lib/examAnalytics";
 import { AdminAnalytics } from "./admin-analytics";
+import Link from "next/link";
 
 export default async function AdminDashboardPage() {
   const session = await getRequiredSession();
@@ -58,22 +59,31 @@ export default async function AdminDashboardPage() {
   }
 
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
-  const [overview, allRows, headers, assignments, users, finalized, activity, examAttempts, certificates] =
-    await Promise.all([
-      getDashboardOverview(),
-      sheetId
-        ? readMainRegistrationSheet(sheetId).catch(() => [] as string[][])
-        : Promise.resolve([] as string[][]),
-      sheetId
-        ? readRegistrationHeaders(sheetId).catch(() => [] as string[])
-        : Promise.resolve([] as string[]),
-      getInterviewAssignments().catch(() => []),
-      getSystemUsers().catch(() => []),
-      getFinalizedRounds().catch(() => []),
-      getRecentActivity(15).catch(() => []),
-      getExamAttempts().catch(() => []),
-      getAllCertificates().catch(() => []),
-    ]);
+  const [
+    overview,
+    allRows,
+    headers,
+    assignments,
+    users,
+    finalized,
+    activity,
+    examAttempts,
+    certificates,
+  ] = await Promise.all([
+    getDashboardOverview(),
+    sheetId
+      ? readMainRegistrationSheet(sheetId).catch(() => [] as string[][])
+      : Promise.resolve([] as string[][]),
+    sheetId
+      ? readRegistrationHeaders(sheetId).catch(() => [] as string[])
+      : Promise.resolve([] as string[]),
+    getInterviewAssignments().catch(() => []),
+    getSystemUsers().catch(() => []),
+    getFinalizedRounds().catch(() => []),
+    getRecentActivity(15).catch(() => []),
+    getExamAttempts().catch(() => []),
+    getAllCertificates().catch(() => []),
+  ]);
 
   const activeRounds = overview.rounds.filter((r) => !r.finalized);
   const finalizedRounds = overview.rounds.filter((r) => r.finalized);
@@ -145,7 +155,7 @@ export default async function AdminDashboardPage() {
   for (const r of activeRounds.filter((r) => r.total === 0).slice(0, 3)) {
     actions.push({
       title: `Round "${r.name}" has no students`,
-      detail: "Allocate applicants or remove the empty round tab.",
+      detail: "Allocate applicants to this round or remove the empty round tab.",
       href: `/classroom?round=${encodeURIComponent(r.name)}`,
       linkLabel: "Open round",
     });
@@ -158,9 +168,7 @@ export default async function AdminDashboardPage() {
       linkLabel: "Review grades",
     });
   }
-  for (const r of activeRounds
-    .filter((r) => r.total > 0 && !r.hasAttendanceData)
-    .slice(0, 3)) {
+  for (const r of activeRounds.filter((r) => r.total > 0 && !r.hasAttendanceData).slice(0, 3)) {
     actions.push({
       title: `Round "${r.name}" has no attendance recorded`,
       detail: `${r.total} students enrolled, no Day columns filled yet.`,
@@ -193,14 +201,14 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
           Needs attention · {actions.length}
         </h2>
         <ActionList items={actions.slice(0, 6)} />
       </div>
 
       <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
           Round health · {activeRounds.length} active
         </h2>
         <RoundHealthGrid
@@ -211,10 +219,10 @@ export default async function AdminDashboardPage() {
 
       {finalizedRounds.length > 0 ? (
         <div className="mt-6">
-          <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+          <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
             Finalized · {finalizedRounds.length}
           </h2>
-          <RoundHealthGrid rounds={finalizedRounds} emptyMessage="" />
+          <RoundHealthGrid rounds={finalizedRounds} emptyMessage="No finalized rounds yet." />
           <div className="mt-4">
             <GradeDistribution rounds={finalizedRounds} />
           </div>
@@ -230,7 +238,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
           Registration momentum
         </h2>
         <RegistrationTrends buckets={trends} mix={mix} />
@@ -260,7 +268,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
           Applicant demographics
         </h2>
         <AdminAnalytics data={allRows} />
@@ -268,4 +276,3 @@ export default async function AdminDashboardPage() {
     </DashboardShell>
   );
 }
-

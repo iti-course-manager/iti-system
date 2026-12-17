@@ -24,9 +24,6 @@ async function GradesManagerHost({
 }) {
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
 
-  // Read the round's own rules (RoundSettings tab) instead of global
-  // DEFAULT_SETTINGS, so screen totals can't disagree with round rules.
-  // attendancePoints/bonusMultiplier have no per-round source; keep defaults.
   const roundSettings = await getRoundSettings(selectedRound);
   const settings: SystemSettings = {
     ...DEFAULT_SETTINGS,
@@ -36,7 +33,7 @@ async function GradesManagerHost({
 
   let students: StudentGrade[] = [];
   if (sheetId) {
-    const data = await buildGradeRoundData(sheetId, selectedRound, settings, roundSettings); // P7: full 5-gate from RoundSettings
+    const data = await buildGradeRoundData(sheetId, selectedRound, settings, roundSettings);
     students = data.students;
   }
   const finalizedRounds = await getFinalizedRounds();
@@ -57,21 +54,19 @@ async function GradesManagerHost({
 export default async function GradesPage({ searchParams }: { searchParams: Promise<{ round?: string }> }) {
   const resolvedParams = await searchParams;
   const session = await getRequiredSession();
-  const isAdmin = ['admin', 'system_admin'].includes(session.user.role);
+  const isAdmin = ["admin", "system_admin"].includes(session.user.role);
 
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   let tabs: string[] = [];
 
-  // Fetch rounds from Google Sheet tabs (same logic as /classroom)
   if (sheetId) {
     try {
       const allTabs = await getMainSheetTabs();
       tabs = filterRoundTabs(allTabs);
 
-      // RBAC: non-admin roles only see their assigned rounds
       if (session.user.role === "instructor" || session.user.role === "coordinator") {
         if (session.user.assignedRounds && session.user.assignedRounds.length > 0) {
-          tabs = tabs.filter(tab => session.user.assignedRounds!.includes(tab));
+          tabs = tabs.filter((tab) => session.user.assignedRounds!.includes(tab));
         } else {
           tabs = [];
         }
@@ -81,36 +76,42 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
     }
   }
 
-  // Determine selected round
   const isStaff = session.user.role === "instructor" || session.user.role === "coordinator";
   const staffHasRounds = session.user.assignedRounds && session.user.assignedRounds.length > 0;
 
-  const selectedRound = (isStaff && staffHasRounds)
-    ? (resolvedParams.round && session.user.assignedRounds!.includes(resolvedParams.round) ? resolvedParams.round : session.user.assignedRounds![0])
-    : (resolvedParams.round || tabs[0] || "");
+  const roundParam = resolvedParams.round ?? "";
+  const selectedRound =
+    (isStaff && staffHasRounds)
+      ? session.user.assignedRounds!.includes(roundParam)
+        ? roundParam
+        : session.user.assignedRounds![0]
+      : roundParam || tabs[0] || "";
 
-  // Sync matrix mirrors the action: admins + assigned instructors only.
-  const canSync = isAdmin || (
-    session.user.role === "instructor" &&
-    !!session.user.assignedRounds?.includes(selectedRound)
-  );
+  const canSync =
+    isAdmin ||
+    (session.user.role === "instructor" && !!session.user.assignedRounds?.includes(selectedRound));
+
+  if (!selectedRound || !tabs.includes(selectedRound)) {
+    return (
+      <DashboardShell role={session.user.role} name={session.user.name} title="Grades & Finalization">
+        <div className="glass-panel noise-overlay p-6 rounded-xl border border-white/[0.05]">
+          <h3 className="text-sm font-semibold text-[var(--text)]">No round selected</h3>
+          <p className="mt-1 text-[11px] text-[var(--muted)]">Select a classroom round to view grades.</p>
+        </div>
+      </DashboardShell>
+    );
+  }
 
   return (
-    <DashboardShell role={session.user.role} name={session.user.name} title="Final Grades & Sync">
-      {selectedRound && tabs.includes(selectedRound) ? (
-        <Suspense fallback={<TableSkeleton rows={12} />}>
-          <GradesManagerHost
-            selectedRound={selectedRound}
-            rounds={tabs}
-            isAdmin={isAdmin}
-            canSync={canSync}
-          />
-        </Suspense>
-      ) : (
-        <p className="glass-panel p-4 text-sm text-zinc-500">
-          No round selected.
-        </p>
-      )}
+    <DashboardShell role={session.user.role} name={session.user.name} title="Grades & Finalization">
+      <Suspense fallback={<TableSkeleton rows={12} />}>
+        <GradesManagerHost
+          selectedRound={selectedRound}
+          rounds={tabs}
+          isAdmin={isAdmin}
+          canSync={canSync}
+        />
+      </Suspense>
     </DashboardShell>
   );
 }

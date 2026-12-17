@@ -7,11 +7,13 @@ import { displayNameOf } from "@/lib/userProfile";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { RoundAllocator } from "./round-allocator";
 import { AssignmentManager } from "./assignment-manager";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export default async function InterviewsPage() {
   const session = await getRequiredSession();
   const role = session.user.role;
-  const isAdmin = ['admin', 'system_admin'].includes(role);
+  const isAdmin = ["admin", "system_admin"].includes(role);
   const isInstructor = role === "instructor";
 
   if (!isAdmin && !isInstructor) {
@@ -31,9 +33,6 @@ export default async function InterviewsPage() {
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   if (sheetId) {
     try {
-      // These four reads are mutually independent — run them concurrently so
-      // one slow Sheets round-trip can't stack timeouts behind the others.
-      // Each reader catches its own errors and falls back to empty data.
       const [fetchedHeaders, fetchedRows, fetchedAssignments, fetchedUsers] = await Promise.all([
         readRegistrationHeaders(sheetId),
         readMainRegistrationSheet(sheetId),
@@ -42,31 +41,25 @@ export default async function InterviewsPage() {
       ]);
       headers = fetchedHeaders;
       interviewStatusColIndex = headers.findIndex((h) => String(h).toLowerCase().trim() === "interview");
-      // Allocation marker: a non-empty Round cell means the row was already
-      // allocated to a classroom (written by updateRoundStatuses, cleared by
-      // kick). The allocator hides such rows to prevent double-booking.
       roundColIndex = headers.findIndex((h) => String(h).toLowerCase().trim() === "round");
       rows = fetchedRows;
 
-      // Instructors only see rows covered by their own assignments.
       allAssignments = fetchedAssignments;
       instructorOptions = fetchedUsers
         .filter((u) => u.role === "instructor")
         .map((u) => ({ email: u.email, name: displayNameOf(u) }))
         .sort((a, b) => a.name.localeCompare(b.name));
-    } catch (error) {
-      console.error("Failed to fetch applicants:", error);
+    } catch {
       loadError = true;
     }
-  } else {
-    loadError = true;
   }
 
   if (loadError) {
     return (
       <DashboardShell role={session.user.role} name={session.user.name} title="Round Allocation Center">
-        <div className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300 animate-pop">
-          Error loading data.
+        <div className="glass-panel noise-overlay p-6 rounded-xl border border-rose-500/25 bg-rose-500/10">
+          <h3 className="text-sm font-semibold text-rose-300">Error loading data</h3>
+          <p className="mt-1 text-xs text-zinc-500">Unable to load applicants from the registration sheet. Please try again.</p>
         </div>
       </DashboardShell>
     );
@@ -94,20 +87,45 @@ export default async function InterviewsPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Round Allocation Center">
-      {isAdmin && (
-        <AssignmentManager
-          assignments={allAssignments}
-          instructorOptions={instructorOptions}
-          courseOptions={courseOptions}
-          universityOptions={universityOptions}
-          facultyOptions={facultyOptions}
-        />
-      )}
-      {isInstructor && myAssignments.length === 0 ? (
-        <div className="glass-panel p-6 text-sm text-zinc-400">
-          No interview assignments yet. Ask an admin to assign you to an interview round.
+      <div className="space-y-5">
+        {/* Header */}
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Round Allocation Center</h1>
+            <p className="mt-1 text-[11px] text-[var(--muted)]">
+              Review applicants, assign interview verdicts, and allocate students to classroom rounds.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link href="/interviews/schedule" className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] px-3 py-2 text-sm text-[var(--text)] transition-colors hover:bg-white/[0.06]">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7H3a2 2 0 00-2 2v4a2 2 0 002 2h4m18-6h-4a2 2 0 00-2 2v4a2 2 0 002 2h4m-16-2a2 2 0 01-2 2v4a2 2 0 002 2h4m-4 4v-4m0 0a2 2 0 112-2h4a2 2 0 012 2v4a2 2 0 01-2 2h4a2 2 0 01-2-2v-4z" /></svg> Schedule Slots
+            </Link>
+            <Button variant="ghost">Bulk Update</Button>
+          </div>
         </div>
-      ) : (
+
+        {/* Assignment manager (admin only) */}
+        {isAdmin && (
+          <div className="glass-panel noise-overlay p-5 mb-5">
+            <AssignmentManager
+              assignments={allAssignments}
+              instructorOptions={instructorOptions}
+              courseOptions={courseOptions}
+              universityOptions={universityOptions}
+              facultyOptions={facultyOptions}
+            />
+          </div>
+        )}
+
+        {/* Instructor empty state */}
+        {isInstructor && myAssignments.length === 0 && (
+          <div className="glass-panel noise-overlay p-6 rounded-xl border border-white/[0.05]">
+            <h3 className="text-sm font-semibold text-[var(--text)]">No interview assignments yet</h3>
+            <p className="mt-1 text-[11px] text-[var(--muted)]">Ask an admin to assign you to an interview round.</p>
+          </div>
+        )}
+
+        {/* Round allocator */}
         <RoundAllocator
           data={rows}
           headers={headers}
@@ -116,7 +134,7 @@ export default async function InterviewsPage() {
           role={role}
           lockedAssignments={isInstructor ? myAssignments : []}
         />
-      )}
+      </div>
     </DashboardShell>
   );
 }

@@ -4,7 +4,7 @@
 > This file is the live pulse of the repository. If reality and this file
 > disagree, fix the file in the same task.
 >
-> Verified: 2026-12-08, against the working tree.
+> Verified: 2026-12-17, against the working tree.
 
 ---
 
@@ -23,7 +23,16 @@ P6 guide route + P7 exam/certificate analytics (big pickle, `657f6ca`),
 docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 (big pickle, `e233afe`), student portal + reports (seaglass alpha,
 `885b60b`), Arabic/RTL + eligibility + notifications (big pickle,
-`3c2579a`). Working tree clean.
+`3c2579a`).
+
+P8 work merged on `main` ahead of `3c2579a` (commits `cefd7be` → `45d33d3`):
+DB migration layers 8–11, cron sync job, DB sync page + cron endpoint,
+English-only UI shell, persisted light/dark/system theme, mobile drawer,
+UI primitives (button/input/badge/dialog), sidebar dedup fix, DB Sync moved
+into Settings page. Working tree has 12 modified files pending commit
+(globals.css redesign + layout/shell rewrites for the UI/UX remodel).
+
+Working tree NOT clean — 12 files modified, uncommitted.
 
 ## ✅ Fully working (verified by tests / build passes)
 
@@ -259,8 +268,9 @@ docs/ committed (seaglass alpha, `91fa339`), task integrity flags
 - All feature reads/writes now use DB as source of truth; Sheets is a synchronized mirror.
 - `package.json` / `package-lock.json`: added `lokijs` + `@types/lokijs`.
 
-**Total: 66 suites / 579 tests green. eslint + tsc clean. Build green.**
+**Total: 67 suites / 584 tests green. eslint + tsc clean. Build green.**
 - 2026-12-14: Fixed JSX parse error and wired Bulk Import panel state/handler in `app/(dashboard)/quizzes/quiz-list-client.tsx` (`tsc --noEmit`, `eslint`, `npm test` green).
+- 2026-12-17: Fixed `app/globals.css` build failure — removed extra `}` after `.noise-overlay::after`, flattened nested `&` selectors in `.hud-ring`, removed `@utility` directive. `npx next build --webpack` green.
 
 ---
 

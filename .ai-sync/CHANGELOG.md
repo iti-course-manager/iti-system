@@ -4,6 +4,15 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## UI/UX Remodel + Build Fix (2026-12-17)
+- `app/globals.css`: redesigned design-system CSS — removed invalid `@utility` directive, flattened nested `&` selectors, removed extra `}` brace. `npx next build --webpack` green.
+- `components/layout/sidebar.tsx`: English-only labels, mobile drawer toggle with router, collapsed/expanded widths, theme-aware styling.
+- `components/layout/header.tsx`: English-only labels, theme-aware panel background, account dropdown styling.
+- `components/layout/mobile-nav.tsx`: English-only labels, mobile drawer navigation.
+- `components/layout/dashboard-shell.tsx`: English-only layout shell.
+- `components/ui/button.tsx`: UI primitive button component.
+- `app/(dashboard)/admin/page.tsx`, `app/(dashboard)/classroom/page.tsx`, `app/(dashboard)/grades/page.tsx`, `app/(dashboard)/interviews/page.tsx`, `app/(dashboard)/quizzes/page.tsx`, `app/(dashboard)/students/monitor/page.tsx`: rewritten for English-only, light/dark theme, mobile-responsive design.
+
 ## DB Migration — Complete (2026-12-15)
 - `lib/db.ts`: LokiJS embedded database (pure JS, no native compilation). 14 collections mapped to former Sheets tabs.
 - `lib/db.test.ts`: 9 tests — singleton, all collections, unique indexes, insert/read, disk persistence.

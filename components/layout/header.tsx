@@ -25,7 +25,6 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Profile dropdown: click-outside + Escape to close.
   useEffect(() => {
     if (!menuOpen) return;
     const onPointerDown = (event: MouseEvent) => {
@@ -44,10 +43,10 @@ export function Header({
 
   return (
     <motion.header
-      initial={{ opacity: 0, y: -8 }}
+      initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] px-3 backdrop-blur-md sm:px-6"
+      className="sticky top-0 z-40 flex h-16 items-center justify-between gap-1 border-b border-[var(--border-subtle)] bg-[var(--panel)] px-3 backdrop-blur-md sm:px-6"
     >
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <MobileNav role={role as UserRole} name={name} />
@@ -88,7 +87,7 @@ export function Header({
             <div
               role="menu"
               aria-label="Account"
-              className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel)] shadow-xl"
+              className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel)] shadow-2xl"
             >
               <div className="border-b border-[var(--border-subtle)] px-3 py-2.5">
                 <p className="truncate text-sm font-semibold text-[var(--text)]">{name || "Signed in"}</p>

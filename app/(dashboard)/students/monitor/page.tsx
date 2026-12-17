@@ -9,6 +9,7 @@ import {
 import { filterRoundTabs } from "@/lib/googleSheets";
 import { getAllCertificates } from "@/lib/certificateStore";
 import { buildStudentCareers } from "@/lib/studentCareer";
+import { Button } from "@/components/ui/button";
 import { MonitorTable } from "./monitor-table";
 
 type RawApplication = {
@@ -261,12 +262,26 @@ export default async function StudentMonitorPage() {
 
   return (
     <DashboardShell role={role} name={session.user.name} title="Student Monitor">
-      <MonitorTable
-        careers={careers}
-        courseOptions={courseOptions}
-        universityOptions={universityOptions}
-        facultyOptions={facultyOptions}
-      />
+      <div className="space-y-5">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Student Monitor</h1>
+            <p className="mt-1 text-[11px] text-[var(--muted)]">
+              Staff 360° view across all rounds with attendance, grades, and status.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost">Export to Excel</Button>
+          </div>
+        </div>
+
+        <MonitorTable
+          careers={careers}
+          courseOptions={courseOptions}
+          universityOptions={universityOptions}
+          facultyOptions={facultyOptions}
+        />
+      </div>
     </DashboardShell>
   );
 }
