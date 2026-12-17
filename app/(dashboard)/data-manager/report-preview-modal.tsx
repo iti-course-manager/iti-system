@@ -55,7 +55,10 @@ export function ReportPreviewModal({
   };
 
   return (
-    <Dialog open={Boolean(report)} onClose={onClose} title={report.title}>
+    <Dialog open={Boolean(report)} onClose={onClose} title={report.title} className="max-w-4xl">
+      {report.subtitle && (
+        <p className="mb-3 text-xs text-[var(--muted)]">{report.subtitle}</p>
+      )}
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {report.summary.length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

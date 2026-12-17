@@ -55,9 +55,7 @@ export async function exportStudentsToExcelAction(careers: StudentCareer[]): Pro
       c.enrollments.map((e) => e.round).join("; ") || "",
       c.enrollments.map((e) => e.status).join("; ") || "",
       c.enrollments.map((e) => e.finalStatus).join("; ") || "",
-      c.summary.coursePasses + c.summary.courseFails > 0
-        ? c.enrollments.reduce((s, e) => s + e.presentDays, 0)
-        : "",
+      c.enrollments.reduce((s, e) => s + e.presentDays, 0),
       c.enrollments.reduce((s, e) => s + e.totalDays, 0),
       `${attendancePct}%`,
       c.enrollments.map((e) => e.projectGrade).join("; ") || "",

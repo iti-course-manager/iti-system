@@ -17,7 +17,28 @@ export default async function ExamPage() {
 
   return (
     <DashboardShell role={role} name={session.user.name} title="Exam Kiosk">
-      <ExamStartForm quizzes={quizzes as QuizDefinition[]} />
+      <div className="space-y-5">
+        <div className="glass-panel hud-brackets mesh-crimson p-5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+                ASSESSMENT KIOSK // LIVE EXAM
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+                Interview Exam Kiosk
+              </h1>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Launch timed applicant assessments backed by versioned question banks and screen-focus telemetry.
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-4 py-2 text-center">
+              <p className="font-mono text-lg font-bold text-[var(--telemetry)]">{quizzes.length}</p>
+              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Quiz Banks</p>
+            </div>
+          </div>
+        </div>
+        <ExamStartForm quizzes={quizzes as QuizDefinition[]} />
+      </div>
     </DashboardShell>
   );
 }

@@ -12,7 +12,20 @@ export default async function AdminSettingsPage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Settings">
-      <SettingsClient />
+      <div className="space-y-5">
+        <div className="glass-panel hud-brackets mesh-crimson p-5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+            SYSTEM CONFIGURATION // ENV &amp; DATA SYNC
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+            Environment &amp; Database Controls
+          </h1>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            Manage runtime environment variables, restart the local server, and synchronize the embedded DB with Google Sheets.
+          </p>
+        </div>
+        <SettingsClient />
+      </div>
     </DashboardShell>
   );
 }

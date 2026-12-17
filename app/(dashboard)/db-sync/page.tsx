@@ -19,7 +19,20 @@ export default async function DbSyncPage() {
 
   return (
     <DashboardShell role={role} name={session.user.name} title="DB Sync">
-      <DbSyncPanel />
+      <div className="space-y-5">
+        <div className="glass-panel hud-brackets mesh-crimson p-5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+            DATABASE ENGINE // SHEETS MIRROR
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+            Database ↔ Sheets Sync
+          </h1>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            Monitor embedded LokiJS persistence, trigger manual push/pull sync jobs, and inspect live mirror status.
+          </p>
+        </div>
+        <DbSyncPanel />
+      </div>
     </DashboardShell>
   );
 }

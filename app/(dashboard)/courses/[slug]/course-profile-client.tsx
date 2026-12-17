@@ -1,0 +1,737 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import {
+  ArrowLeft,
+  BookOpen,
+  CalendarCheck,
+  Clock,
+  Download,
+  Edit3,
+  ExternalLink,
+  FileText,
+  GraduationCap,
+  Layers,
+  Link2,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { formatFileSize, type CourseProfile } from "@/lib/courseProfile";
+import { EntityReportMenu } from "@/components/ui/entity-report-menu";
+import type { EntityReportSpec } from "@/lib/entityReportPdf";
+import {
+  addCourseLinkResourceAction,
+  removeCourseResourceAction,
+  saveCourseProfileAction,
+} from "../actions";
+
+export type CourseRoundStudentRow = {
+  name: string;
+  phone: string;
+  presentDays: number;
+  taskSum: number;
+  projectGrade: number;
+  examGrade: number;
+  bonus: number;
+  total: number;
+  status: string;
+};
+
+export type CourseRoundDetail = {
+  round: string;
+  finalized: boolean;
+  finalizedAt: string;
+  totalStudents: number;
+  passCount: number;
+  activeCount: number;
+  disqualifiedCount: number;
+  students: CourseRoundStudentRow[];
+};
+
+type CourseTab = "overview" | "rounds" | "resources";
+
+export function CourseProfileClient({
+  initialProfile,
+  rounds,
+  totalApplicants,
+  canEdit,
+  showApplicants = true,
+  viewerName,
+}: {
+  initialProfile: CourseProfile;
+  rounds: CourseRoundDetail[];
+  totalApplicants: number;
+  canEdit: boolean;
+  showApplicants?: boolean;
+  viewerName: string;
+}) {
+  const router = useRouter();
+  const [profile, setProfile] = useState<CourseProfile>(initialProfile);
+  const [tab, setTab] = useState<CourseTab>("overview");
+  const [editing, setEditing] = useState(false);
+
+  // Editable form fields
+  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [category, setCategory] = useState(profile.category);
+  const [durationHours, setDurationHours] = useState(profile.durationHours);
+  const [description, setDescription] = useState(profile.description);
+  const [syllabus, setSyllabus] = useState(profile.syllabus);
+  const [notes, setNotes] = useState(profile.notes);
+
+  const [prevInitial, setPrevInitial] = useState(initialProfile);
+  if (prevInitial !== initialProfile) {
+    setPrevInitial(initialProfile);
+    setProfile(initialProfile);
+    if (!editing) {
+      setDisplayName(initialProfile.displayName);
+      setCategory(initialProfile.category);
+      setDurationHours(initialProfile.durationHours);
+      setDescription(initialProfile.description);
+      setSyllabus(initialProfile.syllabus);
+      setNotes(initialProfile.notes);
+    }
+  }
+
+  const cancelEditing = () => {
+    setDisplayName(profile.displayName);
+    setCategory(profile.category);
+    setDurationHours(profile.durationHours);
+    setDescription(profile.description);
+    setSyllabus(profile.syllabus);
+    setNotes(profile.notes);
+    setEditing(false);
+  };
+
+  // Resource upload / link state
+  const [linkName, setLinkName] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const totalEnrolled = rounds.reduce((s, r) => s + r.totalStudents, 0);
+  const totalPass = rounds.reduce((s, r) => s + r.passCount, 0);
+  const passRate = totalEnrolled > 0 ? Math.round((totalPass / totalEnrolled) * 100) : 0;
+
+  const buildCourseReport = (): EntityReportSpec => ({
+    filename: `course-${profile.displayName}`,
+    category: "Course Profile Report",
+    title: profile.displayName,
+    subtitle: [profile.category, profile.durationHours].filter(Boolean).join(" · ") || "ITI Course",
+    generatedBy: viewerName,
+    metadata: [
+      { label: "Canonical Key", value: profile.course },
+      { label: "Category / Track", value: profile.category || "—" },
+      { label: "Duration", value: profile.durationHours || "—" },
+      { label: "Last Updated", value: profile.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : "—" },
+    ],
+    kpis: [
+      ...(showApplicants ? [{ label: "Applicants", value: String(totalApplicants) }] : []),
+      { label: "Rounds Run", value: String(rounds.length) },
+      { label: "Total Enrolled", value: String(totalEnrolled) },
+      { label: "Pass Rate", value: `${passRate}%` },
+    ],
+    notes: [
+      { heading: "Course Overview", body: profile.description },
+      { heading: "Syllabus & Curriculum", body: profile.syllabus },
+      ...(canEdit ? [{ heading: "Internal Guidelines / Notes", body: profile.notes }] : []),
+    ],
+    tables: [
+      {
+        title: `Rounds History (${rounds.length})`,
+        headers: ["Round", "Status", "Students", "Pass", "Active", "Disqualified"],
+        rows: rounds.map((r) => [
+          r.round,
+          r.finalized ? "Finalized" : "Active",
+          String(r.totalStudents),
+          String(r.passCount),
+          String(r.activeCount),
+          String(r.disqualifiedCount),
+        ]),
+      },
+      {
+        title: `Course Files & Resources (${profile.resources.length})`,
+        headers: canEdit ? ["Name", "Type", "Uploaded By", "URL / File"] : ["Name", "Type", "URL / File"],
+        rows: profile.resources.map((res) =>
+          canEdit
+            ? [
+                res.name,
+                res.kind.toUpperCase(),
+                res.uploadedBy,
+                res.kind === "link" ? res.url : formatFileSize(res.sizeBytes) || "File",
+              ]
+            : [
+                res.name,
+                res.kind.toUpperCase(),
+                res.kind === "link" ? res.url : formatFileSize(res.sizeBytes) || "File",
+              ],
+        ),
+      },
+    ],
+  });
+
+  const buildRoundReport = (r: CourseRoundDetail): EntityReportSpec => ({
+    filename: `round-${r.round}`,
+    category: "Round Performance Report",
+    title: r.round,
+    subtitle: `Course: ${profile.displayName} · ${r.finalized ? "Finalized" : "Active Round"}`,
+    generatedBy: viewerName,
+    metadata: [
+      { label: "Course", value: profile.displayName },
+      { label: "Round Status", value: r.finalized ? `Finalized (${r.finalizedAt || "Locked"})` : "Active" },
+    ],
+    kpis: [
+      { label: "Total Students", value: String(r.totalStudents) },
+      { label: "Pass", value: String(r.passCount) },
+      { label: "Active", value: String(r.activeCount) },
+      { label: "Disqualified", value: String(r.disqualifiedCount) },
+    ],
+    tables: [
+      {
+        title: `Student Roster (${r.students.length})`,
+        headers: canEdit
+          ? ["Student", "Phone", "Present", "Tasks", "Project", "Exam", "Bonus", "Total", "Status"]
+          : ["Student", "Present", "Tasks", "Project", "Exam", "Bonus", "Total", "Status"],
+        rows: r.students.map((s) =>
+          canEdit
+            ? [
+                s.name,
+                s.phone || "—",
+                String(s.presentDays),
+                String(s.taskSum),
+                String(s.projectGrade),
+                String(s.examGrade),
+                String(s.bonus),
+                String(s.total),
+                s.status,
+              ]
+            : [
+                s.name,
+                String(s.presentDays),
+                String(s.taskSum),
+                String(s.projectGrade),
+                String(s.examGrade),
+                String(s.bonus),
+                String(s.total),
+                s.status,
+              ],
+        ),
+      },
+    ],
+  });
+
+  const handleSaveDetails = (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    startTransition(async () => {
+      const res = await saveCourseProfileAction({
+        course: profile.course,
+        displayName,
+        category,
+        durationHours,
+        description,
+        syllabus,
+        notes,
+      });
+      if (!res.success) {
+        setMsg({ text: res.error, type: "error" });
+        return;
+      }
+      setProfile(res.profile);
+      setEditing(false);
+      setMsg({ text: "Course profile saved.", type: "success" });
+      router.refresh();
+    });
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setMsg(null);
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append("course", profile.course);
+      form.append("file", file);
+      const res = await fetch("/api/course-files", { method: "POST", body: form });
+      const data = (await res.json()) as { success?: boolean; error?: string; profile?: CourseProfile };
+      if (!res.ok || !data.success || !data.profile) {
+        setMsg({ text: data.error || "File upload failed.", type: "error" });
+        return;
+      }
+      setProfile(data.profile);
+      setMsg({ text: `Uploaded "${file.name}".`, type: "success" });
+      router.refresh();
+    } catch {
+      setMsg({ text: "File upload failed.", type: "error" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleAddLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    startTransition(async () => {
+      const res = await addCourseLinkResourceAction({
+        course: profile.course,
+        name: linkName,
+        url: linkUrl,
+      });
+      if (!res.success) {
+        setMsg({ text: res.error, type: "error" });
+        return;
+      }
+      setProfile(res.profile);
+      setLinkName("");
+      setLinkUrl("");
+      setMsg({ text: "Resource link added.", type: "success" });
+      router.refresh();
+    });
+  };
+
+  const handleRemoveResource = (resourceId: string) => {
+    if (!window.confirm("Remove this resource from the course?")) return;
+    setMsg(null);
+    startTransition(async () => {
+      const res = await removeCourseResourceAction({ course: profile.course, resourceId });
+      if (!res.success) {
+        setMsg({ text: res.error, type: "error" });
+        return;
+      }
+      setProfile(res.profile);
+      setMsg({ text: "Resource removed.", type: "success" });
+      router.refresh();
+    });
+  };
+
+  const tabs: { id: CourseTab; label: string; count?: number }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "rounds", label: "Rounds", count: rounds.length },
+    { id: "resources", label: "Files & Resources", count: profile.resources.length },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Top Action Bar */}
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-2">
+        <Link href="/courses" className="btn-ghost h-9 px-3 text-xs">
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Courses
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => (editing ? cancelEditing() : setEditing(true))}
+              className="btn-ghost h-9 px-3.5 text-xs"
+            >
+              {editing ? <X className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+              {editing ? "Cancel Edit" : "Edit Course Details"}
+            </button>
+          )}
+          <EntityReportMenu label="Course Report" buildSpec={buildCourseReport} />
+        </div>
+      </div>
+
+      {/* Course Hero */}
+      <div className="glass-panel hud-brackets mesh-crimson p-5 sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              {profile.category && (
+                <span className="rounded-md border border-[var(--telemetry)]/30 bg-[var(--telemetry)]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--telemetry)]">
+                  {profile.category}
+                </span>
+              )}
+              {profile.durationHours && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] text-[var(--text)]">
+                  <Clock className="h-3 w-3 text-emerald-400" /> {profile.durationHours}
+                </span>
+              )}
+            </div>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
+              {profile.displayName}
+            </h2>
+            <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+              {profile.description || "No course description added yet. Admins can edit course details and attach files below."}
+            </p>
+          </div>
+
+          <div className={`grid grid-cols-2 gap-2 ${showApplicants ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {showApplicants && (
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+                <p className="font-mono text-lg font-bold text-[var(--text)]">{totalApplicants}</p>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Applicants</p>
+              </div>
+            )}
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+              <p className="font-mono text-lg font-bold text-[var(--text)]">{rounds.length}</p>
+              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Rounds</p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+              <p className="font-mono text-lg font-bold text-[var(--text)]">{totalEnrolled}</p>
+              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Enrolled</p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+              <p className="font-mono text-lg font-bold text-emerald-300">{passRate}%</p>
+              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Pass Rate</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {msg && (
+        <div
+          role="alert"
+          className={`rounded-xl border p-3 text-xs font-medium animate-pop ${
+            msg.type === "success"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+          }`}
+        >
+          {msg.text}
+        </div>
+      )}
+
+      {/* Inline Edit Form (Admin / System Admin only) */}
+      {canEdit && editing && (
+        <form onSubmit={handleSaveDetails} className="glass-panel hud-brackets space-y-4 p-5">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+            Edit Course Profile
+          </h2>
+          <div className="grid gap-3 md:grid-cols-3">
+            <div>
+              <label htmlFor="course-display-name" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                Display Name
+              </label>
+              <input
+                id="course-display-name"
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="field-dark"
+              />
+            </div>
+            <div>
+              <label htmlFor="course-category" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                Category / Track
+              </label>
+              <input
+                id="course-category"
+                type="text"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="e.g. Web, AI, Networks"
+                className="field-dark"
+              />
+            </div>
+            <div>
+              <label htmlFor="course-duration" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                Duration
+              </label>
+              <input
+                id="course-duration"
+                type="text"
+                value={durationHours}
+                onChange={(e) => setDurationHours(e.target.value)}
+                placeholder="e.g. 60 hrs / 4 weeks"
+                className="field-dark"
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="course-description" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+              Description / Overview
+            </label>
+            <textarea
+              id="course-description"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="field-dark"
+            />
+          </div>
+          <div>
+            <label htmlFor="course-syllabus" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+              Syllabus &amp; Curriculum Outline
+            </label>
+            <textarea
+              id="course-syllabus"
+              rows={5}
+              value={syllabus}
+              onChange={(e) => setSyllabus(e.target.value)}
+              placeholder="List modules, weekly topics, labs, and final project requirements…"
+              className="field-dark"
+            />
+          </div>
+          <div>
+            <label htmlFor="course-notes" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+              Internal Guidelines &amp; Notes
+            </label>
+            <textarea
+              id="course-notes"
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Prerequisites, instructor guidelines, grading tips…"
+              className="field-dark"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={cancelEditing} className="btn-ghost h-9 px-4 text-xs">
+              Cancel
+            </button>
+            <button type="submit" disabled={isPending} className="btn-blood h-9 px-5 text-xs">
+              <Save className="h-3.5 w-3.5" /> {isPending ? "Saving…" : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Animated Tabs */}
+      <div
+        role="tablist"
+        aria-label="Course sections"
+        className="print:hidden isolate inline-flex flex-wrap gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--panel)] p-1"
+      >
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.id)}
+              className={`relative inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                active ? "text-[var(--theme-accent)]" : "text-[var(--muted)] hover:text-[var(--text)]"
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="course-profile-tab-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 -z-10 rounded-lg bg-itiAccent/15 ring-1 ring-inset ring-itiAccent/30"
+                />
+              )}
+              <span>{t.label}</span>
+              {typeof t.count === "number" && (
+                <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px]">
+                  {t.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab 1: Overview */}
+      {tab === "overview" && (
+        <div className={`grid gap-4 ${canEdit || profile.notes ? "lg:grid-cols-2" : ""}`}>
+          <div className="glass-panel p-5 space-y-2">
+            <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+              <BookOpen className="h-4 w-4 text-[var(--telemetry)]" /> Syllabus &amp; Curriculum
+            </h2>
+            <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+              {profile.syllabus || "No syllabus added yet."}
+            </p>
+          </div>
+          {(canEdit || profile.notes) && (
+            <div className="glass-panel p-5 space-y-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+                <FileText className="h-4 w-4 text-amber-400" /> Internal Notes &amp; Guidelines
+              </h2>
+              <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                {profile.notes || "No internal guidelines added yet."}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 2: All Rounds Made for This Course */}
+      {(tab === "overview" || tab === "rounds") && (
+        <section className="space-y-3">
+          <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+            <Layers className="h-4 w-4 text-[var(--theme-accent)]" />
+            All Rounds for {profile.displayName} ({rounds.length})
+          </h2>
+
+          {rounds.length === 0 ? (
+            <div className="glass-panel p-6 text-center text-xs text-[var(--muted)]">
+              No rounds have been created for this course yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {rounds.map((r) => {
+                const rPassPct =
+                  r.totalStudents > 0 ? Math.round((r.passCount / r.totalStudents) * 100) : 0;
+                return (
+                  <div
+                    key={r.round}
+                    className="glass-panel hud-ring flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-bold text-[var(--text)]">{r.round}</h3>
+                        <span
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                            r.finalized
+                              ? "border-sky-500/30 bg-sky-500/15 text-sky-300"
+                              : "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                          }`}
+                        >
+                          {r.finalized ? "Finalized" : "Active"}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-xs text-[var(--muted)]">
+                        <span>Total: <strong className="text-[var(--text)]">{r.totalStudents}</strong></span>
+                        <span>Pass: <strong className="text-emerald-300">{r.passCount}</strong></span>
+                        <span>Active: <strong className="text-[var(--text)]">{r.activeCount}</strong></span>
+                        <span>Disqualified: <strong className="text-rose-300">{r.disqualifiedCount}</strong></span>
+                        <span>Pass Rate: <strong className="text-[var(--telemetry)]">{rPassPct}%</strong></span>
+                      </div>
+                    </div>
+
+                    <div className="print:hidden flex flex-wrap items-center gap-2">
+                      {!r.finalized && (
+                        <Link
+                          href={`/classroom?round=${encodeURIComponent(r.round)}`}
+                          className="btn-ghost h-8 px-3 text-xs"
+                        >
+                          <CalendarCheck className="h-3.5 w-3.5" /> Classroom
+                        </Link>
+                      )}
+                      <Link
+                        href={`/grades?round=${encodeURIComponent(r.round)}`}
+                        className="btn-ghost h-8 px-3 text-xs"
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" /> Grades
+                      </Link>
+                      <EntityReportMenu
+                        label="Round Report"
+                        variant="primary"
+                        size="sm"
+                        buildSpec={() => buildRoundReport(r)}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Tab 3: Files & Resources */}
+      {(tab === "overview" || tab === "resources") && (
+        <section className="glass-panel p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+              <FileText className="h-4 w-4 text-[var(--telemetry)]" />
+              Course Files &amp; Resources ({profile.resources.length})
+            </h2>
+            {canEdit && (
+              <label className="btn-blood h-9 cursor-pointer px-3.5 text-xs">
+                <Upload className="h-3.5 w-3.5" />
+                {uploading ? "Uploading…" : "Upload File"}
+                <input
+                  type="file"
+                  disabled={uploading}
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+
+          {canEdit && (
+            <form onSubmit={handleAddLink} className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
+              <input
+                type="text"
+                required
+                aria-label="Resource title"
+                value={linkName}
+                onChange={(e) => setLinkName(e.target.value)}
+                placeholder="Resource title (e.g. Slides Drive Folder)"
+                className="field-dark"
+              />
+              <input
+                type="url"
+                required
+                aria-label="Resource URL"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://…"
+                className="field-dark"
+              />
+              <button type="submit" disabled={isPending} className="btn-ghost h-11 px-4 text-xs">
+                <Plus className="h-3.5 w-3.5" /> Add Link
+              </button>
+            </form>
+          )}
+
+          {profile.resources.length === 0 ? (
+            <p className="py-4 text-center text-xs text-[var(--muted)]">
+              No files or links attached to this course yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {profile.resources.map((res) => (
+                <div key={res.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] text-[var(--telemetry)]">
+                      {res.kind === "file" ? <FileText className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[var(--text)]">{res.name}</p>
+                      <p className="text-[11px] text-[var(--muted)]">
+                        {res.kind === "file" ? formatFileSize(res.sizeBytes) || "File" : "External Link"}
+                        {res.uploadedBy ? ` · Added by ${res.uploadedBy}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={res.url}
+                      target={res.kind === "link" ? "_blank" : undefined}
+                      rel={res.kind === "link" ? "noopener noreferrer" : undefined}
+                      className="btn-ghost h-8 px-3 text-xs"
+                    >
+                      {res.kind === "file" ? (
+                        <>
+                          <Download className="h-3.5 w-3.5" /> Download
+                        </>
+                      ) : (
+                        <>
+                          <ExternalLink className="h-3.5 w-3.5" /> Open
+                        </>
+                      )}
+                    </a>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveResource(res.id)}
+                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"
+                        aria-label={`Remove ${res.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

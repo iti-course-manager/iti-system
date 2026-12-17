@@ -4,7 +4,7 @@ import { useState, use } from "react";
 import { resetPasswordAction } from "./actions";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 
 export default function ResetPasswordPage({
   searchParams,
@@ -12,7 +12,7 @@ export default function ResetPasswordPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const params = use(searchParams);
-  const token = params.token;
+  const token = String(params.token ?? "").trim();
 
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState<
@@ -22,14 +22,22 @@ export default function ResetPasswordPage({
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-red-200 bg-red-900/20 shadow-xl">
-          <p>Invalid or missing reset token.</p>
-          <Link
-            href="/forgot-password"
-            className="text-sm underline mt-4 inline-block"
-          >
-            Request a new one
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg)] p-6 text-[var(--text)]">
+        <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
+          <div className="bg-ambient-grid absolute inset-0 opacity-70" />
+          <div className="absolute -left-24 top-[-10rem] h-[34rem] w-[34rem] rounded-full bg-[var(--theme-accent)]/[0.11] blur-[140px]" />
+          <div className="absolute bottom-[-10rem] right-[-6rem] h-[30rem] w-[30rem] rounded-full bg-[var(--telemetry)]/[0.08] blur-[140px]" />
+        </div>
+
+        <div className="glass-panel hud-brackets relative w-full max-w-md animate-pop p-7 text-center sm:p-8">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+            OPERATOR ACCESS // RECOVERY
+          </p>
+          <p role="alert" className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
+            Invalid or missing reset token.
+          </p>
+          <Link href="/forgot-password" className="btn-ghost mt-4 h-10 w-full text-xs">
+            <ArrowLeft className="h-3.5 w-3.5" /> Request a new reset link
           </Link>
         </div>
       </div>
@@ -41,65 +49,83 @@ export default function ResetPasswordPage({
     setStatus("loading");
     setErrorMessage("");
 
-    const res = await resetPasswordAction(token, password);
-    if (res.success) {
-      setStatus("success");
-    } else {
+    try {
+      const res = await resetPasswordAction(token, password);
+      if (res.success) {
+        setStatus("success");
+      } else {
+        setStatus("error");
+        setErrorMessage(res.error || "Something went wrong.");
+      }
+    } catch {
       setStatus("error");
-      setErrorMessage(res.error || "Something went wrong.");
+      setErrorMessage("Network error. Please try again.");
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-white mb-2">{APP_NAME}</h1>
-          <p className="text-slate-400">Set a new password</p>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg)] p-6 text-[var(--text)]">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
+        <div className="bg-ambient-grid absolute inset-0 opacity-70" />
+        <div className="absolute -left-24 top-[-10rem] h-[34rem] w-[34rem] rounded-full bg-[var(--theme-accent)]/[0.11] blur-[140px]" />
+        <div className="absolute bottom-[-10rem] right-[-6rem] h-[30rem] w-[30rem] rounded-full bg-[var(--telemetry)]/[0.08] blur-[140px]" />
+      </div>
+
+      <div className="glass-panel hud-brackets relative w-full max-w-md animate-pop p-7 sm:p-8">
+        <div className="mb-6">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+            OPERATOR ACCESS // RECOVERY
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+            Set a new password
+          </h1>
+          <p className="mt-1 text-xs text-[var(--muted)]">{APP_NAME}</p>
         </div>
 
         {status === "success" ? (
-          <div className="text-center space-y-4">
-            <div className="bg-green-900/50 border border-green-800 text-green-200 p-4 rounded-lg flex flex-col items-center gap-2">
+          <div className="space-y-4 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300 animate-pop">
               <CheckCircle2 className="h-6 w-6" />
               <p>Your password has been successfully reset.</p>
             </div>
-            <Link
-              href="/login"
-              className="block w-full py-2 bg-itiAccent text-white rounded-lg hover:brightness-110 transition"
-            >
+            <Link href="/login" className="btn-blood h-10 w-full text-xs">
               Login to your account
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {status === "error" && (
-              <div className="bg-red-900/50 border border-red-800 text-red-200 p-3 rounded-lg text-sm text-center">
+              <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-center text-xs font-medium text-rose-300 animate-pop">
                 {errorMessage}
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">
+              <label htmlFor="reset-password" className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                 New Password
               </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 text-white rounded-lg py-2 px-3 focus:ring-2 focus:ring-accent focus:outline-none"
-                placeholder="Enter new password"
-              />
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+                <input
+                  id="reset-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="field-dark focus:field-dark-focus pl-10 py-2.5"
+                  placeholder="Minimum 8 characters"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--muted)]">Must be at least 8 characters long.</p>
             </div>
 
             <button
               type="submit"
               disabled={status === "loading"}
-              className="w-full bg-itiAccent text-white rounded-lg py-2.5 font-medium hover:brightness-110 transition-colors disabled:opacity-50"
+              className="btn-blood h-11 w-full text-sm disabled:opacity-50"
             >
-              {status === "loading" ? "Saving..." : "Reset Password"}
+              {status === "loading" ? "Saving…" : "Reset Password"}
             </button>
           </form>
         )}

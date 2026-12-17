@@ -1,23 +1,41 @@
 "use server";
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { revalidateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 
+function tokensMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
 export async function resetPasswordAction(token: string, newPasswordPlain: string) {
   try {
+    const cleanToken = String(token || "").trim();
+    if (!cleanToken) {
+      return { success: false, error: "Invalid or expired token." };
+    }
+    if (typeof newPasswordPlain !== "string" || newPasswordPlain.length < 8 || newPasswordPlain.length > 128) {
+      return { success: false, error: "Password must be between 8 and 128 characters." };
+    }
+
     const users = await getSystemUsers();
-    
-    // Find user with matching token
-    const user = users.find(u => u.resetToken === token);
-    
+    const tokenHash = createHash("sha256").update(cleanToken).digest("hex");
+
+    // Find user with matching hashed token using constant-time comparison
+    const user = users.find((u) => u.resetToken && tokensMatch(u.resetToken, tokenHash));
+
     if (!user) {
       return { success: false, error: "Invalid or expired token." };
     }
-    
-    // Check expiry
-    if (!user.tokenExpiry || new Date(user.tokenExpiry) < new Date()) {
+
+    // Check expiry (fail closed on missing or unparseable timestamps)
+    const expMs = user.tokenExpiry ? Date.parse(user.tokenExpiry) : NaN;
+    if (!Number.isFinite(expMs) || expMs < Date.now()) {
       return { success: false, error: "Token has expired. Please request a new password reset." };
     }
     

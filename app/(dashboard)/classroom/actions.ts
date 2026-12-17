@@ -19,6 +19,7 @@ import { authOptions } from "@/lib/auth";
 import { invalidateUsersCache } from "@/lib/users";
 import { NOT_PRESENT } from "@/lib/attendance";
 import { buildSyncUpdateEvent } from "@/lib/sseSync";
+import { asSheetText } from "@/lib/validators";
 
 type StudentSyncData = {
   attendance: Record<string, string>;
@@ -53,6 +54,15 @@ export async function syncStudentRowAction(
     if (!session || (!isAdmin && !isScopedEditor)) {
       throw new Error("Unauthorized: Cannot modify data for this round");
     }
+    if (isSystemTab(roundName)) {
+      return { success: false, error: "System tabs cannot be modified from Classroom" };
+    }
+    if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+      return { success: false, error: "Invalid student row number" };
+    }
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: "This round is finalized and read-only" };
+    }
 
     const sheets = await getAuthClient();
 
@@ -81,15 +91,23 @@ export async function syncStudentRowAction(
       if (colIdx === -1) return;
       updates.push({
         range: `'${roundName}'!${getColumnLetter(colIdx)}${rowNumber}`,
-        values: [[value]],
+        values: [[asSheetText(value)]],
       });
     };
 
+    const isAllowedDayHeader = (h: string) => h.startsWith("day ") || h.includes("attendance day");
+    const isAllowedTaskHeader = (h: string) =>
+      !h.includes("source") && (h.startsWith("task ") || (h.includes("task") && /\d/.test(h)));
+
     for (const [day, value] of Object.entries(data.attendance ?? {})) {
-      pushCell(findCol(day), String(value ?? ""));
+      const normalized = day.toLowerCase().trim();
+      if (!isAllowedDayHeader(normalized)) continue;
+      pushCell(findCol(normalized), String(value ?? ""));
     }
     for (const [task, value] of Object.entries(data.tasks ?? {})) {
-      pushCell(findCol(task), String(value ?? ""));
+      const normalized = task.toLowerCase().trim();
+      if (!isAllowedTaskHeader(normalized)) continue;
+      pushCell(findCol(normalized), String(value ?? ""));
     }
     pushCell(headers.findIndex((h) => h.includes("project")), String(data.projectGrade ?? ""));
     pushCell(findFinalQuizCol(), String(data.quizGrade ?? ""));
@@ -147,6 +165,9 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
     const session = await getServerSession(authOptions);
     const authError = structureAuthError(session, roundName);
     if (authError) throw new Error(authError);
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    }
 
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
@@ -233,6 +254,9 @@ export async function removeRoundColumnAction(roundName: string, kind: Structure
     const session = await getServerSession(authOptions);
     const authError = structureAuthError(session, roundName);
     if (authError) throw new Error(authError);
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    }
 
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
@@ -288,6 +312,12 @@ export async function deleteRoundAction(roundName: string) {
     if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
       throw new Error("Unauthorized: Only admins can delete rounds");
     }
+    if (isSystemTab(roundName)) {
+      throw new Error("System tabs cannot be deleted");
+    }
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      throw new Error("Finalized rounds cannot be deleted");
+    }
 
     const tabs = await getAllTabsWithIds();
     const tab = tabs.find(t => t.title === roundName);
@@ -330,6 +360,12 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
       throw new Error("Unauthorized: Only admins can kick students");
     }
+    if (isSystemTab(activeRound)) {
+      throw new Error("System tabs cannot be modified");
+    }
+    if (isRoundFinalized(await getFinalizedRounds(), activeRound)) {
+      throw new Error("Finalized rounds cannot be modified");
+    }
 
     const sheets = await getAuthClient();
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
@@ -340,13 +376,14 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     const roundTab = tabs.find(t => t.title === activeRound);
     if (!roundTab) throw new Error("Round tab not found");
 
-    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:ZZ`);
 
     const target = normPhone(phone);
     if (!target) {
       return { success: false, error: "Student has no phone number on record" };
     }
-    const roundRowIndex = roundRows.findIndex(row =>
+    const roundRowIndex = roundRows.findIndex((row, idx) =>
+      idx >= 1 &&
       row.some(c => {
         const n = normPhone(c);
         return n !== "" && n === target;
@@ -383,12 +420,14 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     if (roundColIndex !== -1) {
       // readMainRegistrationSheet excludes the header row, so row j maps to sheet row j + 2
       const mainRows = await readMainRegistrationSheet(spreadsheetId);
-      const mainRowIndex = mainRows.findIndex(row =>
-        row.some(cell => {
+      const mainRowIndex = mainRows.findIndex(row => {
+        const inRound = String(row[roundColIndex] || "").trim() === activeRound;
+        if (!inRound) return false;
+        return row.some(cell => {
           const n = normPhone(cell);
           return n !== "" && n === target;
-        }),
-      );
+        });
+      });
 
       if (mainRowIndex !== -1) {
         const colLetter = getColumnLetter(roundColIndex);
@@ -440,12 +479,15 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     if (isSystemTab(activeRound)) {
       throw new Error("System tabs cannot be modified as rounds");
     }
+    if (isRoundFinalized(await getFinalizedRounds(), activeRound)) {
+      return { success: false, error: `Round "${activeRound}" is finalized and read-only` };
+    }
 
     const sheets = await getAuthClient();
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
 
-    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:ZZ`);
     if (roundRows.length === 0) {
       return { success: false, error: `Round "${activeRound}" is empty` };
     }
@@ -454,7 +496,8 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     if (!target) {
       return { success: false, error: "Student has no phone number on record" };
     }
-    const roundRowIndex = roundRows.findIndex(row =>
+    const roundRowIndex = roundRows.findIndex((row, idx) =>
+      idx >= 1 &&
       row.some(c => {
         const n = normPhone(c);
         return n !== "" && n === target;
@@ -472,7 +515,7 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
       .map((h, i) => (h.includes("day ") || h.includes("attendance day")) ? i : -1)
       .filter(i => i !== -1);
     const taskIndices = headers
-      .map((h, i) => (h.includes("task ") || (h.includes("task") && /\d/.test(h))) ? i : -1)
+      .map((h, i) => (!h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h)))) ? i : -1)
       .filter(i => i !== -1);
 
     if (dayIndices.length === 0 && taskIndices.length === 0) {
@@ -551,6 +594,9 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
     if (isSystemTab(activeRound)) {
       throw new Error("System tabs cannot be modified as rounds");
     }
+    if (isRoundFinalized(await getFinalizedRounds(), activeRound)) {
+      return { success: false, error: `Round "${activeRound}" is finalized and read-only` };
+    }
 
     let externalId: string;
     try {
@@ -594,7 +640,7 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
 
     const { map, skipped } = buildGradeMap(externalRows);
 
-    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:ZZ`);
     if (roundRows.length === 0) {
       return { success: false, error: `Round "${activeRound}" is empty` };
     }
@@ -676,6 +722,9 @@ export async function upsertRoundSettingsAction(roundName: string, input: unknow
     if (isSystemTab(roundName)) {
       throw new Error("System tabs cannot be configured as rounds");
     }
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    }
 
     const checked = validateRoundSettings(input);
     if (!checked.valid) {
@@ -754,6 +803,12 @@ export async function setTaskIntegrityFlagAction(
     if (!session || (!isAdmin && !isAssignedInstructor)) {
       return { success: false, error: "Unauthorized: cannot modify this round" };
     }
+    if (isSystemTab(roundName)) {
+      return { success: false, error: "System tabs cannot be modified" };
+    }
+    if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+      return { success: false, error: "Invalid student row number" };
+    }
 
     if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
       return { success: false, error: "Round is finalized — see Final Grades." };
@@ -825,6 +880,9 @@ export async function generateStructureAction(roundName: string, targetDays: num
     }
     if (isSystemTab(roundName)) {
       throw new Error("System tabs cannot be modified as rounds");
+    }
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
     }
 
     const wantDays = Math.floor(Number(targetDays));
@@ -929,6 +987,12 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
     if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
       throw new Error("Unauthorized: Only admins can assign staff");
     }
+    if (isSystemTab(roundName)) {
+      throw new Error("System tabs cannot be assigned as rounds");
+    }
+    if (assign && isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    }
 
     const spreadsheetId = getSettingsSpreadsheetId();
 
@@ -938,7 +1002,7 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
 
     if (!targetUser) throw new Error("Staff member not found");
 
-    let currentRounds = targetUser.assignedRounds || [];
+    let currentRounds = [...(targetUser.assignedRounds || [])];
     
     if (assign) {
       if (!currentRounds.includes(roundName)) {
@@ -1003,7 +1067,13 @@ export async function getRoundDataAction(roundName: string) {
       return { success: false, error: "MAIN_SPREADSHEET_ID missing" };
     }
 
-    const data = await buildClassroomRoundData(spreadsheetId, roundName);
+    const rawData = await buildClassroomRoundData(spreadsheetId, roundName);
+    const data = isAdmin
+      ? rawData
+      : {
+          ...rawData,
+          students: rawData.students.map((s) => ({ ...s, email: "", nationalId: "" })),
+        };
     return { success: true, data };
   } catch (error: unknown) {
     console.error("getRoundData error:", error);

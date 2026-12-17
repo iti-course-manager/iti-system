@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes } from "react";
 export type ButtonVariant = "primary" | "ghost" | "destructive" | "outline";
 
 const BASE =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-itiAcent/60 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-itiAccent/60 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:

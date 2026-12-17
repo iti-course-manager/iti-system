@@ -57,12 +57,13 @@ export function BindingTab({
       return;
     }
 
+    const existing = bindings.find((b) => b.course === draft.course);
     startTransition(async () => {
       const result = await saveCourseBindingAction({
         course: draft.course,
         quizId: quiz.quizId,
-        questionIds: [],
-        categoryWeights: null,
+        questionIds: existing?.questionIds ?? [],
+        categoryWeights: existing?.categoryWeights ?? null,
         passMarkOverride:
           draft.passMarkOverride.trim() === "" ? null : Number(draft.passMarkOverride),
         durationOverride:

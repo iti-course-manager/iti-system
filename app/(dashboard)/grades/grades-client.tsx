@@ -9,6 +9,8 @@ import { computeWeightedTotal, DEFAULT_WEIGHTS, type GradeWeights } from "@/lib/
 import { ProjectGradeSyncPanel } from "@/components/project-sync/ProjectGradeSyncPanel";
 import type { ProjectSyncReport, StudentGrade } from "@/lib/roundData";
 import { StudentNameButton } from "@/components/student/student-profile-modal";
+import { EntityReportMenu } from "@/components/ui/entity-report-menu";
+import type { EntityReportSpec } from "@/lib/entityReportPdf";
 import { GraduationCap } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -179,39 +181,95 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
         </div>
       )}
 
-      {canSync && selectedCourse && (
-        <div className="flex justify-end">
-          <ProjectGradeSyncPanel
-            roundName={selectedCourse}
-            totalsStaleHint={isFinalized}
-            onSynced={() => {
-              onDataChanged?.(selectedCourse);
-              router.refresh();
+      {selectedCourse && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <EntityReportMenu
+            label="Round Report"
+            variant="ghost"
+            buildSpec={(): EntityReportSpec => {
+              const passCount = students.filter((s) => (s.status ?? (s.isDisqualified ? "Disqualified" : "Pass")) === "Pass").length;
+              const dqCount = students.filter((s) => (s.status ?? (s.isDisqualified ? "Disqualified" : "Pass")) === "Disqualified").length;
+              const activeCount = students.length - passCount - dqCount;
+              return {
+                filename: `round-grades-${selectedCourse}`,
+                category: "Round Grades Report",
+                title: selectedCourse,
+                subtitle: isFinalized ? "Finalized Round Grades" : "Live Round Grades",
+                kpis: [
+                  { label: "Total Students", value: String(students.length) },
+                  { label: "Pass", value: String(passCount) },
+                  { label: "Active", value: String(activeCount) },
+                  { label: "Disqualified", value: String(dqCount) },
+                ],
+                tables: [
+                  {
+                    title: `Student Grades (${students.length})`,
+                    headers: isAdmin
+                      ? ["Name", "Phone", "Present Days", "Tasks Sum", "Project", "Exam", "Bonus", "Total", "Status"]
+                      : ["Name", "Present Days", "Tasks Sum", "Project", "Exam", "Bonus", "Total", "Status"],
+                    rows: students.map((s) =>
+                      isAdmin
+                        ? [
+                            s.name,
+                            s.phone || "—",
+                            String(s.presentDays),
+                            String(s.taskSum),
+                            String(s.projectGrade),
+                            String(s.examGrade),
+                            String(s.bonus),
+                            String(displayTotal(s)),
+                            s.status ?? (s.isDisqualified ? "Disqualified" : "Pass"),
+                          ]
+                        : [
+                            s.name,
+                            String(s.presentDays),
+                            String(s.taskSum),
+                            String(s.projectGrade),
+                            String(s.examGrade),
+                            String(s.bonus),
+                            String(displayTotal(s)),
+                            s.status ?? (s.isDisqualified ? "Disqualified" : "Pass"),
+                          ],
+                    ),
+                  },
+                ],
+              };
             }}
-            onResult={handleSyncResult}
           />
+          {canSync && (
+            <ProjectGradeSyncPanel
+              roundName={selectedCourse}
+              totalsStaleHint={isFinalized}
+              onSynced={() => {
+                onDataChanged?.(selectedCourse);
+                router.refresh();
+              }}
+              onResult={handleSyncResult}
+            />
+          )}
         </div>
       )}
 
       <div className="glass-panel animate-rise overflow-hidden">
         <div className="relative max-h-[70vh] overflow-x-auto overflow-y-auto">
           <table className="table-shell text-left">
-            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
+            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
               <tr>
-                <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Name</th>
-                <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Phone</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Present Days</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Tasks Sum</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Project</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Exam</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Bonus</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold text-rose-400">Total Score</th>
-                <th className="w-32 bg-black/40 px-4 py-3 text-right font-semibold">Status</th>
+                <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Name</th>
+                <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Phone</th>
+                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Present Days</th>
+                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Tasks Sum</th>
+                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Project</th>
+                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Exam</th>
+                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Bonus</th>
+                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold text-rose-400">Total Score</th>
+                <th className="w-32 bg-[var(--panel-solid)]/95 px-4 py-3 text-right font-semibold">Status</th>
               </tr>
             </thead>
             <tbody key={selectedCourse ?? "none"}>
               {students.map((student, rowIndex) => {
-                const disqualified = student.isDisqualified;
+                const status = student.status ?? (student.isDisqualified ? "Disqualified" : "Pass");
+                const disqualified = status === "Disqualified";
 
                 return (
                   <tr
@@ -221,10 +279,10 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
                       disqualified ? "bg-rose-950/40 hover:bg-rose-900/30" : "hover:bg-white/[0.03]"
                     }`}
                   >
-                    <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100">
+                    <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
                       <StudentNameButton name={student.name} phone={student.phone} className="w-full" />
                     </td>
-                    <td className="sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-mono text-[13px] text-zinc-400">{student.phone}</td>
+                    <td className="sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-mono text-[13px] text-zinc-400">{student.phone}</td>
                     <td className="px-4 py-3 text-zinc-300">{student.presentDays} <span className="text-xs text-zinc-600">({student.presentDays * settings.attendancePoints} pts)</span></td>
                     <td className="px-4 py-3 text-zinc-300">{student.taskSum}</td>
                     <td className="px-4 py-3 text-zinc-300">{student.projectGrade}</td>
@@ -232,14 +290,19 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
                     <td className="px-4 py-3 text-zinc-300">{student.bonus} <span className="text-xs text-zinc-600">({student.bonus * settings.bonusMultiplier} pts)</span></td>
                     <td className="px-4 py-3 font-bold text-rose-400">{displayTotal(student)}</td>
                     <td className="px-4 py-3 text-right">
-                      {disqualified && (
+                      {status === "Disqualified" && (
                         <span className="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-300">
                           Disqualified
                         </span>
                       )}
-                      {!disqualified && (
+                      {status === "Pass" && (
                         <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
-                          Succeeded
+                          Pass
+                        </span>
+                      )}
+                      {status === "Active" && (
+                        <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+                          Active
                         </span>
                       )}
                     </td>

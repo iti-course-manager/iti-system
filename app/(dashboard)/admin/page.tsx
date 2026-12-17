@@ -48,6 +48,7 @@ import { getExamAttempts } from "@/lib/examAttemptStore";
 import { getAllCertificates } from "@/lib/certificateStore";
 import { computeExamAnalytics, computeCertificateAnalytics } from "@/lib/examAnalytics";
 import { AdminAnalytics } from "./admin-analytics";
+import { AdminCockpitTabs } from "@/components/dashboard/admin-cockpit-tabs";
 import Link from "next/link";
 
 export default async function AdminDashboardPage() {
@@ -186,93 +187,116 @@ export default async function AdminDashboardPage() {
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <OpsStrip summary={ops} />
-        <div className="flex items-center gap-2">
-          <ExportSnapshotButton rounds={overview.rounds} />
-          <SyncHealthChip />
-        </div>
-      </div>
+      {/* High-Tech Command Center Telemetry Hero */}
+      <div className="glass-panel hud-brackets mesh-crimson mb-5 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--telemetry)]/30 bg-[var(--telemetry)]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--telemetry)]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              COMMAND TELEMETRY // LIVE
+            </div>
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">
+              ITI Operations &amp; Program Overview
+            </h2>
+          </div>
 
-      <FunnelCards overview={overview} />
-
-      <div className="mt-4">
-        <InterviewFunnelBar overview={overview} />
-      </div>
-
-      <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-          Needs attention · {actions.length}
-        </h2>
-        <ActionList items={actions.slice(0, 6)} />
-      </div>
-
-      <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-          Round health · {activeRounds.length} active
-        </h2>
-        <RoundHealthGrid
-          rounds={activeRounds}
-          emptyMessage="No active rounds. Allocate applicants from Interviews to create one."
-        />
-      </div>
-
-      {finalizedRounds.length > 0 ? (
-        <div className="mt-6">
-          <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-            Finalized · {finalizedRounds.length}
-          </h2>
-          <RoundHealthGrid rounds={finalizedRounds} emptyMessage="No finalized rounds yet." />
-          <div className="mt-4">
-            <GradeDistribution rounds={finalizedRounds} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/admin/operations" className="btn-blood h-9 px-3.5 text-xs">
+              Live Operations
+            </Link>
+            <Link href="/students/monitor" className="btn-ghost h-9 px-3.5 text-xs">
+              Student Directory
+            </Link>
+            <Link href="/reports" className="btn-ghost h-9 px-3.5 text-xs">
+              Reports Hub
+            </Link>
+            <ExportSnapshotButton rounds={overview.rounds} />
+            <SyncHealthChip />
           </div>
         </div>
-      ) : null}
 
-      <div className="mt-6">
-        <AtRiskTable rounds={activeRounds} />
+        <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+          <OpsStrip summary={ops} />
+        </div>
       </div>
 
-      <div className="mt-6">
-        <DisqualificationBreakdown rounds={activeRounds} />
-      </div>
-
-      <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-          Registration momentum
-        </h2>
-        <RegistrationTrends buckets={trends} mix={mix} />
-      </div>
-
-      <div className="mt-6">
-        <InterviewerScoreboard board={scoreboard} instructorNames={instructorNames} />
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <DataQualityWidget quality={quality} />
-        <ProfileGapsWidget gaps={gaps} />
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <StaffCoveragePanel coverage={coverage} />
-        <FinalizationHistory rounds={finalized} />
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ExamAnalyticsPanel rows={examAnalytics} />
-        <CertificateAnalyticsPanel rows={certificateAnalytics} />
-      </div>
-
-      <div className="mt-6">
-        <ActivityFeed entries={activity} />
-      </div>
-
-      <div className="mt-6">
-        <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-          Applicant demographics
-        </h2>
-        <AdminAnalytics data={allRows} />
-      </div>
+      <AdminCockpitTabs
+        counts={{
+          actions: actions.length,
+          activeRounds: activeRounds.length,
+          finalizedRounds: finalizedRounds.length,
+        }}
+        overview={
+          <div className="space-y-6">
+            <FunnelCards overview={overview} />
+            <InterviewFunnelBar overview={overview} />
+            <div>
+              <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+                Needs attention · {actions.length}
+              </h2>
+              <ActionList items={actions.slice(0, 6)} />
+            </div>
+            <ActivityFeed entries={activity} />
+          </div>
+        }
+        rounds={
+          <div className="space-y-6">
+            <div>
+              <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+                Round health · {activeRounds.length} active
+              </h2>
+              <RoundHealthGrid
+                rounds={activeRounds}
+                emptyMessage="No active rounds. Allocate applicants from Interviews to create one."
+              />
+            </div>
+            {finalizedRounds.length > 0 ? (
+              <div className="space-y-4">
+                <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+                  Finalized · {finalizedRounds.length}
+                </h2>
+                <RoundHealthGrid rounds={finalizedRounds} emptyMessage="No finalized rounds yet." />
+                <GradeDistribution rounds={finalizedRounds} />
+              </div>
+            ) : null}
+            <AtRiskTable rounds={activeRounds} />
+            <DisqualificationBreakdown rounds={activeRounds} />
+          </div>
+        }
+        staff={
+          <div className="space-y-6">
+            <div>
+              <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+                Registration momentum
+              </h2>
+              <RegistrationTrends buckets={trends} mix={mix} />
+            </div>
+            <InterviewerScoreboard board={scoreboard} instructorNames={instructorNames} />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <DataQualityWidget quality={quality} />
+              <ProfileGapsWidget gaps={gaps} />
+            </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <StaffCoveragePanel coverage={coverage} />
+              <FinalizationHistory rounds={finalized} />
+            </div>
+          </div>
+        }
+        exams={
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <ExamAnalyticsPanel rows={examAnalytics} />
+            <CertificateAnalyticsPanel rows={certificateAnalytics} />
+          </div>
+        }
+        demographics={
+          <div>
+            <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
+              Applicant demographics
+            </h2>
+            <AdminAnalytics data={allRows} />
+          </div>
+        }
+      />
     </DashboardShell>
   );
 }

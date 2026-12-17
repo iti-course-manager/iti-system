@@ -57,12 +57,16 @@ export async function saveInterviewSlotAction(input: {
   }
 
   const slots = await getInterviewSlots();
-  const otherSlots = slots.filter((s) => s.id !== id);
-  const courseCount = sumBooked(otherSlots, course);
-  const roundCount = sumBooked(otherSlots, undefined, roundName);
+  const existing = id ? slots.find((s) => s.id === id) : undefined;
+  const bookedCount = existing ? existing.bookedCount : 0;
+  const otherSlots = slots.filter(
+    (s) => s.id !== id && s.course === course && s.roundName === roundName,
+  );
+  const courseCount = sumBooked(slots.filter((s) => s.id !== id), course);
+  const roundCount = sumBooked(slots.filter((s) => s.id !== id), undefined, roundName);
 
   const check = evaluateSlotCapacity({
-    slot: { id: id || "", course, roundName, startDateTime, endDateTime, capacity: cap, bookedCount: 0, status },
+    slot: { id: id || "", course, roundName, startDateTime, endDateTime, capacity: cap, bookedCount, status },
     config: DEFAULT_CAPACITY_CONFIG,
     courseCount,
     roundCount,
@@ -73,7 +77,7 @@ export async function saveInterviewSlotAction(input: {
   }
 
   const result = await upsertInterviewSlot({
-    slot: { course, roundName, startDateTime, endDateTime, capacity: cap, bookedCount: 0, status },
+    slot: { ...(id ? { id } : {}), course, roundName, startDateTime, endDateTime, capacity: cap, bookedCount, status },
     createdBy: gate.email,
   });
   if (!result.success) return { success: false, error: result.error };

@@ -18,7 +18,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       onClick={cycleTheme}
       aria-label={`Theme: ${label}. Click to change.`}
       title={`Theme: ${label}`}
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-200 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-95 ${className}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-white/[0.04] text-[var(--text)] transition-colors hover:bg-white/[0.08] hover:text-[var(--theme-accent)] active:scale-95 ${className}`}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
     </button>

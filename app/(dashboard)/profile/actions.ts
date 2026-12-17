@@ -3,7 +3,6 @@
 import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
-import { appearanceCells } from "@/lib/appearance";
 import { isTestAccount } from "@/lib/userProfile";
 import {
   validateEgyptianMobile,
@@ -72,35 +71,23 @@ export async function updateOwnProfileAction(input: {
     const sheets = await getAuthClient();
     await sheets.spreadsheets.values.update({
       spreadsheetId,
-      // Preserve every other column (hash, role, rounds, reset tokens,
-      // avatar, appearance prefs).
-      range: `'SystemUsers'!A${user.rowIndex + 1}:M${user.rowIndex + 1}`,
+      // Write ONLY self-service columns G:I (Name, Phone, NationalId) so
+      // stale caches can never overwrite role, rounds, passwordHash, or tokens.
+      range: `'SystemUsers'!G${user.rowIndex + 1}:I${user.rowIndex + 1}`,
       valueInputOption: "USER_ENTERED",
       requestBody: {
         values: [
           [
-            user.email,
-            user.passwordHash,
-            user.role,
-            (user.assignedRounds || []).join(","),
-            user.resetToken || "",
-            user.tokenExpiry || "",
-            name,
+            asSheetText(name),
             asSheetText(phone),
             asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
-            user.avatar || "",
-            ...appearanceCells({
-              theme: user.theme,
-              animationsEnabled: user.animationsEnabled,
-              accentColor: user.accentColor,
-            }),
           ],
         ],
       },
     });
 
     invalidateUsersCache();
-    revalidatePath("/(dashboard)/profile");
+    revalidatePath("/profile");
     return { success: true };
   } catch (error: unknown) {
     console.error("Failed to update profile:", error);
@@ -129,10 +116,10 @@ export async function changeOwnPasswordAction(input: {
       return { success: false, error: "Current password is incorrect" };
     }
 
-    if (!input.newPassword || input.newPassword.length < 8) {
+    if (!input.newPassword || input.newPassword.length < 8 || input.newPassword.length > 128) {
       return {
         success: false,
-        error: "New password must be at least 8 characters",
+        error: "New password must be between 8 and 128 characters",
       };
     }
 
@@ -140,11 +127,16 @@ export async function changeOwnPasswordAction(input: {
 
     const sheets = await getAuthClient();
     const hash = await bcrypt.hash(input.newPassword, 10);
-    await sheets.spreadsheets.values.update({
+    // Update password hash (B) and clear any active password-reset token/expiry (E:F).
+    await sheets.spreadsheets.values.batchUpdate({
       spreadsheetId,
-      range: `'SystemUsers'!B${user.rowIndex + 1}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: [[hash]] },
+      requestBody: {
+        valueInputOption: "USER_ENTERED",
+        data: [
+          { range: `'SystemUsers'!B${user.rowIndex + 1}`, values: [[hash]] },
+          { range: `'SystemUsers'!E${user.rowIndex + 1}:F${user.rowIndex + 1}`, values: [["", ""]] },
+        ],
+      },
     });
 
     invalidateUsersCache();

@@ -6,6 +6,8 @@ import { syncStudentRowAction, addRoundColumnAction, removeRoundColumnAction, de
 import type { ProjectSyncReport } from "@/lib/roundData";
 import { ProjectGradeSyncPanel } from "@/components/project-sync/ProjectGradeSyncPanel";
 import { StudentNameButton } from "@/components/student/student-profile-modal";
+import { EntityReportMenu } from "@/components/ui/entity-report-menu";
+import type { EntityReportSpec } from "@/lib/entityReportPdf";
 import { getStudentStatus, parseGradeScore, isTaskMissing, isAbsence, type ClassroomStatus } from "@/lib/classroomStatus";
 import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { ATTENDANCE_STATUSES, NOT_RECORDED, normalizeAttendance } from "@/lib/attendance";
@@ -243,7 +245,11 @@ export function ClassroomTable({
       if (Number.isFinite(n)) taskSum += n;
     }
 
-    const presentDays = attendanceDays.length - absences;
+    let presentDays = 0;
+    for (const day of attendanceDays) {
+      const val = String(student.attendance[day] ?? "").trim().toLowerCase();
+      if (val === "present" || val === "attended") presentDays++;
+    }
     const quiz = parseGradeScore(student.quizGrade);
     const project = parseGradeScore(student.projectGrade);
     const bonus = parseGradeScore(student.bonusPoints) ?? 0;
@@ -252,8 +258,10 @@ export function ClassroomTable({
       DEFAULT_WEIGHTS,
     );
 
+    const effectiveTotal = quiz !== null && project !== null ? total : null;
+
     return getStudentStatus(
-      { absences, missingTasks, quiz, project, total },
+      { absences, missingTasks, quiz, project, total: effectiveTotal },
       {
         maxAbsences: roundSettings.maxAbsences,
         maxMissedTasks: roundSettings.maxMissedTasks,
@@ -618,7 +626,7 @@ export function ClassroomTable({
           </p>
         </div>
       )}
-      <div className="glass-panel noise-overlay sticky top-0 z-10 flex flex-col gap-2.5 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] backdrop-blur-xl">
+      <div className="glass-panel noise-overlay sticky top-16 z-30 flex flex-col gap-2.5 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] backdrop-blur-xl">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="text"
@@ -627,6 +635,55 @@ export function ClassroomTable({
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full flex-1 rounded-xl border border-itiAccent/25 bg-white/[0.05] px-3.5 py-2 text-sm text-zinc-200 shadow-[0_0_18px_-8px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)] outline-none transition-all duration-150 placeholder:text-zinc-600 hover:border-itiAccent/40 focus:border-itiAccent/60 focus:bg-white/[0.07] focus:shadow-[0_0_22px_-6px_color-mix(in_srgb,var(--theme-accent)_70%,transparent)]"
         />
+        {selectedRound && (
+          <EntityReportMenu
+            label="Round Report"
+            variant="ghost"
+            buildSpec={(): EntityReportSpec => {
+              const passCount = filteredStudents.filter((s) => getRowStatus(s) === "Pass").length;
+              const dqCount = filteredStudents.filter((s) => getRowStatus(s) === "Disqualified").length;
+              const activeCount = filteredStudents.length - passCount - dqCount;
+              return {
+                filename: `classroom-${selectedRound}`,
+                category: "Classroom Round Report",
+                title: selectedRound,
+                subtitle: `${filteredStudents.length} students · ${attendanceDays.length} days · ${taskNames.length} tasks`,
+                kpis: [
+                  { label: "Total Students", value: String(filteredStudents.length) },
+                  { label: "Pass", value: String(passCount) },
+                  { label: "Active", value: String(activeCount) },
+                  { label: "Disqualified", value: String(dqCount) },
+                ],
+                tables: [
+                  {
+                    title: `Classroom Roster (${filteredStudents.length})`,
+                    headers: isAdmin
+                      ? ["Student", "Phone", "Project", "Quiz", "Bonus", "Status"]
+                      : ["Student", "Project", "Quiz", "Bonus", "Status"],
+                    rows: filteredStudents.map((s) =>
+                      isAdmin
+                        ? [
+                            s.name,
+                            formatPhone(s.phone),
+                            s.projectGrade || "—",
+                            s.quizGrade || "—",
+                            s.bonusPoints || "0",
+                            getRowStatus(s),
+                          ]
+                        : [
+                            s.name,
+                            s.projectGrade || "—",
+                            s.quizGrade || "—",
+                            s.bonusPoints || "0",
+                            getRowStatus(s),
+                          ],
+                    ),
+                  },
+                ],
+              };
+            }}
+          />
+        )}
         {canManageStructure && selectedRound && (
           <ProjectGradeSyncPanel
             roundName={selectedRound}
@@ -814,24 +871,24 @@ export function ClassroomTable({
       <div className="glass-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table-shell text-left">
-          <thead className="border-b border-itiAccent/20 bg-zinc-900/70 text-xs uppercase text-zinc-500 backdrop-blur-xl">
+          <thead className="border-b border-itiAccent/20 bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 backdrop-blur-xl">
             <tr>
-              <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Student Name</th>
-              <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Phone</th>
+              <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Student Name</th>
+              <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Phone</th>
               {attendanceDays.map((day, index) => (
-                <th key={`attendance-header-${day}-${index}`} className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold capitalize">{day}</th>
+                <th key={`attendance-header-${day}-${index}`} className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize">{day}</th>
               ))}
               {taskNames.map((task, index) => (
-                <th key={`task-header-${task}-${index}`} className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold capitalize">{task}</th>
+                <th key={`task-header-${task}-${index}`} className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize">{task}</th>
               ))}
               {/* Display-only dynamic Quiz N columns (read-only) */}
               {quizNames.map((q, index) => (
-                <th key={`quiz-header-${q}-${index}`} className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold capitalize opacity-70" title="Read-only (quiz bank)">{q}</th>
+                <th key={`quiz-header-${q}-${index}`} className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize opacity-70" title="Read-only (quiz bank)">{q}</th>
               ))}
-              <th className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold">Project</th>
-              <th className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold">Quiz</th>
-              <th className="whitespace-nowrap bg-zinc-900/70 px-4 py-3 font-semibold">Bonus</th>
-              <th className="w-32 bg-zinc-900/70 px-4 py-3 text-right font-semibold">Status</th>
+              <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Project</th>
+              <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Quiz</th>
+              <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Bonus</th>
+              <th className="w-32 bg-[var(--panel-solid)]/95 px-4 py-3 text-right font-semibold">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -849,7 +906,7 @@ export function ClassroomTable({
                     disqualified ? "bg-rose-950/40 hover:bg-rose-900/30" : passed ? "bg-emerald-950/30 hover:bg-emerald-900/20" : "hover:bg-white/[0.03]"
                   }`}
                 >
-                  <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100">
+                  <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
                     <StudentNameButton
                       name={student.name}
                       phone={student.phone}
@@ -871,7 +928,7 @@ export function ClassroomTable({
                       </span>
                     )}
                   </td>
-                  <td className="sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-mono tnum text-[13px] text-zinc-400">{formattedPhone}</td>
+                  <td className="sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-mono tnum text-[13px] text-zinc-400">{formattedPhone}</td>
                   
                   {/* Attendance Inputs */}
                   {attendanceDays.map((day, index) => (

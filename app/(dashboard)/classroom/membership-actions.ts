@@ -10,6 +10,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { asSheetText } from "@/lib/validators";
 import {
   getAllTabsWithIds,
   getAuthClient,
@@ -123,6 +124,9 @@ export async function addRoundMemberAction(roundName: string, rowNumber: number)
     if (!auth.ok) return { success: false, error: auth.error };
     if (!roundName || roundName.trim() === "") return { success: false, error: "Round name is empty" };
     if (isSystemTab(roundName)) return { success: false, error: "System tabs cannot be rounds" };
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    }
 
     const spreadsheetId = mainSheetId();
     if (!(await roundTab(spreadsheetId, roundName))) return { success: false, error: `Round "${roundName}" not found` };
@@ -190,6 +194,9 @@ export async function removeRoundMemberAction(roundName: string, phone: string) 
     const auth = await requireSystemAdmin();
     if (!auth.ok) return { success: false, error: auth.error };
     if (isSystemTab(roundName)) return { success: false, error: "System tabs cannot be rounds" };
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    }
 
     const spreadsheetId = mainSheetId();
     const tab = await roundTab(spreadsheetId, roundName);
@@ -300,13 +307,13 @@ export async function transferRoundMemberAction(
 
     const sheets = await getAuthClient();
 
-    // 1. Append to target FIRST.
+    // 1. Append to target FIRST (escape formulas & long digit strings).
     await sheets.spreadsheets.values.append({
       spreadsheetId,
       range: `'${targetRound}'!A1`,
       valueInputOption: "USER_ENTERED",
       insertDataOption: "INSERT_ROWS",
-      requestBody: { values: [appendRow] },
+      requestBody: { values: [appendRow.map((c) => asSheetText(String(c ?? "")))] },
     });
 
     // 2. Delete source row (0-based). Sheet row = rowIndex + 1 -> startIndex rowIndex.

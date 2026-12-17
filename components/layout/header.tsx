@@ -6,8 +6,10 @@ import { motion } from "framer-motion";
 import { signOut, useSession } from "next-auth/react";
 import { ChevronDown, LogOut, UserRound } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { CommandPalette } from "@/components/layout/command-palette";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { roleLabel } from "@/components/layout/sidebar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import type { UserRole } from "@/lib/types";
 
@@ -46,7 +48,7 @@ export function Header({
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="sticky top-0 z-40 flex h-16 items-center justify-between gap-1 border-b border-[var(--border-subtle)] bg-[var(--panel)] px-3 backdrop-blur-md sm:px-6"
+      className="print:hidden sticky top-0 z-40 flex h-16 items-center justify-between gap-1 border-b border-[var(--border-subtle)] bg-[var(--panel)]/90 px-3 backdrop-blur-xl sm:px-6"
     >
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <MobileNav role={role as UserRole} name={name} />
@@ -55,16 +57,18 @@ export function Header({
           <h1 className="truncate text-[15px] font-bold tracking-tight text-[var(--text)] sm:text-[17px]">
             {title}
           </h1>
-          <p className="hidden text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--muted)] sm:block">
-            {role} workspace
+          <p className="hidden items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--muted)] sm:flex">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            {roleLabel(role as UserRole)} workspace
           </p>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <div className="hidden md:block">
           <GlobalSearch />
         </div>
+        <CommandPalette role={role as UserRole} />
         <ThemeToggle />
 
         <div className="relative" ref={menuRef}>
@@ -91,7 +95,7 @@ export function Header({
             >
               <div className="border-b border-[var(--border-subtle)] px-3 py-2.5">
                 <p className="truncate text-sm font-semibold text-[var(--text)]">{name || "Signed in"}</p>
-                <p className="truncate text-[11px] capitalize text-[var(--muted)]">{role}</p>
+                <p className="truncate text-[11px] text-[var(--muted)]">{roleLabel(role as UserRole)}</p>
               </div>
               <Link
                 href="/profile"

@@ -76,7 +76,7 @@ export function AssignmentManager({
   const handleDelete = async (assignment: InterviewAssignment) => {
     if (!window.confirm(`Remove the assignment for "${assignment.course}" (${assignment.startDate} – ${assignment.endDate})?`)) return;
     setDeletingId(assignment.id);
-    const result = await deleteInterviewAssignmentAction(assignment.rowNumber);
+    const result = await deleteInterviewAssignmentAction(assignment.id);
     if (result.success) {
       router.refresh();
     } else {

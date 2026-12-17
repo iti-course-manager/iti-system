@@ -39,19 +39,35 @@ export async function studentLoginAction(input: {
   consent?: boolean;
   locale?: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const isAr = input.locale === "ar";
   try {
     // Data-usage consent is required at registration/portal login.
     if (input.consent !== true) {
-      return { success: false, error: "You must consent to data usage to continue." };
+      return {
+        success: false,
+        error: isAr
+          ? "يجب الموافقة على استخدام البيانات للمتابعة."
+          : "You must consent to data usage to continue.",
+      };
     }
     const sheetId = process.env.MAIN_SPREADSHEET_ID;
-    if (!sheetId) return { success: false, error: "Sheets are not configured." };
+    if (!sheetId) {
+      return {
+        success: false,
+        error: isAr ? "إعدادات البيانات غير مكتملة." : "Sheets are not configured.",
+      };
+    }
 
     const headers = await readRegistrationHeaders(sheetId);
     const regRows = await readMainRegistrationSheet(sheetId);
     const match = findStudentRegistration(headers, regRows, input.nationalId || "", input.phone || "");
     if (!match) {
-      return { success: false, error: "Could not verify your identity. Check your details." }; // no PII echo
+      return {
+        success: false,
+        error: isAr
+          ? "تعذر التحقق من الهوية. تأكد من الرقم القومي ورقم الهاتف."
+          : "Could not verify your identity. Check your details.",
+      }; // no PII echo
     }
 
     // Record consent on OWN registration row. Locate the row again by
@@ -85,7 +101,13 @@ export async function studentLoginAction(input: {
 
 export async function studentLogoutAction(): Promise<void> {
   const store = await cookies();
-  store.delete(STUDENT_COOKIE);
+  store.set(STUDENT_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/student-portal",
+    maxAge: 0,
+  });
   revalidatePath("/student-portal");
 }
 

@@ -1,31 +1,40 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { syncAllFromDbToSheets } from "@/lib/db/migrate";
 
 export const dynamic = "force-dynamic";
+
+let syncInFlight = false;
+
+function secretsMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 /**
  * Scheduled sync job — runs at 2:00 AM server time.
  *
  * Protected by CRON_SECRET: the caller must send
  * `Authorization: Bearer <CRON_SECRET>` or the `x-cron-secret` header.
- * Configure your external cron service (Vercel Cron, GitHub Actions, etc.)
- * to call this endpoint daily at 02:00.
- *
- * Flow: push DB → Sheets only, so the spreadsheet always matches the DB.
- * Any errors are logged and returned but never throw.
  */
 export async function GET(req: Request): Promise<NextResponse> {
   const secret = process.env.CRON_SECRET;
-  const provided =
-    req.headers.get("authorization")?.replace("Bearer ", "") ||
-    req.headers.get("x-cron-secret");
+  const authHeader = req.headers.get("authorization") || "";
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const provided = bearer || (req.headers.get("x-cron-secret") || "").trim();
 
-  if (!secret || !provided || provided !== secret) {
+  if (!secret || !provided || !secretsMatch(provided, secret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (syncInFlight) {
+    return NextResponse.json({ success: false, error: "Sync already in progress." }, { status: 409 });
+  }
+
+  syncInFlight = true;
   try {
-    // Push DB → Sheets only (spreadsheet matches the DB)
     const pushSummary = await syncAllFromDbToSheets();
     const pushTotal = Object.values(pushSummary).reduce(
       (s, c) => s + c.migrated,
@@ -52,5 +61,7 @@ export async function GET(req: Request): Promise<NextResponse> {
       },
       { status: 500 }
     );
+  } finally {
+    syncInFlight = false;
   }
 }

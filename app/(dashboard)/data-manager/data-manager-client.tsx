@@ -107,7 +107,7 @@ function AddRecordModal({
   };
 
   return (
-    <Dialog open={true} onClose={onClose} title={`Add New Record to ${activeTab}`}>
+    <Dialog open={true} onClose={onClose} title={`Add New Record to ${activeTab}`} className="max-w-2xl">
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {errorMsg && (
           <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300 animate-pop">
@@ -193,7 +193,7 @@ function ColumnFilterPopover({
   return (
     <div
       data-filter-popover
-      className="absolute left-0 top-full z-30 w-64 animate-pop rounded-xl border border-white/10 bg-[#131318] p-3 normal-case shadow-2xl"
+      className="absolute left-0 top-full z-30 w-64 animate-pop rounded-xl border border-white/10 bg-[var(--panel-solid)] p-3 normal-case shadow-2xl"
     >
       <p className="mb-2 truncate text-xs font-semibold text-zinc-300" title={headerLabel}>
         Filter: {headerLabel}
@@ -678,7 +678,7 @@ export function DataManagerClient({
         />
       )}
 
-      <div className="glass-panel noise-overlay sticky top-0 z-10 flex flex-col gap-2.5 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] backdrop-blur-xl">
+      <div className="glass-panel noise-overlay sticky top-16 z-10 flex flex-col gap-2.5 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] backdrop-blur-xl">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
           <div className="flex items-center gap-2">
             <label className="shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-500">Target Sheet Tab</label>
@@ -713,7 +713,7 @@ export function DataManagerClient({
                 </button>
               ))}
             </div>
-            {!isAnalyze && (
+            {!isAnalyze && !readOnly && (
               <button
                 onClick={() => setIsAddModalOpen(true)}
                 className="btn-blood h-9 shrink-0 px-4"
@@ -742,7 +742,7 @@ export function DataManagerClient({
                 type="button"
                 onClick={() => upsertColumnFilter(null, f.col)}
                 aria-label={`Remove filter on ${headerLabel(f.col)}`}
-                          className="inline-flex min-h-[44px] shrink-0 items-center rounded p-0.5 transition-colors hover:bg-itiAccent/25 hover:text-white"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-itiAccent/25 hover:text-white"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -751,7 +751,7 @@ export function DataManagerClient({
           {(rowQuery.trim() || activeColumnFilters.length > 0) && (
             <button
               onClick={() => { setRowQuery(""); setColumnFilters([]); }}
-              className="ml-auto shrink-0 inline-flex min-h-[44px] items-center rounded-md px-2 py-0.5 font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-200"
+              className="ml-auto shrink-0 inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-200"
             >
               Clear filters
             </button>
@@ -808,9 +808,9 @@ export function DataManagerClient({
       <div className="glass-panel animate-rise overflow-hidden" style={{ animationDelay: "60ms" }}>
         <div className="relative max-h-[70vh] w-full overflow-x-auto overflow-y-auto">
           <table className="table-shell whitespace-nowrap text-left">
-            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500 shadow-sm backdrop-blur-xl">
+            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 shadow-sm backdrop-blur-xl">
               <tr>
-                <th className="sticky left-0 z-20 w-16 min-w-16 border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 text-center font-semibold">Row</th>
+                <th className="sticky left-0 z-20 w-16 min-w-16 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-center font-semibold">Row</th>
                 {Array.from({ length: maxCols }).map((_, i) => {
                   const label = headerLabel(i);
                   const active = activeColumnFilters.find((f) => f.col === i);
@@ -820,7 +820,7 @@ export function DataManagerClient({
                     <th
                       key={i}
                       style={pinned ? { left: pinLeft } : undefined}
-                      className={`${pinned ? "sticky z-20 w-[160px] min-w-[160px] max-w-[160px] border-r border-white/[0.08] bg-[#0b0b0f]" : "bg-black/40"} px-4 py-3 font-semibold`}
+                      className={`${pinned ? "sticky z-20 w-[160px] min-w-[160px] max-w-[160px] border-r border-white/[0.08] bg-[var(--panel-solid)]" : "bg-[var(--panel-solid)]/95"} px-4 py-3 font-semibold`}
                     >
                       <span className={`inline-flex items-center gap-1 ${pinned ? "max-w-[140px]" : "max-w-[220px]"}`}>
                         <span className="truncate" title={label}>{label}</span>
@@ -852,8 +852,8 @@ export function DataManagerClient({
                     </th>
                   );
                 })}
-                {!isAnalyze && (
-                  <th className="sticky right-0 z-30 bg-[#131318] px-4 py-3 text-right font-semibold shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)]">Actions</th>
+                {!isAnalyze && !readOnly && (
+                  <th className="sticky right-0 z-30 border-l border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-right font-semibold shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.35)]">Actions</th>
                 )}
               </tr>
             </thead>
@@ -863,7 +863,7 @@ export function DataManagerClient({
                 const isEditing = editingRowId === row.id && !isAnalyze;
                 return (
                   <tr key={row.id} className={`row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 ${isEditing ? "bg-rose-950/20" : "hover:bg-white/[0.03]"}`}>
-                    <td className="sticky left-0 z-10 w-16 min-w-16 border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 text-center font-mono text-zinc-600">{row.sheetRowNumber}</td>
+                    <td className="sticky left-0 z-10 w-16 min-w-16 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-center font-mono text-zinc-600">{row.sheetRowNumber}</td>
 
                     {Array.from({ length: maxCols }).map((_, colIdx) => {
                       const pinLeft = pinLeftOffset(colIdx, pinnedCols);
@@ -872,7 +872,7 @@ export function DataManagerClient({
                       <td
                         key={colIdx}
                         style={pinned ? { left: pinLeft } : undefined}
-                        className={`${pinned ? "sticky z-10 w-[160px] min-w-[160px] max-w-[160px] border-r border-white/[0.08] bg-[#0d0d12]" : ""} px-4 py-3 text-zinc-300`}
+                        className={`${pinned ? "sticky z-10 w-[160px] min-w-[160px] max-w-[160px] border-r border-white/[0.08] bg-[var(--panel-solid)]" : ""} px-4 py-3 text-zinc-300`}
                       >
                         {isEditing ? (
                           <input
@@ -900,8 +900,8 @@ export function DataManagerClient({
                       );
                     })}
 
-                    {!isAnalyze && (
-                    <td className="sticky right-0 bg-[#131318] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.3)]">
+                    {!isAnalyze && !readOnly && (
+                    <td className="sticky right-0 border-l border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.25)]">
                       <div className="flex items-center justify-end gap-2">
                         {isEditing ? (
                           <>

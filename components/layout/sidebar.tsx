@@ -2,52 +2,137 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
+  BarChart3,
+  BookMarked,
   BookOpen,
   CalendarCheck,
-  Filter,
-  GraduationCap,
-  LayoutDashboard,
-  Database,
+  CalendarClock,
   ChevronsLeft,
   ChevronsRight,
+  ClipboardCheck,
+  Database,
+  Filter,
+  GraduationCap,
+  HelpCircle,
+  LayoutDashboard,
   ShieldCheck,
-  UserRound,
   SlidersHorizontal,
+  UserRound,
+  Users,
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 import { APP_NAME } from "@/lib/constants";
 
-// English-only labels (i18n removed from the UI).
-export const adminLinks = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/users", label: "System Users", icon: ShieldCheck, systemAdminOnly: true },
-  { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal, systemAdminOnly: true },
-  { href: "/interviews", label: "Interviews", icon: Filter },
-  { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
-  { href: "/grades", label: "Final Grades", icon: GraduationCap },
-  { href: "/quizzes", label: "Question Bank", icon: BookOpen },
-  { href: "/data-manager", label: "Data Manager", icon: Database, systemAdminOnly: true },
-  { href: "/guide", label: "System Guide", icon: BookOpen },
-  { href: "/profile", label: "My Profile", icon: UserRound },
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  systemAdminOnly?: boolean;
+  badge?: string;
+};
+
+export type NavGroup = {
+  label: string;
+  items: readonly NavItem[];
+};
+
+export const adminNavGroups: readonly NavGroup[] = [
+  {
+    label: "Command",
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/admin/operations", label: "Live Operations", icon: Activity, badge: "Live" },
+    ],
+  },
+  {
+    label: "Admissions",
+    items: [
+      { href: "/interviews", label: "Interviews", icon: Filter },
+      { href: "/interviews/schedule", label: "Schedule Slots", icon: CalendarClock },
+      { href: "/interviews/exam", label: "Exam Kiosk", icon: ClipboardCheck },
+      { href: "/quizzes", label: "Question Bank", icon: BookOpen },
+    ],
+  },
+  {
+    label: "Training",
+    items: [
+      { href: "/courses", label: "Courses", icon: BookMarked },
+      { href: "/classroom", label: "Classrooms", icon: CalendarCheck },
+      { href: "/grades", label: "Final Grades", icon: GraduationCap },
+      { href: "/students/monitor", label: "Student Directory", icon: Users },
+    ],
+  },
+  {
+    label: "Intelligence",
+    items: [
+      { href: "/reports", label: "Reports Hub", icon: BarChart3 },
+      { href: "/data-manager", label: "Data Manager", icon: Database, systemAdminOnly: true },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      { href: "/admin/users", label: "System Users", icon: ShieldCheck, systemAdminOnly: true },
+      { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal, systemAdminOnly: true },
+      { href: "/guide", label: "System Guide", icon: HelpCircle },
+      { href: "/profile", label: "My Profile", icon: UserRound },
+    ],
+  },
 ] as const;
 
-export const instructorLinks = [
-  { href: "/classroom", label: "My Students", icon: CalendarCheck },
-  { href: "/guide", label: "System Guide", icon: BookOpen },
-  { href: "/profile", label: "My Profile", icon: UserRound },
+export const instructorNavGroups: readonly NavGroup[] = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/instructor", label: "Overview", icon: LayoutDashboard },
+      { href: "/courses", label: "Courses", icon: BookMarked },
+      { href: "/classroom", label: "My Students", icon: CalendarCheck },
+      { href: "/grades", label: "Final Grades", icon: GraduationCap },
+      { href: "/interviews", label: "Interviews", icon: Filter },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { href: "/guide", label: "System Guide", icon: HelpCircle },
+      { href: "/profile", label: "My Profile", icon: UserRound },
+    ],
+  },
 ] as const;
 
-export const coordinatorLinks = [
-  { href: "/coordinator", label: "Coordinator Dashboard", icon: LayoutDashboard },
-  { href: "/guide", label: "System Guide", icon: BookOpen },
-  { href: "/profile", label: "My Profile", icon: UserRound },
+export const coordinatorNavGroups: readonly NavGroup[] = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/coordinator", label: "Coordinator Dashboard", icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { href: "/guide", label: "System Guide", icon: HelpCircle },
+      { href: "/profile", label: "My Profile", icon: UserRound },
+    ],
+  },
 ] as const;
 
-export function navLinksForRole(role: UserRole) {
+export const adminLinks: readonly NavItem[] = adminNavGroups.flatMap((g) => g.items);
+export const instructorLinks: readonly NavItem[] = instructorNavGroups.flatMap((g) => g.items);
+export const coordinatorLinks: readonly NavItem[] = coordinatorNavGroups.flatMap((g) => g.items);
+
+export function navGroupsForRole(role: UserRole): readonly NavGroup[] {
+  if (role === "admin" || role === "system_admin") return adminNavGroups;
+  if (role === "coordinator") return coordinatorNavGroups;
+  return instructorNavGroups;
+}
+
+export function navLinksForRole(role: UserRole): readonly NavItem[] {
   if (role === "admin" || role === "system_admin") return adminLinks;
   if (role === "coordinator") return coordinatorLinks;
   return instructorLinks;
@@ -64,31 +149,60 @@ export function roleLabel(role: UserRole): string {
   return ROLE_LABEL[role] || role;
 }
 
+export function isNavItemActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  if (href === "/admin" || href === "/coordinator" || href === "/instructor") return false;
+  if (
+    href === "/interviews" &&
+    (pathname.startsWith("/interviews/exam") || pathname.startsWith("/interviews/schedule"))
+  ) {
+    return false;
+  }
+  if (href === "/students/monitor" && pathname.startsWith("/students/")) return true;
+  return pathname.startsWith(`${href}/`);
+}
+
 const STORAGE_KEY = "iti:sidebar-collapsed";
+
+function subscribeSidebar(onChange: () => void) {
+  window.addEventListener("iti:sidebar-toggle", onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener("iti:sidebar-toggle", onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function getSidebarSnapshot(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function Sidebar({ role, name }: { role: UserRole; name?: string | null }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return typeof window !== "undefined" && localStorage.getItem(STORAGE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
 
   function toggle() {
-    setCollapsed((v) => {
-      const next = !v;
-      try { localStorage.setItem(STORAGE_KEY, next ? "1" : "0"); } catch {}
-      window.dispatchEvent(new Event("iti:sidebar-toggle"));
-      return next;
-    });
+    const next = !collapsed;
+    try {
+      localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+    } catch {}
+    window.dispatchEvent(new Event("iti:sidebar-toggle"));
   }
+
+  const groups = navGroupsForRole(role)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((l) => !l.systemAdminOnly || role === "system_admin"),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <aside
-      className={`sticky top-0 z-40 flex h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--panel)] backdrop-blur-md transition-[width] duration-300 ease-in-out md:flex ${collapsed ? "w-[72px]" : "w-[256px]"}`}
+      className={`print:hidden sticky top-0 z-[45] hidden h-screen shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--panel)]/95 backdrop-blur-xl transition-[width] duration-300 ease-in-out md:flex ${collapsed ? "w-[74px]" : "w-[262px]"}`}
     >
       <button
         type="button"
@@ -96,66 +210,117 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-expanded={!collapsed}
-        className="absolute -right-3 top-6 z-20 flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--panel)] text-[var(--text)] shadow-sm transition-all hover:bg-white/[0.06] hover:text-white"
+        className="absolute -right-3.5 top-5 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--panel-solid)] text-[var(--muted)] shadow-md transition-all hover:border-itiAccent/40 hover:text-[var(--text)]"
       >
         {collapsed ? (
-          <ChevronsRight className="h-4 w-4" />
+          <ChevronsRight className="h-3.5 w-3.5" />
         ) : (
-          <ChevronsLeft className="h-4 w-4" />
+          <ChevronsLeft className="h-3.5 w-3.5" />
         )}
       </button>
 
-      {/* Header */}
+      {/* Brand Header */}
       <div className={`flex h-16 items-center border-b border-[var(--border-subtle)] ${collapsed ? "justify-center px-2" : "gap-3 px-4"}`}>
-        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 p-1 ring-1 ring-white/10">
-          <Image src="/ITI_icon.png" alt="ITI" width={32} height={32} className="h-9 w-9 object-contain" />
+        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-itiAccent/25 via-transparent to-[var(--telemetry)]/15 p-1 ring-1 ring-itiAccent/35 shadow-[0_0_20px_-6px_color-mix(in_srgb,var(--theme-accent)_70%,transparent)]">
+          <Image src="/ITI_icon.png" alt="ITI" width={32} height={32} className="h-8 w-8 object-contain" />
         </div>
         {!collapsed && (
-          <div className="min-w-0">
-            <p className="truncate text-[14px] font-bold tracking-tight text-[var(--text)]">{APP_NAME}</p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--theme-accent)]">{roleLabel(role)}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-bold tracking-tight text-[var(--text)]">{APP_NAME}</p>
+            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              <span>SYS ONLINE</span>
+            </div>
           </div>
         )}
       </div>
 
-      <nav className={`flex-1 space-y-1 py-4 ${collapsed ? "px-2" : "px-3"}`}>
-        {!collapsed && (
-          <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">
-            Navigation
-          </p>
-        )}
-        {navLinksForRole(role)
-          .filter((l) => !("systemAdminOnly" in l && l.systemAdminOnly) || role === "system_admin")
-          .map((link) => {
-            const Icon = link.icon as LucideIcon;
-            const active =
-              pathname === link.href || (link.href !== "/admin" && pathname.startsWith(link.href + "/"));
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => router.push(link.href)}
-                className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-200 ${collapsed ? "justify-center px-0" : "px-4"} ${active ? "bg-itiAccent/15 font-semibold text-[var(--theme-accent)] shadow-[inset_0_0_0_1px_rgba(227,6,19,0.25)]" : "font-medium text-[var(--muted)] hover:bg-white/[0.04] hover:text-[var(--text)]"}`}
-              >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[var(--theme-accent)]" : ""}`} />
-                {!collapsed && <span className="truncate">{link.label}</span>}
-              </Link>
-            );
-          })}
+      {/* Grouped Telemetry Navigation */}
+      <nav className={`flex-1 space-y-4 overflow-y-auto py-4 ${collapsed ? "px-2" : "px-3"}`} aria-label="Main navigation">
+        {groups.map((group, groupIdx) => (
+          <div key={group.label} className={groupIdx > 0 && collapsed ? "border-t border-[var(--border-subtle)] pt-3" : ""}>
+            {!collapsed && (
+              <p className="mb-1.5 px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]/75">
+                <span className="text-[var(--telemetry)]/80">0{groupIdx + 1}</span> {"//"} {group.label}
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {group.items.map((link) => {
+                const Icon = link.icon;
+                const active = isNavItemActive(pathname, link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-label={collapsed ? link.label : undefined}
+                    aria-current={active ? "page" : undefined}
+                    title={collapsed ? link.label : undefined}
+                    className={`group relative flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-colors duration-150 ${collapsed ? "justify-center px-0" : "px-3.5"} ${
+                      active
+                        ? "font-semibold text-[var(--text)]"
+                        : "font-medium text-[var(--muted)] hover:bg-white/[0.04] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {active && (
+                      <>
+                        <motion.span
+                          layoutId="sidebar-active-pill"
+                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                          className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-r from-itiAccent/18 via-itiAccent/8 to-transparent ring-1 ring-inset ring-itiAccent/30"
+                        />
+                        <motion.span
+                          layoutId="sidebar-active-beacon"
+                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--theme-accent)] shadow-[0_0_10px_var(--theme-accent)]"
+                        />
+                      </>
+                    )}
+                    <Icon
+                      className={`h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                        active ? "text-[var(--theme-accent)]" : ""
+                      }`}
+                    />
+                    {!collapsed && (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">{link.label}</span>
+                        {link.badge && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-400">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                            {link.badge}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      <div className={`border-t border-[var(--border-subtle)] ${collapsed ? "px-2 py-3" : "p-4"}`}>
-        <div className={`flex items-center ${collapsed ? "justify-center px-2" : "gap-3 rounded-xl border border-white/[0.05] bg-white/[0.03] px-3 py-2.5"}`}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-itiPrimary/30 to-black text-white ring-1 ring-white/10">
+      {/* Footer Identity Card */}
+      <div className={`border-t border-[var(--border-subtle)] ${collapsed ? "px-2 py-3" : "p-3"}`}>
+        <Link
+          href="/profile"
+          aria-label="My Profile"
+          title={collapsed ? "My Profile" : undefined}
+          className={`flex items-center transition-colors hover:bg-white/[0.05] ${
+            collapsed
+              ? "justify-center rounded-xl p-2"
+              : "gap-3 rounded-xl border border-[var(--border-subtle)] bg-white/[0.02] px-3 py-2"
+          }`}
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-itiAccent/30 to-black/60 text-white ring-1 ring-white/10">
             <ShieldCheck className="h-4 w-4" />
           </span>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[10px] font-semibold text-[var(--text)]">{roleLabel(role)}</p>
-              <p className="truncate text-[10px] text-[var(--muted)]">{name ?? "Signed in"}</p>
+              <p className="truncate text-xs font-semibold text-[var(--text)]">{name || roleLabel(role)}</p>
+              <p className="truncate text-[10px] font-medium text-[var(--muted)]">{roleLabel(role)}</p>
             </div>
           )}
-        </div>
+        </Link>
       </div>
     </aside>
   );

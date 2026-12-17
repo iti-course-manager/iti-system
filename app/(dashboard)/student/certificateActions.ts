@@ -4,6 +4,8 @@ import {
   filterRoundTabs,
   getMainSheetTabs,
   readCourseSheet,
+  readMainRegistrationSheet,
+  readRegistrationHeaders,
 } from "@/lib/googleSheets";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getRequiredSession } from "@/lib/session";
@@ -67,7 +69,7 @@ export async function issueCertificateAction(input: {
     }
     [finalized, rows] = await Promise.all([
       getFinalizedRounds(),
-      readCourseSheet(sheetId, `'${round}'!A:Z`),
+      readCourseSheet(sheetId, `'${round}'!A:ZZ`),
     ]);
   } catch (error) {
     console.error("Certificate eligibility read failed:", error);
@@ -90,7 +92,37 @@ export async function issueCertificateAction(input: {
 
   const studentName = cell(row, 3) || cell(row, 2) || "Student";
   const course = normalizeCourseName(cell(row, 9)) || round;
-  const finalStatus = cell(row, finalStatusCol) || cell(row, headerIndex(headers, (h) => h.includes("status")));
+  let finalStatus = cell(row, finalStatusCol);
+  if (!finalStatus) {
+    // finalizeCourseSync writes Final Status to Form_Responses_1; look it up there
+    // scoped strictly to this student + this round.
+    try {
+      const [regHeaders, regRows] = await Promise.all([
+        readRegistrationHeaders(sheetId),
+        readMainRegistrationSheet(sheetId),
+      ]);
+      const regIdCol = headerIndex(regHeaders, (h) => h === "id" || h.includes("national"));
+      const regRoundCol = headerIndex(regHeaders, (h) => h === "round");
+      const regFinalCol = headerIndex(regHeaders, (h) => h.includes("final status"));
+      if (regFinalCol !== -1) {
+        const regMatch = regRows.find((r) => {
+          const idMatches =
+            regIdCol !== -1 &&
+            normalizeCertificateNationalId(cell(r, regIdCol)) === nationalId;
+          const roundMatches = regRoundCol === -1 || cell(r, regRoundCol) === round;
+          return idMatches && roundMatches;
+        });
+        if (regMatch) {
+          const rawFinal = cell(regMatch, regFinalCol);
+          finalStatus = rawFinal.toLowerCase() === "succeeded" ? "Pass" : rawFinal;
+        }
+      }
+    } catch {
+      // Leave finalStatus empty on read error (fail closed).
+    }
+  } else if (finalStatus.toLowerCase() === "succeeded") {
+    finalStatus = "Pass";
+  }
   const finalizedRound = finalized.some((entry) => entry.round === round);
 
   const result = await issueCertificate({

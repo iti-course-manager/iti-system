@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import {
@@ -9,17 +10,19 @@ import {
   createNonce,
 } from "@/lib/examToken";
 import {
+  appendExamAttempt,
   getExamAttempts,
   updateExamAttempt,
 } from "@/lib/examAttemptStore";
 import { getQuizDefinition, getQuizQuestions } from "@/lib/quizBankStore";
+import { getCourseQuiz } from "@/lib/courseQuizStore";
 import { type QuizQuestion } from "@/lib/quizBank";
 import { gradeExam, type SubmittedAnswer } from "@/lib/examGrading";
-import { buildScreenChangesPayload } from "@/lib/screenChange";
+import { randomizeExamQuestions, shuffleAnswers } from "@/lib/examRandomization";
+import { buildScreenChangesPayload, type ScreenChangeRecord } from "@/lib/screenChange";
 import { revalidatePath } from "next/cache";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 import { logActivity } from "@/lib/activityLogStore";
-import { startExamAttemptAction } from "../actions";
 
 /**
  * Starts a new exam attempt for an applicant. Loads the active course
@@ -45,6 +48,7 @@ export async function startExamForApplicantAction(input: {
         text: string;
         type: string;
         options: string[];
+        blanksCount?: number;
         points: number;
       }>;
       /** Signed exam token the client must present on submit. */
@@ -55,18 +59,13 @@ export async function startExamForApplicantAction(input: {
   | { success: false; error: string }
 > {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "system_admin") {
+  if (!session || !["admin", "system_admin"].includes(session.user.role)) {
     return { success: false, error: "Unauthorized" };
   }
 
   const secret = resolveExamTokenSecret();
   if (!secret) {
     return { success: false, error: "Exam token secret is not configured." };
-  }
-
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) {
-    return { success: false, error: "Missing MAIN_SPREADSHEET_ID" };
   }
 
   try {
@@ -78,9 +77,17 @@ export async function startExamForApplicantAction(input: {
       return { success: false, error: "Quiz is not active" };
     }
 
-    const pool = await getQuizQuestions(input.course);
+    const [pool, binding] = await Promise.all([
+      getQuizQuestions(input.course),
+      getCourseQuiz(input.course).catch(() => null),
+    ]);
+    const matchingBinding = binding && binding.active && binding.quizId === input.quizId ? binding : null;
+    const pinnedIds =
+      matchingBinding && matchingBinding.questionIds.length > 0
+        ? new Set(matchingBinding.questionIds)
+        : null;
     const activeQuestions = pool.filter(
-      (q) => q.courseId === input.course && q.active,
+      (q) => q.courseId === input.course && q.active && (!pinnedIds || pinnedIds.has(q.questionId)),
     );
     if (activeQuestions.length === 0) {
       return {
@@ -89,32 +96,63 @@ export async function startExamForApplicantAction(input: {
       };
     }
 
-    const result = await startExamAttemptAction({
+    // Use course-binding overrides when present, otherwise quiz defaults (clamped 1..240 min).
+    const effectiveDuration = matchingBinding?.durationOverride ?? quiz.durationMinutes;
+    const effectivePassMark = matchingBinding?.passMarkOverride ?? quiz.passMark;
+    const durationMinutes = Math.min(240, Math.max(1, Number(effectiveDuration) || 30));
+    const seed = randomUUID();
+    const attemptId = `att-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`;
+    const startedAtMs = Date.now();
+    const deadlineAtMs = startedAtMs + durationMinutes * 60 * 1000;
+    const startedAt = new Date(startedAtMs).toISOString();
+    const deadlineAt = new Date(deadlineAtMs).toISOString();
+
+    const randomized = randomizeExamQuestions(
+      activeQuestions.map((q) => ({
+        questionId: q.questionId,
+        text: q.text,
+        type: q.type,
+        points: q.points,
+        blanksCount: q.blanks.length,
+        options: q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctOptionIndex })),
+        correctOptionIndex: q.correctOptionIndex,
+      })),
+      seed,
+    );
+    const maxScore = activeQuestions.reduce((s, q) => s + q.points, 0);
+
+    const saved = await appendExamAttempt({
+      attemptId,
       quizId: input.quizId,
+      version: quiz.version,
+      course: input.course,
       applicantName: input.applicantName,
       phone: input.phone,
       nationalId: input.nationalId,
-      course: input.course,
-      durationMinutes: input.durationMinutes,
-      questions: activeQuestions.map((q) => ({
-        questionId: q.questionId,
-        text: q.text,
-        options: q.options,
-        correctOptionIndex: q.correctOptionIndex,
-        points: q.points,
-      })),
+      mode: "auto",
+      status: "in_progress",
+      startedAt,
+      deadlineAt,
+      submittedAt: "",
+      score: 0,
+      maxScore,
+      passMark: effectivePassMark,
+      passed: false,
+      gradedBy: "",
+      gradedAt: "",
+      notes: "",
+      answersJson: "[]",
+      screenChanges: "",
     });
 
-    if (!result.success) {
-      return { success: false, error: result.error };
+    if (!saved.created) {
+      return { success: false, error: "Exam attempt already exists." };
     }
 
-    const startedAt = Date.now();
-    const deadlineAtMs = new Date(result.deadlineAt).getTime();
     const token = signExamToken(
       {
         v: 1,
-        attemptId: result.attemptId,
+        attemptId,
         quizId: input.quizId,
         quizVersion: quiz.version,
         course: input.course,
@@ -123,10 +161,10 @@ export async function startExamForApplicantAction(input: {
           phone: input.phone,
           nationalId: input.nationalId,
         },
-        startedAt,
+        startedAt: startedAtMs,
         deadlineAt: deadlineAtMs,
-        seed: result.seed,
-        questionIds: result.questions.map((q) => q.questionId),
+        seed,
+        questionIds: randomized.map((q) => q.questionId),
         nonce: createNonce(),
       },
       secret,
@@ -134,17 +172,18 @@ export async function startExamForApplicantAction(input: {
 
     return {
       success: true,
-      attemptId: result.attemptId,
-      questions: activeQuestions.map((q) => ({
-        questionId: q.questionId,
-        text: q.text,
-        type: q.type,
-        options: q.options,
-        points: q.points,
+      attemptId,
+      questions: randomized.map((rq) => ({
+        questionId: rq.questionId,
+        text: rq.text,
+        type: rq.type,
+        options: rq.options.map((o) => o.text),
+        blanksCount: rq.blanksCount,
+        points: rq.points,
       })),
       token,
-      seed: result.seed,
-      deadlineAt: result.deadlineAt,
+      seed,
+      deadlineAt,
     };
   } catch (error: unknown) {
     console.error("Failed to start exam attempt:", error);
@@ -178,13 +217,13 @@ export async function submitExamAttemptAction(input: {
       maxScore: number;
       passMark: number;
       passed: boolean;
-      verdict: "Approved" | "Rejected";
+      verdict: "Approved" | "Rejected" | "Pending Review";
       needsReview: boolean;
     }
   | { success: false; error: string }
 > {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "system_admin") {
+  if (!session || !["admin", "system_admin"].includes(session.user.role)) {
     return { success: false, error: "Unauthorized" };
   }
 
@@ -224,7 +263,16 @@ export async function submitExamAttemptAction(input: {
   const pool = await getQuizQuestions(found.course);
   const questionMap = new Map(pool.map((q) => [q.questionId, q]));
   const quizQuestions = payload.questionIds
-    .map((id) => questionMap.get(id))
+    .map((id, qi) => {
+      const base = questionMap.get(id);
+      if (!base) return null;
+      const shuffled = shuffleAnswers(base.options, base.correctOptionIndex, `${payload.seed}:a:${id}:${qi}`);
+      return {
+        ...base,
+        options: shuffled.options,
+        correctOptionIndex: shuffled.correctOptionIndex,
+      };
+    })
     .filter((q): q is QuizQuestion => Boolean(q));
   if (quizQuestions.length === 0) {
     return { success: false, error: "No gradeable questions found" };
@@ -235,25 +283,51 @@ export async function submitExamAttemptAction(input: {
     marksByQuestion[q.questionId] = q.points;
   }
 
+  const effectivePassMark = found.passMark > 0 ? found.passMark : quiz.passMark;
+
   const result = gradeExam({
     questions: quizQuestions,
     answers: input.answers as SubmittedAnswer[],
     marksByQuestion,
-    passMark: quiz.passMark,
+    passMark: effectivePassMark,
   });
 
-  const screenChangesPayload = buildScreenChangesPayload(
-    input.screenChanges ? JSON.parse(input.screenChanges) : [],
-  );
+  let rawEvents: ScreenChangeRecord[] = [];
+  if (input.screenChanges) {
+    try {
+      const parsed = JSON.parse(input.screenChanges) as unknown;
+      if (Array.isArray(parsed)) {
+        rawEvents = parsed as ScreenChangeRecord[];
+      } else if (parsed && typeof parsed === "object" && Array.isArray((parsed as { events?: unknown }).events)) {
+        rawEvents = (parsed as { events: ScreenChangeRecord[] }).events;
+      }
+    } catch {
+      rawEvents = [];
+    }
+  }
+  const screenChangesPayload = buildScreenChangesPayload(rawEvents);
+
+  // Preserve submitted answer text/values alongside grading results so
+  // essay/practical "Pending Review" attempts can be manually graded by staff.
+  const submittedByQ = new Map(input.answers.map((a) => [a.questionId, a]));
+  const storedAnswers = result.graded.map((g) => {
+    const raw = submittedByQ.get(g.questionId);
+    return {
+      ...g,
+      ...(raw?.chosenIndex !== undefined ? { chosenIndex: raw.chosenIndex } : {}),
+      ...(raw?.values !== undefined ? { values: raw.values } : {}),
+      ...(raw?.text !== undefined ? { text: raw.text } : {}),
+    };
+  });
 
   const updated = await updateExamAttempt(input.attemptId, {
     status: "submitted",
     submittedAt: new Date().toISOString(),
     score: result.score,
     maxScore: result.maxScore,
-    passMark: quiz.passMark,
+    passMark: effectivePassMark,
     passed: result.passed,
-    answersJson: JSON.stringify(result.graded),
+    answersJson: JSON.stringify(storedAnswers),
     screenChanges: JSON.stringify(screenChangesPayload),
   });
 
@@ -261,13 +335,19 @@ export async function submitExamAttemptAction(input: {
     return { success: false, error: "Failed to record result" };
   }
 
-  revalidatePath("/(dashboard)/interviews/exam");
+  const verdict: "Approved" | "Rejected" | "Pending Review" = result.needsReview
+    ? "Pending Review"
+    : result.passed
+      ? "Approved"
+      : "Rejected";
+
+  revalidatePath("/interviews/exam");
   emitDashboardUpdate("allocate");
   await logActivity({
     actor: session.user.email || "",
     action: "interview-status",
     round: "",
-    detail: `exam ${result.passed ? "passed" : "failed"} · score ${result.score}/${result.maxScore}`, // no PII
+    detail: `exam ${result.needsReview ? "pending-review" : result.passed ? "passed" : "failed"} · score ${result.score}/${result.maxScore}`, // no PII
   });
 
   return {
@@ -275,9 +355,9 @@ export async function submitExamAttemptAction(input: {
     attemptId: input.attemptId,
     score: result.score,
     maxScore: result.maxScore,
-    passMark: quiz.passMark,
+    passMark: effectivePassMark,
     passed: result.passed,
-    verdict: result.passed ? "Approved" : "Rejected",
+    verdict,
     needsReview: result.needsReview,
   };
 }

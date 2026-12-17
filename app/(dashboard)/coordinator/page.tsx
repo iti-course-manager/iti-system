@@ -78,6 +78,18 @@ export default async function CoordinatorDashboardPage() {
             </div>
           ) : null}
 
+          <div className="glass-panel hud-brackets mesh-crimson mb-5 p-5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+              COORDINATOR TELEMETRY // ASSIGNED ROUNDS
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+              Round Coordination Console
+            </h1>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Monitor attendance progress, at-risk alerts, and live round status across your assigned cohorts.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <StatCard
               label="My students"

@@ -43,6 +43,8 @@ export function SettingsClient() {
       } else {
         setSyncStatus({ text: result.error || "Push failed.", type: "error" });
       }
+    } catch (err) {
+      setSyncStatus({ text: err instanceof Error ? err.message : "Push failed unexpectedly.", type: "error" });
     } finally {
       setIsSyncing(false);
     }
@@ -58,6 +60,8 @@ export function SettingsClient() {
       } else {
         setSyncStatus({ text: result.error || "Pull failed.", type: "error" });
       }
+    } catch (err) {
+      setSyncStatus({ text: err instanceof Error ? err.message : "Pull failed unexpectedly.", type: "error" });
     } finally {
       setIsSyncing(false);
     }
@@ -73,6 +77,8 @@ export function SettingsClient() {
       } else {
         setSyncStatus({ text: result.error || "Sync job failed.", type: "error" });
       }
+    } catch (err) {
+      setSyncStatus({ text: err instanceof Error ? err.message : "Sync job failed unexpectedly.", type: "error" });
     } finally {
       setIsSyncing(false);
     }
@@ -88,6 +94,8 @@ export function SettingsClient() {
       } else {
         setSyncStatus({ text: result.error || "Migration failed.", type: "error" });
       }
+    } catch (err) {
+      setSyncStatus({ text: err instanceof Error ? err.message : "Migration failed unexpectedly.", type: "error" });
     } finally {
       setIsMigrating(false);
     }
@@ -234,71 +242,11 @@ export function SettingsClient() {
           </p>
         )}
 
-        {/* Database ↔ Sheets Sync Panel */}
-        <div className="glass-panel noise-overlay p-4 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] md:p-6">
-          <div className="flex items-center gap-2 mb-3">
-            <Database className="h-5 w-5 text-itiAccent" />
-            <h2 className="text-base font-bold tracking-tight text-zinc-100">Database ↔ Sheets Sync</h2>
-          </div>
-          <p className="mt-1 text-[13px] text-zinc-500 mb-4">
-            The embedded database (<span className="font-mono">./data/iti.db.json</span>) is the live source of truth.
-            Google Sheets is a synchronized mirror. Push DB changes to Sheets, or pull Sheets data into the DB.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <button
-              type="button"
-              disabled={isSyncing}
-              onClick={handlePushToSheets}
-              className="btn-blood h-10 px-4 w-full disabled:opacity-50"
-            >
-              {isSyncing ? "Working…" : "Push DB → Sheets"}
-            </button>
-            <button
-              type="button"
-              disabled={isSyncing}
-              onClick={handlePullFromSheets}
-              className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
-            >
-              {isSyncing ? "Working…" : "Pull Sheets → DB"}
-            </button>
-            <button
-              type="button"
-              disabled={isSyncing}
-              onClick={handleRunSyncJob}
-              className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
-            >
-              {isSyncing ? "Working…" : "Run Full Sync Job"}
-            </button>
-          </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={isMigrating}
-              onClick={handleMigrate}
-              className="btn-ghost h-10 px-4 w-full disabled:opacity-50"
-            >
-              {isMigrating ? "Migrating…" : "Sheets → DB Migration"}
-            </button>
-            <p className="text-[11px] text-zinc-500 col-span-2">
-              One-time import of all existing Sheets data into the DB (idempotent).
-            </p>
-          </div>
-          {syncStatus && (
-            <div
-              className={`rounded-xl border p-3 text-sm font-medium animate-pop ${syncStatus.type === "success" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : "border-rose-500/25 bg-rose-500/10 text-rose-300"}`}
-              role="alert"
-              aria-live="polite"
-            >
-              {syncStatus.text}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2">
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="rounded-xl border border-itiAccent/40 bg-itiAccent/15 px-5 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-itiAccent/25 active:scale-[0.99] disabled:opacity-50"
+            className="btn-blood px-5 py-2.5 text-sm disabled:opacity-50"
           >
             {isSaving ? "Saving…" : "Save Settings"}
           </button>
@@ -306,18 +254,78 @@ export function SettingsClient() {
             <button
               onClick={handleRestart}
               disabled={isRestarting}
-              className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-300 transition-all duration-150 hover:bg-white/[0.06] hover:text-white active:scale-[0.99] disabled:opacity-50"
+              className="btn-ghost px-4 py-2.5 text-sm disabled:opacity-50"
             >
               {isRestarting ? "Restarting…" : "Restart server"}
             </button>
           )}
           <button
             onClick={() => router.refresh()}
-            className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-zinc-400 transition-all duration-150 hover:bg-white/[0.06] hover:text-zinc-200"
+            className="btn-ghost px-4 py-2.5 text-sm text-zinc-400"
           >
             Recheck status
           </button>
         </div>
+      </div>
+
+      {/* Database ↔ Sheets Sync Panel */}
+      <div className="glass-panel noise-overlay p-4 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] md:p-6">
+        <div className="mb-3 flex items-center gap-2">
+          <Database className="h-5 w-5 text-itiAccent" />
+          <h2 className="text-base font-bold tracking-tight text-zinc-100">Database ↔ Sheets Sync</h2>
+        </div>
+        <p className="mb-4 mt-1 text-[13px] text-zinc-500">
+          The embedded database (<span className="font-mono">./data/iti.db.json</span>) is the live source of truth.
+          Google Sheets is a synchronized mirror. Push DB changes to Sheets, or pull Sheets data into the DB.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={handlePushToSheets}
+            className="btn-blood h-10 w-full px-4 text-sm disabled:opacity-50"
+          >
+            {isSyncing ? "Working…" : "Push DB → Sheets"}
+          </button>
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={handlePullFromSheets}
+            className="btn-ghost h-10 w-full px-4 text-sm disabled:opacity-50"
+          >
+            {isSyncing ? "Working…" : "Pull Sheets → DB"}
+          </button>
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={handleRunSyncJob}
+            className="btn-ghost h-10 w-full px-4 text-sm disabled:opacity-50"
+          >
+            {isSyncing ? "Working…" : "Run Full Sync Job"}
+          </button>
+        </div>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            disabled={isMigrating}
+            onClick={handleMigrate}
+            className="btn-ghost h-10 shrink-0 px-4 text-sm disabled:opacity-50"
+          >
+            {isMigrating ? "Migrating…" : "Sheets → DB Migration"}
+          </button>
+          <p className="text-xs text-zinc-500">
+            One-time import of all existing Sheets data into the DB (idempotent).
+          </p>
+        </div>
+        {syncStatus && (
+          <div
+            className={`mt-4 rounded-xl border p-3 text-sm font-medium animate-pop ${syncStatus.type === "success" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : "border-rose-500/25 bg-rose-500/10 text-rose-300"}`}
+            role="alert"
+            aria-live="polite"
+          >
+            {syncStatus.text}
+          </div>
+        )}
       </div>
     </div>
   );

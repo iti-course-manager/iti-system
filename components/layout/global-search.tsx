@@ -74,26 +74,26 @@ export function GlobalSearch() {
         }}
         placeholder="Search students, rounds…"
         aria-label="Global search"
-        className="field-dark focus:field-dark-focus w-full py-2 pl-9 pr-8 text-[13px] placeholder:text-zinc-600"
+        className="field-dark w-full py-2 pl-9 pr-8 text-[13px] placeholder:text-[var(--muted)]"
       />
       {searching ? (
-        <span className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin rounded-full border-2 border-white/20 border-t-rose-400" />
+        <span className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--theme-accent)]" />
       ) : null}
       {open && results.length > 0 ? (
-        <ul className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-white/10 bg-[#16161c] shadow-2xl">
+        <ul className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)] shadow-2xl">
           {results.map((r, i) => (
             <li key={`${r.kind}-${r.name}-${i}`}>
               <Link
                 href={r.href}
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-white/[0.06]"
+                className="flex items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-itiAccent/10"
               >
-                <UserRound className="h-4 w-4 shrink-0 text-rose-400" />
+                <UserRound className="h-4 w-4 shrink-0 text-[var(--theme-accent)]" />
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-semibold text-zinc-100">
+                  <span className="block truncate text-[13px] font-semibold text-[var(--text)]">
                     {r.name}
                   </span>
-                  <span className="block truncate text-xs text-zinc-500">{r.detail}</span>
+                  <span className="block truncate text-xs text-[var(--muted)]">{r.detail}</span>
                 </span>
               </Link>
             </li>
@@ -101,7 +101,7 @@ export function GlobalSearch() {
         </ul>
       ) : null}
       {open && query.trim().length >= 2 && !searching && results.length === 0 ? (
-        <p className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-white/10 bg-[#16161c] px-3 py-2.5 text-[13px] text-zinc-500 shadow-2xl">
+        <p className="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)] px-3 py-2.5 text-[13px] text-[var(--muted)] shadow-2xl">
           No matches.
         </p>
       ) : null}

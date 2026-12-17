@@ -34,7 +34,7 @@ export function ExamStartForm({
   const [nationalId, setNationalId] = useState("");
   const [course, setCourse] = useState("");
   const [quizId, setQuizId] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState("60");
+  const [durationMinutes] = useState("60");
 
   const quizOptions = quizzes.filter((q) => q.status === "active");
 
@@ -155,15 +155,17 @@ export function ExamStartForm({
             </select>
           </div>
           <div className="flex flex-col">
-            <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Duration (minutes)</label>
+            <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Duration (from quiz)</label>
             <input
-              type="number"
-              min={1}
-              max={240}
-              className={inputClass}
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(e.target.value)}
-              placeholder="60"
+              type="text"
+              readOnly
+              disabled
+              className={`${inputClass} opacity-60 cursor-not-allowed`}
+              value={
+                quizOptions.find((q) => q.quizId === quizId)
+                  ? `${quizOptions.find((q) => q.quizId === quizId)?.durationMinutes ?? durationMinutes} min`
+                  : "Uses quiz / binding duration"
+              }
             />
           </div>
           <button

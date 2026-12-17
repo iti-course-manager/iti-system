@@ -85,6 +85,15 @@ export async function addUserAction(
     return { success: false, error: "User already exists" };
   }
 
+  const ALLOWED_ROLES = new Set(["system_admin", "admin", "instructor", "coordinator"]);
+  const normalizedRole = role.toLowerCase().trim();
+  if (!ALLOWED_ROLES.has(normalizedRole)) {
+    return { success: false, error: "Invalid role" };
+  }
+  if (typeof passwordPlain !== "string" || passwordPlain.length < 8 || passwordPlain.length > 128) {
+    return { success: false, error: "Password must be between 8 and 128 characters" };
+  }
+
   const checked = await validateProfile(email, profile);
   if (!checked.success) return { success: false, error: checked.error };
   const { name, phone, nationalId } = checked.normalized!;
@@ -98,13 +107,13 @@ export async function addUserAction(
     valueInputOption: "USER_ENTERED",
     requestBody: {
       values: [[
-        email.toLowerCase().trim(),
+        asSheetText(email.toLowerCase().trim()),
         hash,
-        role.toLowerCase().trim(),
-        assignedRounds.join(','),
+        normalizedRole,
+        asSheetText(assignedRounds.join(",")),
         "",
         "",
-        name,
+        asSheetText(name),
         asSheetText(phone),
         asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
         "",
@@ -113,7 +122,7 @@ export async function addUserAction(
     },
   });
 
-  revalidatePath("/(dashboard)/admin/users");
+  revalidatePath("/admin/users");
   invalidateUsersCache();
   revalidateTag("users", { expire: 0 });
   return { success: true };
@@ -150,12 +159,28 @@ export async function updateUserAction(
     }
   }
 
+  const ALLOWED_ROLES = new Set(["system_admin", "admin", "instructor", "coordinator"]);
+  const normalizedNewRole = newRole.toLowerCase().trim();
+  if (!ALLOWED_ROLES.has(normalizedNewRole)) {
+    return { success: false, error: "Invalid role" };
+  }
+  if (
+    user.role === "system_admin" &&
+    normalizedNewRole !== "system_admin" &&
+    users.filter((u) => u.role === "system_admin").length <= 1
+  ) {
+    return { success: false, error: "Cannot demote the last system_admin" };
+  }
+
   const checked = await validateProfile(newEmail, profile, user.email);
   if (!checked.success) return { success: false, error: checked.error };
   const { name, phone, nationalId } = checked.normalized!;
 
   let finalHash = user.passwordHash;
   if (newPasswordPlain) {
+    if (newPasswordPlain.length < 8 || newPasswordPlain.length > 128) {
+      return { success: false, error: "Password must be between 8 and 128 characters" };
+    }
     finalHash = await bcrypt.hash(newPasswordPlain, 10);
   }
 
@@ -165,15 +190,15 @@ export async function updateUserAction(
     range: `'SystemUsers'!A${rowIndex + 1}:M${rowIndex + 1}`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      // Preserve reset-token columns (E:F) so in-flight password resets survive edits.
+      // Preserve reset-token columns (E:F) unless password was changed.
       values: [[
-        normalizedNewEmail,
+        asSheetText(normalizedNewEmail),
         finalHash,
-        newRole.toLowerCase().trim(),
-        newAssignedRounds.join(','),
-        user.resetToken || "",
-        user.tokenExpiry || "",
-        name,
+        normalizedNewRole,
+        asSheetText(newAssignedRounds.join(",")),
+        newPasswordPlain ? "" : (user.resetToken || ""),
+        newPasswordPlain ? "" : (user.tokenExpiry || ""),
+        asSheetText(name),
         asSheetText(phone),
         asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
         user.avatar || "",
@@ -182,7 +207,7 @@ export async function updateUserAction(
     },
   });
 
-  revalidatePath("/(dashboard)/admin/users");
+  revalidatePath("/admin/users");
   invalidateUsersCache();
   revalidateTag("users", { expire: 0 });
   return { success: true };
@@ -220,23 +245,23 @@ export async function reorderUsersAction(orderedEmails: string[]) {
       values: normalized.map((email) => {
         const u = byEmail.get(email)!;
         return [
-          u.email,
+          asSheetText(u.email),
           u.passwordHash,
           u.role,
-          (u.assignedRounds || []).join(","),
+          asSheetText((u.assignedRounds || []).join(",")),
           u.resetToken || "",
           u.tokenExpiry || "",
-          u.name,
+          asSheetText(u.name),
           asSheetText(u.phone),
           asSheetText(u.nationalId ? encryptNationalId(u.nationalId) : ""),
-          u.avatar || "",
+          asSheetText(u.avatar || ""),
           ...appearanceCells({ theme: u.theme, animationsEnabled: u.animationsEnabled, accentColor: u.accentColor }),
         ];
       }),
     },
   });
 
-  revalidatePath("/(dashboard)/admin/users");
+  revalidatePath("/admin/users");
   invalidateUsersCache();
   revalidateTag("users", { expire: 0 });
   return { success: true };
@@ -254,6 +279,9 @@ export async function deleteUserAction(rowIndex: number, email: string) {
     return { success: false, error: "User not found" };
   }
   
+  if (user.role === "system_admin" && users.filter(u => u.role === "system_admin").length <= 1) {
+    return { success: false, error: "Cannot delete the last system_admin" };
+  }
   if (user.role === "admin" && users.filter(u => u.role === "admin").length <= 1) {
     return { success: false, error: "Cannot delete the last admin" };
   }
@@ -282,7 +310,7 @@ export async function deleteUserAction(rowIndex: number, email: string) {
     },
   });
 
-  revalidatePath("/(dashboard)/admin/users");
+  revalidatePath("/admin/users");
   invalidateUsersCache();
   revalidateTag("users", { expire: 0 });
   return { success: true };

@@ -166,31 +166,50 @@ export function ClassroomManager({
 
   return (
     <div className="cascade-children space-y-4">
-      <div className="glass-panel noise-overlay animate-rise flex items-center justify-between gap-3 p-3 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)]">
-        <div className="flex items-center gap-3">
-          <label htmlFor="round-select" className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            Active Round
-          </label>
-          <select
-            id="round-select"
-            value={selectedRound}
-            disabled={rounds.length <= 1}
-            onChange={(e) => switchRound(e.target.value)}
-            className="field-dark focus:field-dark-focus w-auto py-1.5 disabled:opacity-50"
-          >
-            <option value="" disabled>Select a round</option>
-            {rounds.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
-          {refreshing && (
-            <span className="animate-pulse text-xs text-zinc-500">Refreshing…</span>
+      <div className="glass-panel hud-brackets mesh-crimson animate-rise p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--telemetry)]/30 bg-[var(--telemetry)]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--telemetry)]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              CLASSROOM TELEMETRY // LIVE SYNC
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <select
+                id="round-select"
+                aria-label="Active Round"
+                value={selectedRound}
+                disabled={rounds.length <= 1}
+                onChange={(e) => switchRound(e.target.value)}
+                className="field-dark focus:field-dark-focus w-auto min-w-[220px] py-2 font-semibold disabled:opacity-50"
+              >
+                <option value="" disabled>Select a round</option>
+                {rounds.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+              {refreshing && (
+                <span className="animate-pulse font-mono text-xs text-[var(--telemetry)]">Syncing…</span>
+              )}
+            </div>
+          </div>
+
+          {roundData && (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+                <p className="font-mono text-lg font-bold text-[var(--text)]">{roundData.students.length}</p>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Students</p>
+              </div>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+                <p className="font-mono text-lg font-bold text-[var(--telemetry)]">{roundData.attendanceDays.length}</p>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Days</p>
+              </div>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+                <p className="font-mono text-lg font-bold text-amber-300">{roundData.taskNames.length}</p>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Tasks</p>
+              </div>
+            </div>
           )}
         </div>
-        <span className="hidden items-center gap-1.5 text-xs text-zinc-500 sm:flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
-          Live sync on
-        </span>
       </div>
 
       {fetchError && (

@@ -17,6 +17,9 @@ import {
 import { enqueueBatchJob, type BatchEntry } from "@/lib/sheetsWriteQueue";
 import { isReadOnlyTab, isDangerZoneConfirmed, type TabSource } from "@/lib/dataManagerTabs";
 import { getColumnLetter } from "@/lib/googleSheets";
+import { getFinalizedRounds } from "@/lib/finalizedRounds";
+import { isRoundFinalized } from "@/lib/finalized";
+import { asSheetText } from "@/lib/validators";
 import { revalidatePath } from "next/cache";
 
 async function requireSystemAdmin(): Promise<{ success: true; email: string } | { success: false; error: string }> {
@@ -31,16 +34,17 @@ type ResolvedTab = { source: TabSource; spreadsheetId: string; readOnly: boolean
 
 /** Server-side tab resolution — NEVER trust client source/spreadsheet/readOnly. */
 async function resolveTab(tabName: string): Promise<ResolvedTab | null> {
-  const [main, settings] = await Promise.all([
+  const [main, settings, finalized] = await Promise.all([
     getAllTabsWithIds().catch(() => [] as { title: string; sheetId: number }[]),
     getSettingsTabsWithIds().catch(() => [] as { title: string; sheetId: number }[]),
+    getFinalizedRounds().catch(() => []),
   ]);
   const inMain = main.find((t) => t.title === tabName);
   if (inMain) {
     return {
       source: "main",
       spreadsheetId: process.env.MAIN_SPREADSHEET_ID || "",
-      readOnly: isReadOnlyTab("main", tabName, isSystemTab),
+      readOnly: isReadOnlyTab("main", tabName, isSystemTab) || isRoundFinalized(finalized, tabName),
       sheetId: inMain.sheetId,
     };
   }
@@ -63,6 +67,9 @@ export async function updateRowAction(tabName: string, rowNumber: number, rowDat
   const gate = await requireSystemAdmin();
   if (!gate.success) return gate;
   try {
+    if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+      return { success: false, error: "Invalid row number (header row cannot be edited)" };
+    }
     const tab = await resolveTab(tabName);
     if (!tab) return { success: false, error: `Tab "${tabName}" not found` };
     if (tab.readOnly) return readOnlyError(tab, tabName);
@@ -76,14 +83,19 @@ export async function updateRowAction(tabName: string, rowNumber: number, rowDat
   }
 }
 
-export async function deleteRowAction(tabName: string, sheetId: number, startIndex: number) {
+export async function deleteRowAction(tabName: string, _sheetId: number, startIndex: number) {
   const gate = await requireSystemAdmin();
   if (!gate.success) return gate;
   try {
+    if (!Number.isInteger(startIndex) || startIndex < 1) {
+      return { success: false, error: "Invalid row index (header row cannot be deleted)" };
+    }
     const tab = await resolveTab(tabName);
     if (!tab) return { success: false, error: `Tab "${tabName}" not found` };
     if (tab.readOnly) return readOnlyError(tab, tabName);
-    await deleteSheetRow(sheetId, startIndex, tab.spreadsheetId); // deleteDimension 0-based
+    if (tab.sheetId === undefined) return { success: false, error: `Sheet ID unavailable for "${tabName}"` };
+    // Always use server-resolved tab.sheetId, never the client-supplied sheetId.
+    await deleteSheetRow(tab.sheetId, startIndex, tab.spreadsheetId); // deleteDimension 0-based
     invalidateTabCache(tabName);
     revalidatePath("/(dashboard)/data-manager", "page");
     return { success: true };
@@ -126,10 +138,11 @@ export async function bulkUpdateRowsAction(
     const tab = await resolveTab(tabName);
     if (!tab) return { success: false, error: `Tab "${tabName}" not found` };
     if (tab.readOnly) return readOnlyError(tab, tabName);
+    if (tab.sheetId === undefined) return { success: false, error: `Sheet ID unavailable for "${tabName}"` };
     if (!isDangerZoneConfirmed(danger?.confirmDanger, danger?.token)) {
       return { success: false, error: "Danger zone: bulk edit requires explicit confirmation + token" };
     }
-    const valid = (updates ?? []).filter((u) => Number.isInteger(u.rowNumber) && u.rowNumber >= 1 && Array.isArray(u.rowData));
+    const valid = (updates ?? []).filter((u) => Number.isInteger(u.rowNumber) && u.rowNumber >= 2 && Array.isArray(u.rowData));
     if (valid.length === 0) return { success: false, error: "No valid updates" };
 
     const entries: BatchEntry[] = [];
@@ -137,7 +150,7 @@ export async function bulkUpdateRowsAction(
       const width = Math.max(1, u.rowData.length);
       entries.push({
         range: `'${tabName}'!A${u.rowNumber}:${getColumnLetter(width - 1)}${u.rowNumber}`,
-        values: [u.rowData],
+        values: [u.rowData.map((cell) => asSheetText(String(cell ?? "")))],
       });
     }
 
@@ -160,7 +173,7 @@ export async function bulkUpdateRowsAction(
 /** Bulk row deletes (0-based startIndex). Requires danger-zone ack. */
 export async function bulkDeleteRowsAction(
   tabName: string,
-  sheetId: number,
+  _sheetId: number,
   startIndices: number[],
   danger: { confirmDanger?: boolean; token?: string },
 ) {
@@ -170,6 +183,7 @@ export async function bulkDeleteRowsAction(
     const tab = await resolveTab(tabName);
     if (!tab) return { success: false, error: `Tab "${tabName}" not found` };
     if (tab.readOnly) return readOnlyError(tab, tabName);
+    if (tab.sheetId === undefined) return { success: false, error: `Sheet ID unavailable for "${tabName}"` };
     if (!isDangerZoneConfirmed(danger?.confirmDanger, danger?.token)) {
       return { success: false, error: "Danger zone: bulk delete requires explicit confirmation + token" };
     }
@@ -182,7 +196,8 @@ export async function bulkDeleteRowsAction(
       spreadsheetId: tab.spreadsheetId,
       requestBody: {
         requests: idxs.map((startIndex) => ({
-          deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex, endIndex: startIndex + 1 } },
+          // Always use server-resolved tab.sheetId, never the client-supplied sheetId.
+          deleteDimension: { range: { sheetId: tab.sheetId, dimension: "ROWS", startIndex, endIndex: startIndex + 1 } },
         })),
       },
     });

@@ -115,6 +115,33 @@ export default async function InstructorDashboardPage() {
             </div>
           ) : null}
 
+          <div className="glass-panel hud-brackets mesh-crimson mb-5 p-5">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+                  INSTRUCTOR TELEMETRY // WORKSPACE
+                </p>
+                <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+                  Teaching &amp; Triage Overview
+                </h1>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  Track your assigned rounds, attendance readiness, at-risk students, and interview queues.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/classroom" className="btn-blood h-9 px-3.5 text-xs">
+                  Open Classrooms
+                </Link>
+                <Link href="/courses" className="btn-ghost h-9 px-3.5 text-xs">
+                  Courses
+                </Link>
+                <Link href="/interviews" className="btn-ghost h-9 px-3.5 text-xs">
+                  Interviews
+                </Link>
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
               label="My students"

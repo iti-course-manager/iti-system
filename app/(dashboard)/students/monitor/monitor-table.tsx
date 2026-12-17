@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Download, Filter, Search } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Download, Search } from "lucide-react";
 import { exportStudentsToExcelAction } from "./actions";
 import type { StudentCareer } from "@/lib/studentCareer";
 
@@ -96,7 +97,11 @@ export function MonitorTable({
   const handleExport = async () => {
     setMessage(null);
     startTransition(async () => {
-      const result = await exportStudentsToExcelAction(careers);
+      const visibleIds = new Set(rows.map((r) => r.id));
+      const filteredCareers = careers.filter((c) =>
+        visibleIds.has(c.nationalId || c.phone || c.displayName),
+      );
+      const result = await exportStudentsToExcelAction(filteredCareers);
       if (!result.success) {
         setMessage({ text: result.error || "Export failed.", type: "error" });
         return;
@@ -114,7 +119,7 @@ export function MonitorTable({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      setMessage({ text: `Exported ${careers.length} students to ${result.filename}.`, type: "success" });
+      setMessage({ text: `Exported ${rows.length} students to ${result.filename}.`, type: "success" });
     });
   };
 
@@ -134,20 +139,33 @@ export function MonitorTable({
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Filter className="h-5 w-5 text-zinc-400" />
-          <h2 className="text-sm font-semibold text-zinc-100">Student Monitor</h2>
-        </div>
-        <div className="ml-auto flex items-end gap-3">
-          <button
-            type="button"
-            disabled={isPending || careers.length === 0}
-            onClick={handleExport}
-            className="btn-ghost h-9 px-4 flex items-center gap-2 disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" /> Export to Excel
-          </button>
+      <div className="glass-panel hud-brackets mesh-crimson p-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+              STUDENT DIRECTORY // 360° PROFILES
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+              Student Monitor &amp; Career Index
+            </h1>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Click any student name to open their full 360° profile, attendance, exams, certificates, and downloadable report.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-1.5 text-center">
+              <p className="font-mono text-base font-bold text-[var(--text)]">{rows.length}</p>
+              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Showing</p>
+            </div>
+            <button
+              type="button"
+              disabled={isPending || rows.length === 0}
+              onClick={handleExport}
+              className="btn-blood h-10 px-4 text-xs disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" /> Export to Excel
+            </button>
+          </div>
         </div>
       </div>
 
@@ -223,12 +241,12 @@ export function MonitorTable({
       </div>
 
       {/* Table */}
-      <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise overflow-hidden">
-        <div className="border-b border-white/[0.06] bg-black/40 px-4 py-2.5 overflow-x-auto">
+      <div className="glass-panel hud-ring noise-overlay animate-rise overflow-hidden">
+        <div className="overflow-x-auto">
           <table className="table-shell text-left min-w-full">
-            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
+            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
               <tr>
-                <th className="sticky left-0 z-20 bg-[#0b0b0f] px-4 py-3 font-semibold">Student</th>
+                <th className="sticky left-0 z-20 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Student</th>
                 <th className="px-4 py-3 font-semibold">Course</th>
                 <th className="px-4 py-3 font-semibold">University</th>
                 <th className="px-4 py-3 font-semibold">Faculty</th>
@@ -252,9 +270,15 @@ export function MonitorTable({
                 </tr>
               ) : (
                 rows.map((row) => (
-                  <tr key={row.id} className="border-b border-white/[0.05] last:border-0">
-                    <td className="sticky left-0 z-10 px-4 py-3 font-medium text-zinc-100">
-                      {row.name}
+                  <tr key={row.id} className="row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 hover:bg-white/[0.03]">
+                    <td className="sticky left-0 z-10 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
+                      <Link
+                        href={`/students/${encodeURIComponent(row.id)}`}
+                        className="group inline-flex items-center gap-1.5 text-[var(--text)] transition-colors hover:text-[var(--theme-accent)]"
+                      >
+                        <span className="underline-offset-4 group-hover:underline">{row.name}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                      </Link>
                     </td>
                     <td className="px-4 py-3 text-zinc-300">{row.course}</td>
                     <td className="px-4 py-3 text-zinc-300">{row.university}</td>

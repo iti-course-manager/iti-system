@@ -1,6 +1,6 @@
 "use server";
 
-import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache } from "@/lib/googleSheets";
+import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache, isSystemTab } from "@/lib/googleSheets";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
@@ -8,11 +8,10 @@ import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { createInterviewAssignment, deleteInterviewAssignment, getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/interviewAssignments";
 import { buildQuizMap, extractQuizSheetId } from "@/lib/quizScore";
 import { normalizeSyncPhone } from "@/lib/projectGradeSync";
+import { asSheetText } from "@/lib/validators";
 import { checkAllocatable, findRegistrationColumns, type AllocationReport } from "@/lib/roundMembership";
 import { evaluateEligibility, type EligibilityPolicy } from "@/lib/eligibility";
 import { sendNotification, type NotificationDispatchInput } from "@/lib/notifications/dispatch";
-import { randomizeExamQuestions } from "@/lib/examRandomization";
-import { appendExamAttempt, type ExamAttempt } from "@/lib/examAttempts";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -55,7 +54,7 @@ async function readApplicantEligibilityFields(
   const findIdx = (pred: (h: string) => boolean) => lower.findIndex(pred);
 
   const nationalIdCol = findIdx((h) => h === "id" || h.includes("national"));
-  const collegeCol = findIdx((h) => h.includes("college") || h.includes("course"));
+  const collegeCol = findIdx((h) => h.includes("faculty") || h.includes("college"));
   const yearCol = findIdx((h) => h.includes("year") || h.includes("academic"));
   const nameCol = findIdx((h) => h.includes("name"));
   const emailCol = findIdx((h) => h.includes("email") || h.includes("e-mail"));
@@ -71,13 +70,16 @@ async function readApplicantEligibilityFields(
 
   let academicYear: number | null = null;
   if (yearCol !== -1) {
-    const n = Number(String(row[yearCol] || "").trim());
-    academicYear = Number.isFinite(n) ? n : null;
+    const rawYear = String(row[yearCol] || "").trim();
+    if (rawYear) {
+      const n = Number(rawYear);
+      academicYear = Number.isFinite(n) ? n : null;
+    }
   }
 
   return {
     nationalId: cell(nationalIdCol),
-    college: cell(collegeCol) !== "" ? cell(collegeCol) : cell(9),
+    college: cell(collegeCol) !== "" ? cell(collegeCol) : cell(7),
     academicYear,
     name: cell(nameCol) !== "" ? cell(nameCol) : cell(3) || cell(2) || "",
     email: cell(emailCol),
@@ -265,6 +267,9 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       }
     }
 
+    if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+      return { success: false, error: "Invalid applicant row number" };
+    }
     const statusColIndex = await resolveInterviewColumn(spreadsheetId, sheets);
     const colLetter = getColumnLetter(statusColIndex);
 
@@ -273,7 +278,7 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       spreadsheetId,
       range: `'Form_Responses_1'!${colLetter}${rowNumber}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [[finalStatus]] },
+      requestBody: { values: [[asSheetText(finalStatus)]] },
     });
 
     // Best-effort applicant notification; never blocks the status write.
@@ -398,6 +403,14 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     if (!roundName || roundName.trim() === "") {
       return { success: false, error: "Round name is empty" };
     }
+    if (isSystemTab(roundName)) {
+      return { success: false, error: "Cannot allocate applicants into a system tab" };
+    }
+    const { getFinalizedRounds } = await import("@/lib/finalizedRounds");
+    const { isRoundFinalized } = await import("@/lib/finalized");
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    }
 
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
@@ -453,13 +466,16 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
         report.failed.push({ rowNumber: rn, error: check.error });
         continue;
       }
-      // Eligibility check: college/academic year/age from National ID row data
-      const nationalIdColIdx = headers.findIndex((h) => h.includes("national") || h.includes("id"));
-      const collegeColIdx = headers.findIndex((h) => h.includes("college") || h.includes("course"));
-      const yearColIdx = headers.findIndex((h) => h.includes("year") || h.includes("academic"));
+      // Eligibility check: faculty/college, academic year, age from National ID
+      const lowerHeaders = headers.map((h) => String(h || "").toLowerCase().trim());
+      const nationalIdColIdx = lowerHeaders.findIndex((h) => h === "id" || h.includes("national"));
+      const collegeColIdx = lowerHeaders.findIndex((h) => h.includes("faculty") || h.includes("college"));
+      const yearColIdx = lowerHeaders.findIndex((h) => h.includes("year") || h.includes("academic"));
       const nationalId = nationalIdColIdx !== -1 ? String(regRow[nationalIdColIdx] || "").trim() : "";
-      const college = collegeColIdx !== -1 ? String(regRow[collegeColIdx] || "").trim() : "";
-      const academicYear = yearColIdx !== -1 ? Number(String(regRow[yearColIdx] || "").trim()) : null;
+      const college = collegeColIdx !== -1 ? String(regRow[collegeColIdx] || "").trim() : String(regRow[7] || "").trim();
+      const rawYear = yearColIdx !== -1 ? String(regRow[yearColIdx] || "").trim() : "";
+      const parsedYear = rawYear ? Number(rawYear) : NaN;
+      const academicYear = Number.isFinite(parsedYear) ? parsedYear : null;
       if (nationalId || college) {
         const eligibility = evaluateEligibility(
           {
@@ -497,8 +513,9 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       report.allocated = valid.length;
 
       // Send allocation notifications (best-effort, never blocks allocation)
+      const lowerHeaders = headers.map((h) => String(h || "").toLowerCase().trim());
+      const emailColIdx = lowerHeaders.findIndex((h) => h.includes("email") || h.includes("e-mail"));
       for (const { regRow } of valid) {
-        const emailColIdx = headers.findIndex((h) => h.includes("email") || h.includes("e-mail"));
         const email = emailColIdx !== -1 ? String(regRow[emailColIdx] || "").trim() : "";
         const phone = String(regRow[5] || "").trim();
         const name = String(regRow[3] || regRow[2] || "Applicant").trim();
@@ -608,103 +625,6 @@ export async function bulkUpdateInterviewStatusAction(
  * The signed seed is returned to the client so grading can reproduce the same
  * question set; answers/correctness never leave the server.
  */
-export async function startExamAttemptAction(
-  input: {
-    quizId: string;
-    applicantName: string;
-    phone: string;
-    nationalId: string;
-    course: string;
-    durationMinutes: number;
-    questions: Array<{ questionId: string; text: string; options: string[]; correctOptionIndex: number; points: number }>;
-    seed?: string;
-  },
-): Promise<{
-  success: true;
-  attemptId: string;
-  /** Randomized question set for display; correct answers stay server-side. */
-  questions: Array<{ questionId: string; text: string; options: string[]; points: number }>;
-  /** Seed used for randomization so grading can reproduce the same set. */
-  seed: string;
-  deadlineAt: string;
-} | { success: false; error: string }> {
-  const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "system_admin") {
-    return { success: false, error: "Unauthorized" };
-  }
-
-  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-  if (!spreadsheetId) return { success: false, error: "Missing MAIN_SPREADSHEET_ID" };
-
-  try {
-    const seed = input.seed || crypto.randomUUID();
-
-    // Convert input questions to RandomizableQuestion format (options with isCorrect flag)
-    const inputQuestions = input.questions.map((q) => ({
-      questionId: q.questionId,
-      text: q.text,
-      options: q.options.map((opt, idx) => ({ text: opt, isCorrect: idx === q.correctOptionIndex })),
-      correctOptionIndex: q.correctOptionIndex,
-    }));
-
-    const randomized = randomizeExamQuestions(inputQuestions, seed);
-
-    // Build points map from input questions for maxScore calculation
-    const pointsMap = new Map(input.questions.map((q) => [q.questionId, q.points]));
-
-    const attemptId = `attempt-${crypto.randomUUID()}`;
-    const startedAt = new Date().toISOString();
-    const deadlineAt = new Date(Date.now() + input.durationMinutes * 60000).toISOString();
-
-    const answers = randomized.map((q) => ({
-      questionId: q.questionId,
-      chosenIndex: null,
-      pointsAwarded: 0,
-    }));
-
-    const attempt: ExamAttempt = {
-      attemptId,
-      quizId: input.quizId,
-      version: 1,
-      course: input.course,
-      applicantName: input.applicantName,
-      phone: input.phone,
-      nationalId: input.nationalId,
-      mode: "auto",
-      status: "in_progress",
-      startedAt,
-      deadlineAt,
-      submittedAt: "",
-      score: 0,
-      maxScore: randomized.reduce((s, q) => s + (pointsMap.get(q.questionId) ?? 0), 0),
-      passMark: 0,
-      passed: false,
-      gradedBy: "",
-      gradedAt: "",
-      notes: "",
-      answersJson: JSON.stringify(answers),
-      screenChanges: "",
-    };
-
-    await appendExamAttempt(attempt);
-
-    return {
-      success: true,
-      attemptId,
-      questions: randomized.map((q) => ({
-        questionId: q.questionId,
-        text: q.text,
-        options: q.options.map((o) => o.text),
-        points: pointsMap.get(q.questionId) ?? 0,
-      })),
-      seed,
-      deadlineAt,
-    };
-  } catch (error: unknown) {
-    console.error("Failed to start exam attempt:", error);
-    return { success: false, error: "Failed to start exam attempt" };
-  }
-}
 export type QuizSyncReport = {
   success: boolean;
   error?: string;
@@ -806,9 +726,10 @@ export async function syncQuizGradesAction(sheetUrl: string): Promise<QuizSyncRe
     const { map, skipped } = buildQuizMap(externalRows);
 
     const headers = await readRegistrationHeaders(spreadsheetId);
-    const phoneColIdx = headers.findIndex(
-      (h) => h.includes("phone") || h.includes("mobile"),
-    );
+    const phoneColIdx = headers.findIndex((h) => {
+      const l = String(h || "").toLowerCase().trim();
+      return l.includes("phone") || l.includes("mobile");
+    });
     if (phoneColIdx === -1) {
       return { success: false, error: "Could not find Phone column in registration sheet." };
     }
@@ -955,17 +876,19 @@ export async function createInterviewAssignmentAction(input: {
   }
 }
 
-export async function deleteInterviewAssignmentAction(rowNumber: number) {
+export async function deleteInterviewAssignmentAction(rowNumberOrId: number | string) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
       return { success: false, error: "Unauthorized" };
     }
-    if (!Number.isInteger(rowNumber) || rowNumber <= 1) {
+    const validId = typeof rowNumberOrId === "string" && rowNumberOrId.trim().length > 0;
+    const validRow = typeof rowNumberOrId === "number" && Number.isInteger(rowNumberOrId) && rowNumberOrId > 1;
+    if (!validId && !validRow) {
       return { success: false, error: "Invalid assignment" };
     }
 
-    const result = await deleteInterviewAssignment(rowNumber);
+    const result = await deleteInterviewAssignment(rowNumberOrId);
     if (!result.success) return { success: false, error: result.error };
 
     revalidatePath("/(dashboard)/interviews", "page");

@@ -25,7 +25,8 @@ export async function GET(
   return new Response(body, {
     headers: {
       "Content-Type": contentTypeForToken(token),
-      "Cache-Control": "public, max-age=86400",
+      "Cache-Control": "private, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

@@ -2,7 +2,11 @@ import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/student-portal", "/verify"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/student-portal", "/verify", "/api/cron/sync"];
+
+function matchesPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -11,20 +15,30 @@ export async function proxy(request: NextRequest) {
     secret: process.env.NEXTAUTH_SECRET,
   });
 
-  const isPublic = PUBLIC_PATHS.some((path) => pathname.startsWith(path));
+  const isPublic = matchesPublicPath(pathname);
 
-  if (!token && !isPublic) {
+  if ((!token || token.revoked) && !isPublic) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (token && pathname === "/login") {
+  if (token && !token.revoked && pathname === "/login") {
     const dest = ['admin', 'system_admin'].includes(token.role as string) ? "/admin" : (token.role === "instructor" ? "/instructor" : "/coordinator");
     return NextResponse.redirect(new URL(dest, request.url));
   }
 
-  if ((token?.role === "coordinator" || token?.role === "instructor") && pathname.startsWith("/admin")) {
+  if (
+    (token?.role === "coordinator" || token?.role === "instructor") &&
+    (pathname.startsWith("/admin") ||
+      pathname.startsWith("/db-sync") ||
+      pathname.startsWith("/students/monitor") ||
+      pathname.startsWith("/reports") ||
+      pathname.startsWith("/quizzes") ||
+      pathname.startsWith("/interviews/exam") ||
+      pathname.startsWith("/interviews/schedule") ||
+      pathname.startsWith("/data-manager"))
+  ) {
     return NextResponse.redirect(new URL(token?.role === "instructor" ? "/instructor" : "/coordinator", request.url));
   }
 

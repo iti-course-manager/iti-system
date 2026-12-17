@@ -18,18 +18,31 @@ export default async function ProfilePage() {
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="My Profile">
-      <ProfileClient
-        initial={{
-          email: me?.email || email,
-          role: session.user.role,
-          name: me?.name || "",
-          phone: me?.phone || "",
-          nationalId: me?.nationalId || "",
-          avatar: me?.avatar || "",
-          assignedRounds: session.user.assignedRounds || [],
-          myAssignments,
-        }}
-      />
+      <div className="space-y-5">
+        <div className="glass-panel hud-brackets mesh-crimson p-5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+            OPERATOR PROFILE // ACCOUNT &amp; SCOPE
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+            My Profile &amp; Permissions
+          </h1>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            Update personal contact details, avatar, theme preferences, and export your full staff profile report.
+          </p>
+        </div>
+        <ProfileClient
+          initial={{
+            email: me?.email || email,
+            role: session.user.role,
+            name: me?.name || "",
+            phone: me?.phone || "",
+            nationalId: me?.nationalId || "",
+            avatar: me?.avatar || "",
+            assignedRounds: session.user.assignedRounds || [],
+            myAssignments,
+          }}
+        />
+      </div>
     </DashboardShell>
   );
 }

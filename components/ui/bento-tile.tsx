@@ -28,7 +28,7 @@ export function BentoTile({
   return (
     <MotionCard
       index={index}
-      className={`glass-panel hud-ring noise-overlay group h-full overflow-hidden ${TONE_BG[tone]} ${className}`}
+      className={`glass-panel hud-ring hud-brackets noise-overlay group h-full overflow-hidden ${TONE_BG[tone]} ${className}`}
     >
       {children}
     </MotionCard>

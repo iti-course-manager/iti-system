@@ -16,22 +16,23 @@ export async function requestPasswordReset(email: string) {
       return { success: true };
     }
     
-    // Generate token and expiry
+    // Generate token and store only its SHA-256 hash in Google Sheets.
     const token = crypto.randomUUID();
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
-    
-    // Write token and expiry to Google Sheets
+
+    // Write hashed token and expiry to Google Sheets
     const spreadsheetId = getSettingsSpreadsheetId();
-    
+
     const sheets = await getAuthClient();
     const rowToUpdate = user.rowIndex + 1;
-    
+
     await sheets.spreadsheets.values.update({
       spreadsheetId,
       range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
       valueInputOption: "USER_ENTERED",
       requestBody: {
-        values: [[token, expiry]]
+        values: [[tokenHash, expiry]]
       }
     });
     

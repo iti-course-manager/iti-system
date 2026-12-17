@@ -1,5 +1,7 @@
+import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
+import { homePathForRole } from "@/lib/auth";
 import {
   readMainRegistrationSheet,
   readRegistrationHeaders,
@@ -7,9 +9,13 @@ import {
   readCourseSheet,
 } from "@/lib/googleSheets";
 import { filterRoundTabs } from "@/lib/googleSheets";
+import { getFinalizedRounds } from "@/lib/finalizedRounds";
+import { getRoundSettings } from "@/lib/roundSettingsStore";
+import type { RoundSettings } from "@/lib/roundSettings";
 import { getAllCertificates } from "@/lib/certificateStore";
-import { buildStudentCareers } from "@/lib/studentCareer";
-import { Button } from "@/components/ui/button";
+import { buildStudentCareers, normalizeCareerPhone, normalizeCareerNationalId } from "@/lib/studentCareer";
+import { getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
+import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { MonitorTable } from "./monitor-table";
 
 type RawApplication = {
@@ -85,6 +91,7 @@ function parseRoundEnrollmentRow(
   round: string,
   headers: string[],
   row: string[],
+  roundSettings?: RoundSettings | null,
 ): RawEnrollment | null {
   const lower = headers.map((h) => String(h ?? "").toLowerCase().trim());
   const find = (pred: (h: string) => boolean) => lower.findIndex(pred);
@@ -94,14 +101,15 @@ function parseRoundEnrollmentRow(
   const statusCol = find((h) => h.includes("status") && !h.includes("final"));
   const finalStatusCol = find((h) => h.includes("final status"));
   const projectCol = find((h) => h.includes("project"));
-  const quizCol = find((h) => h === "quiz" || (h.includes("quiz") && !/^quiz \d+$/.test(h)));
+  const quizCol = find((h) => h === "quiz" || h === "exam" || (h.includes("quiz") && !/^quiz \d+$/.test(h)));
   const bonusCol = find((h) => h.includes("bonus"));
   const totalCol = find((h) => h === "total");
-  const dayStart = rhDayStart(lower);
-  const dayCols = lower.filter((h) => h.includes("day ") || h.includes("attendance day"));
-  const taskCols = lower.filter(
-    (h) => h.includes("task ") || (h.includes("task") && /\d/.test(h)),
-  );
+  const dayCols = lower
+    .map((h, i) => (h.includes("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
+    .filter((x): x is { name: string; idx: number } => x !== null);
+  const taskCols = lower
+    .map((h, i) => (!h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h))) ? { name: h, idx: i } : null))
+    .filter((x): x is { name: string; idx: number } => x !== null);
 
   const cell = (idx: number) => (idx !== -1 ? String(row[idx] ?? "") : "");
   const phone = cell(phoneCol !== -1 ? phoneCol : 5);
@@ -109,30 +117,72 @@ function parseRoundEnrollmentRow(
 
   const attendance: Record<string, string> = {};
   let presentDays = 0;
-  dayCols.forEach((day, i) => {
-    const raw = dayStart !== -1 ? String(row[dayStart + i] ?? "") : "";
+  let absences = 0;
+  dayCols.forEach(({ name: day, idx }) => {
+    const raw = String(row[idx] ?? "");
     const value = raw.trim().toLowerCase() === "attended" ? "Present" : raw;
     attendance[day] = value;
     if (value.trim().toLowerCase() === "present") presentDays++;
+    if (isAbsence(value)) absences++;
   });
 
   const tasks: Record<string, string> = {};
-  taskCols.forEach((task, i) => {
-    const raw = dayStart !== -1 ? String(row[dayStart + dayCols.length + i] ?? "") : "";
+  let missingTasks = 0;
+  let taskSum = 0;
+  taskCols.forEach(({ name: task, idx }) => {
+    const raw = String(row[idx] ?? "");
     tasks[task] = raw;
+    if (isTaskMissing(raw)) missingTasks++;
+    const n = Number(raw.trim());
+    if (Number.isFinite(n)) taskSum += n;
   });
+
+  const projectGrade = cell(projectCol !== -1 ? projectCol : -1);
+  const quizGrade = cell(quizCol !== -1 ? quizCol : -1);
+  const bonusStr = cell(bonusCol !== -1 ? bonusCol : -1);
+  const parsedQuiz = parseGradeScore(quizGrade);
+  const parsedProject = parseGradeScore(projectGrade);
+  const bonusNum = parseGradeScore(bonusStr) ?? 0;
+  const effectiveTotal =
+    parsedQuiz !== null && parsedProject !== null
+      ? computeWeightedTotal(
+          { presentDays, taskSum, projectGrade: parsedProject, examGrade: parsedQuiz, bonus: bonusNum },
+          DEFAULT_WEIGHTS,
+        )
+      : null;
+  const explicitStatus = cell(statusCol !== -1 ? statusCol : -1);
+  const computedStatus =
+    explicitStatus ||
+    getStudentStatus(
+      {
+        absences,
+        missingTasks,
+        quiz: parsedQuiz,
+        project: parsedProject,
+        total: effectiveTotal,
+      },
+      roundSettings
+        ? {
+            maxAbsences: roundSettings.maxAbsences,
+            maxMissedTasks: roundSettings.maxMissedTasks,
+            quizMin: roundSettings.quizMin,
+            projectMin: roundSettings.projectMin,
+            minTotal: roundSettings.minTotal,
+          }
+        : undefined,
+    );
 
   return {
     round,
     course: cell(courseCol !== -1 ? courseCol : -1) || round,
-    status: cell(statusCol !== -1 ? statusCol : -1) || "",
+    status: computedStatus,
     presentDays,
     totalDays: dayCols.length,
     attendance,
     tasks,
-    projectGrade: cell(projectCol !== -1 ? projectCol : -1),
-    quizGrade: cell(quizCol !== -1 ? quizCol : -1),
-    bonusPoints: cell(bonusCol !== -1 ? bonusCol : -1),
+    projectGrade,
+    quizGrade,
+    bonusPoints: bonusStr,
     total: cell(totalCol !== -1 ? totalCol : -1),
     finalStatus: cell(finalStatusCol !== -1 ? finalStatusCol : -1),
     finalized: false, // filled in by caller
@@ -141,14 +191,13 @@ function parseRoundEnrollmentRow(
   };
 }
 
-function rhDayStart(lower: string[]): number {
-  return lower.findIndex((h) => h.includes("day 1") || h.includes("attendance day"));
-}
-
 export default async function StudentMonitorPage() {
   const session = await getRequiredSession();
   const role = session.user.role;
   const isAdmin = ["admin", "system_admin"].includes(role);
+  if (!isAdmin) {
+    redirect(homePathForRole(role));
+  }
 
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!sheetId) {
@@ -191,13 +240,27 @@ export default async function StudentMonitorPage() {
   });
 
   const roundTabs = filterRoundTabs(allTabs);
-  const finalizedNames = new Set<string>();
+  const finalizedList = await getFinalizedRounds().catch(() => []);
+  const finalizedNames = new Set<string>(finalizedList.map((r) => r.round));
+  const appFinalByRoundAndKey = new Map<string, string>();
+  for (const app of applications) {
+    if (!app.round || !app.finalStatus) continue;
+    const idKey = normalizeCareerNationalId(app.nationalId);
+    const phKey = normalizeCareerPhone(app.phone);
+    if (idKey) appFinalByRoundAndKey.set(`${app.round}|id:${idKey}`, app.finalStatus);
+    if (phKey) appFinalByRoundAndKey.set(`${app.round}|ph:${phKey}`, app.finalStatus);
+  }
+
   const enrollments: RawEnrollment[] = [];
   await Promise.all(
     roundTabs.map(async (round) => {
       let rows: string[][];
+      let settings: RoundSettings | null = null;
       try {
-        rows = await readCourseSheet(sheetId, `'${round}'!A:Z`);
+        [rows, settings] = await Promise.all([
+          readCourseSheet(sheetId, `'${round}'!A:ZZ`),
+          getRoundSettings(round).catch(() => null),
+        ]);
       } catch {
         return;
       }
@@ -205,10 +268,17 @@ export default async function StudentMonitorPage() {
       const rh = rows[0].map((h) => String(h ?? "").toLowerCase().trim());
       const finalStatusCol = rh.findIndex((h) => h.includes("final status"));
       for (const row of rows.slice(1)) {
-        const parsed = parseRoundEnrollmentRow(round, rh, row);
+        const parsed = parseRoundEnrollmentRow(round, rh, row, settings);
         if (!parsed) continue;
         parsed.finalized = finalizedNames.has(round);
-        if (finalStatusCol !== -1) parsed.finalStatus = String(row[finalStatusCol] ?? "");
+        const tabFinal = finalStatusCol !== -1 ? String(row[finalStatusCol] ?? "").trim() : "";
+        const idKey = normalizeCareerNationalId(parsed.nationalId);
+        const phKey = normalizeCareerPhone(parsed.phone);
+        parsed.finalStatus =
+          tabFinal ||
+          (idKey ? appFinalByRoundAndKey.get(`${round}|id:${idKey}`) : undefined) ||
+          (phKey ? appFinalByRoundAndKey.get(`${round}|ph:${phKey}`) : undefined) ||
+          "";
         enrollments.push(parsed);
       }
     }),
@@ -269,9 +339,6 @@ export default async function StudentMonitorPage() {
             <p className="mt-1 text-[11px] text-[var(--muted)]">
               Staff 360° view across all rounds with attendance, grades, and status.
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost">Export to Excel</Button>
           </div>
         </div>
 

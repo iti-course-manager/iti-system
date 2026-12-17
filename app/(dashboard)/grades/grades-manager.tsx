@@ -85,25 +85,62 @@ export function GradesManager({
 
   return (
     <div className="space-y-4">
-      <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise flex items-center justify-between gap-3 p-3">
-        <div className="flex items-center gap-3">
-          <label htmlFor="round-select" className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            Active Round
-          </label>
-          <select
-            id="round-select"
-            value={selectedRound}
-            disabled={rounds.length <= 1}
-            onChange={(e) => switchRound(e.target.value)}
-            className="field-dark focus:field-dark-focus w-auto py-1.5 disabled:opacity-50"
-          >
-            <option value="" disabled>Select a round</option>
-            {rounds.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
-          </select>
-          {refreshing && (
-            <span className="animate-pulse text-xs text-zinc-500">Refreshing…</span>
+      <div className="glass-panel hud-brackets mesh-crimson animate-rise p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--telemetry)]/30 bg-[var(--telemetry)]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--telemetry)]">
+                GRADES &amp; FINALIZATION // ENGINE
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                  finalizedInfo
+                    ? "border-sky-500/30 bg-sky-500/15 text-sky-300"
+                    : "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                }`}
+              >
+                {finalizedInfo ? "FINALIZED // LOCKED" : "ACTIVE // OPEN"}
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <select
+                id="round-select"
+                aria-label="Active Round"
+                value={selectedRound}
+                disabled={rounds.length <= 1}
+                onChange={(e) => switchRound(e.target.value)}
+                className="field-dark focus:field-dark-focus w-auto min-w-[220px] py-2 font-semibold disabled:opacity-50"
+              >
+                <option value="" disabled>Select a round</option>
+                {rounds.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+              {refreshing && (
+                <span className="animate-pulse font-mono text-xs text-[var(--telemetry)]">Syncing…</span>
+              )}
+            </div>
+          </div>
+
+          {students && (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
+                <p className="font-mono text-lg font-bold text-[var(--text)]">{students.length}</p>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Total</p>
+              </div>
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-center">
+                <p className="font-mono text-lg font-bold text-emerald-300">
+                  {students.filter((s) => (s.status ?? (s.isDisqualified ? "Disqualified" : "Pass")) === "Pass").length}
+                </p>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Pass</p>
+              </div>
+              <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-center">
+                <p className="font-mono text-lg font-bold text-rose-300">
+                  {students.filter((s) => (s.status ?? (s.isDisqualified ? "Disqualified" : "Pass")) === "Disqualified").length}
+                </p>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Disqualified</p>
+              </div>
+            </div>
           )}
         </div>
       </div>

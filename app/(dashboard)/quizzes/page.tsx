@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { getQuizDefinitions, getQuizQuestions, getQuizSections, getQuizVariants } from "@/lib/quizBankStore";
 import { getCourseQuizzes } from "@/lib/courseQuizStore";
 import { QuizListClient } from "./quiz-list-client";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 
 export default async function QuizzesPage() {
   const session = await getRequiredSession();
@@ -50,19 +50,35 @@ export default async function QuizzesPage() {
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Question Bank">
       <div className="space-y-5">
-        {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Question Bank</h1>
-            <p className="mt-1 text-[11px] text-[var(--muted)]">
-              Create, import, and manage question banks for course exams.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/quizzes/new" className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] px-3 py-2 text-sm text-[var(--text)] transition-colors hover:bg-white/[0.06]">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2h10v10h-12z" /></svg> New Quiz
-            </Link>
-            <Button variant="ghost">Import Questions</Button>
+        {/* Command Telemetry Header */}
+        <div className="glass-panel hud-brackets mesh-crimson p-5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+                ASSESSMENT ENGINE // QUESTION BANK
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+                Question Bank &amp; Exam Definitions
+              </h1>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Create, import, and bind versioned question banks to courses and exam kiosks.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-1.5 text-center">
+                  <p className="font-mono text-base font-bold text-[var(--text)]">{summaries.length}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Quizzes</p>
+                </div>
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-1.5 text-center">
+                  <p className="font-mono text-base font-bold text-[var(--telemetry)]">{questions.length}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Questions</p>
+                </div>
+              </div>
+              <Link href="/quizzes/new" className="btn-blood h-10 px-4 text-xs">
+                <Plus className="h-4 w-4" aria-hidden="true" /> New Quiz
+              </Link>
+            </div>
           </div>
         </div>
 

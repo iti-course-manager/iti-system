@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   Award,
   Download,
+  ExternalLink,
   Plus,
   ShieldAlert,
   UserRound,
@@ -52,7 +54,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 function attendanceTone(value: string): string {
   const v = value.trim().toLowerCase();
   if (v === "present" || v === "attended") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-300";
-  if (v === "absent") return "border-rose-500/30 bg-rose-500/15 text-rose-300";
+  if (v === "absent" || v === "not present") return "border-rose-500/30 bg-rose-500/15 text-rose-300";
   if (v === "excused") return "border-amber-500/30 bg-amber-500/15 text-amber-300";
   return "border-white/10 bg-white/[0.04] text-zinc-500";
 }
@@ -510,7 +512,8 @@ export function StudentProfileModal({
                               <p className="mb-1 text-[11px] font-medium text-zinc-500">Tasks</p>
                               <div className="flex flex-wrap gap-1">
                                 {Object.entries(e.tasks).map(([task, value]) => {
-                                  const missing = value.trim() === "" || value.trim() === "0";
+                                  const trimmed = value.trim();
+                                  const missing = trimmed === "" || trimmed === "0" || trimmed.toLowerCase() === "unclaimed";
                                   return (
                                     <span
                                       key={task}
@@ -545,7 +548,17 @@ export function StudentProfileModal({
             </div>
 
             {career && found && !loading && (
-              <div className="flex flex-wrap justify-end gap-2 border-t border-white/[0.06] bg-black/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-black/40 p-4">
+                {(nationalId || phone) && (
+                  <Link
+                    href={`/students/${encodeURIComponent(nationalId || phone || "")}`}
+                    onClick={onClose}
+                    className="btn-ghost h-11 px-4 text-xs"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Open Full Profile
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={downloadCareerPdf}

@@ -13,6 +13,7 @@ type Question = {
   text: string;
   type: string;
   options: string[];
+  blanksCount?: number;
   points: number;
 };
 
@@ -45,7 +46,6 @@ export function ExamKiosk({
     needsReview: boolean;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [screenChanges, setScreenChanges] = useState<string>("");
 
   const [answers, setAnswers] = useState<Record<string, Answer>>(
     Object.fromEntries(
@@ -63,20 +63,25 @@ export function ExamKiosk({
     const track = (eventName: string) => {
       trackerRef.current?.record(eventName, typeof location !== "undefined" ? location.href : undefined);
     };
-    window.addEventListener("visibilitychange", () => track("visibilitychange"));
-    window.addEventListener("blur", () => track("blur"));
-    window.addEventListener("focus", () => track("focus"));
-    window.addEventListener("pageshow", () => track("pageshow"));
+    const onVisibility = () => track("visibilitychange");
+    const onBlur = () => track("blur");
+    const onFocus = () => track("focus");
+    const onPageShow = () => track("pageshow");
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
-      window.removeEventListener("visibilitychange", () => track("visibilitychange"));
-      window.removeEventListener("blur", () => track("blur"));
-      window.removeEventListener("focus", () => track("focus"));
-      window.removeEventListener("pageshow", () => track("pageshow"));
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onPageShow);
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, []);
 
   const [timeLeftMs, setTimeLeftMs] = useState<number>(() => deadlineMs - Date.now());
+  const autoSubmittedRef = useRef(false);
 
   const setAnswer = useCallback((questionId: string, patch: Partial<Answer>) => {
     setAnswers((prev) => ({ ...prev, [questionId]: { ...prev[questionId], ...patch } }));
@@ -88,7 +93,7 @@ export function ExamKiosk({
     setError(null);
 
     const payload = trackerRef.current ? trackerRef.current.snapshot() : null;
-    setScreenChanges(payload ? JSON.stringify(payload) : "[]");
+    const serializedScreenChanges = JSON.stringify(payload?.events ?? []);
 
     const answerList = questions.map((q) => answers[q.questionId]);
 
@@ -96,7 +101,7 @@ export function ExamKiosk({
       attemptId,
       token,
       answers: answerList,
-      screenChanges,
+      screenChanges: serializedScreenChanges,
     });
 
     if (!result.success) {
@@ -113,7 +118,7 @@ export function ExamKiosk({
       verdict: result.verdict,
       needsReview: result.needsReview,
     });
-  }, [attemptId, token, questions, answers, submitting, screenChanges]);
+  }, [attemptId, token, questions, answers, submitting]);
 
   const submitRef = useRef(handleSubmit);
   useEffect(() => {
@@ -122,8 +127,9 @@ export function ExamKiosk({
     timerRef.current = setInterval(() => {
       const remaining = Math.max(0, deadlineMs - Date.now());
       setTimeLeftMs(remaining);
-      if (remaining <= 0) {
-        // Auto-submit on expiry; server re-verifies token expiry anyway.
+      if (remaining <= 0 && !autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
+        // Auto-submit once on expiry; server re-verifies token expiry anyway.
         void submitRef.current();
       }
     }, 1000);
@@ -142,26 +148,36 @@ export function ExamKiosk({
         <div className="flex flex-col items-center gap-3 text-center">
           <div
             className={`h-16 w-16 rounded-full flex items-center justify-center mb-2 ${
-              result.passed ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border-rose-500/30 bg-rose-500/10 text-rose-400"
+              result.needsReview
+                ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                : result.passed
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                  : "border-rose-500/30 bg-rose-500/10 text-rose-400"
             }`}
           >
-            {result.passed ? (
+            {result.needsReview ? (
+              <AlertTriangle className="h-8 w-8" />
+            ) : result.passed ? (
               <CheckCircle className="h-8 w-8" />
             ) : (
               <ShieldAlert className="h-8 w-8" />
             )}
           </div>
           <h2 className="text-lg font-semibold text-zinc-100">
-            {result.passed ? "Exam Passed" : "Exam Failed"}
+            {result.needsReview
+              ? "Submitted — Pending Review"
+              : result.passed
+                ? "Exam Passed"
+                : "Exam Failed"}
           </h2>
           <p className="text-sm text-zinc-400">{result.verdict}</p>
           <dl className="grid grid-cols-2 gap-2 text-xs text-zinc-400 w-full">
             <div className="rounded-xl border border-white/[0.06] bg-black/30 p-2">
-              <dt className="[.label-text:has-text]:truncate text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Score</dt>
+              <dt className="truncate text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Score</dt>
               <dd className="text-zinc-100">{result.score} / {result.maxScore}</dd>
             </div>
             <div className="rounded-xl border border-white/[0.06] bg-black/30 p-2">
-              <dt className="[.label-text:has-text]:truncate text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Pass mark</dt>
+              <dt className="truncate text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Pass mark</dt>
               <dd className="text-zinc-100">{result.passMark}</dd>
             </div>
           </dl>
@@ -240,6 +256,28 @@ export function ExamKiosk({
                         <span className="text-sm text-zinc-300 group-hover:text-zinc-100">{option}</span>
                       </label>
                     ))}
+                  </div>
+                ) : question.type === "code_completion" && (question.blanksCount ?? 0) > 0 ? (
+                  <div className="space-y-2">
+                    {Array.from({ length: question.blanksCount ?? 0 }).map((_, blankIdx) => {
+                      const currentValues = answer.values ?? Array.from({ length: question.blanksCount ?? 0 }, () => "");
+                      return (
+                        <div key={blankIdx} className="flex items-center gap-2">
+                          <span className="text-xs font-mono text-zinc-500 w-16 shrink-0">Blank #{blankIdx + 1}</span>
+                          <input
+                            type="text"
+                            className={inputClass}
+                            value={currentValues[blankIdx] ?? ""}
+                            onChange={(e) => {
+                              const next = [...currentValues];
+                              next[blankIdx] = e.target.value;
+                              setAnswer(question.questionId, { values: next });
+                            }}
+                            placeholder={`Answer for blank ${blankIdx + 1}…`}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div>

@@ -10,7 +10,7 @@ const TONE_ICON: Record<StatTone, string> = {
   alert:
     "border-amber-500/25 bg-gradient-to-br from-amber-500/20 to-rose-900/20 text-amber-300 shadow-[0_0_22px_-6px_rgb(245_158_11/0.6)]",
   ghost:
-    "border-white/10 bg-gradient-to-br from-white/10 to-transparent text-zinc-300",
+    "border-[var(--border-subtle)] bg-gradient-to-br from-[var(--telemetry)]/15 to-transparent text-[var(--telemetry)]",
 };
 
 export function StatCard({
@@ -61,13 +61,13 @@ export function StatCard({
     <BentoTile index={index} tone={tone} className="flex h-full flex-col justify-between p-5">
       <div className="relative z-[2] flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
             {label}
           </p>
-          <p className="mt-2 truncate font-mono text-4xl font-bold tabular-nums tracking-tight text-zinc-50">
+          <p className="mt-2 truncate font-mono text-4xl font-bold tabular-nums tracking-tight text-[var(--text)]">
             <CountUp value={value} />
           </p>
-          {hint ? <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-500">{hint}</p> : null}
+          {hint ? <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--muted)]">{hint}</p> : null}
         </div>
         <div className={`shrink-0 rounded-xl border p-2.5 ${TONE_ICON[tone]}`}>
           <Icon className="h-5 w-5" />

@@ -1,0 +1,140 @@
+"use server";
+
+import crypto from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { getRequiredSession } from "@/lib/session";
+import {
+  COURSE_PROFILE_LIMITS,
+  isSafeHttpUrl,
+  type CourseProfile,
+} from "@/lib/courseProfile";
+import {
+  addCourseResource,
+  removeCourseResource,
+  saveCourseProfile,
+} from "@/lib/courseProfileStore";
+
+function isAdminRole(role: string): boolean {
+  return role === "admin" || role === "system_admin";
+}
+
+export async function saveCourseProfileAction(input: {
+  course: string;
+  displayName?: string;
+  category?: string;
+  durationHours?: string;
+  description?: string;
+  syllabus?: string;
+  notes?: string;
+}): Promise<{ success: true; profile: CourseProfile } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!isAdminRole(session.user.role)) {
+    return { success: false, error: "Only admins and system admins can edit course profiles." };
+  }
+  const course = String(input.course || "").trim().slice(0, COURSE_PROFILE_LIMITS.course);
+  if (!course) {
+    return { success: false, error: "Course name is required." };
+  }
+
+  try {
+    const profile = await saveCourseProfile({
+      course,
+      displayName: input.displayName,
+      category: input.category,
+      durationHours: input.durationHours,
+      description: input.description,
+      syllabus: input.syllabus,
+      notes: input.notes,
+      updatedBy: session.user.email || session.user.name || "admin",
+    });
+
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    return { success: true, profile };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save course profile.",
+    };
+  }
+}
+
+export async function addCourseLinkResourceAction(input: {
+  course: string;
+  name: string;
+  url: string;
+}): Promise<{ success: true; profile: CourseProfile } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!isAdminRole(session.user.role)) {
+    return { success: false, error: "Only admins and system admins can manage course resources." };
+  }
+  const course = String(input.course || "").trim().slice(0, COURSE_PROFILE_LIMITS.course);
+  const name = String(input.name || "").trim().slice(0, COURSE_PROFILE_LIMITS.resourceName);
+  const url = String(input.url || "").trim();
+
+  if (!course || !name || !url) {
+    return { success: false, error: "Course, resource name, and URL are required." };
+  }
+  if (!isSafeHttpUrl(url)) {
+    return {
+      success: false,
+      error: `URL must start with http:// or https:// and be <= ${COURSE_PROFILE_LIMITS.resourceUrl} chars.`,
+    };
+  }
+
+  try {
+    const profile = await addCourseResource(
+      course,
+      {
+        id: crypto.randomBytes(8).toString("hex"),
+        name,
+        kind: "link",
+        url,
+        uploadedBy: session.user.email || session.user.name || "admin",
+        uploadedAt: new Date().toISOString(),
+      },
+      session.user.email || session.user.name || "admin",
+    );
+
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    return { success: true, profile };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to add resource link.",
+    };
+  }
+}
+
+export async function removeCourseResourceAction(input: {
+  course: string;
+  resourceId: string;
+}): Promise<{ success: true; profile: CourseProfile } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!isAdminRole(session.user.role)) {
+    return { success: false, error: "Only admins and system admins can remove course resources." };
+  }
+  const course = String(input.course || "").trim().slice(0, COURSE_PROFILE_LIMITS.course);
+  const resourceId = String(input.resourceId || "").trim();
+  if (!course || !resourceId) {
+    return { success: false, error: "Missing course or resource ID." };
+  }
+
+  try {
+    const { profile } = await removeCourseResource(
+      course,
+      resourceId,
+      session.user.email || session.user.name || "admin",
+    );
+
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    return { success: true, profile };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to remove resource.",
+    };
+  }
+}

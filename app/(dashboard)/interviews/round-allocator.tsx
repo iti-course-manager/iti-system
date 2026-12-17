@@ -364,6 +364,7 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
 
   const allStudents = useMemo(() => {
     return data.flatMap((row, index) => {
+      if (!row || row.length === 0) return [];
       // Allocation dedup: a non-empty Round cell means this application was
       // already allocated to a classroom — hide it completely to prevent
       // double-booking. New applications (blank Round) show normally.

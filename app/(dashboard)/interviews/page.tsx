@@ -4,11 +4,12 @@ import { readMainRegistrationSheet, readRegistrationHeaders } from "@/lib/google
 import { getInterviewAssignments, getAssignmentsForInstructor } from "@/lib/interviewAssignments";
 import { getSystemUsers } from "@/lib/users";
 import { displayNameOf } from "@/lib/userProfile";
+import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { RoundAllocator } from "./round-allocator";
 import { AssignmentManager } from "./assignment-manager";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { CalendarClock } from "lucide-react";
 
 export default async function InterviewsPage() {
   const session = await getRequiredSession();
@@ -69,6 +70,50 @@ export default async function InterviewsPage() {
     ? getAssignmentsForInstructor(allAssignments, session.user.email || "")
     : [];
 
+  // Server-side PII & scope scrubbing for non-admins:
+  // - Never serialize phone, email, or National ID to non-admin browsers.
+  // - For instructors, blank out out-of-scope rows (preserving array index -> sheet rowNumber = index + 2).
+  let clientRows = rows;
+  if (!isAdmin) {
+    const lowerHeaders = headers.map((h) => String(h || "").toLowerCase().trim());
+    const piiCols = new Set<number>([5]);
+    lowerHeaders.forEach((h, i) => {
+      if (
+        h === "id" ||
+        h.includes("national") ||
+        h.includes("phone") ||
+        h.includes("mobile") ||
+        h.includes("email") ||
+        h.includes("e-mail")
+      ) {
+        piiCols.add(i);
+      }
+    });
+    clientRows = rows.map((row) => {
+      if (isInstructor) {
+        const inScope = myAssignments.some((a) =>
+          matchesInterviewFilters(
+            {
+              timestamp: String(row[0] || ""),
+              university: String(row[6] || ""),
+              faculty: String(row[7] || ""),
+              course: normalizeCourseName(row[9] || "") || String(row[9] || ""),
+            },
+            {
+              course: a.course,
+              university: a.universities.length > 0 ? a.universities : a.university,
+              faculty: a.faculties.length > 0 ? a.faculties : a.faculty,
+              startDate: a.startDate,
+              endDate: a.endDate,
+            },
+          ),
+        );
+        if (!inScope) return [];
+      }
+      return row.map((cell, idx) => (piiCols.has(idx) ? "" : cell));
+    });
+  }
+
   const courseOptions = isAdmin
     ? Array.from(
         new Set(
@@ -88,19 +133,30 @@ export default async function InterviewsPage() {
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Round Allocation Center">
       <div className="space-y-5">
-        {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Round Allocation Center</h1>
-            <p className="mt-1 text-[11px] text-[var(--muted)]">
-              Review applicants, assign interview verdicts, and allocate students to classroom rounds.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/interviews/schedule" className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] px-3 py-2 text-sm text-[var(--text)] transition-colors hover:bg-white/[0.06]">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7H3a2 2 0 00-2 2v4a2 2 0 002 2h4m18-6h-4a2 2 0 00-2 2v4a2 2 0 002 2h4m-16-2a2 2 0 01-2 2v4a2 2 0 002 2h4m-4 4v-4m0 0a2 2 0 112-2h4a2 2 0 012 2v4a2 2 0 01-2 2h4a2 2 0 01-2-2v-4z" /></svg> Schedule Slots
-            </Link>
-            <Button variant="ghost">Bulk Update</Button>
+        {/* Command Telemetry Header */}
+        <div className="glass-panel hud-brackets mesh-crimson p-5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--telemetry)]">
+                ADMISSIONS PIPELINE // TRIAGE &amp; ALLOCATION
+              </p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)]">
+                Round Allocation Center
+              </h1>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Review applicants, assign interview verdicts, and allocate students to classroom rounds.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/interviews/schedule" className="btn-ghost h-9 px-3.5 text-xs">
+                <CalendarClock className="h-4 w-4 text-[var(--telemetry)]" aria-hidden="true" /> Schedule Slots
+              </Link>
+              {isAdmin && (
+                <Link href="/interviews/exam" className="btn-blood h-9 px-3.5 text-xs">
+                  Exam Kiosk
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
@@ -127,7 +183,7 @@ export default async function InterviewsPage() {
 
         {/* Round allocator */}
         <RoundAllocator
-          data={rows}
+          data={clientRows}
           headers={headers}
           interviewStatusColIndex={interviewStatusColIndex}
           roundColIndex={roundColIndex}

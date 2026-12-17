@@ -3,6 +3,8 @@
 import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, readCourseSheet, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { buildGradeRoundData } from "@/lib/roundData";
+import { getStudentStatus } from "@/lib/classroomStatus";
+import { getRoundSettings } from "@/lib/roundSettingsStore";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { computeWeightedTotal, validateWeights, type GradeWeights } from "@/lib/grading";
 import { invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
@@ -12,6 +14,11 @@ import { logActivity } from "@/lib/activityLogStore";
 import { revalidatePath, revalidateTag } from "next/cache";
 
 import type { StudentGrade } from "@/lib/roundData";
+
+const normPhone = (v: unknown) => {
+  const d = String(v ?? "").trim().replace(/^'/, "").replace(/\D/g, "");
+  return d.startsWith("20") && d.length === 12 ? `0${d.slice(2)}` : d;
+};
 
 async function resolveFinalStatusColumn(sheetId: string, sheets: Awaited<ReturnType<typeof getAuthClient>>): Promise<number> {
   const headers = await readRegistrationHeaders(sheetId);
@@ -65,8 +72,8 @@ export async function finalizeCourseSync(
   if (!spreadsheetId) {
     return { success: false, error: "MAIN_SPREADSHEET_ID missing." };
   }
-  if (!activeRound) {
-    return { success: false, error: "No active round specified." };
+  if (!activeRound || isSystemTab(activeRound)) {
+    return { success: false, error: "Invalid round specified." };
   }
   if (isSystemTab(activeRound)) {
     return { success: false, error: "System tabs cannot be finalized." };
@@ -130,25 +137,61 @@ export async function finalizeCourseSync(
     // readMainRegistrationSheet excludes the header row, so row j maps to sheet row j + 2.
     const allRows = await readMainRegistrationSheet(spreadsheetId);
 
-    // Build a map of phone → { status, total } from the finalized students,
-    // using the round-specific weights for the math.
+    // Server-side source of truth: recompute student grades directly from the round
+    // sheet + RoundSettings rather than trusting the client-supplied `students` array.
+    void students;
+    const roundSettings = await getRoundSettings(activeRound);
+    const serverSettings = {
+      ...DEFAULT_SETTINGS,
+      disqualifyAfterAbsences: roundSettings.maxAbsences,
+      disqualifyAfterMissedTasks: roundSettings.maxMissedTasks,
+    };
+    const { students: serverStudents } = await buildGradeRoundData(
+      spreadsheetId,
+      activeRound,
+      serverSettings,
+      roundSettings,
+    );
+
+    const roundColIdx = headers.findIndex((h) => String(h).toLowerCase().trim() === "round");
+
+    // Build a map of normalized phone → { status, total } from server-computed students.
     const graded = new Map<string, { status: string; total: number }>();
-    const PASSING_THRESHOLD = 5; // Standard passing score
-    for (const student of students) {
-      const phone = student.phone.trim();
+    for (const student of serverStudents) {
+      const phone = normPhone(student.phone);
       if (!phone) continue;
       const total = computeWeightedTotal(student, weights);
-      const status = (student.isDisqualified || total < PASSING_THRESHOLD || total === 0)
-        ? "Disqualified"
-        : "Succeeded";
+      // Re-evaluate full 5-gate status under the chosen finalize weights.
+      // No auto-pass: student must reach explicit "Pass" (blank quiz or unmet
+      // minTotal/thresholds never auto-pass).
+      const finalEval = getStudentStatus(
+        {
+          absences: student.absentCount ?? 0,
+          missingTasks: student.missedTasksCount ?? 0,
+          quiz: student.examScore ?? null,
+          project: student.projectScore ?? null,
+          total,
+        },
+        {
+          maxAbsences: roundSettings.maxAbsences,
+          maxMissedTasks: roundSettings.maxMissedTasks,
+          quizMin: roundSettings.quizMin,
+          projectMin: roundSettings.projectMin,
+          minTotal: roundSettings.minTotal,
+        },
+      );
+      const status = finalEval === "Pass" && total > 0 ? "Pass" : "Disqualified";
       graded.set(phone, { status, total });
     }
 
-    // Match and queue Final Status writes
+    // Match and queue Final Status writes — scoped strictly to rows in activeRound.
     let statusCount = 0;
     for (let j = 0; j < allRows.length; j++) {
       const row = allRows[j];
-      const phone = (row[phoneColIdx] || "").trim();
+      if (roundColIdx !== -1 && String(row[roundColIdx] || "").trim() !== activeRound) {
+        continue;
+      }
+      const phone = normPhone(row[phoneColIdx]);
       const entry = phone ? graded.get(phone) : undefined;
       if (entry) {
         statusCount += 1;
@@ -165,7 +208,7 @@ export async function finalizeCourseSync(
     if (!roundTab) {
       return { success: false, error: `Round tab "${activeRound}" not found.` };
     }
-    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:Z`);
+    const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:ZZ`);
     if (roundRows.length <= 1) {
       return { success: false, error: `Round "${activeRound}" is empty.` };
     }
@@ -180,7 +223,7 @@ export async function finalizeCourseSync(
     let totalCount = 0;
     // roundRows[0] is the header = sheet row 1, so data row i is sheet row i + 1.
     for (let i = 1; i < roundRows.length; i++) {
-      const phone = String(roundRows[i][roundPhoneIdx] ?? "").trim();
+      const phone = normPhone(roundRows[i][roundPhoneIdx]);
       const entry = phone ? graded.get(phone) : undefined;
       if (entry) {
         totalCount += 1;
@@ -276,8 +319,8 @@ export async function unfinalizeCourseSync(activeRound: string) {
   if (!spreadsheetId) {
     return { success: false, error: "MAIN_SPREADSHEET_ID missing." };
   }
-  if (!activeRound) {
-    return { success: false, error: "No active round specified." };
+  if (!activeRound || isSystemTab(activeRound)) {
+    return { success: false, error: "Invalid round specified." };
   }
 
   try {
@@ -371,8 +414,16 @@ export async function getRoundGradesAction(roundName: string) {
       return { success: false, error: "MAIN_SPREADSHEET_ID missing" };
     }
 
-    const settings = DEFAULT_SETTINGS;
-    const data = await buildGradeRoundData(spreadsheetId, roundName, settings);
+    if (!roundName || isSystemTab(roundName)) {
+      return { success: false, error: "Invalid round specified" };
+    }
+    const roundSettings = await getRoundSettings(roundName);
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      disqualifyAfterAbsences: roundSettings.maxAbsences,
+      disqualifyAfterMissedTasks: roundSettings.maxMissedTasks,
+    };
+    const data = await buildGradeRoundData(spreadsheetId, roundName, settings, roundSettings);
     return { success: true, data };
   } catch (error: unknown) {
     console.error("getRoundGrades error:", error);

@@ -22,7 +22,18 @@ export async function DataManagerAllTabsLoader({
   const datasets: TabDataset[] = await Promise.all(
     tabsInfo.map(async (t) => {
       try {
-        const rows = await readCourseSheet(t.spreadsheetId, `'${t.title}'!A:Z`);
+        let rows = await readCourseSheet(t.spreadsheetId, `'${t.title}'!A:ZZ`);
+        if (t.title.toLowerCase() === "systemusers" && rows.length > 1) {
+          // Never serialize password hashes (col 1), reset tokens/expiry (cols 4-5),
+          // or encrypted National IDs (col 8) to the browser.
+          const REDACTED_COLS = new Set([1, 4, 5, 8]);
+          rows = [
+            rows[0],
+            ...rows.slice(1).map((r) =>
+              r.map((cell, idx) => (REDACTED_COLS.has(idx) && cell ? "[REDACTED]" : cell)),
+            ),
+          ];
+        }
         return { title: t.title, sheetId: t.sheetId, rows, spreadsheetId: t.spreadsheetId, readOnly: t.readOnly, source: t.source };
       } catch (error) {
         console.error(`Failed to fetch rows for tab ${t.title}:`, error);

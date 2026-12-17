@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import { changeOwnPasswordAction, updateOwnProfileAction } from "./actions";
 import { avatarUrlFor, displayNameOf, isTestAccount } from "@/lib/userProfile";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { EntityReportMenu } from "@/components/ui/entity-report-menu";
+import type { EntityReportSpec } from "@/lib/entityReportPdf";
 import { formatBirthdate, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
 import type { InterviewAssignment } from "@/lib/interviewAssignments";
 
@@ -132,6 +134,42 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
       </div>
     );
 
+  const buildOwnerReport = (): EntityReportSpec => ({
+    filename: `profile-${displayNameOf({ name, email: initial.email })}`,
+    category: "Staff / Ambassador Profile Report",
+    title: displayNameOf({ name, email: initial.email }),
+    subtitle: `${initial.role.replace("_", " ").toUpperCase()} · ${initial.email}`,
+    generatedBy: displayNameOf({ name, email: initial.email }),
+    metadata: [
+      { label: "Email", value: initial.email },
+      { label: "Role", value: initial.role.replace("_", " ") },
+      { label: "Phone", value: phone || "—" },
+      { label: "National ID", value: nationalId || "—" },
+    ],
+    kpis: [
+      { label: "Assigned Rounds", value: String(initial.assignedRounds.length) },
+      { label: "Interview Scopes", value: String(initial.myAssignments.length) },
+    ],
+    tables: [
+      {
+        title: `Assigned Classroom Rounds (${initial.assignedRounds.length})`,
+        headers: ["Round Name"],
+        rows: initial.assignedRounds.map((r) => [r]),
+      },
+      {
+        title: `Interview Assignments (${initial.myAssignments.length})`,
+        headers: ["Course", "University", "Faculty", "Start Date", "End Date"],
+        rows: initial.myAssignments.map((a) => [
+          a.course || "All",
+          a.university || "All",
+          a.faculty || "All",
+          a.startDate || "—",
+          a.endDate || "—",
+        ]),
+      },
+    ],
+  });
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
       {/* Identity card */}
@@ -151,19 +189,22 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
           <span className="mt-3 inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-xs font-semibold capitalize text-violet-300">
             {initial.role.replace("_", " ")}
           </span>
-          <label className="btn-ghost-dark mt-4 h-9 cursor-pointer px-4 text-[13px]">
-            {isUploadingPhoto ? "Uploading..." : "Upload Photo"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              disabled={isUploadingPhoto}
-              onChange={(e) => {
-                handlePhotoFile(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <label className="btn-ghost-dark h-9 cursor-pointer px-4 text-[13px]">
+              {isUploadingPhoto ? "Uploading..." : "Upload Photo"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={isUploadingPhoto}
+                onChange={(e) => {
+                  handlePhotoFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <EntityReportMenu label="Profile Report" buildSpec={buildOwnerReport} />
+          </div>
           <button
             type="button"
             onClick={handleRemovePhoto}
