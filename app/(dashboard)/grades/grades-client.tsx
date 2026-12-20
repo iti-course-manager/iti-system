@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Dialog } from "@/components/ui/dialog";
 import { finalizeCourseSync, unfinalizeCourseSync } from "./actions";
 import { useRouter } from "next/navigation";
 import type { SystemSettings } from "@/lib/types";
@@ -13,6 +14,12 @@ import { EntityReportMenu } from "@/components/ui/entity-report-menu";
 import type { EntityReportSpec } from "@/lib/entityReportPdf";
 import { GraduationCap } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ColumnResizeHandle,
+  ResetColumnWidthsButton,
+  useResizableColumns,
+  type ColumnDef,
+} from "@/components/ui/resizable-columns";
 
 const WEIGHT_FIELDS: { key: keyof GradeWeights; label: string; hint: string; step: number }[] = [
   { key: "attendanceWeight", label: "Attendance weight", hint: "Points per present day", step: 1 },
@@ -28,8 +35,36 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
   const [isUnfinalizing, setIsUnfinalizing] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [isWeightModalOpen, setIsWeightModalOpen] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [weights, setWeights] = useState<GradeWeights>({ ...DEFAULT_WEIGHTS });
   const router = useRouter();
+
+  const columns = useMemo<ColumnDef[]>(
+    () => [
+      { key: "name", defaultWidth: 190, minWidth: 110 },
+      ...(isAdmin ? [{ key: "phone", defaultWidth: 130, minWidth: 90 }] : []),
+      { key: "present", defaultWidth: 125, minWidth: 90 },
+      { key: "tasks", defaultWidth: 115, minWidth: 85 },
+      { key: "project", defaultWidth: 105, minWidth: 80 },
+      { key: "exam", defaultWidth: 105, minWidth: 80 },
+      { key: "bonus", defaultWidth: 115, minWidth: 85 },
+      { key: "total", defaultWidth: 125, minWidth: 90 },
+      { key: "status", defaultWidth: 135, minWidth: 100 },
+    ],
+    [isAdmin],
+  );
+
+  const {
+    widths,
+    totalWidth,
+    hasCustomWidths,
+    activeKey,
+    startResize,
+    stepResize,
+    resetColumn,
+    resetAll,
+    tableResizeProps,
+  } = useResizableColumns("grades-table", columns);
 
   const isFinalized = finalizedWeights !== null;
   const displayTotal = (s: StudentGrade) =>
@@ -48,44 +83,53 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
   };
 
   const handleFinalize = async () => {
-    if (!selectedCourse) return;
-    setIsWeightModalOpen(false);
+    if (!selectedCourse || isSyncing) return;
     setIsSyncing(true);
+    setModalError(null);
     setMessage(null);
 
-    const result = await finalizeCourseSync(students, selectedCourse, weights);
+    try {
+      const result = await finalizeCourseSync(students, selectedCourse, weights);
 
-    if (result.success) {
-      setMessage({ text: result.message || "Successfully finalized course!", type: "success" });
-      if (selectedCourse) onDataChanged?.(selectedCourse);
-      router.refresh();
-    } else {
-      setMessage({ text: result.error || "Failed to sync.", type: "error" });
+      if (result.success) {
+        setMessage({ text: result.message || "Successfully finalized course!", type: "success" });
+        setIsWeightModalOpen(false);
+        if (selectedCourse) onDataChanged?.(selectedCourse);
+        router.refresh();
+      } else {
+        setModalError(result.error || "Failed to sync.");
+      }
+    } catch {
+      setModalError("Failed to sync.");
+    } finally {
+      setIsSyncing(false);
     }
-
-    setIsSyncing(false);
   };
 
   const handleUnfinalize = async () => {
-    if (!selectedCourse) return;
+    if (!selectedCourse || isUnfinalizing) return;
     if (!window.confirm(
       `Are you sure you want to unfinalize "${selectedCourse}"?\n\nThis will clear the Succeeded/Disqualified statuses in the Master Sheet for students in this round.`
     )) return;
 
     setIsUnfinalizing(true);
     setMessage(null);
-    
-    const result = await unfinalizeCourseSync(selectedCourse);
 
-    if (result.success) {
-      setMessage({ text: result.message || "Successfully unfinalized course.", type: "success" });
-      if (selectedCourse) onDataChanged?.(selectedCourse);
-      router.refresh();
-    } else {
-      setMessage({ text: result.error || "Failed to unfinalize.", type: "error" });
+    try {
+      const result = await unfinalizeCourseSync(selectedCourse);
+
+      if (result.success) {
+        setMessage({ text: result.message || "Successfully unfinalized course.", type: "success" });
+        if (selectedCourse) onDataChanged?.(selectedCourse);
+        router.refresh();
+      } else {
+        setMessage({ text: result.error || "Failed to unfinalize.", type: "error" });
+      }
+    } catch {
+      setMessage({ text: "Network error while unfinalizing round.", type: "error" });
+    } finally {
+      setIsUnfinalizing(false);
     }
-
-    setIsUnfinalizing(false);
   };
 
   return (
@@ -117,6 +161,7 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
             <button
               onClick={() => {
                 setWeights({ ...DEFAULT_WEIGHTS });
+                setModalError(null);
                 setMessage(null);
                 setIsWeightModalOpen(true);
               }}
@@ -129,57 +174,66 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
         </div>
       )}
 
-      {isWeightModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
-          <div className="glass-panel noise-overlay mesh-ghost max-h-[92dvh] w-full max-w-md animate-pop overflow-y-auto p-6">
-            <h2 className="text-lg font-bold tracking-tight text-zinc-50">
-              Finalize {selectedCourse}
-            </h2>
-            <p className="mt-1 text-[13px] text-zinc-500">
-              Set the grading weights. Totals are written to the sheet and the round is sorted.
-            </p>
-            <div className="mt-4 space-y-3">
-              {WEIGHT_FIELDS.map((f) => (
-                <label key={f.key} className="block text-sm">
-                  <span className="font-medium text-zinc-200">
-                    {f.label} <span className="font-normal text-zinc-500">({f.hint})</span>
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    step={f.step}
-                    value={weights[f.key]}
-                    onChange={(e) => setWeights((prev) => ({
-                      ...prev,
-                      [f.key]: e.target.value === "" ? 0 : Number(e.target.value),
-                    }))}
-                    disabled={isSyncing}
-                    className="field-dark focus:field-dark-focus mt-1.5 py-2 disabled:opacity-50"
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsWeightModalOpen(false)}
+      <Dialog
+        open={isWeightModalOpen}
+        busy={isSyncing}
+        onClose={() => {
+          if (!isSyncing) setIsWeightModalOpen(false);
+        }}
+        title={`Finalize ${selectedCourse ?? ""}`}
+        ariaLabel={`Finalize ${selectedCourse ?? ""}`}
+        className="glass-panel noise-overlay mesh-ghost max-w-md p-6"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setIsWeightModalOpen(false)}
+              disabled={isSyncing}
+              className="btn-ghost-dark h-10 px-4"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleFinalize}
+              disabled={isSyncing}
+              className="btn-blood h-10 px-5"
+            >
+              {isSyncing ? "Finalizing..." : "Confirm Finalize"}
+            </button>
+          </>
+        }
+      >
+        <p className="text-[13px] text-zinc-500">
+          Set the grading weights. Totals are written to the sheet and the round is sorted.
+        </p>
+        {modalError && (
+          <p role="alert" className="mt-3 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-xs text-rose-300 animate-pop">
+            {modalError}
+          </p>
+        )}
+        <div className="mt-4 space-y-3">
+          {WEIGHT_FIELDS.map((f) => (
+            <label key={f.key} className="block text-sm">
+              <span className="font-medium text-zinc-200">
+                {f.label} <span className="font-normal text-zinc-500">({f.hint})</span>
+              </span>
+              <input
+                type="number"
+                min="0"
+                step={f.step}
+                value={weights[f.key]}
+                onChange={(e) => setWeights((prev) => ({
+                  ...prev,
+                  [f.key]: e.target.value === "" ? 0 : Number(e.target.value),
+                }))}
                 disabled={isSyncing}
-                className="btn-ghost-dark h-10 px-4"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleFinalize}
-                disabled={isSyncing}
-                className="btn-blood h-10 px-5"
-              >
-                {isSyncing ? "Finalizing..." : "Confirm Finalize"}
-              </button>
-            </div>
-          </div>
+                className="field-dark focus:field-dark-focus mt-1.5 py-2 disabled:opacity-50"
+              />
+            </label>
+          ))}
         </div>
-      )}
+      </Dialog>
 
       {selectedCourse && (
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -247,23 +301,66 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
               onResult={handleSyncResult}
             />
           )}
+          <ResetColumnWidthsButton show={hasCustomWidths} onReset={resetAll} />
         </div>
       )}
 
       <div className="glass-panel animate-rise overflow-hidden">
         <div className="relative max-h-[70vh] overflow-x-auto overflow-y-auto">
-          <table className="table-shell text-left">
+          <table
+            {...tableResizeProps}
+            data-resizable-managed="true"
+            className="table-shell table-fixed text-left"
+            style={{ width: totalWidth, minWidth: "100%" }}
+          >
+            <colgroup>
+              {columns.map((col) => (
+                <col key={col.key} style={{ width: widths[col.key] }} />
+              ))}
+            </colgroup>
             <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
               <tr>
-                <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Name</th>
-                <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Phone</th>
-                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Present Days</th>
-                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Tasks Sum</th>
-                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Project</th>
-                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Exam</th>
-                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Bonus</th>
-                <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold text-rose-400">Total Score</th>
-                <th className="w-32 bg-[var(--panel-solid)]/95 px-4 py-3 text-right font-semibold">Status</th>
+                <th className="sticky left-0 z-20 whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">
+                  <span className="block truncate">Name</span>
+                  <ColumnResizeHandle colKey="name" label="Name" active={activeKey === "name"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                {isAdmin && (
+                  <th
+                    style={{ left: widths.name }}
+                    className="sticky z-20 whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold"
+                  >
+                    <span className="block truncate">Phone</span>
+                    <ColumnResizeHandle colKey="phone" label="Phone" active={activeKey === "phone"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                  </th>
+                )}
+                <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                  <span className="block truncate">Present Days</span>
+                  <ColumnResizeHandle colKey="present" label="Present Days" active={activeKey === "present"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                  <span className="block truncate">Tasks Sum</span>
+                  <ColumnResizeHandle colKey="tasks" label="Tasks Sum" active={activeKey === "tasks"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                  <span className="block truncate">Project</span>
+                  <ColumnResizeHandle colKey="project" label="Project" active={activeKey === "project"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                  <span className="block truncate">Exam</span>
+                  <ColumnResizeHandle colKey="exam" label="Exam" active={activeKey === "exam"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                  <span className="block truncate">Bonus</span>
+                  <ColumnResizeHandle colKey="bonus" label="Bonus" active={activeKey === "bonus"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold text-rose-400">
+                  <span className="block truncate">Total Score</span>
+                  <ColumnResizeHandle colKey="total" label="Total Score" active={activeKey === "total"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative bg-[var(--panel-solid)]/95 px-4 py-3 text-right font-semibold">
+                  <span className="block truncate">Status</span>
+                  <ColumnResizeHandle colKey="status" label="Status" active={activeKey === "status"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
               </tr>
             </thead>
             <tbody key={selectedCourse ?? "none"}>
@@ -279,15 +376,38 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
                       disqualified ? "bg-rose-950/40 hover:bg-rose-900/30" : "hover:bg-white/[0.03]"
                     }`}
                   >
-                    <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
-                      <StudentNameButton name={student.name} phone={student.phone} className="w-full" />
+                    <td className="sticky left-0 z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
+                      <StudentNameButton
+                        name={student.name}
+                        phone={student.phone}
+                        nationalId={student.nationalId}
+                        profileToken={student.profileToken}
+                        className="w-full"
+                      />
                     </td>
-                    <td className="sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-mono text-[13px] text-zinc-400">{student.phone}</td>
-                    <td className="px-4 py-3 text-zinc-300">{student.presentDays} <span className="text-xs text-zinc-600">({student.presentDays * settings.attendancePoints} pts)</span></td>
+                    {isAdmin && (
+                      <td
+                        style={{ left: widths.name }}
+                        className="sticky z-10 overflow-hidden truncate whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-mono text-[13px] text-zinc-400"
+                      >
+                        {student.phone}
+                      </td>
+                    )}
+                    <td className="px-4 py-3 text-zinc-300">
+                      {student.presentDays}{" "}
+                      <span className="text-xs text-zinc-600">
+                        ({student.presentDays * (finalizedWeights ? finalizedWeights.attendanceWeight : settings.attendancePoints)} pts)
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-zinc-300">{student.taskSum}</td>
                     <td className="px-4 py-3 text-zinc-300">{student.projectGrade}</td>
                     <td className="px-4 py-3 text-zinc-300">{student.examGrade}</td>
-                    <td className="px-4 py-3 text-zinc-300">{student.bonus} <span className="text-xs text-zinc-600">({student.bonus * settings.bonusMultiplier} pts)</span></td>
+                    <td className="px-4 py-3 text-zinc-300">
+                      {student.bonus}{" "}
+                      <span className="text-xs text-zinc-600">
+                        ({student.bonus * (finalizedWeights ? finalizedWeights.bonusMultiplier : settings.bonusMultiplier)} pts)
+                      </span>
+                    </td>
                     <td className="px-4 py-3 font-bold text-rose-400">{displayTotal(student)}</td>
                     <td className="px-4 py-3 text-right">
                       {status === "Disqualified" && (
@@ -311,7 +431,7 @@ export function GradesClient({ initialStudents, isAdmin, selectedCourse, setting
               })}
               {students.length === 0 && (
                 <tr>
-                  <td colSpan={9}>
+                  <td colSpan={columns.length}>
                     <EmptyState icon={GraduationCap} title="No data available." hint="Select a round from the dropdown." />
                   </td>
                 </tr>

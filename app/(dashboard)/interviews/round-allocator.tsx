@@ -12,8 +12,15 @@ import { SearchX } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog } from "@/components/ui/dialog";
 import { StudentNameButton } from "@/components/student/student-profile-modal";
+import {
+  ColumnResizeHandle,
+  ResetColumnWidthsButton,
+  useResizableColumns,
+  type ColumnDef,
+} from "@/components/ui/resizable-columns";
 import { APPLY_ASSIGNMENT_FILTERS_EVENT, type AssignmentFilterPayload } from "./filter-signal";
 import type { InterviewAssignment } from "@/lib/interviewAssignments";
+import { courseConfigKey } from "@/lib/courseConfig";
 
 interface InterviewStudent {
   id: string;
@@ -27,13 +34,15 @@ interface InterviewStudent {
   email: string;
   /** Search-only: matched by search, never rendered */
   nationalId: string;
+  /** Opaque server-signed lookup token for non-admin profile views */
+  profileToken?: string;
   university: string;
   faculty: string;
   course: string;
   interviewStatus: string;
 }
 
-function InterviewTableRow({ student, isParentPending, canViewContact, rowIndex }: { student: InterviewStudent, isParentPending: boolean, canViewContact: boolean, rowIndex: number }) {
+function InterviewTableRow({ student, isParentPending, canViewContact, rowIndex, nameWidth, autoAccept }: { student: InterviewStudent, isParentPending: boolean, canViewContact: boolean, rowIndex: number, nameWidth: number, autoAccept: boolean }) {
   const [localStatus, setLocalStatus] = useState(student.interviewStatus);
   const [isPending, startTransition] = useTransition();
 
@@ -62,15 +71,36 @@ function InterviewTableRow({ student, isParentPending, canViewContact, rowIndex 
 
   return (
     <tr style={{ animationDelay: `${Math.min(rowIndex, 11) * 25}ms` }} className={`animate-row-in row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 hover:bg-white/[0.03] ${isRejected ? 'opacity-50' : ''}`}>
-      <td className={`sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100 ${isRejected ? 'line-through text-zinc-500' : ''}`}>
-        <StudentNameButton name={student.name} phone={student.phone} className="w-full font-medium text-zinc-100" />
+      <td className={`sticky left-0 z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100 ${isRejected ? 'line-through text-zinc-500' : ''}`}>
+        <StudentNameButton
+          name={student.name}
+          phone={student.phone}
+          nationalId={student.nationalId}
+          profileToken={student.profileToken}
+          className="w-full font-medium text-zinc-100"
+        />
       </td>
       {canViewContact && (
-        <td className={`sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.phone}</td>
+        <td
+          style={{ left: nameWidth }}
+          className={`sticky z-10 overflow-hidden truncate whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}
+        >
+          {student.phone}
+        </td>
       )}
-      <td className={`px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.course}</td>
-      <td className={`px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.university}</td>
-      <td className={`px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.faculty}</td>
+      <td className={`overflow-hidden break-words px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>
+        {student.course}
+        {autoAccept && (
+          <span
+            className="ml-1.5 inline-block whitespace-nowrap rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase text-emerald-300"
+            title="This course does not require an interview — the applicant is auto-approved on allocation."
+          >
+            Auto-accept
+          </span>
+        )}
+      </td>
+      <td className={`overflow-hidden break-words px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.university}</td>
+      <td className={`overflow-hidden break-words px-4 py-3 text-zinc-400 ${isRejected ? 'line-through' : ''}`}>{student.faculty}</td>
       <td className="px-4 py-3 text-right">
         <div className="flex items-center justify-end gap-1.5">
           <button
@@ -159,7 +189,7 @@ function MultiFilterDropdown({
               onClick={() => setOpen(false)}
               className="fixed inset-0 z-40 cursor-default bg-transparent"
             />
-            <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[#131318] p-2 shadow-2xl animate-pop">
+            <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[var(--panel-solid)] p-2 shadow-2xl animate-pop">
               <input
                 type="text"
                 value={query}
@@ -215,6 +245,8 @@ function MultiFilterDropdown({
   );
 }
 
+const PAGE_SIZE_OPTIONS = [25, 50, 100, 250, 500] as const;
+
 /**
  * Restore a persisted multi-select: JSON arrays first, legacy single
  * strings ("All" included) as one-element-or-empty selections.
@@ -231,18 +263,53 @@ function restoreMultiFilter(raw: string | null): string[] {  if (!raw) return []
   return raw === "All" || raw === "" ? [] : [raw];
 }
 
-export function RoundAllocator({ data, headers, interviewStatusColIndex, roundColIndex, role, lockedAssignments }: {
+export function RoundAllocator({ data, headers, interviewStatusColIndex, roundColIndex, role, lockedAssignments, rowProfileTokens, autoAcceptCourses }: {
   data: string[][],
   headers: string[],
   interviewStatusColIndex: number,
   roundColIndex: number,
   role: string,
   lockedAssignments: InterviewAssignment[],
+  rowProfileTokens?: Record<number, string>,
+  autoAcceptCourses?: string[],
 }) {
-  const isLocked = lockedAssignments.length > 0;
+  const isLocked = role === "instructor" || lockedAssignments.length > 0;
   const isSystemAdmin = role === "system_admin";
-  // Contact columns are hidden from instructors but remain searchable.
-  const canViewContact = role !== "instructor";
+  // Contact columns are hidden from instructors & coordinators in the table.
+  const canViewContact = role === "admin" || role === "system_admin";
+
+  const autoAcceptKeys = useMemo(
+    () => new Set((autoAcceptCourses ?? []).map((c) => courseConfigKey(c))),
+    [autoAcceptCourses],
+  );
+  const isAutoAccept = (s: InterviewStudent) =>
+    String(s.interviewStatus ?? "").trim() === "" && autoAcceptKeys.has(courseConfigKey(s.course));
+
+  const columns = useMemo<ColumnDef[]>(() => {
+    const cols: ColumnDef[] = [{ key: "name", defaultWidth: 200, minWidth: 110 }];
+    if (canViewContact) {
+      cols.push({ key: "phone", defaultWidth: 135, minWidth: 95 });
+    }
+    cols.push(
+      { key: "course", defaultWidth: 220, minWidth: 110 },
+      { key: "university", defaultWidth: 185, minWidth: 100 },
+      { key: "faculty", defaultWidth: 185, minWidth: 100 },
+      { key: "action", defaultWidth: 235, minWidth: 180 },
+    );
+    return cols;
+  }, [canViewContact]);
+
+  const {
+    widths,
+    totalWidth,
+    hasCustomWidths,
+    activeKey,
+    startResize,
+    stepResize,
+    resetColumn,
+    resetAll,
+    tableResizeProps,
+  } = useResizableColumns("interviews-live-preview", columns);
 
   const [courseFilter, setCourseFilter] = useState<string[]>([]);
   const [universityFilter, setUniversityFilter] = useState<string[]>([]);
@@ -250,6 +317,10 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [pageSize, setPageSize] = useState<number>(50);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [prevScopeKey, setPrevScopeKey] = useState<string>("");
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
   const [roundName, setRoundName] = useState("");
   const [isAllocating, setIsAllocating] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -257,6 +328,7 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
   const [quizUrl, setQuizUrl] = useState("");
   const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
   const [isQuizSyncing, setIsQuizSyncing] = useState(false);
+  const [quizError, setQuizError] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState<{ jobId: string; label: string } | null>(null);
   const [jobProgress, setJobProgress] = useState<{ done: number; total: number; status: string; position: number } | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -359,7 +431,6 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     return lowered.findIndex((h) => h === "id" || h.includes("national"));
   }, [headers]);
   
-  const [isPending] = useTransition();
   const [isMounted, setIsMounted] = useState(false);
 
   const allStudents = useMemo(() => {
@@ -385,16 +456,21 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
         phone: row[5] || "Unknown",
         email: emailIdx !== -1 ? String(row[emailIdx] || "").trim() : "",
         nationalId: nationalIdIdx !== -1 ? String(row[nationalIdIdx] || "").trim() : "",
+        profileToken: rowProfileTokens?.[index + 2],
         university: (row[6] || "Unknown").trim(),
         faculty: (row[7] || "Unknown").trim(),
         course: c,
         interviewStatus: fetchedStatus,
       }];
     });
-  }, [data, interviewStatusColIndex, roundColIndex, emailIdx, nationalIdIdx]);
+  }, [data, interviewStatusColIndex, roundColIndex, emailIdx, nationalIdIdx, rowProfileTokens]);
 
-  // Rows hidden by the allocation filter (for the subtle indicator).
-  const hiddenAllocatedCount = data.length - allStudents.length;
+  // Rows hidden by the allocation filter (skip blank out-of-scope placeholders).
+  const presentRowCount = useMemo(
+    () => data.filter((row) => row && row.length > 0 && (row[3] || row[2])).length,
+    [data],
+  );
+  const hiddenAllocatedCount = Math.max(0, presentRowCount - allStudents.length);
 
   // Unified Load Effect (skipped in locked mode: filters come from the assignment)
   // Multi-selects persist as JSON arrays; legacy single-string values
@@ -504,79 +580,99 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     .map((v) => (Array.isArray(v) ? [...v].sort().join(",") : v))
     .join("|");
 
+  const scopeKey = `${filterKey}|${searchQuery}|${pageSize}`;
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey);
+    if (currentPage !== 1) setCurrentPage(1);
+  }
+  const totalMatches = filteredStudents.length;
+  const totalPages = Math.max(1, Math.ceil(totalMatches / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const endIdx = Math.min(startIdx + pageSize, totalMatches);
+  const visibleStudents = filteredStudents.slice(startIdx, endIdx);
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    setCurrentPage(clamped);
+    tableScrollRef.current?.scrollTo({ top: 0 });
+  };
+
 
   const handleAllocate = async () => {
     if (!roundName.trim()) {
       setMessage({ text: "Please provide a Target Round Name.", type: "error" });
       return;
     }
-    const passedStudents = filteredStudents.filter(s => s.interviewStatus === "Pass");
+    const passedStudents = filteredStudents.filter(s => s.interviewStatus === "Pass" || isAutoAccept(s));
     if (passedStudents.length === 0) {
-      setMessage({ text: "No students are currently marked as 'Pass'.", type: "error" });
+      setMessage({ text: "No students are currently marked as 'Pass' or in an auto-accept course.", type: "error" });
       return;
     }
 
     setIsAllocating(true);
     setMessage(null);
 
-    const payload = passedStudents.map(s => ({
-      originalRow: s.originalRow,
-      rowNumber: s.index + 2
-    }));
+    try {
+      const payload = passedStudents.map(s => ({
+        originalRow: s.originalRow,
+        rowNumber: s.index + 2
+      }));
 
-    const result = await allocateToRoundAction(roundName, payload);
+      const result = await allocateToRoundAction(roundName, payload);
 
-    if (result.success) {
-      setMessage({ text: `Successfully allocated ${payload.length} passed students to round '${roundName}'!`, type: "success" });
-      setRoundName("");
-
-      // Cleanup
-      sessionStorage.removeItem("allocator_course");
-      sessionStorage.removeItem("allocator_university");
-      sessionStorage.removeItem("allocator_faculty");
-      sessionStorage.removeItem("allocator_start");
-      sessionStorage.removeItem("allocator_end");
-      sessionStorage.removeItem("allocator_roundName");
-      // Allocated rows are now marked in Form_Responses_1 — refresh so they
-      // disappear from the workspace immediately.
-      router.refresh();
-    } else {
-      setMessage({ text: result.error || "Failed to allocate.", type: "error" });
+      if (result.success) {
+        setMessage({ text: `Successfully allocated ${payload.length} passed students to round '${roundName}'!`, type: "success" });
+        setRoundName("");
+        sessionStorage.removeItem("allocator_roundName");
+        // Allocated rows are now marked in Form_Responses_1 — refresh so they
+        // disappear from the workspace immediately.
+        router.refresh();
+      } else {
+        setMessage({ text: result.error || "Failed to allocate.", type: "error" });
+      }
+    } catch {
+      setMessage({ text: "Network error while allocating students. Please retry.", type: "error" });
+    } finally {
+      setIsAllocating(false);
     }
-
-    setIsAllocating(false);
   };
 
   const handleSync = async () => {
     setIsSyncing(true);
     setMessage(null);
 
-    const result = await syncInterviewStatusesAction() as
-      | { success: true; jobId: string | null; total?: number }
-      | { success: false; error?: string };
+    try {
+      const result = await syncInterviewStatusesAction() as
+        | { success: true; jobId: string | null; total?: number }
+        | { success: false; error?: string };
 
-    if (!result.success) {
-      setMessage({ text: result.error || "Failed to sync.", type: "error" });
-      setIsSyncing(false);
-      return;
-    }
-
-    if (!result.jobId) {
-      setMessage({ text: "No empty statuses to fill.", type: "success" });
-      setIsSyncing(false);
-      return;
-    }
-
-    pollJob(result.jobId, "Syncing empty statuses", (final) => {
-      setIsSyncing(false);
-      if (final.status === "done") {
-        setMessage({ text: `Synced ${final.done} empty interview statuses.`, type: "success" });
-        router.refresh();
-      } else {
-        setMessage({ text: final.error || "Sync failed.", type: "error" });
-        router.refresh();
+      if (!result.success) {
+        setMessage({ text: result.error || "Failed to sync.", type: "error" });
+        setIsSyncing(false);
+        return;
       }
-    });
+
+      if (!result.jobId) {
+        setMessage({ text: "No empty statuses to fill.", type: "success" });
+        setIsSyncing(false);
+        return;
+      }
+
+      pollJob(result.jobId, "Syncing empty statuses", (final) => {
+        setIsSyncing(false);
+        if (final.status === "done") {
+          setMessage({ text: `Synced ${final.done} empty interview statuses.`, type: "success" });
+          router.refresh();
+        } else {
+          setMessage({ text: final.error || "Sync failed.", type: "error" });
+          router.refresh();
+        }
+      });
+    } catch {
+      setMessage({ text: "Network error while syncing statuses. Please retry.", type: "error" });
+      setIsSyncing(false);
+    }
   };
 
   const handleBulk = async (status: "Pass" | "Waitlist" | "Reject") => {
@@ -590,80 +686,91 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     setIsBulking(true);
     setMessage(null);
 
-    const result = await bulkUpdateInterviewStatusAction(
-      status,
-      filteredStudents.map((s) => s.rowNumber),
-    ) as
-      | { success: true; jobId: string; total: number }
-      | { success: false; error?: string };
+    try {
+      const result = await bulkUpdateInterviewStatusAction(
+        status,
+        filteredStudents.map((s) => s.rowNumber),
+      ) as
+        | { success: true; jobId: string; total: number }
+        | { success: false; error?: string };
 
-    if (!result.success) {
-      setMessage({ text: result.error || "Failed to update statuses.", type: "error" });
-      setIsBulking(false);
-      return;
-    }
-
-    pollJob(result.jobId, `Setting ${count} students to "${status}"`, (final) => {
-      setIsBulking(false);
-      if (final.status === "done") {
-        setMessage({ text: `Set ${final.done} students to "${status}".`, type: "success" });
-        router.refresh();
-      } else {
-        setMessage({ text: final.error || "Bulk update failed.", type: "error" });
-        router.refresh();
+      if (!result.success) {
+        setMessage({ text: result.error || "Failed to update statuses.", type: "error" });
+        setIsBulking(false);
+        return;
       }
-    });
+
+      pollJob(result.jobId, `Setting ${count} students to "${status}"`, (final) => {
+        setIsBulking(false);
+        if (final.status === "done") {
+          setMessage({ text: `Set ${final.done} students to "${status}".`, type: "success" });
+          router.refresh();
+        } else {
+          setMessage({ text: final.error || "Bulk update failed.", type: "error" });
+          router.refresh();
+        }
+      });
+    } catch {
+      setMessage({ text: "Network error during bulk update. Please retry.", type: "error" });
+      setIsBulking(false);
+    }
   };
 
   const handleQuizSync = async () => {
     if (!quizUrl.trim() || isQuizSyncing) return;
     setIsQuizSyncing(true);
+    setQuizError(null);
     setMessage(null);
 
-    const result = (await syncQuizGradesAction(quizUrl.trim())) as
-      | { success: true; jobId: string; total: number; passed?: number; rejected?: number; notFound?: string[]; skipped?: number; outOfScope?: number }
-      | { success: false; error?: string };
+    try {
+      const result = (await syncQuizGradesAction(quizUrl.trim())) as
+        | { success: true; jobId: string; total: number; passed?: number; rejected?: number; notFound?: string[]; skipped?: number; outOfScope?: number }
+        | { success: false; error?: string };
 
-    if (!result.success) {
-      setMessage({ text: result.error || "Failed to sync quiz grades.", type: "error" });
-      setIsQuizSyncing(false);
-      return;
-    }
-    if (!result.jobId) {
-      setMessage({ text: "Failed to sync quiz grades.", type: "error" });
-      setIsQuizSyncing(false);
-      return;
-    }
-
-    const summary = result;
-    setIsQuizModalOpen(false);
-    pollJob(result.jobId, "Evaluating quiz scores", (final) => {
-      setIsQuizSyncing(false);
-      if (final.status === "done") {
-        const parts = [
-          `Evaluation complete: ${summary.passed ?? 0} Passed, ${summary.rejected ?? 0} Rejected.`,
-        ];
-        if ((summary.notFound?.length || 0) > 0) {
-          parts.push(
-            `${summary.notFound!.length} phone number(s) not found: ${summary.notFound!.join(", ")}.`,
-          );
-        }
-        if ((summary.outOfScope || 0) > 0) {
-          parts.push(`${summary.outOfScope} matched outside your assignment scope.`);
-        }
-        setMessage({ text: parts.join(" "), type: "success" });
-        router.refresh();
-      } else {
-        setMessage({ text: final.error || "Quiz sync failed.", type: "error" });
-        router.refresh();
+      if (!result.success) {
+        setQuizError(result.error || "Failed to sync quiz grades.");
+        setIsQuizSyncing(false);
+        return;
       }
-    });
+      if (!result.jobId) {
+        setQuizError("Failed to sync quiz grades.");
+        setIsQuizSyncing(false);
+        return;
+      }
+
+      const summary = result;
+      setIsQuizModalOpen(false);
+      pollJob(result.jobId, "Evaluating quiz scores", (final) => {
+        setIsQuizSyncing(false);
+        if (final.status === "done") {
+          const parts = [
+            `Evaluation complete: ${summary.passed ?? 0} Passed, ${summary.rejected ?? 0} Rejected.`,
+          ];
+          if ((summary.notFound?.length || 0) > 0) {
+            parts.push(
+              `${summary.notFound!.length} phone number(s) not found: ${summary.notFound!.join(", ")}.`,
+            );
+          }
+          if ((summary.outOfScope || 0) > 0) {
+            parts.push(`${summary.outOfScope} matched outside your assignment scope.`);
+          }
+          setMessage({ text: parts.join(" "), type: "success" });
+          router.refresh();
+        } else {
+          setMessage({ text: final.error || "Quiz sync failed.", type: "error" });
+          router.refresh();
+        }
+      });
+    } catch {
+      setQuizError("Network error while syncing quiz grades. Please retry.");
+      setIsQuizSyncing(false);
+    }
   };
 
   if (!isMounted) return null; // Block Early Render
 
   return (
-    <div className="cascade-children space-y-6">
+    <div className="space-y-6">
       <AnimatePresence>
         {message && (
           <motion.div
@@ -790,18 +897,21 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
                 {isSyncing ? "Syncing..." : "Sync Empty Statuses"}
               </button>
             )}
-            <button
-              onClick={() => {
-                setQuizUrl("");
-                setMessage(null);
-                setIsQuizModalOpen(true);
-              }}
-              disabled={isSyncing || isAllocating || isBulking || isQuizSyncing}
-              title="Pull quiz scores from an external Google Form sheet and auto-evaluate Pass / Reject"
-              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-zinc-300 transition-all duration-150 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-            >
-              Sync Quiz Grades
-            </button>
+            {!(isLocked && lockedAssignments.length === 0) && (
+              <button
+                onClick={() => {
+                  setQuizUrl("");
+                  setQuizError(null);
+                  setMessage(null);
+                  setIsQuizModalOpen(true);
+                }}
+                disabled={isSyncing || isAllocating || isBulking || isQuizSyncing}
+                title="Pull quiz scores from an external Google Form sheet and auto-evaluate Pass / Reject"
+                className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-zinc-300 transition-all duration-150 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+              >
+                Sync Quiz Grades
+              </button>
+            )}
           </div>
         </div>
         
@@ -863,8 +973,8 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
         </div>
       </div>
 
-      {/* Round Creation (admins only) */}
-      {!isLocked && (
+      {/* Round Creation (system_admin only) */}
+      {isSystemAdmin && !isLocked && (
       <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise flex flex-col gap-4 p-4 md:flex-row md:items-end md:p-6" style={{ animationDelay: "60ms" }}>
         <div className="w-full flex-1">
           <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500">Target Round Name</label>
@@ -878,7 +988,7 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
         </div>
         <button
           onClick={handleAllocate}
-          disabled={isAllocating || filteredStudents.length === 0}
+          disabled={isAllocating || isBulking || isSyncing || isQuizSyncing || filteredStudents.length === 0}
           className="btn-blood h-11 w-full whitespace-nowrap px-6 md:w-auto"
         >
           {isAllocating ? "Allocating..." : `Allocate ${filteredStudents.filter(s => s.interviewStatus === "Pass").length} Passed Students to Round`}
@@ -890,68 +1000,88 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
       {isQuizModalOpen && (
         <Dialog
           open={isQuizModalOpen}
-          onClose={() => setIsQuizModalOpen(false)}
+          busy={isQuizSyncing}
+          onClose={() => {
+            if (!isQuizSyncing) setIsQuizModalOpen(false);
+          }}
           title="Sync Quiz Grades"
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setIsQuizModalOpen(false)}
+                disabled={isQuizSyncing}
+                className="btn-ghost-dark h-10 px-4 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleQuizSync}
+                disabled={isQuizSyncing || !quizUrl.trim()}
+                className="btn-blood h-10 px-5 disabled:opacity-50"
+              >
+                {isQuizSyncing ? "Evaluating…" : "Sync & Evaluate"}
+              </button>
+            </>
+          }
         >
-          <p className="text-[13px] leading-relaxed text-zinc-400">
-            Pulls quiz scores from an external Google Form sheet and evaluates each
-            matched applicant: <span className="font-semibold text-emerald-300">≥ 50% → Pass</span>,
-            below → <span className="font-semibold text-rose-300">Reject</span>. Matched
-            Interview statuses are overwritten.
-            {isLocked && (
-              <> Only applicants within your assignment scope will be evaluated.</>
-            )}
-          </p>
-          <div>
-            <label
-              htmlFor="quiz-sheet-url"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500"
-            >
-              External Quiz Google Sheet URL
-            </label>
-            <input
-              id="quiz-sheet-url"
-              type="text"
-              placeholder="https://docs.google.com/spreadsheets/d/…"
-              value={quizUrl}
-              onChange={(e) => setQuizUrl(e.target.value)}
-              disabled={isQuizSyncing}
-              className="field-dark focus:field-dark-focus py-2 placeholder:text-zinc-600 disabled:opacity-50"
-            />
-            <p className="mt-1.5 text-xs text-zinc-600">
-              Reads the <span className="font-mono text-zinc-400">Form Responses 1</span> tab
-              (phone in column D, score like <span className="font-mono text-zinc-400">15 / 20</span> in column B).
+          <div className="space-y-4">
+            <p className="text-[13px] leading-relaxed text-zinc-400">
+              Pulls quiz scores from an external Google Form sheet and evaluates each
+              matched applicant: <span className="font-semibold text-emerald-300">≥ 50% → Pass</span>,
+              below → <span className="font-semibold text-rose-300">Reject</span>. Matched
+              Interview statuses are overwritten.
+              {isLocked && (
+                <> Only applicants within your assignment scope will be evaluated.</>
+              )}
             </p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setIsQuizModalOpen(false)}
-              disabled={isQuizSyncing}
-              className="btn-ghost-dark h-10 px-4 disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleQuizSync}
-              disabled={isQuizSyncing || !quizUrl.trim()}
-              className="btn-blood h-10 px-5 disabled:opacity-50"
-            >
-              {isQuizSyncing ? "Evaluating…" : "Sync & Evaluate"}
-            </button>
+            <div>
+              <label
+                htmlFor="quiz-sheet-url"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500"
+              >
+                External Quiz Google Sheet URL
+              </label>
+              <input
+                id="quiz-sheet-url"
+                type="text"
+                placeholder="https://docs.google.com/spreadsheets/d/…"
+                value={quizUrl}
+                onChange={(e) => {
+                  setQuizUrl(e.target.value);
+                  if (quizError) setQuizError(null);
+                }}
+                disabled={isQuizSyncing}
+                className="field-dark focus:field-dark-focus py-2 placeholder:text-zinc-600 disabled:opacity-50"
+              />
+              <p className="mt-1.5 text-xs text-zinc-600">
+                Reads the <span className="font-mono text-zinc-400">Form Responses 1</span> tab
+                (phone in column D, score like <span className="font-mono text-zinc-400">15 / 20</span> in column B).
+              </p>
+            </div>
+            {quizError && (
+              <p role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-xs text-rose-300 animate-pop">
+                {quizError}
+              </p>
+            )}
           </div>
         </Dialog>
       )}
 
       {/* Live Preview Table */}
       <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise overflow-hidden" style={{ animationDelay: "120ms" }}>
-        <div className="sticky top-0 z-20 flex items-center justify-between rounded-t-2xl border-b border-white/[0.06] bg-black/40 px-4 py-3">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-[var(--border-subtle)] bg-[var(--panel-2)] px-4 py-3">
           <h4 className="text-sm font-semibold text-zinc-200">Live Preview ({filteredStudents.length} matches)</h4>
-          <span className="mr-2 hidden items-center gap-1.5 text-xs text-zinc-500 sm:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
-            Auto-saving to Sheet
-          </span>
+          <div className="flex items-center gap-3">
+            <ResetColumnWidthsButton show={hasCustomWidths} onReset={resetAll} />
+            <span className="mr-2 hidden items-center gap-1.5 text-xs text-zinc-500 sm:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Auto-saving to Sheet
+            </span>
+          </div>
         </div>
-        <div className="border-b border-white/[0.06] bg-black/40 px-4 py-2.5">
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--panel-solid)] px-4 py-2.5">
           <input
             type="text"
             placeholder="Search name, phone, email, or ID…"
@@ -961,23 +1091,65 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
             aria-label="Search applicants"
           />
         </div>
-        <div className="relative max-h-[60vh] w-full overflow-x-auto overflow-y-auto">
-          <table className="table-shell text-left">
-            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
+        <div
+          ref={tableScrollRef}
+          className="relative max-h-[60vh] w-full overflow-x-auto overflow-y-auto bg-[var(--panel-solid)]"
+        >
+          <table
+            {...tableResizeProps}
+            data-resizable-managed="true"
+            className="table-shell table-fixed text-left"
+            style={{ width: totalWidth, minWidth: "100%" }}
+          >
+            <colgroup>
+              {columns.map((col) => (
+                <col key={col.key} style={{ width: widths[col.key] }} />
+              ))}
+            </colgroup>
+            <thead className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--panel-2)] text-xs uppercase text-zinc-500 shadow-sm">
               <tr>
-                <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Name</th>
+                <th className="sticky left-0 z-20 whitespace-nowrap border-r border-[var(--border-subtle)] bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                  <span className="block truncate">Name</span>
+                  <ColumnResizeHandle colKey="name" label="Name" active={activeKey === "name"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
                 {canViewContact && (
-                  <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">Phone</th>
+                  <th
+                    style={{ left: widths.name }}
+                    className="sticky z-20 whitespace-nowrap border-r border-[var(--border-subtle)] bg-[var(--panel-2)] px-4 py-3 font-semibold"
+                  >
+                    <span className="block truncate">Phone</span>
+                    <ColumnResizeHandle colKey="phone" label="Phone" active={activeKey === "phone"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                  </th>
                 )}
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Course</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">University</th>
-                <th className="whitespace-nowrap bg-black/40 px-4 py-3 font-semibold">Faculty</th>
-                <th className="bg-black/40 px-4 py-3 text-right font-semibold">Interview Action</th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                  <span className="block truncate">Course</span>
+                  <ColumnResizeHandle colKey="course" label="Course" active={activeKey === "course"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                  <span className="block truncate">University</span>
+                  <ColumnResizeHandle colKey="university" label="University" active={activeKey === "university"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative whitespace-nowrap bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                  <span className="block truncate">Faculty</span>
+                  <ColumnResizeHandle colKey="faculty" label="Faculty" active={activeKey === "faculty"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative bg-[var(--panel-2)] px-4 py-3 text-right font-semibold">
+                  <span className="block truncate">Interview Action</span>
+                  <ColumnResizeHandle colKey="action" label="Interview Action" active={activeKey === "action"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
               </tr>
             </thead>
             <tbody key={filterKey}>
-              {filteredStudents.slice(0, 50).map((student, index) => (
-                <InterviewTableRow key={`${student.id}-${index}`} student={student} isParentPending={isPending || isBulking} canViewContact={canViewContact} rowIndex={index} />
+              {visibleStudents.map((student, index) => (
+                <InterviewTableRow
+                  key={`${student.id}-${startIdx + index}`}
+                  student={student}
+                  isParentPending={isBulking}
+                  canViewContact={canViewContact}
+                  rowIndex={index}
+                  nameWidth={widths.name}
+                  autoAccept={isAutoAccept(student)}
+                />
               ))}
               {filteredStudents.length === 0 && (
                 <tr>
@@ -988,11 +1160,69 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
               )}
             </tbody>
           </table>
-          {filteredStudents.length > 50 && (
-            <div className="border-t border-white/[0.06] bg-black/40 px-4 py-2 text-center text-xs text-zinc-500">
-              Showing first 50 of {filteredStudents.length} matches (allocation applies to all matches)
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--panel-2)] px-4 py-2.5 text-xs text-[var(--muted)]">
+          <span>
+            {totalMatches > 0
+              ? `Showing ${startIdx + 1}–${endIdx} of ${totalMatches.toLocaleString()} matches (bulk & allocation apply to all matches)`
+              : "0 matches"}
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                Rows per page
+              </span>
+              <select
+                aria-label="Rows per page"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="field-dark w-auto py-1 text-xs"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => goToPage(1)}
+                disabled={safePage <= 1}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--panel)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-40"
+              >
+                First
+              </button>
+              <button
+                type="button"
+                onClick={() => goToPage(safePage - 1)}
+                disabled={safePage <= 1}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--panel)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <span className="px-2 font-mono text-[11px] text-[var(--text)]">
+                Page {safePage} of {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => goToPage(safePage + 1)}
+                disabled={safePage >= totalPages}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--panel)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-40"
+              >
+                Next
+              </button>
+              <button
+                type="button"
+                onClick={() => goToPage(totalPages)}
+                disabled={safePage >= totalPages}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--panel)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-40"
+              >
+                Last
+              </button>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

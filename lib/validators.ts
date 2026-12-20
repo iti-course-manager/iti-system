@@ -133,12 +133,16 @@ export function validateEgyptianMobile(raw: string): {
 
 /**
  * Sheets coerces long digit strings to numbers and evaluates cells starting
- * with `=`, `+`, `-` (non-numeric), `@`, `\t`, `\r` as formulas; prefixing `'`
- * keeps them safely stored as plain text.
+ * with `=`, `+`, `-` (non-numeric), `@`, `\t`, `\r`, `\n` (even after leading
+ * whitespace/control chars) as formulas; prefixing `'` keeps them safely
+ * stored as plain text. Leading `'` is also escaped so USER_ENTERED writes
+ * preserve literal apostrophes.
  */
 export function asSheetText(value: string): string {
+  const stripped = value.replace(/^[\s\u0000-\u001F\uFEFF\u200B]+/, "");
+  if (value.startsWith("'")) return "'" + value;
   if (/^\d{10,}$/.test(value)) return "'" + value;
-  if (/^[=+@\t\r]/.test(value)) return "'" + value;
-  if (value.startsWith("-") && !/^-\d+(\.\d+)?$/.test(value)) return "'" + value;
+  if (/^[=+@\t\r\n]/.test(value) || /^[=+@]/.test(stripped)) return "'" + value;
+  if (stripped.startsWith("-") && !/^-\d+(\.\d+)?$/.test(stripped)) return "'" + value;
   return value;
 }

@@ -109,4 +109,13 @@ describe("formatBirthdate / asSheetText", () => {
     expect(asSheetText("01070012524")).toBe("'01070012524");
     expect(asSheetText("Cairo")).toBe("Cairo");
   });
+
+  it("escapes leading apostrophes and whitespace/newline-prefixed formulas while preserving negative numbers", () => {
+    expect(asSheetText("'already")).toBe("''already");
+    expect(asSheetText(" =SUM(A1:A2)")).toBe("' =SUM(A1:A2)");
+    expect(asSheetText("\n+1+1")).toBe("'\n+1+1");
+    expect(asSheetText("-5")).toBe("-5");
+    expect(asSheetText(" -12.5")).toBe(" -12.5");
+    expect(asSheetText(" -cmd")).toBe("' -cmd");
+  });
 });

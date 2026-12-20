@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Dialog } from "@/components/ui/dialog";
 import {
   syncProjectGradesAction,
   type ProjectSyncReport,
@@ -65,16 +66,17 @@ export function ProjectGradeSyncPanel({
         Sync Project Grades
       </button>
 
-      {isSyncModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
-          <div className="glass-panel noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-lg animate-pop flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] p-4">
-              <h2 className="text-lg font-semibold text-zinc-100">Sync Project Grades — {roundName}</h2>
-              <button onClick={() => setIsSyncModalOpen(false)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
-            </div>
-            <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <Dialog
+        open={isSyncModalOpen}
+        busy={isSyncing}
+        onClose={() => {
+          if (!isSyncing) setIsSyncModalOpen(false);
+        }}
+        title={`Sync Project Grades — ${roundName}`}
+        ariaLabel={`Sync Project Grades for ${roundName}`}
+        className="glass-panel noise-overlay mesh-ghost max-w-lg"
+      >
+            <div className="space-y-4">
               <div>
                 <label htmlFor="sync-sheet-url" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-500">
                   Paste External Google Sheet URL
@@ -133,8 +135,8 @@ export function ProjectGradeSyncPanel({
                         External numbers not found in this classroom ({syncReport.externalUnmatched!.length})
                       </h3>
                       <ul className="max-h-44 space-y-1.5 overflow-y-auto">
-                        {syncReport.externalUnmatched!.map((u) => (
-                          <li key={u.phone} className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-1.5 text-sm">
+                        {syncReport.externalUnmatched!.map((u, idx) => (
+                          <li key={`${u.phone}-${idx}`} className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-1.5 text-sm">
                             <span className="font-mono text-[13px] text-zinc-300">{u.phone}</span>
                             <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-300">
                               {u.grade}
@@ -163,9 +165,7 @@ export function ProjectGradeSyncPanel({
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </>
   );
 }

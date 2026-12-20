@@ -16,19 +16,11 @@ import { getRoundSettings } from "@/lib/roundSettingsStore";
 import { computeWeightedTotal } from "@/lib/grading";
 import { buildGradeRoundData } from "@/lib/roundData";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
-import type { SystemSettings } from "@/lib/types";
+import { DEFAULT_SETTINGS } from "@/lib/constants";
 import {
   CourseProfileClient,
   type CourseRoundDetail,
 } from "./course-profile-client";
-
-const DEFAULT_SETTINGS: SystemSettings = {
-  attendancePoints: 2,
-  bonusMultiplier: 1,
-  tasksPerCourse: 5,
-  disqualifyAfterAbsences: 2,
-  disqualifyAfterMissedTasks: 3,
-};
 
 const ROUND_FETCH_BATCH_SIZE = 6;
 
@@ -90,6 +82,7 @@ export default async function CourseProfilePage({
     displayName: rawProfile.displayName || config?.displayName || course,
     // Scrub admin-only internal notes and uploader emails for instructors
     notes: isAdmin ? rawProfile.notes : "",
+    updatedBy: isAdmin ? rawProfile.updatedBy : "",
     resources: isAdmin
       ? rawProfile.resources
       : rawProfile.resources.map((r) => ({ ...r, uploadedBy: "" })),

@@ -27,12 +27,30 @@ describe("parseSheetDate", () => {
     expect(parseSheetDate("29/02/2026")).toBeNull();
   });
 
-  it("falls back to native parsing for ISO strings", () => {
-    expect(parseSheetDate("2026-06-05")?.getMonth()).toBe(5);
+  it("parses YYYY-MM-DD at local midnight matching DD/MM/YYYY", () => {
+    const iso = parseSheetDate("2026-06-05");
+    const sheet = parseSheetDate("05/06/2026");
+    expect(iso).not.toBeNull();
+    expect(sheet).not.toBeNull();
+    expect(iso?.getTime()).toBe(sheet?.getTime());
+    expect(parseSheetDate("2026-02-31")).toBeNull();
   });
 
-  it("returns null for garbage", () => {
+  it("returns null for garbage, bare numbers, and invalid slash dates", () => {
     expect(parseSheetDate("")).toBeNull();
+    expect(parseSheetDate("   ")).toBeNull();
     expect(parseSheetDate("not a date")).toBeNull();
+    expect(parseSheetDate("05/13/2026")).toBeNull();
+    expect(parseSheetDate("2026")).toBeNull();
+    expect(parseSheetDate("2026-02-30")).toBeNull();
+    expect(parseSheetDate("2026-02-30T10:00:00Z")).toBeNull();
+  });
+
+  it("handles tab-delimited time suffixes", () => {
+    const d = parseSheetDate("15/03/2026\t10:00:00");
+    expect(d).not.toBeNull();
+    expect(d?.getFullYear()).toBe(2026);
+    expect(d?.getMonth()).toBe(2);
+    expect(d?.getDate()).toBe(15);
   });
 });

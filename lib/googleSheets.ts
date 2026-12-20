@@ -380,8 +380,9 @@ export async function allocateToRound(roundName: string, studentData: (string | 
     }
 
     if (isNewSheet) {
-const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
-      const baseHeaders = await readRegistrationHeaders(spreadsheetId, mainTabTitle);
+      const formTab = tabs.find((t) => t.title.toLowerCase().replace(/[\s_]+/g, "") === "formresponses1");
+      const mainTabTitle = formTab?.title || "Form_Responses_1";
+      const baseHeaders = [...(await readRegistrationHeaders(spreadsheetId, mainTabTitle))];
       while (baseHeaders.length < 14) {
         baseHeaders.push("");
       }
@@ -467,9 +468,11 @@ const mainTabTitle = tabs[0]?.title || 'Form_Responses_1';
     }
     const safeCell = (val: string | number | boolean) => {
       if (typeof val === "string") {
+        const stripped = val.replace(/^[\s\u0000-\u001F\uFEFF\u200B]+/, "");
+        if (val.startsWith("'")) return "'" + val;
         if (/^\d{10,}$/.test(val)) return "'" + val;
-        if (/^[=+@\t\r]/.test(val)) return "'" + val;
-        if (val.startsWith("-") && !/^-\d+(\.\d+)?$/.test(val)) return "'" + val;
+        if (/^[=+@\t\r\n]/.test(val) || /^[=+@]/.test(stripped)) return "'" + val;
+        if (stripped.startsWith("-") && !/^-\d+(\.\d+)?$/.test(stripped)) return "'" + val;
       }
       return val;
     };
@@ -622,14 +625,10 @@ export async function updateSheetRow(tabName: string, rowNumber: number, rowData
   const targetId = spreadsheetId || process.env.MAIN_SPREADSHEET_ID;
   if (!targetId) throw new Error("Missing MAIN_SPREADSHEET_ID (or pass a settings spreadsheet ID)");
   
-  const processedRowData = rowData.map((val) => {
-    if (typeof val === "string") {
-      if (/^\d{10,}$/.test(val)) return "'" + val;
-      if (/^[=+@\t\r]/.test(val)) return "'" + val;
-      if (val.startsWith("-") && !/^-\d+(\.\d+)?$/.test(val)) return "'" + val;
-    }
-    return val;
-  });
+  const { asSheetText } = await import("@/lib/validators");
+  const processedRowData = rowData.map((val) =>
+    typeof val === "string" ? asSheetText(val) : val,
+  );
 
   const endCol = getColumnLetter(Math.max(0, processedRowData.length - 1));
   const range = `'${tabName}'!A${rowNumber}:${endCol}${rowNumber}`;
@@ -673,14 +672,10 @@ export async function addSheetRow(tabName: string, rowData: (string|number|boole
   const targetId = spreadsheetId || process.env.MAIN_SPREADSHEET_ID;
   if (!targetId) throw new Error("Missing MAIN_SPREADSHEET_ID (or pass a settings spreadsheet ID)");
 
-  const processedRowData = rowData.map((val) => {
-    if (typeof val === "string") {
-      if (/^\d{10,}$/.test(val)) return "'" + val;
-      if (/^[=+@\t\r]/.test(val)) return "'" + val;
-      if (val.startsWith("-") && !/^-\d+(\.\d+)?$/.test(val)) return "'" + val;
-    }
-    return val;
-  });
+  const { asSheetText } = await import("@/lib/validators");
+  const processedRowData = rowData.map((val) =>
+    typeof val === "string" ? asSheetText(val) : val,
+  );
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: targetId,
@@ -714,6 +709,8 @@ export async function updateRoundStatuses(roundName: string, payload: { rowNumbe
       valueInputOption: "USER_ENTERED",
       requestBody: { values: [["Round"]] }
     });
+    invalidateRegistrationHeadersCache(spreadsheetId, tabTitle);
+    invalidateTabCache(tabTitle);
   }
 
   const colLetter = getColumnLetter(colIndex);

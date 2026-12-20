@@ -4,6 +4,7 @@ import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { isTestAccount } from "@/lib/userProfile";
+import { normalizeCareerPhone } from "@/lib/studentCareer";
 import {
   validateEgyptianMobile,
   validateEgyptianNationalId,
@@ -58,7 +59,23 @@ export async function updateOwnProfileAction(input: {
       if (duplicate) {
         return {
           success: false,
-          error: "National ID is already registered to another account",
+          error: "Could not save profile changes. Please verify your details or contact an administrator.",
+        };
+      }
+
+      const normPhone = normalizeCareerPhone(phone);
+      const duplicatePhone = normPhone
+        ? users.find(
+            (u) =>
+              !isTestAccount(u.email) &&
+              u.email !== user.email &&
+              normalizeCareerPhone(u.phone) === normPhone,
+          )
+        : undefined;
+      if (duplicatePhone) {
+        return {
+          success: false,
+          error: "Could not save profile changes. Please verify your details or contact an administrator.",
         };
       }
     } else {

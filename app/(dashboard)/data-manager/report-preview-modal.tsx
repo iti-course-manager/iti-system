@@ -55,11 +55,34 @@ export function ReportPreviewModal({
   };
 
   return (
-    <Dialog open={Boolean(report)} onClose={onClose} title={report.title} className="max-w-4xl">
+    <Dialog
+      open={Boolean(report)}
+      busy={isBuilding}
+      onClose={() => {
+        if (!isBuilding) onClose();
+      }}
+      title={report.title}
+      className="max-w-4xl"
+      footer={
+        <>
+          <button type="button" onClick={downloadCsvFile} className="btn-ghost-dark h-9 px-4 text-xs">
+            <FileDown className="h-3.5 w-3.5" /> CSV
+          </button>
+          <button
+            type="button"
+            onClick={downloadPdf}
+            disabled={isBuilding}
+            className="btn-blood h-9 px-5 text-xs disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" /> {isBuilding ? "Building…" : "Download PDF"}
+          </button>
+        </>
+      }
+    >
       {report.subtitle && (
         <p className="mb-3 text-xs text-[var(--muted)]">{report.subtitle}</p>
       )}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="space-y-3">
         {report.summary.length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {report.summary.map((s) => (
@@ -108,19 +131,6 @@ export function ReportPreviewModal({
             {pdfError}
           </p>
         )}
-      </div>
-      <div className="flex flex-wrap justify-end gap-2 border-t border-white/[0.06] bg-black/40 p-4">
-        <button type="button" onClick={downloadCsvFile} className="btn-ghost-dark h-9 px-4 text-xs">
-          <FileDown className="h-3.5 w-3.5" /> CSV
-        </button>
-        <button
-          type="button"
-          onClick={downloadPdf}
-          disabled={isBuilding}
-          className="btn-blood h-9 px-5 text-xs disabled:opacity-50"
-        >
-          <Download className="h-3.5 w-3.5" /> {isBuilding ? "Building…" : "Download PDF"}
-        </button>
       </div>
     </Dialog>
   );

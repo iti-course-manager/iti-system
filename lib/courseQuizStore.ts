@@ -61,13 +61,14 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-export async function fetchCourseQuizzes(): Promise<Map<string, CourseQuiz>> {
+export async function fetchCourseQuizzes(throwOnError = false): Promise<Map<string, CourseQuiz>> {
   const out = new Map<string, CourseQuiz>();
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
+  } catch (error) {
     console.error("SETTINGS_SPREADSHEET_ID missing");
+    if (throwOnError) throw error;
     return out;
   }
   try {
@@ -93,6 +94,7 @@ export async function fetchCourseQuizzes(): Promise<Map<string, CourseQuiz>> {
     return out;
   } catch (error) {
     console.error("Error getting course quizzes:", error);
+    if (throwOnError) throw error;
     return out;
   }
 }

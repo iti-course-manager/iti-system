@@ -20,6 +20,7 @@ import { invalidateUsersCache } from "@/lib/users";
 import { NOT_PRESENT } from "@/lib/attendance";
 import { buildSyncUpdateEvent } from "@/lib/sseSync";
 import { asSheetText } from "@/lib/validators";
+import { signStudentProfileToken } from "@/lib/studentProfileToken";
 
 type StudentSyncData = {
   attendance: Record<string, string>;
@@ -75,7 +76,13 @@ export async function syncStudentRowAction(
     const headers = roundRows.length > 0
       ? roundRows[0].map((h) => String(h || "").toLowerCase().trim())
       : [];
+    const normalizeDayKey = (h: string) =>
+      h.toLowerCase().replace(/\battendance\b/g, "").replace(/\s+/g, " ").trim();
     const findCol = (name: string): number => headers.indexOf(name.toLowerCase().trim());
+    const findDayCol = (name: string): number => {
+      const normalized = normalizeDayKey(name);
+      return headers.findIndex((h) => h === normalized || normalizeDayKey(h) === normalized);
+    };
     const findFinalQuizCol = (): number => {
       const exact = headers.indexOf("quiz");
       if (exact !== -1) return exact;
@@ -102,7 +109,7 @@ export async function syncStudentRowAction(
     for (const [day, value] of Object.entries(data.attendance ?? {})) {
       const normalized = day.toLowerCase().trim();
       if (!isAllowedDayHeader(normalized)) continue;
-      pushCell(findCol(normalized), String(value ?? ""));
+      pushCell(findDayCol(normalized), String(value ?? ""));
     }
     for (const [task, value] of Object.entries(data.tasks ?? {})) {
       const normalized = task.toLowerCase().trim();
@@ -140,8 +147,8 @@ type StructureSession = {
 } | null;
 
 function structureAuthError(session: StructureSession, roundName: string): string | null {
-  if (!session || (!['admin', 'system_admin'].includes(session.user.role) && !(session.user.role === "instructor" && session.user.assignedRounds?.includes(roundName)))) {
-    return "Unauthorized: Cannot modify structure for this round";
+  if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
+    return "Unauthorized: Only administrators can modify classroom structure";
   }
   if (isSystemTab(roundName)) {
     return "System tabs cannot be modified as rounds";
@@ -198,6 +205,7 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
       ? verifyRows[0].map((h) => String(h || "").toLowerCase().trim())
       : [];
     const wanted = headerName.toLowerCase().trim();
+    let targetColIdx = insertIdx;
     if (verifyHeaders.filter((h) => h === wanted).length > 1) {
       const taken = new Set(verifyHeaders);
       let n = maxColumnNumber(numberedColumns(verifyHeaders, kind)) + 1;
@@ -210,6 +218,7 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
         ? insertIdx
         : verifyHeaders.lastIndexOf(wanted);
       if (ownIdx !== -1) {
+        targetColIdx = ownIdx;
         const renameLetter = getColumnLetter(ownIdx);
         const sheets = await getAuthClient();
         await sheets.spreadsheets.values.update({
@@ -227,7 +236,7 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
     // means "missing" to the grading engine — no extra write needed.
     if (kind === "day" && rowCount > 1) {
       const sheets = await getAuthClient();
-      const colLetter = getColumnLetter(insertIdx);
+      const colLetter = getColumnLetter(targetColIdx);
       await sheets.spreadsheets.values.update({
         spreadsheetId,
         range: `'${roundName}'!${colLetter}2:${colLetter}${rowCount}`,
@@ -470,11 +479,8 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
 export async function disqualifyStudentInRoundAction(phone: string, activeRound: string) {
   try {
     const session = await getServerSession(authOptions);
-    const role = session?.user.role;
-    const isAdmin = role === "admin" || role === "system_admin";
-    const isScopedInstructor = role === "instructor" && !!session?.user.assignedRounds?.includes(activeRound);
-    if (!session || (!isAdmin && !isScopedInstructor)) {
-      throw new Error("Unauthorized: Only admins and assigned instructors can disqualify students");
+    if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
+      throw new Error("Unauthorized: Only admins can disqualify students");
     }
     if (isSystemTab(activeRound)) {
       throw new Error("System tabs cannot be modified as rounds");
@@ -608,6 +614,13 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
     const sheets = await getAuthClient();
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    if (
+      externalId === spreadsheetId ||
+      (process.env.SETTINGS_SPREADSHEET_ID && externalId === process.env.SETTINGS_SPREADSHEET_ID) ||
+      (process.env.COURSE_ROSTER_SHEET_ID && externalId === process.env.COURSE_ROSTER_SHEET_ID)
+    ) {
+      return { success: false, error: "External spreadsheet cannot be a system spreadsheet." };
+    }
 
     // Direct read (NOT readCourseSheet): that helper swallows errors into []
     // — destroying 403/missing-tab discrimination — and its tab cache is
@@ -645,7 +658,7 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
       return { success: false, error: `Round "${activeRound}" is empty` };
     }
     const headers = roundRows[0].map(h => String(h || "").toLowerCase().trim());
-    const phoneColIdx = headers.findIndex(h => h.includes("phone"));
+    const phoneColIdx = headers.findIndex((h) => h.includes("phone") || h.includes("mobile") || h.includes("الهاتف"));
     const projectColIdx = headers.findIndex(h => h.includes("project"));
     if (phoneColIdx === -1) {
       return { success: false, error: `Round "${activeRound}" has no Phone column` };
@@ -689,12 +702,17 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
 
     const externalUnmatched = [...map]
       .filter(([phone]) => !matchedExternal.has(phone))
-      .map(([phone, grade]) => ({ phone, grade }));
+      .map(([phone, grade]) => ({
+        phone: isAdmin ? phone : phone.length > 4 ? `••••${phone.slice(-4)}` : "••••",
+        grade,
+      }));
 
     return {
       success: true,
       synced: updates.length,
-      classroomUnmatched,
+      classroomUnmatched: isAdmin
+        ? classroomUnmatched
+        : classroomUnmatched.map((u) => ({ name: u.name, phone: "" })),
       externalUnmatched,
       skipped,
     };
@@ -713,11 +731,8 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
 export async function upsertRoundSettingsAction(roundName: string, input: unknown) {
   try {
     const session = await getServerSession(authOptions);
-    const role = session?.user.role;
-    const isAdmin = !!role && ['admin', 'system_admin'].includes(role);
-    const isScopedInstructor = role === "instructor" && !!session?.user.assignedRounds?.includes(roundName);
-    if (!session || (!isAdmin && !isScopedInstructor)) {
-      throw new Error("Unauthorized: Only admins and assigned instructors can change round settings");
+    if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
+      throw new Error("Unauthorized: Only admins can change round settings");
     }
     if (isSystemTab(roundName)) {
       throw new Error("System tabs cannot be configured as rounds");
@@ -765,6 +780,12 @@ export async function getRoundSettingsAction(roundName: string) {
     if (!allowed) {
       return { success: false as const, error: "Unauthorized: No access to this round" };
     }
+    if (isSystemTab(roundName)) {
+      return { success: false as const, error: "System tabs cannot be accessed as rounds" };
+    }
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
+      return { success: false as const, error: "Round is finalized — see Final Grades." };
+    }
     const settings = await getRoundSettings(roundName);
     return { success: true as const, settings };
   } catch (error: unknown) {
@@ -796,12 +817,8 @@ export async function setTaskIntegrityFlagAction(
 
   try {
     const session = await getServerSession(authOptions);
-    const role = session?.user?.role;
-    const isAdmin = !!role && ["admin", "system_admin"].includes(role);
-    const isAssignedInstructor =
-      role === "instructor" && !!session?.user.assignedRounds?.includes(roundName);
-    if (!session || (!isAdmin && !isAssignedInstructor)) {
-      return { success: false, error: "Unauthorized: cannot modify this round" };
+    if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
+      return { success: false, error: "Unauthorized: Only admins can set task flags" };
     }
     if (isSystemTab(roundName)) {
       return { success: false, error: "System tabs cannot be modified" };
@@ -872,11 +889,8 @@ export async function setTaskIntegrityFlagAction(
 export async function generateStructureAction(roundName: string, targetDays: number, targetTasks: number) {
   try {
     const session = await getServerSession(authOptions);
-    const role = session?.user.role;
-    const isAdmin = !!role && ['admin', 'system_admin'].includes(role);
-    const isScopedInstructor = role === "instructor" && !!session?.user.assignedRounds?.includes(roundName);
-    if (!session || (!isAdmin && !isScopedInstructor)) {
-      throw new Error("Unauthorized: Only admins and assigned instructors can generate structure");
+    if (!session || !['admin', 'system_admin'].includes(session.user.role)) {
+      throw new Error("Unauthorized: Only admins can generate structure");
     }
     if (isSystemTab(roundName)) {
       throw new Error("System tabs cannot be modified as rounds");
@@ -990,7 +1004,7 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
     if (isSystemTab(roundName)) {
       throw new Error("System tabs cannot be assigned as rounds");
     }
-    if (assign && isRoundFinalized(await getFinalizedRounds(), roundName)) {
+    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
       return { success: false, error: `Round "${roundName}" is finalized and read-only` };
     }
 
@@ -1058,6 +1072,9 @@ export async function getRoundDataAction(roundName: string) {
     if (!allowed) {
       return { success: false, error: "Unauthorized: No access to this round" };
     }
+    if (isSystemTab(roundName)) {
+      return { success: false, error: "System tabs cannot be accessed as rounds" };
+    }
     if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
       return { success: false, error: "Round is finalized — see Final Grades." };
     }
@@ -1072,7 +1089,18 @@ export async function getRoundDataAction(roundName: string) {
       ? rawData
       : {
           ...rawData,
-          students: rawData.students.map((s) => ({ ...s, email: "", nationalId: "" })),
+          students: rawData.students.map((s) => ({
+            ...s,
+            profileToken:
+              signStudentProfileToken({
+                nationalId: s.nationalId,
+                phone: s.phone,
+                viewerEmail: session.user.email,
+              }) || undefined,
+            phone: "",
+            email: "",
+            nationalId: "",
+          })),
         };
     return { success: true, data };
   } catch (error: unknown) {

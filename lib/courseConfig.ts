@@ -75,3 +75,34 @@ export function parseCourseConfigRow(row: string[]): CourseConfig | null {
     updatedAt: String(row[5] || "").trim(),
   };
 }
+
+/** Case/whitespace-insensitive key for course matching. */
+export function courseConfigKey(course: string): string {
+  return String(course ?? "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Finds a course's config row (normalized name match), or null when unconfigured. */
+export function findCourseConfig(
+  configs: readonly CourseConfig[],
+  course: string,
+): CourseConfig | null {
+  const key = courseConfigKey(course);
+  if (!key) return null;
+  return configs.find((c) => courseConfigKey(c.course) === key) ?? null;
+}
+
+/**
+ * Interview gate policy for a course:
+ * - Only an explicit Courses row with InterviewRequired = FALSE auto-accepts.
+ * - Unknown/unconfigured courses keep the interview gate (previous behavior).
+ */
+export function isInterviewRequired(
+  configs: readonly CourseConfig[],
+  course: string,
+): boolean {
+  const config = findCourseConfig(configs, course);
+  return config ? config.interviewRequired : true;
+}

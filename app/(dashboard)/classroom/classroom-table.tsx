@@ -8,7 +8,7 @@ import { ProjectGradeSyncPanel } from "@/components/project-sync/ProjectGradeSyn
 import { StudentNameButton } from "@/components/student/student-profile-modal";
 import { EntityReportMenu } from "@/components/ui/entity-report-menu";
 import type { EntityReportSpec } from "@/lib/entityReportPdf";
-import { getStudentStatus, parseGradeScore, isTaskMissing, isAbsence, type ClassroomStatus } from "@/lib/classroomStatus";
+import { computeEffectiveTotal, getStudentStatus, parseGradeScore, isTaskMissing, isAbsence, type ClassroomStatus } from "@/lib/classroomStatus";
 import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { ATTENDANCE_STATUSES, NOT_RECORDED, normalizeAttendance } from "@/lib/attendance";
 import { isClassroomSyncUpdate, parseSyncEvent } from "@/lib/sseSync";
@@ -16,6 +16,12 @@ import type { RoundSettings } from "@/lib/roundSettings";
 import { flagChipVariant, normalizeTaskIntegrityFlag, type TaskIntegrityFlag } from "@/lib/taskIntegrity";
 import type { RoundStudent } from "@/lib/roundData";
 import { Dialog } from "@/components/ui/dialog";
+import {
+  ColumnResizeHandle,
+  ResetColumnWidthsButton,
+  useResizableColumns,
+  type ColumnDef,
+} from "@/components/ui/resizable-columns";
 
 export type Student = RoundStudent;
 
@@ -25,6 +31,65 @@ export type ClassroomTableHandle = {
 
 const STRUCT_BTN =
   "px-3 py-2 text-xs font-medium text-zinc-300 transition-colors duration-150 hover:bg-itiAccent/10 hover:text-white active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40";
+
+function StaffToggleItem({
+  staff,
+  selectedRound,
+  isManipulating,
+  onBusyChange,
+  onChanged,
+}: {
+  staff: { email: string; name: string; isAssigned: boolean };
+  selectedRound: string;
+  isManipulating: boolean;
+  onBusyChange: (delta: number) => void;
+  onChanged: () => void;
+}) {
+  const [isAssigned, setIsAssigned] = useState(staff.isAssigned);
+  const [isPending, startTransition] = useTransition();
+
+  const handleToggle = () => {
+    if (!selectedRound || isPending || isManipulating) return;
+    const newStatus = !isAssigned;
+    setIsAssigned(newStatus);
+    onBusyChange(1);
+    startTransition(async () => {
+      try {
+        const result = await toggleStaffForRound(staff.email, selectedRound, newStatus);
+        if (!result.success) {
+          setIsAssigned(!newStatus);
+          alert(result.error || "Failed to toggle staff");
+        } else {
+          onChanged();
+        }
+      } catch {
+        setIsAssigned(!newStatus);
+        alert("Failed to toggle staff");
+      } finally {
+        onBusyChange(-1);
+      }
+    });
+  };
+
+  return (
+    <li className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 transition-colors hover:bg-white/[0.05]">
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium text-zinc-200">{staff.name}</div>
+        <div className="truncate text-xs text-zinc-500">{staff.email}</div>
+      </div>
+      <label className="relative inline-flex shrink-0 cursor-pointer items-center">
+        <input
+          type="checkbox"
+          className="peer sr-only"
+          checked={isAssigned}
+          onChange={handleToggle}
+          disabled={isPending || isManipulating}
+        />
+        <div className="peer h-5 w-9 rounded-full bg-zinc-700 transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-itiAccent peer-checked:shadow-[0_0_12px_-2px_color-mix(in_srgb,var(--theme-accent)_80%,transparent)] peer-checked:after:translate-x-full peer-focus:outline-none disabled:opacity-50"></div>
+      </label>
+    </li>
+  );
+}
 
 export function ClassroomTable({
   initialStudents,
@@ -65,12 +130,59 @@ export function ClassroomTable({
 }) {
   const router = useRouter();
   const [students, setStudents] = useState<Student[]>(initialStudents);
+
+  const columns = useMemo<ColumnDef[]>(
+    () => [
+      { key: "name", defaultWidth: 190, minWidth: 110 },
+      ...(isAdmin ? [{ key: "phone", defaultWidth: 130, minWidth: 90 }] : []),
+      ...attendanceDays.map((day, idx) => ({
+        key: `day:${idx}:${day}`,
+        defaultWidth: 145,
+        minWidth: 120,
+      })),
+      ...taskNames.map((task, idx) => ({
+        key: `task:${idx}:${task}`,
+        defaultWidth: 135,
+        minWidth: 110,
+      })),
+      ...(quizNames ?? []).map((q, idx) => ({
+        key: `quiz:${idx}:${q}`,
+        defaultWidth: 95,
+        minWidth: 72,
+      })),
+      { key: "project", defaultWidth: 105, minWidth: 80 },
+      { key: "quiz", defaultWidth: 105, minWidth: 80 },
+      { key: "bonus", defaultWidth: 105, minWidth: 80 },
+      { key: "status", defaultWidth: 135, minWidth: 100 },
+    ],
+    [isAdmin, attendanceDays, taskNames, quizNames],
+  );
+
+  const {
+    widths,
+    totalWidth,
+    hasCustomWidths,
+    activeKey,
+    startResize,
+    stepResize,
+    resetColumn,
+    resetAll,
+    tableResizeProps,
+  } = useResizableColumns("classroom-grid", columns);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [rowMsg, setRowMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
+  const [staffBusyCount, setStaffBusyCount] = useState(0);
   const saveTimeouts = useRef<Record<string, NodeJS.Timeout>>({});
   const pendingSaves = useRef<Set<string>>(new Set());
   const pendingStudents = useRef<Record<string, Student>>({});
+
+  useEffect(() => {
+    const timeouts = saveTimeouts.current;
+    return () => {
+      Object.values(timeouts).forEach((t) => clearTimeout(t));
+    };
+  }, []);
   // Synchronous double-fire guard: React state (isManipulating) doesn't
   // update within the same tick, so rapid double-clicks slip past it and
   // issue twin structure mutations (the duplicate-Day-4 class of bug).
@@ -175,11 +287,30 @@ export function ClassroomTable({
     if (!selectedRound) return;
     const normalized = normalizeTaskIntegrityFlag(value);
     const key = task.toLowerCase().trim();
-    setStudents(prev => prev.map(s => s.id === student.id ? { ...s, taskFlags: { ...(s.taskFlags || {}), [key]: normalized } } : s));
+    const prevFlag = normalizeTaskIntegrityFlag(student.taskFlags?.[key] || "");
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === student.id ? { ...s, taskFlags: { ...(s.taskFlags || {}), [key]: normalized } } : s,
+      ),
+    );
     setRowMsg(null);
-    const result = await setTaskIntegrityFlagAction(selectedRound, student.rowNumber, task, normalized);
-    if (!result.success) {
-      setRowMsg({ text: result.error || "Failed to set task flag.", type: "error" });
+    try {
+      const result = await setTaskIntegrityFlagAction(selectedRound, student.rowNumber, task, normalized);
+      if (!result.success) {
+        setStudents((prev) =>
+          prev.map((s) =>
+            s.id === student.id ? { ...s, taskFlags: { ...(s.taskFlags || {}), [key]: prevFlag } } : s,
+          ),
+        );
+        setRowMsg({ text: result.error || "Failed to set task flag.", type: "error" });
+      }
+    } catch {
+      setStudents((prev) =>
+        prev.map((s) =>
+          s.id === student.id ? { ...s, taskFlags: { ...(s.taskFlags || {}), [key]: prevFlag } } : s,
+        ),
+      );
+      setRowMsg({ text: "Network error setting task flag.", type: "error" });
     }
   };
 
@@ -258,7 +389,14 @@ export function ClassroomTable({
       DEFAULT_WEIGHTS,
     );
 
-    const effectiveTotal = quiz !== null && project !== null ? total : null;
+    const effectiveTotal = computeEffectiveTotal(
+      { quiz, project, total },
+      {
+        quizMin: roundSettings.quizMin,
+        projectMin: roundSettings.projectMin,
+        minTotal: roundSettings.minTotal ?? 0,
+      },
+    );
 
     return getStudentStatus(
       { absences, missingTasks, quiz, project, total: effectiveTotal },
@@ -567,46 +705,6 @@ export function ClassroomTable({
     }
   };
 
-  const StaffToggleItem = ({ staff, selectedRound }: { staff: { email: string; name: string; isAssigned: boolean }, selectedRound: string }) => {
-    const [isAssigned, setIsAssigned] = useState(staff.isAssigned);
-    const [isPending, startTransition] = useTransition();
-
-    const handleToggle = () => {
-      if (!selectedRound) return;
-      const newStatus = !isAssigned;
-      setIsAssigned(newStatus); // Optimistic UI
-      
-      startTransition(async () => {
-        const result = await toggleStaffForRound(staff.email, selectedRound, newStatus);
-        if (!result.success) {
-          setIsAssigned(!newStatus); // Revert on failure
-          alert(result.error || "Failed to toggle staff");
-        } else {
-          router.refresh();
-        }
-      });
-    };
-
-    return (
-      <li className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 transition-colors hover:bg-white/[0.05]">
-        <div className="min-w-0">
-          <div className="truncate text-sm font-medium text-zinc-200">{staff.name}</div>
-          <div className="truncate text-xs text-zinc-500">{staff.email}</div>
-        </div>
-        <label className="relative inline-flex shrink-0 cursor-pointer items-center">
-          <input 
-            type="checkbox" 
-            className="peer sr-only" 
-            checked={isAssigned} 
-            onChange={handleToggle} 
-            disabled={isPending || isManipulating} 
-          />
-          <div className="peer h-5 w-9 rounded-full bg-zinc-700 transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-all after:content-[''] peer-checked:bg-itiAccent peer-checked:shadow-[0_0_12px_-2px_color-mix(in_srgb,var(--theme-accent)_80%,transparent)] peer-checked:after:translate-x-full peer-focus:outline-none disabled:opacity-50"></div>
-        </label>
-      </li>
-    );
-  };
-
   return (
     <div className="space-y-4">
       {rowMsg && (
@@ -630,11 +728,12 @@ export function ClassroomTable({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="text"
-          placeholder="Search by name, phone, ID, or email..."
+          placeholder={isAdmin ? "Search by name, phone, ID, or email..." : "Search by student name..."}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full flex-1 rounded-xl border border-itiAccent/25 bg-white/[0.05] px-3.5 py-2 text-sm text-zinc-200 shadow-[0_0_18px_-8px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)] outline-none transition-all duration-150 placeholder:text-zinc-600 hover:border-itiAccent/40 focus:border-itiAccent/60 focus:bg-white/[0.07] focus:shadow-[0_0_22px_-6px_color-mix(in_srgb,var(--theme-accent)_70%,transparent)]"
         />
+        <ResetColumnWidthsButton show={hasCustomWidths} onReset={resetAll} />
         {selectedRound && (
           <EntityReportMenu
             label="Round Report"
@@ -727,24 +826,44 @@ export function ClassroomTable({
       </div>
 
       {isStaffModalOpen && (
-        <Dialog open={isStaffModalOpen} onClose={() => setIsStaffModalOpen(false)} title={`Assign Staff to ${selectedRound}`}>
-          <div className="flex-1 overflow-y-auto p-4">
-            {staffList && staffList.length > 0 ? (
-              <ul className="space-y-3">
-                {staffList.map(staff => (
-                  <StaffToggleItem key={staff.email} staff={staff} selectedRound={selectedRound || ""} />
-                ))}
-              </ul>
-            ) : (
-              <p className="py-4 text-center text-sm text-zinc-500">No instructors or coordinators found.</p>
-            )}
-          </div>
+        <Dialog
+          open={isStaffModalOpen}
+          busy={staffBusyCount > 0}
+          onClose={() => {
+            if (staffBusyCount === 0) setIsStaffModalOpen(false);
+          }}
+          title={`Assign Staff to ${selectedRound}`}
+        >
+          {staffList && staffList.length > 0 ? (
+            <ul className="space-y-3">
+              {staffList.map((staff) => (
+                <StaffToggleItem
+                  key={`${staff.email}:${staff.isAssigned}`}
+                  staff={staff}
+                  selectedRound={selectedRound || ""}
+                  isManipulating={isManipulating}
+                  onBusyChange={(d) => setStaffBusyCount((c) => Math.max(0, c + d))}
+                  onChanged={() => router.refresh()}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="py-4 text-center text-sm text-zinc-500">No instructors or coordinators found.</p>
+          )}
         </Dialog>
       )}
 
       {isSettingsModalOpen && (
-        <Dialog open={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} title={`Round Settings — ${selectedRound}`}>
-          <div className="flex-1 space-y-5 overflow-y-auto p-4">
+        <Dialog
+          open={isSettingsModalOpen}
+          busy={isSavingSettings || isGenerating}
+          onClose={() => {
+            if (!isSavingSettings && !isGenerating) setIsSettingsModalOpen(false);
+          }}
+          title={`Round Settings — ${selectedRound}`}
+          className="max-w-lg"
+        >
+          <div className="space-y-5">
             {/* Task evaluation mode */}
             <section>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Task evaluation</h3>
@@ -805,7 +924,7 @@ export function ClassroomTable({
                 </label>
                 <button
                   onClick={handleGenerate}
-                  disabled={isGenerating || !headersLoaded}
+                  disabled={isGenerating || isSavingSettings || !headersLoaded}
                   className="shrink-0 rounded-xl border border-itiAccent/30 bg-itiAccent/10 px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-itiAccent/20 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
                 >
                   {isGenerating ? "Generating…" : "Generate"}
@@ -859,7 +978,7 @@ export function ClassroomTable({
 
             <button
               onClick={handleSaveSettings}
-              disabled={isSavingSettings}
+              disabled={isSavingSettings || isGenerating}
               className="w-full rounded-xl border border-itiAccent/40 bg-itiAccent/15 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-itiAccent/25 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
             >
               {isSavingSettings ? "Saving…" : "Save Round Settings"}
@@ -870,25 +989,76 @@ export function ClassroomTable({
 
       <div className="glass-panel overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="table-shell text-left">
+          <table
+            {...tableResizeProps}
+            data-resizable-managed="true"
+            className="table-shell table-fixed text-left"
+            style={{ width: totalWidth, minWidth: "100%" }}
+          >
+            <colgroup>
+              {columns.map((col) => (
+                <col key={col.key} style={{ width: widths[col.key] }} />
+              ))}
+            </colgroup>
           <thead className="border-b border-itiAccent/20 bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 backdrop-blur-xl">
             <tr>
-              <th className="sticky left-0 z-20 w-[150px] min-w-[150px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Student Name</th>
-              <th className="sticky left-[150px] z-20 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Phone</th>
-              {attendanceDays.map((day, index) => (
-                <th key={`attendance-header-${day}-${index}`} className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize">{day}</th>
-              ))}
-              {taskNames.map((task, index) => (
-                <th key={`task-header-${task}-${index}`} className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize">{task}</th>
-              ))}
+              <th className="sticky left-0 z-20 whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">
+                <span className="block truncate">Student Name</span>
+                <ColumnResizeHandle colKey="name" label="Student Name" active={activeKey === "name"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+              </th>
+              {isAdmin && (
+                <th
+                  style={{ left: widths.name }}
+                  className="sticky z-20 whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold"
+                >
+                  <span className="block truncate">Phone</span>
+                  <ColumnResizeHandle colKey="phone" label="Phone" active={activeKey === "phone"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+              )}
+              {attendanceDays.map((day, index) => {
+                const key = `day:${index}:${day}`;
+                return (
+                  <th key={`attendance-header-${day}-${index}`} className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize">
+                    <span className="block truncate">{day}</span>
+                    <ColumnResizeHandle colKey={key} label={day} active={activeKey === key} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                  </th>
+                );
+              })}
+              {taskNames.map((task, index) => {
+                const key = `task:${index}:${task}`;
+                return (
+                  <th key={`task-header-${task}-${index}`} className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize">
+                    <span className="block truncate">{task}</span>
+                    <ColumnResizeHandle colKey={key} label={task} active={activeKey === key} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                  </th>
+                );
+              })}
               {/* Display-only dynamic Quiz N columns (read-only) */}
-              {quizNames.map((q, index) => (
-                <th key={`quiz-header-${q}-${index}`} className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize opacity-70" title="Read-only (quiz bank)">{q}</th>
-              ))}
-              <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Project</th>
-              <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Quiz</th>
-              <th className="whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">Bonus</th>
-              <th className="w-32 bg-[var(--panel-solid)]/95 px-4 py-3 text-right font-semibold">Status</th>
+              {quizNames.map((q, index) => {
+                const key = `quiz:${index}:${q}`;
+                return (
+                  <th key={`quiz-header-${q}-${index}`} className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold capitalize opacity-70" title="Read-only (quiz bank)">
+                    <span className="block truncate">{q}</span>
+                    <ColumnResizeHandle colKey={key} label={q} active={activeKey === key} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                  </th>
+                );
+              })}
+              <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                <span className="block truncate">Project</span>
+                <ColumnResizeHandle colKey="project" label="Project" active={activeKey === "project"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+              </th>
+              <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                <span className="block truncate">Quiz</span>
+                <ColumnResizeHandle colKey="quiz" label="Quiz" active={activeKey === "quiz"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+              </th>
+              <th className="relative whitespace-nowrap bg-[var(--panel-solid)]/95 px-4 py-3 font-semibold">
+                <span className="block truncate">Bonus</span>
+                <ColumnResizeHandle colKey="bonus" label="Bonus" active={activeKey === "bonus"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+              </th>
+              <th className="relative bg-[var(--panel-solid)]/95 px-4 py-3 text-right font-semibold">
+                <span className="block truncate">Status</span>
+                <ColumnResizeHandle colKey="status" label="Status" active={activeKey === "status"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -906,11 +1076,12 @@ export function ClassroomTable({
                     disqualified ? "bg-rose-950/40 hover:bg-rose-900/30" : passed ? "bg-emerald-950/30 hover:bg-emerald-900/20" : "hover:bg-white/[0.03]"
                   }`}
                 >
-                  <td className="sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
+                  <td className="sticky left-0 z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
                     <StudentNameButton
                       name={student.name}
                       phone={student.phone}
                       nationalId={student.nationalId}
+                      profileToken={student.profileToken}
                       className="w-full"
                     />
                     {(disqualified || passed) && (
@@ -928,11 +1099,18 @@ export function ClassroomTable({
                       </span>
                     )}
                   </td>
-                  <td className="sticky left-[150px] z-10 w-[110px] min-w-[110px] whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-mono tnum text-[13px] text-zinc-400">{formattedPhone}</td>
+                  {isAdmin && (
+                    <td
+                      style={{ left: widths.name }}
+                      className="sticky z-10 overflow-hidden truncate whitespace-nowrap border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-mono tabular-nums text-[13px] text-zinc-400"
+                    >
+                      {formattedPhone}
+                    </td>
+                  )}
                   
                   {/* Attendance Inputs */}
                   {attendanceDays.map((day, index) => (
-                    <td key={`attendance-cell-${student.id}-${day}-${index}`} className="px-4 py-3">
+                    <td key={`attendance-cell-${student.id}-${day}-${index}`} className="overflow-hidden px-2 py-3">
                       <select
                         value={student.attendance[day] || ""}
                         onChange={(e) => handleAttendanceChange(student.id, day, e.target.value)}
@@ -958,14 +1136,14 @@ export function ClassroomTable({
                     const flag = normalizeTaskIntegrityFlag(student.taskFlags?.[task.toLowerCase().trim()] || "");
                     const chip = flagChipVariant(flag);
                     return (
-                    <td key={`task-cell-${student.id}-${task}-${index}`} className="px-4 py-3">
+                    <td key={`task-cell-${student.id}-${task}-${index}`} className="overflow-hidden px-2 py-3">
                       <div className="flex flex-col gap-1.5">
                       {roundSettings.taskMode === "binary" ? (
                         <select
                           value={isTaskMissing(student.tasks[task]) ? "Unclaimed" : "Submitted"}
                           onChange={(e) => handleTaskChange(student.id, task, e.target.value === "Submitted" ? "Submitted" : "Unclaimed")}
                           disabled={syncingId === student.id}
-                          className={`w-24 min-h-[44px] rounded-lg border px-2 py-1.5 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-colors focus:outline-none disabled:opacity-50 ${isTaskMissing(student.tasks[task]) ? "border-amber-500/25 bg-amber-950/40 text-amber-200 focus:border-amber-300/40" : "border-emerald-500/25 bg-emerald-950/40 text-emerald-200 focus:border-emerald-300/40"}`}
+                          className={`w-full min-w-0 min-h-[44px] rounded-lg border px-2 py-1.5 text-sm shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-colors focus:outline-none disabled:opacity-50 ${isTaskMissing(student.tasks[task]) ? "border-amber-500/25 bg-amber-950/40 text-amber-200 focus:border-amber-300/40" : "border-emerald-500/25 bg-emerald-950/40 text-emerald-200 focus:border-emerald-300/40"}`}
                         >
                           <option value="Unclaimed">Unclaimed</option>
                           <option value="Submitted">Submitted</option>
@@ -979,10 +1157,10 @@ export function ClassroomTable({
                           onChange={(e) => handleTaskChange(student.id, task, e.target.value)}
                           disabled={syncingId === student.id}
                           placeholder="0"
-                          className="w-20 tnum rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 focus:glow-focus focus:outline-none disabled:opacity-50"
+                          className="w-full min-w-0 min-h-[44px] tabular-nums rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 glow-focus focus:outline-none disabled:opacity-50"
                         />
                       )}
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {flag && (
                           <span className={`inline-flex items-center rounded-md border px-1.5 py-px text-[10px] font-semibold ${chip === "amber" ? "border-amber-500/35 bg-amber-500/15 text-amber-200" : "border-rose-500/35 bg-rose-500/15 text-rose-200"}`}>
                             {flag === "ai" ? "AI" : "Copied"}
@@ -993,7 +1171,7 @@ export function ClassroomTable({
                             aria-label={`${task} integrity flag`}
                             value={flag}
                             onChange={(e) => handleTaskFlagChange(student, task, e.target.value)}
-                            className="min-h-[28px] rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-zinc-400 focus:outline-none"
+                            className="w-full min-w-0 flex-1 min-h-[28px] rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-zinc-400 focus:outline-none"
                           >
                             <option value="">No flag</option>
                             <option value="ai">AI</option>
@@ -1008,13 +1186,13 @@ export function ClassroomTable({
 
                   {/* Display-only dynamic Quiz N cells (read-only) */}
                   {quizNames.map((q, qi) => (
-                    <td key={`quiz-cell-${student.id}-${q}-${qi}`} className="px-4 py-3 text-sm text-zinc-400 opacity-70">
-                      {student.quizValues?.[q.toLowerCase()] || "—"}
+                    <td key={`quiz-cell-${student.id}-${q}-${qi}`} className="overflow-hidden px-2 py-3 text-sm text-zinc-400 opacity-70">
+                      <span className="block truncate">{student.quizValues?.[q.toLowerCase()] || "—"}</span>
                     </td>
                   ))}
 
                   {/* Project Input (cap from round settings) */}
-                  <td className="px-4 py-3">
+                  <td className="overflow-hidden px-2 py-3">
                     <input
                       type="number"
                       min="0"
@@ -1023,12 +1201,12 @@ export function ClassroomTable({
                       onChange={(e) => handleGradeChange(student.id, "projectGrade", e.target.value)}
                       disabled={syncingId === student.id}
                       placeholder="0"
-                      className="w-20 tnum rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 focus:glow-focus focus:outline-none disabled:opacity-50"
+                      className="w-full min-w-0 min-h-[44px] tabular-nums rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 glow-focus focus:outline-none disabled:opacity-50"
                     />
                   </td>
 
                   {/* Quiz Input (cap from round settings) */}
-                  <td className="px-4 py-3">
+                  <td className="overflow-hidden px-2 py-3">
                     <input
                       type="number"
                       min="0"
@@ -1037,12 +1215,12 @@ export function ClassroomTable({
                       onChange={(e) => handleGradeChange(student.id, "quizGrade", e.target.value)}
                       disabled={syncingId === student.id}
                       placeholder="0"
-                      className="w-20 tnum rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 focus:glow-focus focus:outline-none disabled:opacity-50"
+                      className="w-full min-w-0 min-h-[44px] tabular-nums rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 glow-focus focus:outline-none disabled:opacity-50"
                     />
                   </td>
 
                   {/* Bonus Input */}
-                  <td className="px-4 py-3">
+                  <td className="overflow-hidden px-2 py-3">
                     <input
                       type="number"
                       min="0"
@@ -1051,7 +1229,7 @@ export function ClassroomTable({
                       onChange={(e) => handleGradeChange(student.id, "bonusPoints", e.target.value)}
                       disabled={syncingId === student.id}
                       placeholder="0"
-                      className="w-20 tnum rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 focus:glow-focus focus:outline-none disabled:opacity-50"
+                      className="w-full min-w-0 min-h-[44px] tabular-nums rounded-lg border border-white/10 bg-white/[0.06] py-1.5 px-2 text-sm text-zinc-100 shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-all duration-300 ease-out placeholder:text-zinc-700 glow-focus focus:outline-none disabled:opacity-50"
                     />
                   </td>
                   
@@ -1083,6 +1261,13 @@ export function ClassroomTable({
                 </tr>
               );
             })}
+            {filteredStudents.length === 0 && (
+              <tr>
+                <td colSpan={columns.length} className="px-4 py-10 text-center text-sm text-[var(--muted)]">
+                  {students.length === 0 ? "No students enrolled in this round yet." : "No students match your search."}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

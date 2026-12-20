@@ -2,10 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import {
-  syncAllFromDbToSheets,
-  migrateAllFromSheetsToDb,
-} from "@/lib/db/migrate";
+import { migrateAllFromSheetsToDb } from "@/lib/db/migrate";
 import { revalidatePath } from "next/cache";
 
 export type SyncStatus = {
@@ -33,29 +30,11 @@ export async function pushToSheetsAction(): Promise<{
   const gate = await requireAdmin();
   if (!gate.ok) return { success: false, error: gate.error };
 
-  try {
-    const summary = await syncAllFromDbToSheets();
-    const total = Object.values(summary).reduce(
-      (s, c) => s + c.migrated,
-      0
-    );
-    const errors = Object.entries(summary)
-      .filter(([, c]) => c.error)
-      .map(([k, c]) => `${k}: ${c.error}`)
-      .join("; ");
-    revalidatePath("/(dashboard)/db-sync");
-    return {
-      success: errors.length === 0,
-      error: errors || undefined,
-      summary: errors ? `${total} synced with errors` : `${total} synced`,
-    };
-  } catch (error: unknown) {
-    console.error("Failed to push to Sheets:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to push to Sheets.",
-    };
-  }
+  return {
+    success: false,
+    error:
+      "Direct DB→Sheets bulk overwrite is disabled to prevent clobbering live Google Sheets data. Live mutations already write directly to Sheets.",
+  };
 }
 
 /**
@@ -79,7 +58,8 @@ export async function pullFromSheetsAction(): Promise<{
       .filter(([, c]) => c.error)
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
-    revalidatePath("/(dashboard)/db-sync");
+    revalidatePath("/db-sync");
+    revalidatePath("/admin/settings");
     return {
       success: errors.length === 0,
       error: errors || undefined,
@@ -107,7 +87,7 @@ export async function runSyncJobAction(): Promise<{
   if (!gate.ok) return { success: false, error: gate.error };
 
   try {
-    // Step 1: Pull Sheets → DB
+    // Pull Sheets → DB mirror (all live writes already persist directly to Sheets).
     const pullResult = await migrateAllFromSheetsToDb();
     const pullTotal = Object.values(pullResult).reduce(
       (s, c) => s + c.migrated,
@@ -118,23 +98,12 @@ export async function runSyncJobAction(): Promise<{
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
 
-    // Step 2: Push DB → Sheets
-    const pushResult = await syncAllFromDbToSheets();
-    const pushTotal = Object.values(pushResult).reduce(
-      (s, c) => s + c.migrated,
-      0
-    );
-    const pushErrors = Object.entries(pushResult)
-      .filter(([, c]) => c.error)
-      .map(([k, c]) => `${k}: ${c.error}`)
-      .join("; ");
-
-    revalidatePath("/(dashboard)/db-sync");
-    const allErrors = [pullErrors, pushErrors].filter(Boolean).join("; ");
+    revalidatePath("/db-sync");
+    revalidatePath("/admin/settings");
     return {
-      success: allErrors.length === 0,
-      error: allErrors || undefined,
-      summary: `Pulled ${pullTotal}, pushed ${pushTotal}${allErrors ? ` with errors: ${allErrors}` : ""}`,
+      success: pullErrors.length === 0,
+      error: pullErrors || undefined,
+      summary: `Pulled ${pullTotal} records from Sheets${pullErrors ? ` with errors: ${pullErrors}` : ""}`,
     };
   } catch (error: unknown) {
     console.error("Failed to run sync job:", error);
@@ -167,7 +136,8 @@ export async function migrateFromSheetsAction(): Promise<{
       .filter(([, c]) => c.error)
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
-    revalidatePath("/(dashboard)/db-sync");
+    revalidatePath("/db-sync");
+    revalidatePath("/admin/settings");
     return {
       success: errors.length === 0,
       error: errors || undefined,

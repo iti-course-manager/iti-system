@@ -23,6 +23,16 @@ describe("computeExamAnalytics", () => {
     ]);
     expect(rows[0].averageScore).toBe(0);
   });
+
+  it("excludes ungraded pending-review submitted attempts from scored metrics", () => {
+    const rows = computeExamAnalytics([
+      { quizId: "q1", version: 1, course: "Flutter", status: "graded", score: 80, maxScore: 100, passMark: 60, passed: true, gradedAt: "2026-01-01T00:00:00Z" },
+      { quizId: "q1", version: 1, course: "Flutter", status: "submitted", score: 40, maxScore: 100, passMark: 60, passed: false, gradedAt: "" },
+    ]);
+    expect(rows).toEqual([
+      { key: "Flutter__v1", course: "Flutter", variant: "v1", attempts: 1, passRate: 100, averageScore: 80 },
+    ]);
+  });
 });
 
 describe("computeCertificateAnalytics", () => {

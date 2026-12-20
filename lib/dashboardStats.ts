@@ -1,11 +1,12 @@
 import {
+  computeEffectiveTotal,
   getStudentStatus,
   isAbsence,
   isTaskMissing,
   parseGradeScore,
 } from "@/lib/classroomStatus";
 import { parseSheetDate } from "@/lib/dates";
-import { computeWeightedTotal, type GradeWeights } from "@/lib/grading";
+import { computeWeightedTotal, DEFAULT_WEIGHTS, type GradeWeights } from "@/lib/grading";
 import {
   matchesInterviewFilters,
   type InterviewFilterableStudent,
@@ -138,7 +139,7 @@ export function studentNumbers(s: HealthStudent): StudentNumbers {
 }
 
 /** Machine-readable disqualification gate (parallels the human reasons). */
-export type DisqualCode = "absences" | "tasks" | "quiz" | "project";
+export type DisqualCode = "absences" | "tasks" | "quiz" | "project" | "minTotal";
 
 export type AtRiskStudent = {
   name: string;
@@ -146,6 +147,8 @@ export type AtRiskStudent = {
   codes: DisqualCode[];
   /** Carried through for click-to-profile; never rendered. */
   phone?: string;
+  /** Opaque lookup token for non-admin staff views. */
+  profileToken?: string;
 };
 
 /**
@@ -195,6 +198,7 @@ export function computeRoundHealth(
     maxMissedTasks: settings.maxMissedTasks,
     quizMin: settings.quizMin,
     projectMin: settings.projectMin,
+    minTotal: settings.minTotal ?? 0,
   };
 
   let pass = 0;
@@ -218,11 +222,21 @@ export function computeRoundHealth(
     const nums = studentNumbers(s);
     const missingTasks = Object.values(s.tasks ?? {}).filter(isTaskMissing).length;
     const { quiz, project } = nums;
+    const taskSum = nums.taskValues.reduce((sum, v) => sum + v, 0);
+    const bonus = parseGradeScore(s.bonusPoints) ?? 0;
+    const presentCount = attendanceCells.filter(isPresent).length;
+    const rawTotal =
+      presentCount * DEFAULT_WEIGHTS.attendanceWeight +
+      taskSum * DEFAULT_WEIGHTS.tasksMultiplier +
+      (project ?? 0) * DEFAULT_WEIGHTS.projectMultiplier +
+      (quiz ?? 0) * DEFAULT_WEIGHTS.quizMultiplier +
+      bonus * DEFAULT_WEIGHTS.bonusMultiplier;
+    const effectiveTotal = computeEffectiveTotal({ quiz, project, total: rawTotal }, rules);
     taskScores.push(...nums.taskValues);
     if (quiz !== null) quizScores.push(quiz);
     if (project !== null) projectScores.push(project);
     const status = getStudentStatus(
-      { absences, missingTasks, quiz, project },
+      { absences, missingTasks, quiz, project, total: effectiveTotal },
       rules,
     );
 
@@ -249,6 +263,10 @@ export function computeRoundHealth(
       if (rules.projectMin > 0 && project !== null && project < rules.projectMin) {
         reasons.push(`project ${project} below minimum ${rules.projectMin}`);
         codes.push("project");
+      }
+      if ((rules.minTotal ?? 0) > 0 && effectiveTotal !== null && effectiveTotal < (rules.minTotal ?? 0)) {
+        reasons.push(`total ${effectiveTotal} below minimum ${rules.minTotal}`);
+        codes.push("minTotal");
       }
       atRisk.push({
         name: s.name?.trim() || "Unknown",
@@ -283,6 +301,7 @@ export type DisqualificationBreakdown = {
   tasks: number;
   quiz: number;
   project: number;
+  minTotal: number;
   total: number;
 };
 
@@ -294,6 +313,7 @@ export function computeDisqualificationBreakdown(
     tasks: 0,
     quiz: 0,
     project: 0,
+    minTotal: 0,
     total: 0,
   };
   for (const round of rounds) {
@@ -542,6 +562,8 @@ export type ScoreboardAssignment = {
   course: string;
   university: string;
   faculty: string;
+  universities?: string[];
+  faculties?: string[];
   startDate: string;
   endDate: string;
   instructors: string[];
@@ -619,8 +641,8 @@ export function computeInterviewScoreboard(
     const matched = assignments.find((a) =>
       matchesInterviewFilters(student, {
         course: a.course,
-        university: a.university,
-        faculty: a.faculty,
+        university: a.universities?.length ? a.universities : a.university,
+        faculty: a.faculties?.length ? a.faculties : a.faculty,
         startDate: a.startDate,
         endDate: a.endDate,
       }),

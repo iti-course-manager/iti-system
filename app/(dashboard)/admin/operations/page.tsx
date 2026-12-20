@@ -10,15 +10,8 @@ import { getExamAttempts } from "@/lib/examAttemptStore";
 import { getRecentActivity } from "@/lib/activityLogStore";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
 import { buildGradeRoundData } from "@/lib/roundData";
-import type { SystemSettings } from "@/lib/types";
-
-const DEFAULT_SETTINGS: SystemSettings = {
-  attendancePoints: 2,
-  bonusMultiplier: 1,
-  tasksPerCourse: 5,
-  disqualifyAfterAbsences: 2,
-  disqualifyAfterMissedTasks: 3,
-};
+import { DEFAULT_SETTINGS } from "@/lib/constants";
+import { parseScreenChangesPayload } from "@/lib/screenChange";
 import {
   OperationsClient,
   type ActiveRoundSummary,
@@ -101,7 +94,7 @@ export default async function OperationsPage() {
       score: a.score,
       maxScore: a.maxScore,
       submittedAt: a.submittedAt,
-      screenChanges: a.screenChanges ? a.screenChanges.split(",").filter(Boolean).length : 0,
+      screenChanges: parseScreenChangesPayload(a.screenChanges)?.count ?? 0,
     }));
 
   return (

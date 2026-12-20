@@ -105,8 +105,16 @@ export function pivotMeasure(cell: string | undefined): number | null {
   return parseMeasure(String(cell ?? ""));
 }
 
+function neutralizeCsvFormula(cell: string): string {
+  const stripped = cell.replace(/^[\s\u0000-\u001F\uFEFF\u200B]+/, "");
+  if (/^[=+@\t\r\n]/.test(cell) || /^[=+@]/.test(stripped)) return `'${cell}`;
+  if (stripped.startsWith("-") && !/^-\d+(\.\d+)?$/.test(stripped)) return `'${cell}`;
+  return cell;
+}
+
 function escapeCsvCell(cell: string): string {
-  return /[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+  const safe = neutralizeCsvFormula(cell);
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 /** Serializes headers + rows to CSV (CRLF line endings). */
@@ -118,7 +126,7 @@ export function toCsv(headers: string[], rows: string[][]): string {
 
 /** Triggers a client-side file download (DOM — call from event handlers). */
 export function downloadCsv(filename: string, csv: string): void {
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

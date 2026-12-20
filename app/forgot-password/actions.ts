@@ -1,15 +1,31 @@
 "use server";
 
+import { headers } from "next/headers";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { revalidateTag } from "next/cache";
 import nodemailer from "nodemailer";
 import crypto from "crypto";
 
 export async function requestPasswordReset(email: string) {
   try {
+    const normalizedEmail = String(email || "").toLowerCase().trim();
+    const reqHeaders = await headers();
+    const ip = getClientIpFromHeaders(reqHeaders);
+    const ipLimit = checkRateLimit(`forgot-pw:ip:${ip}`, 10, 15 * 60_000);
+    if (!ipLimit.allowed) {
+      return { success: false, error: "Too many reset requests. Please try again later." };
+    }
+    if (normalizedEmail) {
+      const emailLimit = checkRateLimit(`forgot-pw:email:${normalizedEmail}`, 5, 15 * 60_000);
+      if (!emailLimit.allowed) {
+        return { success: false, error: "Too many reset requests. Please try again later." };
+      }
+    }
+
     const users = await getSystemUsers();
-    const user = users.find(u => u.email === email.toLowerCase().trim());
+    const user = users.find((u) => u.email === normalizedEmail);
     
     if (!user) {
       // Return success anyway to prevent email enumeration
@@ -17,7 +33,7 @@ export async function requestPasswordReset(email: string) {
     }
     
     // Generate token and store only its SHA-256 hash in Google Sheets.
-    const token = crypto.randomUUID();
+    const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
 
@@ -30,11 +46,14 @@ export async function requestPasswordReset(email: string) {
     await sheets.spreadsheets.values.update({
       spreadsheetId,
       range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
-      valueInputOption: "USER_ENTERED",
+      valueInputOption: "RAW",
       requestBody: {
         values: [[tokenHash, expiry]]
       }
     });
+
+    invalidateUsersCache();
+    revalidateTag("users", { expire: 0 });
     
     // Send email
     const transporter = nodemailer.createTransport({
@@ -51,7 +70,7 @@ export async function requestPasswordReset(email: string) {
     
     await transporter.sendMail({
       from: `"ITI System" <${process.env.SMTP_EMAIL}>`,
-      to: email,
+      to: user.email,
       subject: "Password Reset Request",
       html: `
         <p>You requested a password reset for your ITI System account.</p>
@@ -61,9 +80,6 @@ export async function requestPasswordReset(email: string) {
         <p>If you did not request this, please ignore this email.</p>
       `
     });
-    
-    invalidateUsersCache();
-    revalidateTag("users", { expire: 0 });
 
     return { success: true };
   } catch (error: unknown) {

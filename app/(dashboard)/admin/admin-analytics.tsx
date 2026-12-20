@@ -206,6 +206,11 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
             <span className="ml-2 text-xs font-medium text-zinc-500">applicants</span>
           </p>
           <div className="relative z-[2] h-80">
+            {universityData.length === 0 ? (
+              <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] text-xs text-[var(--muted)]">
+                No applicants match the current filters.
+              </div>
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -217,7 +222,7 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
                   cornerRadius={5}
                   dataKey="value"
                   nameKey="name"
-                  stroke="#050507"
+                  stroke="var(--panel)"
                   strokeWidth={2}
                   onMouseEnter={(_, index) => setActiveDonut(index)}
                   onMouseLeave={() => setActiveDonut(undefined)}
@@ -243,10 +248,11 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
                   layout="horizontal"
                   verticalAlign="bottom"
                   align="center"
-                  wrapperStyle={{ fontSize: '11px', color: '#d4d4d8', paddingTop: '20px' }}
+                  wrapperStyle={{ fontSize: '11px', color: 'var(--muted)', paddingTop: '20px' }}
                 />
               </PieChart>
             </ResponsiveContainer>
+            )}
           </div>
         </MotionCard>
 
@@ -262,8 +268,13 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
             </span>
           </p>
           <div className="relative z-[2] h-80">
+            {facultyData.length === 0 ? (
+              <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] text-xs text-[var(--muted)]">
+                No applicants match the current filters.
+              </div>
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={facultyData} layout="vertical" margin={{ top: 0, right: 20, left: 100, bottom: 0 }}>
+              <BarChart data={facultyData} layout="vertical" margin={{ top: 0, right: 20, left: 8, bottom: 0 }}>
                 <defs>
                   <linearGradient id="barGrad" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor={barStops.dark} stopOpacity={0.45} />
@@ -271,25 +282,26 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
                     <stop offset="100%" stopColor={barStops.light} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="4 4" stroke="#232329" horizontal={false} />
-                <XAxis type="number" stroke="#8e8e99" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis dataKey="name" type="category" stroke="#8e8e99" fontSize={11} width={130} tickLine={false} axisLine={false} />
+                <CartesianGrid strokeDasharray="4 4" stroke="var(--border-subtle)" horizontal={false} />
+                <XAxis type="number" stroke="var(--muted)" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis dataKey="name" type="category" stroke="var(--muted)" fontSize={11} width={120} tickLine={false} axisLine={false} />
                 <Tooltip
                   content={<HudTooltip />}
-                  cursor={{ fill: 'rgb(255 255 255 / 0.04)' }}
+                  cursor={{ fill: 'color-mix(in srgb, var(--text) 6%, transparent)' }}
                 />
                 <Bar
                   dataKey="value"
                   fill="url(#barGrad)"
                   radius={[0, 5, 5, 0]}
                   barSize={20}
-                  background={{ fill: 'rgb(255 255 255 / 0.03)', radius: 5 }}
+                  background={{ fill: 'color-mix(in srgb, var(--text) 4%, transparent)', radius: 5 }}
                   animationDuration={700}
                   animationEasing="ease-out"
                   isAnimationActive={!reducedMotion}
                 />
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
         </MotionCard>
       </div>

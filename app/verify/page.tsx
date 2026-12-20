@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { getCertificateByVerificationCode } from "@/lib/certificateStore";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import {
   toCertificateVerification,
   type CertificateVerification,
@@ -32,7 +34,18 @@ export default async function VerifyCertificatePage({
   const params = await searchParams;
   const code = String(params.code ?? "").trim();
   const searched = code.length > 0;
-  const result = await lookup(code);
+  let rateLimited = false;
+  let result: CertificateVerification | null = null;
+  if (searched) {
+    const reqHeaders = await headers();
+    const ip = getClientIpFromHeaders(reqHeaders);
+    const limit = checkRateLimit(`verify-cert:${ip}`, 20, 15 * 60_000);
+    if (!limit.allowed) {
+      rateLimited = true;
+    } else {
+      result = await lookup(code);
+    }
+  }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[var(--bg)] px-4 py-10 text-[var(--text)] sm:py-16">
@@ -126,6 +139,16 @@ export default async function VerifyCertificatePage({
                   </div>
                 </dl>
               </>
+            ) : rateLimited ? (
+              <div className="flex items-start gap-2.5">
+                <ShieldX className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+                <div>
+                  <h2 className="text-sm font-semibold text-[var(--text)]">Too many verification attempts</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                    Please wait a few minutes and try again.
+                  </p>
+                </div>
+              </div>
             ) : (
               <div className="flex items-start gap-2.5">
                 <ShieldX className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />

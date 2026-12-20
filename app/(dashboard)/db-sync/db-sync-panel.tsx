@@ -2,97 +2,40 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  pushToSheetsAction,
-  pullFromSheetsAction,
-  runSyncJobAction,
-  migrateFromSheetsAction,
-} from "./actions";
+import { pullFromSheetsAction } from "./actions";
 
 type SyncStatus = {
   ok: boolean;
   message: string;
 };
 
-export function DbSyncPanel() {
+export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string }) {
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [isRunning, setIsRunning] = useState(false);
-  const [lastResult, setLastResult] = useState<string | null>(null);
-  const [migrationResult, setMigrationResult] = useState<string | null>(null);
-  const [isMigrating, setIsMigrating] = useState(false);
-
-  const handlePushToSheets = async () => {
-    setIsRunning(true);
-    setStatus(null);
-    try {
-      const result = await pushToSheetsAction();
-      if (result.success) {
-        const msg = `Pushed ${result.summary} collections to Sheets.`;
-        setLastResult(msg);
-        setStatus({ ok: true, message: msg });
-      } else {
-        const msg = result.error || "Push failed.";
-        setLastResult(msg);
-        setStatus({ ok: false, message: msg });
-      }
-    } finally {
-      setIsRunning(false);
-    }
-  };
 
   const handlePullFromSheets = async () => {
+    if (isRunning) return;
     setIsRunning(true);
     setStatus(null);
     try {
       const result = await pullFromSheetsAction();
       if (result.success) {
-        const msg = `Pulled ${result.summary} collections from Sheets.`;
-        setLastResult(msg);
-        setStatus({ ok: true, message: msg });
+        setStatus({
+          ok: true,
+          message: result.summary
+            ? `Refreshed local mirror (${result.summary}).`
+            : "Local mirror refreshed from Google Sheets.",
+        });
       } else {
-        const msg = result.error || "Pull failed.";
-        setLastResult(msg);
-        setStatus({ ok: false, message: msg });
-      }
-    } finally {
-      setIsRunning(false);
-    }
-  };
-
-  const handleRunSyncJob = async () => {
-    setIsRunning(true);
-    setStatus(null);
-    try {
-      const result = await runSyncJobAction();
-      if (result.success) {
-        const msg = `Sync job ran: ${result.summary || "done"}.`;
-        setLastResult(msg);
-        setStatus({ ok: true, message: msg });
-      } else {
-        const msg = result.error || "Sync job failed.";
-        setLastResult(msg);
-        setStatus({ ok: false, message: msg });
-      }
-    } finally {
-      setIsRunning(false);
-    }
-  };
-
-  const handleMigrate = async () => {
-    setIsMigrating(true);
-    try {
-      const result = await migrateFromSheetsAction();
-      if (result.success) {
-        setMigrationResult(result.summary || "Migration complete.");
-      } else {
-        setMigrationResult(result.error || "Migration failed.");
+        setStatus({ ok: false, message: result.error || "Mirror refresh failed." });
       }
     } catch (error: unknown) {
-      setMigrationResult(
-        `Migration failed: ${error instanceof Error ? error.message : String(error)}`
-      );
+      setStatus({
+        ok: false,
+        message: error instanceof Error ? error.message : "Mirror refresh failed unexpectedly.",
+      });
     } finally {
-      setIsMigrating(false);
+      setIsRunning(false);
     }
   };
 
@@ -105,60 +48,32 @@ export function DbSyncPanel() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
           </div>
-          <h2 className="text-sm font-semibold text-zinc-100">Database ↔ Sheets Sync</h2>
+          <h2 className="text-sm font-semibold text-zinc-100">Sheets → Local Mirror Sync</h2>
         </div>
         <p className="text-[11px] text-zinc-500 mt-1">
-          The embedded DB ({process.env.DB_PATH || "./data/iti.db.json"}) is the
-          live source of truth. Google Sheets is a synchronized mirror. Use the
-          buttons below to push DB→Sheets or pull Sheets→DB. Admin and
-          system_admin only.
+          Google Sheets is the live source of truth. The embedded LokiJS database (
+          <span className="font-mono">{dbPath}</span>) acts as a local mirror refreshed on demand
+          below or by the nightly cron job. Direct DB→Sheets bulk overwrite is intentionally
+          disabled to prevent clobbering concurrent sheet edits.
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             variant="primary"
             disabled={isRunning}
-            onClick={handlePushToSheets}
-            className="w-full"
-          >
-            {isRunning ? "Working…" : "Push DB → Sheets"}
-          </Button>
-          <Button
-            variant="ghost"
-            disabled={isRunning}
             onClick={handlePullFromSheets}
-            className="w-full"
+            className="w-full sm:w-auto"
           >
-            {isRunning ? "Working…" : "Pull Sheets → DB"}
+            {isRunning ? "Syncing mirror…" : "Pull Sheets → Local Mirror"}
           </Button>
-          <Button
-            variant="ghost"
-            disabled={isRunning}
-            onClick={handleRunSyncJob}
-            className="w-full"
-          >
-            {isRunning ? "Working…" : "Run Full Sync Job"}
-          </Button>
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Button
-            variant="ghost"
-            disabled={isMigrating}
-            onClick={handleMigrate}
-            className="w-full"
-          >
-            {isMigrating ? "Migrating…" : "One-time Sheets → DB Migration"}
-          </Button>
-          <p className="text-[11px] text-zinc-500 col-span-2">
-            One-time import of all existing Sheets data into the DB. Safe to
-            re-run (idempotent upserts).
+          <p className="text-[11px] text-zinc-500">
+            Idempotent refresh: upserts live records and prunes deleted rows from the local mirror.
           </p>
         </div>
 
         {status && (
           <div
-            className={`rounded-md border p-3 text-sm font-medium animate-pop ${
+            className={`mt-4 rounded-md border p-3 text-sm font-medium animate-pop ${
               status.ok
                 ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
                 : "border-rose-500/25 bg-rose-500/10 text-rose-300"
@@ -167,18 +82,6 @@ export function DbSyncPanel() {
             aria-live="polite"
           >
             {status.message}
-          </div>
-        )}
-
-        {lastResult && !status && (
-          <div className="rounded-md border border-white/10 bg-black/30 p-3 text-sm text-zinc-300">
-            {lastResult}
-          </div>
-        )}
-
-        {migrationResult && (
-          <div className="rounded-md border border-white/10 bg-black/30 p-3 text-sm text-zinc-300 mt-3">
-            {migrationResult}
           </div>
         )}
       </div>

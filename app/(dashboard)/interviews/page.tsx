@@ -3,9 +3,11 @@ import { getRequiredSession } from "@/lib/session";
 import { readMainRegistrationSheet, readRegistrationHeaders } from "@/lib/googleSheets";
 import { getInterviewAssignments, getAssignmentsForInstructor } from "@/lib/interviewAssignments";
 import { getSystemUsers } from "@/lib/users";
+import { getAllCourseConfigs } from "@/lib/courseConfigStore";
 import { displayNameOf } from "@/lib/userProfile";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
+import { signStudentProfileToken } from "@/lib/studentProfileToken";
 import { RoundAllocator } from "./round-allocator";
 import { AssignmentManager } from "./assignment-manager";
 import Link from "next/link";
@@ -74,8 +76,11 @@ export default async function InterviewsPage() {
   // - Never serialize phone, email, or National ID to non-admin browsers.
   // - For instructors, blank out out-of-scope rows (preserving array index -> sheet rowNumber = index + 2).
   let clientRows = rows;
+  const rowProfileTokens: Record<number, string> = {};
   if (!isAdmin) {
     const lowerHeaders = headers.map((h) => String(h || "").toLowerCase().trim());
+    const idColIdx = lowerHeaders.findIndex((h) => h === "id" || h.includes("national"));
+    const phoneColIdx = lowerHeaders.findIndex((h) => h.includes("phone") || h.includes("mobile"));
     const piiCols = new Set<number>([5]);
     lowerHeaders.forEach((h, i) => {
       if (
@@ -89,7 +94,7 @@ export default async function InterviewsPage() {
         piiCols.add(i);
       }
     });
-    clientRows = rows.map((row) => {
+    clientRows = rows.map((row, idx) => {
       if (isInstructor) {
         const inScope = myAssignments.some((a) =>
           matchesInterviewFilters(
@@ -110,7 +115,13 @@ export default async function InterviewsPage() {
         );
         if (!inScope) return [];
       }
-      return row.map((cell, idx) => (piiCols.has(idx) ? "" : cell));
+      const token = signStudentProfileToken({
+        nationalId: idColIdx !== -1 ? row[idColIdx] || "" : "",
+        phone: row[phoneColIdx !== -1 ? phoneColIdx : 5] || "",
+        viewerEmail: session.user.email,
+      });
+      if (token) rowProfileTokens[idx + 2] = token;
+      return row.map((cell, colIdx) => (piiCols.has(colIdx) ? "" : cell));
     });
   }
 
@@ -130,6 +141,12 @@ export default async function InterviewsPage() {
     ? Array.from(new Set(rows.map((r) => String(r[7] || "").trim()).filter(Boolean))).sort()
     : [];
 
+  // Courses explicitly configured with InterviewRequired = FALSE auto-accept.
+  const courseConfigs = await getAllCourseConfigs().catch(() => []);
+  const autoAcceptCourses = courseConfigs
+    .filter((c) => !c.interviewRequired)
+    .map((c) => c.course);
+
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="Round Allocation Center">
       <div className="space-y-5">
@@ -147,16 +164,16 @@ export default async function InterviewsPage() {
                 Review applicants, assign interview verdicts, and allocate students to classroom rounds.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href="/interviews/schedule" className="btn-ghost h-9 px-3.5 text-xs">
-                <CalendarClock className="h-4 w-4 text-[var(--telemetry)]" aria-hidden="true" /> Schedule Slots
-              </Link>
-              {isAdmin && (
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/interviews/schedule" className="btn-ghost h-9 px-3.5 text-xs">
+                  <CalendarClock className="h-4 w-4 text-[var(--telemetry)]" aria-hidden="true" /> Schedule Slots
+                </Link>
                 <Link href="/interviews/exam" className="btn-blood h-9 px-3.5 text-xs">
                   Exam Kiosk
                 </Link>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -188,7 +205,17 @@ export default async function InterviewsPage() {
           interviewStatusColIndex={interviewStatusColIndex}
           roundColIndex={roundColIndex}
           role={role}
-          lockedAssignments={isInstructor ? myAssignments : []}
+          lockedAssignments={
+            isInstructor
+              ? myAssignments.map((a) => ({
+                  ...a,
+                  createdBy: "",
+                  instructors: session.user.email ? [session.user.email.toLowerCase().trim()] : [],
+                }))
+              : []
+          }
+          rowProfileTokens={rowProfileTokens}
+          autoAcceptCourses={autoAcceptCourses}
         />
       </div>
     </DashboardShell>

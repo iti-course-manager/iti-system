@@ -16,8 +16,11 @@ export async function exportStudentsToExcelAction(careers: StudentCareer[]): Pro
     return { success: false, error: "Unauthorized" };
   }
   const role = session.user.role;
-  if (!["admin", "system_admin", "instructor", "coordinator"].includes(role)) {
+  if (!["admin", "system_admin"].includes(role)) {
     return { success: false, error: "Unauthorized" };
+  }
+  if (!Array.isArray(careers) || careers.length > 5000) {
+    return { success: false, error: "Invalid export payload (max 5,000 rows)." };
   }
 
   const headers = [
@@ -47,20 +50,25 @@ export async function exportStudentsToExcelAction(careers: StudentCareer[]): Pro
               100,
           )
         : 0;
+    // Keep legitimate 0 grades; only drop absent values.
+    const joinPresent = (values: (number | string | null | undefined)[]) =>
+      values
+        .filter((v) => v !== null && v !== undefined && v !== "")
+        .join("; ");
     return [
       c.displayName,
       latest?.course ?? "",
       latest?.university ?? "",
       latest?.faculty ?? "",
-      c.enrollments.map((e) => e.round).join("; ") || "",
-      c.enrollments.map((e) => e.status).join("; ") || "",
-      c.enrollments.map((e) => e.finalStatus).join("; ") || "",
+      c.enrollments.map((e) => e.round).filter(Boolean).join("; ") || "",
+      c.enrollments.map((e) => e.status).filter(Boolean).join("; ") || "",
+      c.enrollments.map((e) => e.finalStatus).filter(Boolean).join("; ") || "",
       c.enrollments.reduce((s, e) => s + e.presentDays, 0),
       c.enrollments.reduce((s, e) => s + e.totalDays, 0),
       `${attendancePct}%`,
-      c.enrollments.map((e) => e.projectGrade).join("; ") || "",
-      c.enrollments.map((e) => e.quizGrade).join("; ") || "",
-      c.enrollments.map((e) => e.total).join("; ") || "",
+      joinPresent(c.enrollments.map((e) => e.projectGrade)),
+      joinPresent(c.enrollments.map((e) => e.quizGrade)),
+      joinPresent(c.enrollments.map((e) => e.total)),
       c.summary.certificateCount,
     ];
   });

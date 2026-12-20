@@ -22,22 +22,30 @@ export function GlobalSearch() {
 
   useEffect(() => {
     if (!isActive) return;
+    let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(searchingQuery)}`, {
           cache: "no-store",
+          signal: controller.signal,
         });
-        if (!res.ok) return;
+        if (!res.ok || cancelled) return;
         const body = (await res.json()) as { results?: SearchResult[] };
+        if (cancelled) return;
         setResults(body.results ?? []);
         setOpen(true);
       } catch {
-        // Offline — keep previous results.
+        // Aborted or offline — keep state untouched.
       } finally {
-        setSearching(false);
+        if (!cancelled) setSearching(false);
       }
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [searchingQuery, isActive]);
 
   const handleQueryChange = (value: string) => {

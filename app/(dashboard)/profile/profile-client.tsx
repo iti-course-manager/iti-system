@@ -10,6 +10,8 @@ import { EntityReportMenu } from "@/components/ui/entity-report-menu";
 import type { EntityReportSpec } from "@/lib/entityReportPdf";
 import { formatBirthdate, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
 import type { InterviewAssignment } from "@/lib/interviewAssignments";
+import type { StudentCareer } from "@/lib/studentCareer";
+import { formatExamStatusLabel, type StudentExamSummary } from "@/lib/userStudentMatch";
 
 type ProfileData = {
   email: string;
@@ -20,6 +22,8 @@ type ProfileData = {
   avatar: string;
   assignedRounds: string[];
   myAssignments: InterviewAssignment[];
+  studentCareer?: StudentCareer | null;
+  studentExams?: StudentExamSummary[];
 };
 
 export function ProfileClient({ initial }: { initial: ProfileData }) {
@@ -92,22 +96,29 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     setIsSaving(true);
     setProfileMsg(null);
 
-    const result = await updateOwnProfileAction({ name, phone, nationalId });
-    if (result.success) {
-      setProfileMsg({ text: "Profile updated.", type: "success" });
-      await refreshSession();
-      router.refresh();
-    } else {
-      setProfileMsg({ text: result.error || "Failed to update profile.", type: "error" });
+    try {
+      const result = await updateOwnProfileAction({ name, phone, nationalId });
+      if (result.success) {
+        setProfileMsg({ text: "Profile updated.", type: "success" });
+        await refreshSession();
+        router.refresh();
+      } else {
+        setProfileMsg({ text: result.error || "Failed to update profile.", type: "error" });
+      }
+    } catch {
+      setProfileMsg({ text: "Network error while updating profile.", type: "error" });
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isChangingPw) return;
     if (newPassword !== confirmPassword) {
       setPwMsg({ text: "New passwords do not match.", type: "error" });
       return;
@@ -115,16 +126,21 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
     setIsChangingPw(true);
     setPwMsg(null);
 
-    const result = await changeOwnPasswordAction({ currentPassword, newPassword });
-    if (result.success) {
-      setPwMsg({ text: "Password changed.", type: "success" });
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } else {
-      setPwMsg({ text: result.error || "Failed to change password.", type: "error" });
+    try {
+      const result = await changeOwnPasswordAction({ currentPassword, newPassword });
+      if (result.success) {
+        setPwMsg({ text: "Password changed.", type: "success" });
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      } else {
+        setPwMsg({ text: result.error || "Failed to change password.", type: "error" });
+      }
+    } catch {
+      setPwMsg({ text: "Network error while changing password.", type: "error" });
+    } finally {
+      setIsChangingPw(false);
     }
-    setIsChangingPw(false);
   };
 
   const msgBox = (msg: { text: string; type: "success" | "error" } | null) =>
@@ -134,23 +150,11 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
       </div>
     );
 
-  const buildOwnerReport = (): EntityReportSpec => ({
-    filename: `profile-${displayNameOf({ name, email: initial.email })}`,
-    category: "Staff / Ambassador Profile Report",
-    title: displayNameOf({ name, email: initial.email }),
-    subtitle: `${initial.role.replace("_", " ").toUpperCase()} · ${initial.email}`,
-    generatedBy: displayNameOf({ name, email: initial.email }),
-    metadata: [
-      { label: "Email", value: initial.email },
-      { label: "Role", value: initial.role.replace("_", " ") },
-      { label: "Phone", value: phone || "—" },
-      { label: "National ID", value: nationalId || "—" },
-    ],
-    kpis: [
-      { label: "Assigned Rounds", value: String(initial.assignedRounds.length) },
-      { label: "Interview Scopes", value: String(initial.myAssignments.length) },
-    ],
-    tables: [
+  const studentCareer = initial.studentCareer ?? null;
+  const studentExams = initial.studentExams ?? [];
+
+  const buildOwnerReport = (): EntityReportSpec => {
+    const tables: EntityReportSpec["tables"] = [
       {
         title: `Assigned Classroom Rounds (${initial.assignedRounds.length})`,
         headers: ["Round Name"],
@@ -167,8 +171,86 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
           a.endDate || "—",
         ]),
       },
-    ],
-  });
+    ];
+
+    if (studentCareer) {
+      tables.push(
+        {
+          title: `My Student Classroom Rounds (${studentCareer.enrollments.length})`,
+          headers: ["Round", "Course", "Attend", "Project", "Quiz", "Bonus", "Total", "Status"],
+          rows: studentCareer.enrollments.map((e) => [
+            e.round,
+            e.course || "—",
+            `${e.presentDays}/${e.totalDays}`,
+            e.projectGrade || "—",
+            e.quizGrade || "—",
+            e.bonusPoints || "0",
+            e.total || "—",
+            e.finalStatus || e.status || "—",
+          ]),
+        },
+        {
+          title: `My Student Applications (${studentCareer.applications.length})`,
+          headers: ["Date", "Course", "Interview", "Round", "Final Status"],
+          rows: studentCareer.applications.map((a) => [
+            a.timestamp || "—",
+            a.course || "—",
+            a.interviewStatus || "Pending",
+            a.round || "—",
+            a.finalStatus || "—",
+          ]),
+        },
+        {
+          title: `My Exam Attempts (${studentExams.length})`,
+          headers: ["Course", "Score", "Pass Mark", "Result", "Submitted"],
+          rows: studentExams.map((ex) => [
+            ex.course,
+            `${ex.score}/${ex.maxScore}`,
+            String(ex.passMark),
+            formatExamStatusLabel(ex),
+            ex.submittedAt || "—",
+          ]),
+        },
+        {
+          title: `My Certificates (${studentCareer.certificates.length})`,
+          headers: ["Certificate ID", "Course", "Round", "Status"],
+          rows: studentCareer.certificates.map((c) => [
+            c.certificateId,
+            c.course,
+            c.round,
+            c.status,
+          ]),
+        },
+      );
+    }
+
+    return {
+      filename: `profile-${displayNameOf({ name, email: initial.email })}`,
+      category: studentCareer
+        ? "Dual-Identity Profile Report (Staff + Student)"
+        : "Staff / Ambassador Profile Report",
+      title: displayNameOf({ name, email: initial.email }),
+      subtitle: `${initial.role.replace("_", " ").toUpperCase()} · ${initial.email}${studentCareer ? " · Also ITI Student" : ""}`,
+      generatedBy: displayNameOf({ name, email: initial.email }),
+      metadata: [
+        { label: "Email", value: initial.email },
+        { label: "Role", value: initial.role.replace("_", " ") },
+        { label: "Phone", value: phone || "—" },
+        { label: "National ID", value: nationalId || "—" },
+      ],
+      kpis: [
+        { label: "Assigned Rounds", value: String(initial.assignedRounds.length) },
+        { label: "Interview Scopes", value: String(initial.myAssignments.length) },
+        ...(studentCareer
+          ? [
+              { label: "Student Rounds", value: String(studentCareer.summary.roundCount) },
+              { label: "Certificates", value: String(studentCareer.summary.certificateCount) },
+            ]
+          : []),
+      ],
+      tables,
+    };
+  };
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
@@ -189,6 +271,11 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
           <span className="mt-3 inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-xs font-semibold capitalize text-violet-300">
             {initial.role.replace("_", " ")}
           </span>
+          {studentCareer && (
+            <span className="mt-2 inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              Dual Identity · Staff + Student
+            </span>
+          )}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <label className="btn-ghost-dark h-9 cursor-pointer px-4 text-[13px]">
               {isUploadingPhoto ? "Uploading..." : "Upload Photo"}
@@ -210,7 +297,7 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
             onClick={handleRemovePhoto}
             disabled={isUploadingPhoto || !photoUrl}
             title={photoUrl ? "Delete the photo permanently" : "No photo uploaded yet"}
-            className="mt-2 text-xs font-medium text-zinc-500 transition-colors hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-zinc-500"
+            className="mt-2 inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-zinc-500 transition-colors hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-zinc-500"
           >
             Reset photo
           </button>
@@ -378,6 +465,110 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
           </button>
         </div>
       </form>
+
+      {/* Dual-identity student career */}
+      {studentCareer && (
+        <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise space-y-5 p-6 lg:col-span-6" style={{ animationDelay: "220ms" }}>
+          <div className="relative z-[2] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-300">
+                DUAL IDENTITY // MY STUDENT CAREER
+              </p>
+              <h3 className="mt-1 text-base font-bold tracking-tight text-[var(--text)]">
+                ITI Student Record ({studentCareer.summary.roundCount} rounds · {studentCareer.summary.applicationCount} applications)
+              </h3>
+            </div>
+            <span className="text-xs text-[var(--muted)]">
+              Certificates: <strong className="text-[var(--text)]">{studentCareer.summary.certificateCount}</strong>
+            </span>
+          </div>
+
+          {studentCareer.enrollments.length > 0 && (
+            <div className="relative z-[2] overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+              <table className="table-shell text-left">
+                <thead className="border-b border-[var(--border-subtle)] bg-white/[0.03] text-[11px] uppercase text-[var(--muted)]">
+                  <tr>
+                    <th className="px-3 py-2">Round</th>
+                    <th className="px-3 py-2">Course</th>
+                    <th className="px-3 py-2 text-right">Attend</th>
+                    <th className="px-3 py-2 text-right">Project</th>
+                    <th className="px-3 py-2 text-right">Quiz</th>
+                    <th className="px-3 py-2 text-right">Total</th>
+                    <th className="px-3 py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                  {studentCareer.enrollments.map((enr) => (
+                    <tr key={enr.round}>
+                      <td className="px-3 py-2 font-semibold text-[var(--text)]">{enr.round}</td>
+                      <td className="px-3 py-2 text-[var(--muted)]">{enr.course || "—"}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--text)]">{enr.presentDays}/{enr.totalDays}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--text)]">{enr.projectGrade || "—"}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--text)]">{enr.quizGrade || "—"}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-[var(--theme-accent)]">{enr.total || "—"}</td>
+                      <td className="px-3 py-2 text-[var(--text)]">{enr.finalStatus || enr.status || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {studentCareer.applications.length > 0 && (
+            <div className="relative z-[2] overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+              <table className="table-shell text-left">
+                <thead className="border-b border-[var(--border-subtle)] bg-white/[0.03] text-[11px] uppercase text-[var(--muted)]">
+                  <tr>
+                    <th className="px-3 py-2">Date</th>
+                    <th className="px-3 py-2">Course</th>
+                    <th className="px-3 py-2">Interview</th>
+                    <th className="px-3 py-2">Round</th>
+                    <th className="px-3 py-2">Final</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                  {studentCareer.applications.map((a, idx) => (
+                    <tr key={`${a.course}-${a.timestamp}-${idx}`}>
+                      <td className="px-3 py-2 font-mono text-[var(--muted)]">{a.timestamp || "—"}</td>
+                      <td className="px-3 py-2 font-semibold text-[var(--text)]">{a.course || "—"}</td>
+                      <td className="px-3 py-2 text-[var(--text)]">{a.interviewStatus || "Pending"}</td>
+                      <td className="px-3 py-2 text-[var(--muted)]">{a.round || "—"}</td>
+                      <td className="px-3 py-2 text-[var(--text)]">{a.finalStatus || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {studentExams.length > 0 && (
+            <div className="relative z-[2] overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+              <table className="table-shell text-left">
+                <thead className="border-b border-[var(--border-subtle)] bg-white/[0.03] text-[11px] uppercase text-[var(--muted)]">
+                  <tr>
+                    <th className="px-3 py-2">Exam Course</th>
+                    <th className="px-3 py-2 text-right">Score</th>
+                    <th className="px-3 py-2 text-right">Pass Mark</th>
+                    <th className="px-3 py-2">Result</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                  {studentExams.map((ex) => (
+                    <tr key={ex.attemptId}>
+                      <td className="px-3 py-2 font-semibold text-[var(--text)]">{ex.course}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--text)]">{ex.score}/{ex.maxScore}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[var(--muted)]">{ex.passMark}</td>
+                      <td className="px-3 py-2 text-[var(--text)]">
+                        {formatExamStatusLabel(ex)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

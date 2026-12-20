@@ -7,6 +7,7 @@ import { appearanceCells, DEFAULT_APPEARANCE } from "@/lib/appearance";
 import { isTestAccount } from "@/lib/userProfile";
 import { asSheetText, isValidEmail, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
 import { encryptNationalId, nationalIdsEqual } from "@/lib/nationalIdSecurity";
+import { normalizeCareerPhone } from "@/lib/studentCareer";
 import bcrypt from "bcryptjs";
 import { revalidatePath, revalidateTag } from "next/cache";
 
@@ -65,6 +66,19 @@ async function validateProfile(
     return { success: false, error: "National ID is already registered to another account" };
   }
 
+  const normPhone = normalizeCareerPhone(phoneCheck.normalized!);
+  const duplicatePhone = normPhone
+    ? users.find(
+        (u) =>
+          !isTestAccount(u.email) &&
+          u.email !== excluded &&
+          normalizeCareerPhone(u.phone) === normPhone,
+      )
+    : undefined;
+  if (duplicatePhone) {
+    return { success: false, error: "Phone number is already registered to another account" };
+  }
+
   return { success: true, normalized: { name, phone: phoneCheck.normalized!, nationalId } };
 }
 
@@ -99,28 +113,36 @@ export async function addUserAction(
   const { name, phone, nationalId } = checked.normalized!;
 
   const hash = await bcrypt.hash(passwordPlain, 10);
-  const sheets = await getAuthClient();
 
-  await sheets.spreadsheets.values.append({
-    spreadsheetId,
-    range: "'SystemUsers'!A1",
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: [[
-        asSheetText(email.toLowerCase().trim()),
-        hash,
-        normalizedRole,
-        asSheetText(assignedRounds.join(",")),
-        "",
-        "",
-        asSheetText(name),
-        asSheetText(phone),
-        asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
-        "",
-        ...appearanceCells(DEFAULT_APPEARANCE),
-      ]],
-    },
-  });
+  try {
+    const sheets = await getAuthClient();
+    await sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range: "'SystemUsers'!A1",
+      valueInputOption: "USER_ENTERED",
+      requestBody: {
+        values: [[
+          asSheetText(email.toLowerCase().trim()),
+          hash,
+          normalizedRole,
+          asSheetText(assignedRounds.join(",")),
+          "",
+          "",
+          asSheetText(name),
+          asSheetText(phone),
+          asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
+          "",
+          ...appearanceCells(DEFAULT_APPEARANCE),
+        ]],
+      },
+    });
+  } catch (error: unknown) {
+    console.error("Failed to add user to Sheets:", error);
+    return {
+      success: false,
+      error: `Could not add the user to the Settings spreadsheet. Make sure the service account has Editor access to it. (${error instanceof Error ? error.message : "unknown error"})`,
+    };
+  }
 
   revalidatePath("/admin/users");
   invalidateUsersCache();
@@ -184,28 +206,36 @@ export async function updateUserAction(
     finalHash = await bcrypt.hash(newPasswordPlain, 10);
   }
 
-  const sheets = await getAuthClient();
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `'SystemUsers'!A${rowIndex + 1}:M${rowIndex + 1}`,
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      // Preserve reset-token columns (E:F) unless password was changed.
-      values: [[
-        asSheetText(normalizedNewEmail),
-        finalHash,
-        normalizedNewRole,
-        asSheetText(newAssignedRounds.join(",")),
-        newPasswordPlain ? "" : (user.resetToken || ""),
-        newPasswordPlain ? "" : (user.tokenExpiry || ""),
-        asSheetText(name),
-        asSheetText(phone),
-        asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
-        user.avatar || "",
-        ...appearanceCells({ theme: user.theme, animationsEnabled: user.animationsEnabled, accentColor: user.accentColor }),
-      ]],
-    },
-  });
+  try {
+    const sheets = await getAuthClient();
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'SystemUsers'!A${rowIndex + 1}:M${rowIndex + 1}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: {
+        // Preserve reset-token columns (E:F) unless password was changed.
+        values: [[
+          asSheetText(normalizedNewEmail),
+          finalHash,
+          normalizedNewRole,
+          asSheetText(newAssignedRounds.join(",")),
+          newPasswordPlain ? "" : (user.resetToken || ""),
+          newPasswordPlain ? "" : (user.tokenExpiry || ""),
+          asSheetText(name),
+          asSheetText(phone),
+          asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
+          user.avatar || "",
+          ...appearanceCells({ theme: user.theme, animationsEnabled: user.animationsEnabled, accentColor: user.accentColor }),
+        ]],
+      },
+    });
+  } catch (error: unknown) {
+    console.error("Failed to save user to Sheets:", error);
+    return {
+      success: false,
+      error: `Could not save the user to the Settings spreadsheet. Make sure the service account has Editor access to it. (${error instanceof Error ? error.message : "unknown error"})`,
+    };
+  }
 
   revalidatePath("/admin/users");
   invalidateUsersCache();
@@ -271,47 +301,61 @@ export async function deleteUserAction(rowIndex: number, email: string) {
   const session = await getRequiredSession();
   if (session.user.role !== "system_admin") throw new Error("Unauthorized");
 
-  const spreadsheetId = getSettingsSpreadsheetId();
-
-  const users = await getSystemUsers();
-  const user = users.find(u => u.rowIndex === rowIndex && u.email === email.toLowerCase().trim());
-  if (!user) {
-    return { success: false, error: "User not found" };
+  const globalForUserDelete = globalThis as unknown as {
+    itiUserDeleteLock?: boolean;
+  };
+  if (globalForUserDelete.itiUserDeleteLock) {
+    return { success: false, error: "Another user deletion is in progress. Please retry." };
   }
-  
-  if (user.role === "system_admin" && users.filter(u => u.role === "system_admin").length <= 1) {
-    return { success: false, error: "Cannot delete the last system_admin" };
-  }
-  if (user.role === "admin" && users.filter(u => u.role === "admin").length <= 1) {
-    return { success: false, error: "Cannot delete the last admin" };
-  }
+  globalForUserDelete.itiUserDeleteLock = true;
 
-  const sheets = await getAuthClient();
-  const { getSettingsTabsWithIds } = await import("@/lib/googleSheets");
-  const tabs = await getSettingsTabsWithIds();
-  const sheetId = tabs.find(s => s.title === "SystemUsers")?.sheetId;
-  if (sheetId === undefined) throw new Error("Sheet not found");
+  try {
+    invalidateUsersCache();
+    const spreadsheetId = getSettingsSpreadsheetId();
 
-  await sheets.spreadsheets.batchUpdate({
-    spreadsheetId,
-    requestBody: {
-      requests: [
-        {
-          deleteDimension: {
-            range: {
-              sheetId: sheetId,
-              dimension: "ROWS",
-              startIndex: rowIndex, // 0-indexed in API, so rowIndex 1 (Row 2) is startIndex 1
-              endIndex: rowIndex + 1,
+    const users = await getSystemUsers();
+    const targetEmail = email.toLowerCase().trim();
+    const user = users.find((u) => u.rowIndex === rowIndex && u.email === targetEmail);
+    if (!user) {
+      return { success: false, error: "User not found" };
+    }
+    
+    if (user.role === "system_admin" && users.filter((u) => u.role === "system_admin").length <= 1) {
+      return { success: false, error: "Cannot delete the last system_admin" };
+    }
+    if (user.role === "admin" && users.filter((u) => u.role === "admin").length <= 1) {
+      return { success: false, error: "Cannot delete the last admin" };
+    }
+
+    const sheets = await getAuthClient();
+    const { getSettingsTabsWithIds } = await import("@/lib/googleSheets");
+    const tabs = await getSettingsTabsWithIds();
+    const sheetId = tabs.find((s) => s.title === "SystemUsers")?.sheetId;
+    if (sheetId === undefined) throw new Error("Sheet not found");
+
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [
+          {
+            deleteDimension: {
+              range: {
+                sheetId: sheetId,
+                dimension: "ROWS",
+                startIndex: rowIndex, // 0-indexed in API, so rowIndex 1 (Row 2) is startIndex 1
+                endIndex: rowIndex + 1,
+              },
             },
           },
-        },
-      ],
-    },
-  });
+        ],
+      },
+    });
 
-  revalidatePath("/admin/users");
-  invalidateUsersCache();
-  revalidateTag("users", { expire: 0 });
-  return { success: true };
+    revalidatePath("/admin/users");
+    invalidateUsersCache();
+    revalidateTag("users", { expire: 0 });
+    return { success: true };
+  } finally {
+    globalForUserDelete.itiUserDeleteLock = false;
+  }
 }

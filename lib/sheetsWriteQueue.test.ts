@@ -191,6 +191,43 @@ describe("cross-bundle singleton", () => {
     expect(record?.entries?.[0]).toEqual({ range: "B0", values: [["w0"]] });
   });
 
+  it("retains full persisted entries across crash recovery so a second crash does not truncate the remainder", async () => {
+    await fs.mkdir(path.dirname(tmpLedger), { recursive: true });
+    const fullEntries = Array.from({ length: 250 }, (_, i) => ({
+      range: `A${i}`,
+      values: [[`v${i}`]],
+    }));
+    const crashed: PersistedJob = {
+      id: "job-double-crash",
+      label: "double crash test",
+      status: "running",
+      total: 250,
+      done: 100,
+      failed: 0,
+      position: 0,
+      createdBy: "admin@iti.local",
+      createdAt: 1000,
+      updatedAt: 1500,
+      entries: fullEntries,
+      spreadsheetId: "sheet-dc",
+      chunkSize: 100,
+      paceMs: 0,
+      invalidateTabs: [],
+    };
+    await fs.writeFile(tmpLedger, JSON.stringify([crashed]), "utf8");
+    delete (globalThis as unknown as { sheetsWriteQueueStore?: unknown })
+      .sheetsWriteQueueStore;
+    await vi.resetModules();
+    process.env.SHEETS_JOBS_LEDGER_PATH = tmpLedger;
+    const mod = await import("@/lib/sheetsWriteQueue");
+    // Trigger ensureLedgerLoaded and let the ledger persist again (as runJob does).
+    expect(mod.getJobStatus("job-double-crash")).not.toBeNull();
+    await mod.flushLedger();
+    const raw = await fs.readFile(tmpLedger, "utf8");
+    const persisted = (JSON.parse(raw) as PersistedJob[]).find((j) => j.id === "job-double-crash");
+    expect(persisted?.entries).toHaveLength(250);
+  }, 15000);
+
   it("starts empty when the ledger is corrupt", async () => {
     await fs.mkdir(path.dirname(tmpLedger), { recursive: true });
     await fs.writeFile(tmpLedger, "not-json{{{", "utf8");

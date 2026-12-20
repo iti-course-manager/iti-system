@@ -14,7 +14,7 @@ import { getRoundSettings } from "@/lib/roundSettingsStore";
 import type { RoundSettings } from "@/lib/roundSettings";
 import { getAllCertificates } from "@/lib/certificateStore";
 import { buildStudentCareers, normalizeCareerPhone, normalizeCareerNationalId } from "@/lib/studentCareer";
-import { getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
+import { computeEffectiveTotal, getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
 import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { MonitorTable } from "./monitor-table";
 
@@ -98,14 +98,20 @@ function parseRoundEnrollmentRow(
   const phoneCol = find((h) => h.includes("phone") || h.includes("mobile"));
   const idCol = find((h) => h === "id" || h.includes("national"));
   const courseCol = find((h) => h.includes("course") || h.includes("track"));
-  const statusCol = find((h) => h.includes("status") && !h.includes("final"));
+  const statusCol = find((h) => h === "status" || h === "classroom status" || h === "course status");
   const finalStatusCol = find((h) => h.includes("final status"));
   const projectCol = find((h) => h.includes("project"));
-  const quizCol = find((h) => h === "quiz" || h === "exam" || (h.includes("quiz") && !/^quiz \d+$/.test(h)));
+  const quizCol = find((h) => h === "quiz") !== -1
+    ? find((h) => h === "quiz")
+    : find((h) => h === "exam") !== -1
+      ? find((h) => h === "exam")
+      : find((h) => h.includes("quiz grade")) !== -1
+        ? find((h) => h.includes("quiz grade"))
+        : find((h) => h.includes("quiz") && !/^quiz \d+$/.test(h));
   const bonusCol = find((h) => h.includes("bonus"));
   const totalCol = find((h) => h === "total");
   const dayCols = lower
-    .map((h, i) => (h.includes("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
+    .map((h, i) => (h.startsWith("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
     .filter((x): x is { name: string; idx: number } => x !== null);
   const taskCols = lower
     .map((h, i) => (!h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h))) ? { name: h, idx: i } : null))
@@ -143,13 +149,23 @@ function parseRoundEnrollmentRow(
   const parsedQuiz = parseGradeScore(quizGrade);
   const parsedProject = parseGradeScore(projectGrade);
   const bonusNum = parseGradeScore(bonusStr) ?? 0;
-  const effectiveTotal =
-    parsedQuiz !== null && parsedProject !== null
-      ? computeWeightedTotal(
-          { presentDays, taskSum, projectGrade: parsedProject, examGrade: parsedQuiz, bonus: bonusNum },
-          DEFAULT_WEIGHTS,
-        )
-      : null;
+  const effectiveTotal = computeEffectiveTotal(
+    {
+      quiz: parsedQuiz,
+      project: parsedProject,
+      total: computeWeightedTotal(
+        { presentDays, taskSum, projectGrade: parsedProject ?? 0, examGrade: parsedQuiz ?? 0, bonus: bonusNum },
+        DEFAULT_WEIGHTS,
+      ),
+    },
+    roundSettings
+      ? {
+          quizMin: roundSettings.quizMin,
+          projectMin: roundSettings.projectMin,
+          minTotal: roundSettings.minTotal,
+        }
+      : { quizMin: 10, projectMin: 0, minTotal: 0 },
+  );
   const explicitStatus = cell(statusCol !== -1 ? statusCol : -1);
   const computedStatus =
     explicitStatus ||
@@ -333,15 +349,6 @@ export default async function StudentMonitorPage() {
   return (
     <DashboardShell role={role} name={session.user.name} title="Student Monitor">
       <div className="space-y-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">Student Monitor</h1>
-            <p className="mt-1 text-[11px] text-[var(--muted)]">
-              Staff 360° view across all rounds with attendance, grades, and status.
-            </p>
-          </div>
-        </div>
-
         <MonitorTable
           careers={careers}
           courseOptions={courseOptions}

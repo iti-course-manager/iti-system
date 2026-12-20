@@ -6,7 +6,7 @@
 > Maintainers: every agent that finishes a task touching a section below MUST
 > update that section in the same task. Do not let this file drift from reality.
 
-_Last verified against the working tree: 2026-12-08._
+_Last verified against the working tree: 2026-12-19._
 _Forward-looking changes (not yet shipped) live in `docs/spec-implementation-plan.md`._
 
 ---
@@ -27,11 +27,11 @@ and appointment dates — staff manage everything else on their behalf.
 |---------------|--------|
 | Framework     | Next.js 16.3.5 (App Router, React 19, Server Components + Server Actions) |
 | Auth          | next-auth v4 credentials provider, JWT sessions (email + bcryptjs hash, `_local` test accounts) |
-| Database      | **Embedded LokiJS database** (`./data/iti.db.json`, `DB_PATH` env) as primary store. **Google Sheets via `googleapis` service account** as synchronized mirror (manual admin sync page or 2:00 AM cron). No SQL/ORM. Password-reset mail via nodemailer |
+| Database      | **Google Sheets via `googleapis` service account** as the live source of truth. **Embedded LokiJS database** (`./data/iti.db.json`, `DB_PATH` env) serves as a local read/sync mirror (one-way pull via manual admin sync page or 2:00 AM cron; `Push DB → Sheets` is disabled). No SQL/ORM. Password-reset mail via nodemailer |
 | Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
 | Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
 | PDF           | jspdf + jspdf-autotable (data-manager reports) |
-| Tests         | vitest (`npm test`), 54 suites under `lib/`/`app/`, pure-function testing philosophy |
+| Tests         | vitest (`npm test`), 72 suites under `lib/`/`app/`, pure-function testing philosophy |
 | Lint/Types    | eslint 9 (`eslint-config-next`), TypeScript strict |
 
 ### Commands
@@ -61,7 +61,7 @@ app/
   (dashboard)/              # gated shell; proxy.ts (middleware) + layout re-checks
     admin/                  # admin dashboard (analytics; chart suite)
       operations/           # admin/system_admin live operations hub (active rounds, interview slots, pending exam reviews, activity feed)
-      users/                # system_admin-only user CRUD
+      users/                # system_admin-only user CRUD + [email] unified dual-identity Staff/Student profile + report
       settings/             # system_admin-only .env.local editor + DB ↔ Sheets sync
     courses/
       page.tsx              # courses directory (admin/system_admin/instructor)
@@ -168,11 +168,7 @@ Two spreadsheets, both resolved per-call from env:
   Profile edits (own or admin-for-other) trigger the JWT `trigger === "update"`
   branch → re-reads the sheet → `useSession().update()` client-side; no
   re-login needed.
-- **Server-action role matrix** (enforce in the action): admins pass through;
-  instructors scope-checked against their `assignedRounds` via server-side row
-  reads; coordinators denied sensitive writes; user management
-  (`/admin/users`) is system_admin-only; `/admin/settings` (env editor) is
-  system_admin-only.
+- **Server-action role matrix** (enforce in the action): admins pass through on routine reads/writes; classroom structure mutations (`addRoundColumnAction`, `removeRoundColumnAction`, `deleteRoundAction`, `disqualifyStudentInRoundAction`, `upsertRoundSettingsAction`, `setTaskIntegrityFlagAction`, `generateStructureAction`, `toggleStaffForRound`), `/interviews` allocation, `/admin/users`, and `/admin/settings` are `system_admin`-only; instructors scope-checked against their `assignedRounds` via server-side row reads; coordinators denied sensitive writes and student contact PII.
 - `/profile` self-service may only write: name, phone, nationalId, avatar,
   password, appearance. Role, assignedRounds, and email are **unwritable**
   there (privilege-escalation guard).
@@ -183,7 +179,7 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 
 | Concern | Canonical module | Rules |
 |---------|------------------|-------|
-| Pass/Disqualify status | `lib/classroomStatus.ts` | Disqualified at ≥ `maxAbsences` absences OR ≥ `maxMissedTasks` missed tasks (empty or `"0"`; Project/Quiz/Bonus never count as tasks) OR graded quiz < `quizMin` OR graded project < `projectMin` (when the gate > 0). Pass needs ≤1 absence, ≤2 missed, quiz > `quizMin`. **No auto-pass anywhere** — an interview-only Pass grants course entry, not round status. |
+| Pass/Disqualify status | `lib/classroomStatus.ts` | Disqualified at ≥ `maxAbsences` absences OR ≥ `maxMissedTasks` missed tasks (empty or `"0"`; Project/Quiz/Bonus never count as tasks) OR graded quiz < `quizMin` OR graded project < `projectMin` OR `effectiveTotal < minTotal` (when the gate > 0). Pass needs ≤1 absence, ≤2 missed, and all enabled grade gates met. `computeEffectiveTotal` is the single helper deciding whether Total is graded vs pending across classroom/round/monitor/student/dashboard. **No auto-pass anywhere** — an interview-only Pass grants course entry, not round status. |
 | Grade math | `lib/grading.ts` `computeWeightedTotal` | `presentDays×attendanceWeight + taskSum×tasksMultiplier + project×projectMultiplier + quiz×quizMultiplier + bonus×bonusMultiplier`, rounded to 2 decimals. Same function used by the finalize writer and every read-back so screen and sheet can never disagree. Weights validated by `validateWeights` (each 0–100). |
 | Finalize lifecycle | `app/(dashboard)/grades/actions.ts` | Modal weights → one merged `values.batchUpdate` (staff-revoke + `Final Status` + `Total`) → `sortRange` desc by `Total` → `FinalizedRounds` row → activity log entry → SSE `dashboard-update`. Finalized rounds vanish from Classrooms for everyone (list filter + URL guard + data-action guard) and render read-only in Grades with stored-weight totals. Unfinalize clears statuses + tracking row; staff access stays revoked (one-way by design). |
 | Round settings | `lib/roundSettings.ts` (pure) + `roundSettingsStore.ts` (IO) | Per-round overrides; defaults preserve legacy values exactly. |
@@ -198,7 +194,7 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 | Activity feed | `lib/activityLog.ts` + `activityLogStore.ts` | 8 action types: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`, `member-add`, `member-remove`, `member-transfer`. Feed never renders phone numbers. |
 | Quiz bank | `lib/quizBank.ts` + `lib/quizBankStore.ts` + `lib/courseQuiz.ts` + `lib/courseQuizStore.ts` | Course-owned question bank with QuizSections, QuizVariants, BlanksJSON, ExpectedAnswerJSON. Question types: mcq_single, code_completion, output_trace, essay, practical. Correct answers never leave server. |
 | Exam engine | `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` | Staff-authenticated kiosk (no public URL). Signed HMAC token + server deadline. Submit: verify + grade + single ExamAttempts write + verdict mapping (auto → Approved/Rejected, manual → staff verdict). No-show stays pending. |
-| Round membership | `lib/roundMembership.ts` + `app/(dashboard)/classroom/membership-actions.ts` | Add/remove/transfer students between rounds. Transfer carries every grade cell by header with confirm-with-copy guard. append-first-then-delete, deleteDimension 0-based. |
+| Round membership | `lib/roundMembership.ts` | Transfer guard helpers (add/remove/transfer actions removed as unused). |
 | Certificates | `lib/certificates.ts` + `lib/certificateStore.ts` + `lib/certificatePdf.ts` | Issue/revoke. Eligibility only on finalized round with Pass. PDF generation. QR code on PDF (verification metadata, no National ID). |
 | Student portal auth | `lib/studentAuth.ts` + `app/student-portal/actions.ts` | Separate HMAC httpOnly `student_session` cookie. National ID + phone verified against existing registration. Own-identity-only sessions. |
 | Student portal data | `lib/studentPortalData.ts` + `app/student-portal/page.tsx` + `student-portal-client.tsx` | Own data only: applications, enrollments, grades, status, appointment dates. No instructor emails. Arabic + RTL. Data-usage consent checkbox. |
@@ -206,7 +202,10 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 | Student portal i18n | `lib/studentPortalI18n.ts` | AR/EN labels for student portal. |
 | Excel export | `lib/excelExport.ts` | SpreadsheetML 2003 XML export. No `xlsx` dependency. |
 | National ID security | `lib/nationalIdSecurity.ts` | AES-256-GCM encryption of National ID at rest. `encrypt/decrypt/mask/display/canViewFullNationalId/hashNationalId/nationalIdsEqual`. |
-| Eligibility | `lib/eligibility.ts` | Auto eligibility policy (college/year/age). Pure + tested. |
+| Student profile tokens | `lib/studentProfileToken.ts` | AES-256-GCM encrypted, expiring `pt_<iv>.<tag>.<ct>` opaque tokens (`server-only`) with optional `viewerEmail` (`sub`) binding so non-admin staff can open `StudentProfileModal` and `/students/[token]` without raw phone or National ID PII ever reaching the browser. Non-admins cannot query by raw phone or National ID. |
+| Modal scroll lock | `lib/scrollLock.ts` | Shared ref-counted `lockBodyScroll()` utility used across `<Dialog>`, `StudentProfileModal`, `CommandPalette`, and `MobileNav` so nested overlays never unlock scrolling prematurely. |
+| Rate limiting | `lib/rateLimit.ts` | `globalThis`-backed in-memory sliding-window limiter (`checkRateLimit`, `getClientIpFromHeaders`) protecting staff login (`lib/auth.ts`), Student Portal login, forgot-password, reset-password, and `/verify`. Proxy forwarding headers are only trusted when `TRUST_PROXY=true`. |
+| Eligibility | `lib/eligibility.ts` | Advisory eligibility policy (college/year/age; `DEFAULT_ELIGIBILITY_POLICY` leaves colleges/years open and returns warnings on `Pass` rather than silently rejecting). Pure + tested. |
 | Quiz bank import | `lib/quizBankImport.ts` | Excel-row parsing + required-field/option validation + shortage summary. Pure + tested. |
 | Exam randomization | `lib/examRandomization.ts` | Seeded per-candidate question/answer randomization. Pure + tested. |
 | Notifications templates | `lib/notifications/templates.ts` | WhatsApp/Email templates for interview/acceptance/rejection/round assignment. |
@@ -267,8 +266,7 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 8. **`"use server"` modules may only export async functions** — keep shared
    consts (model lists, rank maps) in client/neutral modules.
 9. PII discipline: phones render for admins only; email/national ID are
-   search-only, never rendered anywhere; activity feed excludes PII beyond
-   names; the data-quality widget shows counts + links, never the numbers.
+   search-only for admins (staff global search matches by name only); activity feed excludes PII beyond names; the data-quality widget shows counts + links, never the numbers.
 10. Secrets stay in `.env.local` (service-account key, `NEXTAUTH_SECRET`,
     SMTP creds). No PII dumps in the repo; one-time scripts live in `%TEMP%`,
     run, verify, delete. `uploads/` is gitignored — back up with deployments.

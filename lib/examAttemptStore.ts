@@ -6,6 +6,7 @@
  */
 
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCache } from "@/lib/googleSheets";
+import { asSheetText } from "@/lib/validators";
 import { cache } from "react";
 import {
   EXAM_ATTEMPTS_TAB,
@@ -59,12 +60,13 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-export async function fetchExamAttempts(): Promise<ExamAttempt[]> {
+export async function fetchExamAttempts(throwOnError = false): Promise<ExamAttempt[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
+  } catch (error) {
     console.error("SETTINGS_SPREADSHEET_ID missing");
+    if (throwOnError) throw error;
     return [];
   }
   try {
@@ -89,6 +91,7 @@ export async function fetchExamAttempts(): Promise<ExamAttempt[]> {
       .filter((attempt): attempt is ExamAttempt => Boolean(attempt));
   } catch (error) {
     console.error("Error getting exam attempts:", error);
+    if (throwOnError) throw error;
     return [];
   }
 }
@@ -235,7 +238,9 @@ export async function updateExamAttempt(
     spreadsheetId,
     range: `'${EXAM_ATTEMPTS_TAB}'!A${sheetRow}:U${sheetRow}`,
     valueInputOption: "USER_ENTERED",
-    requestBody: { values: [buildExamAttemptRow(updated)] },
+    requestBody: {
+      values: [buildExamAttemptRow(updated).map((v) => asSheetText(String(v ?? "")))],
+    },
   });
   invalidateExamAttemptCache();
 

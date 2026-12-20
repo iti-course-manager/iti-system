@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import {
   filterRoundTabs,
   getMainSheetTabs,
@@ -19,8 +20,7 @@ export type SearchResult =
 /**
  * Role-scoped global search (name / phone / email / national ID / round).
  * Admins search everything and see phones; staff are limited to applicants
- * in their assigned rounds and never receive phone numbers. Contact columns
- * beyond name are match-only — never rendered (see interviews rule).
+ * in their assigned rounds and match by name only to prevent PII probing.
  */
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -44,11 +44,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, results: [] });
   }
 
-  const [headers, rows, allTabs] = await Promise.all([
+  const [headers, rows, allTabs, finalized] = await Promise.all([
     readRegistrationHeaders(sheetId).catch(() => [] as string[]),
     readMainRegistrationSheet(sheetId).catch(() => [] as string[][]),
     getMainSheetTabs().catch(() => [] as string[]),
+    getFinalizedRounds().catch(() => []),
   ]);
+  const finalizedSet = new Set(finalized.map((f) => f.round));
 
   const norm = headers.map((h) => String(h ?? "").toLowerCase().trim());
   const interviewIdx = norm.findIndex((h) => h === "interview");
@@ -62,11 +64,14 @@ export async function GET(request: NextRequest) {
   const rounds = filterRoundTabs(allTabs).filter((t) => isAdmin || assigned.has(t));
   for (const round of rounds) {
     if (round.toLowerCase().includes(q)) {
+      const isFinalized = finalizedSet.has(round);
       results.push({
         kind: "round",
         name: round,
-        detail: "Classroom round",
-        href: `/classroom?round=${encodeURIComponent(round)}`,
+        detail: isFinalized ? "Finalized round" : "Classroom round",
+        href: isFinalized
+          ? `/grades?round=${encodeURIComponent(round)}`
+          : `/classroom?round=${encodeURIComponent(round)}`,
       });
       if (results.length >= MAX_RESULTS) {
         return NextResponse.json({ success: true, results });
@@ -82,22 +87,35 @@ export async function GET(request: NextRequest) {
     // Staff only ever see applicants inside their own rounds.
     if (!isAdmin && (!round || !assigned.has(round))) continue;
 
-    const haystacks = [name.toLowerCase()];
-    if (emailIdx !== -1) haystacks.push(String(row[emailIdx] ?? "").toLowerCase());
-    if (nationalIdx !== -1) haystacks.push(String(row[nationalIdx] ?? "").toLowerCase());
-    const phoneDigits = phone.replace(/\D/g, "");
-    const matched =
-      haystacks.some((h) => h.includes(q)) ||
-      (qDigits.length >= 3 && phoneDigits.includes(qDigits));
+    let matched = name.toLowerCase().includes(q);
+    if (!matched && isAdmin) {
+      if (emailIdx !== -1 && q.length >= 4) {
+        const em = String(row[emailIdx] ?? "").toLowerCase();
+        if (em.includes(q)) matched = true;
+      }
+      if (!matched && qDigits.length >= 4) {
+        const phoneDigits = phone.replace(/\D/g, "");
+        if (phoneDigits.includes(qDigits)) matched = true;
+      }
+      if (!matched && nationalIdx !== -1 && qDigits.length >= 6) {
+        const nidDigits = String(row[nationalIdx] ?? "").replace(/\D/g, "");
+        if (nidDigits.includes(qDigits)) matched = true;
+      }
+    }
     if (!matched) continue;
 
     const interview =
       interviewIdx !== -1 ? String(row[interviewIdx] ?? "").trim() : "";
+    const href = round
+      ? finalizedSet.has(round)
+        ? `/grades?round=${encodeURIComponent(round)}`
+        : `/classroom?round=${encodeURIComponent(round)}`
+      : "/interviews";
     results.push({
       kind: "applicant",
       name: isAdmin && phone ? `${name} · ${phone}` : name,
       detail: [round || "Unallocated", interview || "No verdict"].join(" · "),
-      href: round ? `/classroom?round=${encodeURIComponent(round)}` : "/interviews",
+      href,
     });
     if (results.length >= MAX_RESULTS) break;
   }

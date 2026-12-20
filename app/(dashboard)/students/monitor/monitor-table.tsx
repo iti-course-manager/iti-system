@@ -5,11 +5,18 @@ import Link from "next/link";
 import { ArrowUpRight, Download, Search } from "lucide-react";
 import { exportStudentsToExcelAction } from "./actions";
 import type { StudentCareer } from "@/lib/studentCareer";
+import {
+  ColumnResizeHandle,
+  ResetColumnWidthsButton,
+  useResizableColumns,
+  type ColumnDef,
+} from "@/components/ui/resizable-columns";
 
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent";
 
 type CareerRow = {
+  rowKey: string;
   name: string;
   course: string;
   university: string;
@@ -45,62 +52,89 @@ export function MonitorTable({
   const [facultyFilter, setFacultyFilter] = useState("");
   const [search, setSearch] = useState("");
 
-  const rows = useMemo<CareerRow[]>(() => {
-    return careers
-      .filter((c) => {
-        const latest = c.applications[0];
-        if (courseFilter && latest?.course !== courseFilter) return false;
-        if (universityFilter && latest?.university !== universityFilter) return false;
-        if (facultyFilter && latest?.faculty !== facultyFilter) return false;
-        if (search) {
-          const q = search.toLowerCase();
-          const haystack = [
-            c.displayName,
-            latest?.course,
-            latest?.university,
-            latest?.faculty,
-            c.enrollments.map((e) => e.round).join(" "),
-            c.enrollments.map((e) => e.status).join(" "),
-            c.enrollments.map((e) => e.finalStatus).join(" "),
-          ]
-            .join(" ")
-            .toLowerCase();
-          if (!haystack.includes(q)) return false;
-        }
-        return true;
-      })
-      .map((c): CareerRow => {
-        const latest = c.applications[0];
-        const totalPresent = c.enrollments.reduce((s, e) => s + e.presentDays, 0);
-        const totalDays = c.enrollments.reduce((s, e) => s + e.totalDays, 0);
-        const attendancePct = totalDays > 0 ? Math.round((totalPresent / totalDays) * 100) : 0;
-        return {
-          id: c.nationalId || c.phone || c.displayName,
-          name: c.displayName,
-          course: latest?.course ?? "",
-          university: latest?.university ?? "",
-          faculty: latest?.faculty ?? "",
-          rounds: c.enrollments.map((e) => e.round).join("; ") || "—",
-          status: c.enrollments.map((e) => e.status).join("; ") || "—",
-          finalStatus: c.enrollments.map((e) => e.finalStatus).join("; ") || "—",
-          presentDays: totalPresent,
-          totalDays,
-          attendancePct,
-          projectGrade: c.enrollments.map((e) => e.projectGrade).join("; ") || "—",
-          quizGrade: c.enrollments.map((e) => e.quizGrade).join("; ") || "—",
-          total: c.enrollments.map((e) => e.total).join("; ") || "—",
-          certificateCount: c.summary.certificateCount,
-        };
-      });
+  const columns = useMemo<ColumnDef[]>(
+    () => [
+      { key: "student", defaultWidth: 210, minWidth: 120 },
+      { key: "course", defaultWidth: 175, minWidth: 100 },
+      { key: "university", defaultWidth: 165, minWidth: 100 },
+      { key: "faculty", defaultWidth: 155, minWidth: 100 },
+      { key: "rounds", defaultWidth: 85, minWidth: 72 },
+      { key: "status", defaultWidth: 115, minWidth: 85 },
+      { key: "present", defaultWidth: 90, minWidth: 72 },
+      { key: "attend", defaultWidth: 95, minWidth: 75 },
+      { key: "project", defaultWidth: 90, minWidth: 72 },
+      { key: "quiz", defaultWidth: 85, minWidth: 72 },
+      { key: "total", defaultWidth: 90, minWidth: 72 },
+      { key: "certs", defaultWidth: 80, minWidth: 72 },
+      { key: "finalStatus", defaultWidth: 125, minWidth: 90 },
+    ],
+    [],
+  );
+
+  const {
+    widths,
+    totalWidth,
+    hasCustomWidths,
+    activeKey,
+    startResize,
+    stepResize,
+    resetColumn,
+    resetAll,
+    tableResizeProps,
+  } = useResizableColumns("student-monitor", columns);
+
+  const filteredCareers = useMemo<StudentCareer[]>(() => {
+    return careers.filter((c) => {
+      if (courseFilter && !c.applications.some((a) => a.course === courseFilter)) return false;
+      if (universityFilter && !c.applications.some((a) => a.university === universityFilter)) return false;
+      if (facultyFilter && !c.applications.some((a) => a.faculty === facultyFilter)) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        const haystack = [
+          c.displayName,
+          ...c.applications.flatMap((a) => [a.course, a.university, a.faculty]),
+          ...c.enrollments.flatMap((e) => [e.round, e.status, e.finalStatus]),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
   }, [careers, courseFilter, universityFilter, facultyFilter, search]);
+
+  const rows = useMemo<CareerRow[]>(() => {
+    return filteredCareers.map((c, idx): CareerRow => {
+      const latest = c.applications[0];
+      const baseId = c.nationalId || c.phone || "";
+      const totalPresent = c.enrollments.reduce((s, e) => s + e.presentDays, 0);
+      const totalDays = c.enrollments.reduce((s, e) => s + e.totalDays, 0);
+      const attendancePct = totalDays > 0 ? Math.round((totalPresent / totalDays) * 100) : 0;
+      return {
+        rowKey: `${baseId || c.displayName}::${idx}`,
+        id: baseId,
+        name: c.displayName,
+        course: latest?.course ?? "",
+        university: latest?.university ?? "",
+        faculty: latest?.faculty ?? "",
+        rounds: c.enrollments.map((e) => e.round).filter(Boolean).join("; ") || "—",
+        status: c.enrollments.map((e) => e.status).filter(Boolean).join("; ") || "—",
+        finalStatus: c.enrollments.map((e) => e.finalStatus).filter(Boolean).join("; ") || "—",
+        presentDays: totalPresent,
+        totalDays,
+        attendancePct,
+        projectGrade: c.enrollments.map((e) => e.projectGrade).filter(Boolean).join("; ") || "—",
+        quizGrade: c.enrollments.map((e) => e.quizGrade).filter(Boolean).join("; ") || "—",
+        total: c.enrollments.map((e) => e.total).filter(Boolean).join("; ") || "—",
+        certificateCount: c.summary.certificateCount,
+      };
+    });
+  }, [filteredCareers]);
 
   const handleExport = async () => {
     setMessage(null);
     startTransition(async () => {
-      const visibleIds = new Set(rows.map((r) => r.id));
-      const filteredCareers = careers.filter((c) =>
-        visibleIds.has(c.nationalId || c.phone || c.displayName),
-      );
       const result = await exportStudentsToExcelAction(filteredCareers);
       if (!result.success) {
         setMessage({ text: result.error || "Export failed.", type: "error" });
@@ -110,7 +144,7 @@ export function MonitorTable({
         setMessage({ text: "Export returned no data.", type: "error" });
         return;
       }
-      const blob = new Blob([result.xml], { type: "application/vnd.ms-excel" });
+      const blob = new Blob([result.xml], { type: "application/vnd.ms-excel;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -119,22 +153,32 @@ export function MonitorTable({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      setMessage({ text: `Exported ${rows.length} students to ${result.filename}.`, type: "success" });
+      setMessage({ text: `Exported ${filteredCareers.length} students to ${result.filename}.`, type: "success" });
     });
   };
 
   const statusBadge = (status: string) => {
-    const s = String(status).toLowerCase();
-    if (s === "pass" || s === "approved") {
-      return <span className="inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">{status}</span>;
+    const parts = String(status || "").split(";").map((p) => p.trim()).filter(Boolean);
+    if (parts.length === 0 || (parts.length === 1 && parts[0] === "—")) {
+      return <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-zinc-400">—</span>;
     }
-    if (s === "reject" || s === "rejected" || s === "fail" || s === "disqualified") {
-      return <span className="inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-400">{status}</span>;
-    }
-    if (s === "waitlist") {
-      return <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">{status}</span>;
-    }
-    return <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-zinc-400">{status}</span>;
+    return (
+      <span className="inline-flex flex-wrap gap-1">
+        {parts.map((part, idx) => {
+          const s = part.toLowerCase();
+          if (s === "pass" || s === "approved") {
+            return <span key={`${part}-${idx}`} className="inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">{part}</span>;
+          }
+          if (s === "reject" || s === "rejected" || s === "fail" || s === "disqualified") {
+            return <span key={`${part}-${idx}`} className="inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-400">{part}</span>;
+          }
+          if (s === "waitlist") {
+            return <span key={`${part}-${idx}`} className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-400">{part}</span>;
+          }
+          return <span key={`${part}-${idx}`} className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-zinc-400">{part}</span>;
+        })}
+      </span>
+    );
   };
 
   return (
@@ -235,30 +279,82 @@ export function MonitorTable({
             </div>
           </div>
         </div>
-        <p className="text-[11px] text-zinc-500">
-          {rows.length} of {careers.length} students matching filters.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-zinc-500">
+            {rows.length} of {careers.length} students matching filters.
+          </p>
+          <ResetColumnWidthsButton show={hasCustomWidths} onReset={resetAll} />
+        </div>
       </div>
 
       {/* Table */}
       <div className="glass-panel hud-ring noise-overlay animate-rise overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="table-shell text-left min-w-full">
+          <table
+            {...tableResizeProps}
+            data-resizable-managed="true"
+            className="table-shell table-fixed text-left"
+            style={{ width: totalWidth, minWidth: "100%" }}
+          >
+            <colgroup>
+              {columns.map((col) => (
+                <col key={col.key} style={{ width: widths[col.key] }} />
+              ))}
+            </colgroup>
             <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
               <tr>
-                <th className="sticky left-0 z-20 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">Student</th>
-                <th className="px-4 py-3 font-semibold">Course</th>
-                <th className="px-4 py-3 font-semibold">University</th>
-                <th className="px-4 py-3 font-semibold">Faculty</th>
-                <th className="px-4 py-3 font-semibold">Rounds</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Present</th>
-                <th className="px-4 py-3 font-semibold text-right">Attend %</th>
-                <th className="px-4 py-3 font-semibold text-right">Project</th>
-                <th className="px-4 py-3 font-semibold text-right">Quiz</th>
-                <th className="px-4 py-3 font-semibold text-right">Total</th>
-                <th className="px-4 py-3 font-semibold text-right">Certs</th>
-                <th className="px-4 py-3 font-semibold text-right">Final Status</th>
+                <th className="sticky left-0 z-20 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-semibold">
+                  <span className="block truncate">Student</span>
+                  <ColumnResizeHandle colKey="student" label="Student" active={activeKey === "student"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold">
+                  <span className="block truncate">Course</span>
+                  <ColumnResizeHandle colKey="course" label="Course" active={activeKey === "course"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold">
+                  <span className="block truncate">University</span>
+                  <ColumnResizeHandle colKey="university" label="University" active={activeKey === "university"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold">
+                  <span className="block truncate">Faculty</span>
+                  <ColumnResizeHandle colKey="faculty" label="Faculty" active={activeKey === "faculty"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold">
+                  <span className="block truncate">Rounds</span>
+                  <ColumnResizeHandle colKey="rounds" label="Rounds" active={activeKey === "rounds"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold">
+                  <span className="block truncate">Status</span>
+                  <ColumnResizeHandle colKey="status" label="Status" active={activeKey === "status"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold text-right">
+                  <span className="block truncate">Present</span>
+                  <ColumnResizeHandle colKey="present" label="Present" active={activeKey === "present"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold text-right">
+                  <span className="block truncate">Attend %</span>
+                  <ColumnResizeHandle colKey="attend" label="Attend %" active={activeKey === "attend"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold text-right">
+                  <span className="block truncate">Project</span>
+                  <ColumnResizeHandle colKey="project" label="Project" active={activeKey === "project"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold text-right">
+                  <span className="block truncate">Quiz</span>
+                  <ColumnResizeHandle colKey="quiz" label="Quiz" active={activeKey === "quiz"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold text-right">
+                  <span className="block truncate">Total</span>
+                  <ColumnResizeHandle colKey="total" label="Total" active={activeKey === "total"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold text-right">
+                  <span className="block truncate">Certs</span>
+                  <ColumnResizeHandle colKey="certs" label="Certs" active={activeKey === "certs"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative px-4 py-3 font-semibold text-right">
+                  <span className="block truncate">Final Status</span>
+                  <ColumnResizeHandle colKey="finalStatus" label="Final Status" active={activeKey === "finalStatus"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -270,28 +366,32 @@ export function MonitorTable({
                 </tr>
               ) : (
                 rows.map((row) => (
-                  <tr key={row.id} className="row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 hover:bg-white/[0.03]">
-                    <td className="sticky left-0 z-10 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
-                      <Link
-                        href={`/students/${encodeURIComponent(row.id)}`}
-                        className="group inline-flex items-center gap-1.5 text-[var(--text)] transition-colors hover:text-[var(--theme-accent)]"
-                      >
-                        <span className="underline-offset-4 group-hover:underline">{row.name}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                      </Link>
+                  <tr key={row.rowKey} className="row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 hover:bg-white/[0.03]">
+                    <td className="sticky left-0 z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
+                      {row.id ? (
+                        <Link
+                          href={`/students/${encodeURIComponent(row.id)}`}
+                          className="group inline-flex max-w-full items-center gap-1.5 text-[var(--text)] transition-colors hover:text-[var(--theme-accent)]"
+                        >
+                          <span className="truncate underline-offset-4 group-hover:underline">{row.name}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                        </Link>
+                      ) : (
+                        <span className="block truncate text-[var(--text)]">{row.name}</span>
+                      )}
                     </td>
-                    <td className="px-4 py-3 text-zinc-300">{row.course}</td>
-                    <td className="px-4 py-3 text-zinc-300">{row.university}</td>
-                    <td className="px-4 py-3 text-zinc-300">{row.faculty}</td>
-                    <td className="px-4 py-3 text-zinc-300 text-xs">{row.rounds}</td>
-                    <td className="px-4 py-3">{statusBadge(row.status)}</td>
-                    <td className="px-4 py-3 text-right text-zinc-300">{row.presentDays}/{row.totalDays}</td>
-                    <td className="px-4 py-3 text-right text-zinc-300">{row.attendancePct}%</td>
-                    <td className="px-4 py-3 text-right text-zinc-300">{row.projectGrade}</td>
-                    <td className="px-4 py-3 text-right text-zinc-300">{row.quizGrade}</td>
-                    <td className="px-4 py-3 text-right text-zinc-300">{row.total}</td>
-                    <td className="px-4 py-3 text-right text-zinc-300">{row.certificateCount}</td>
-                    <td className="px-4 py-3 text-right">{statusBadge(row.finalStatus)}</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-zinc-300">{row.course}</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-zinc-300">{row.university}</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-zinc-300">{row.faculty}</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-xs text-zinc-300">{row.rounds}</td>
+                    <td className="overflow-hidden px-4 py-3">{statusBadge(row.status)}</td>
+                    <td className="overflow-hidden px-4 py-3 text-right text-zinc-300">{row.presentDays}/{row.totalDays}</td>
+                    <td className="overflow-hidden px-4 py-3 text-right text-zinc-300">{row.attendancePct}%</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-right text-zinc-300">{row.projectGrade}</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-right text-zinc-300">{row.quizGrade}</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-right text-zinc-300">{row.total}</td>
+                    <td className="overflow-hidden px-4 py-3 text-right text-zinc-300">{row.certificateCount}</td>
+                    <td className="overflow-hidden break-words px-4 py-3 text-right">{statusBadge(row.finalStatus)}</td>
                   </tr>
                 ))
               )}

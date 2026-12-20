@@ -65,7 +65,9 @@ async function fetchAllCourseConfigs(): Promise<Map<string, CourseConfig>> {
     } catch (error: unknown) {
       const err = error as { code?: number; message?: string };
       if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
-        await ensureTab(spreadsheetId);
+        // Read path: never create tabs. A view-only service account would
+        // throw a permission error, and a missing Courses tab simply means
+        // no course configs yet (upsertCourseConfig creates it on write).
         return out;
       }
       throw error;

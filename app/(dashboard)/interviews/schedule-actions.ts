@@ -59,6 +59,12 @@ export async function saveInterviewSlotAction(input: {
   const slots = await getInterviewSlots();
   const existing = id ? slots.find((s) => s.id === id) : undefined;
   const bookedCount = existing ? existing.bookedCount : 0;
+  if (existing && cap < existing.bookedCount) {
+    return {
+      success: false,
+      error: `Capacity (${cap}) cannot be less than already booked (${existing.bookedCount})`,
+    };
+  }
   const otherSlots = slots.filter(
     (s) => s.id !== id && s.course === course && s.roundName === roundName,
   );
@@ -82,7 +88,7 @@ export async function saveInterviewSlotAction(input: {
   });
   if (!result.success) return { success: false, error: result.error };
 
-  revalidatePath("/(dashboard)/interviews/schedule");
+  revalidatePath("/interviews/schedule");
   emitDashboardUpdate("allocate");
   await logActivity({
     actor: gate.email,
@@ -100,7 +106,7 @@ export async function deleteInterviewSlotAction(slotId: string): Promise<{ succe
   const result = await deleteInterviewSlot(slotId);
   if (!result.success) return { success: false, error: result.error };
 
-  revalidatePath("/(dashboard)/interviews/schedule");
+  revalidatePath("/interviews/schedule");
   emitDashboardUpdate("allocate");
   await logActivity({ actor: gate.email, action: "allocate", round: "", detail: `deleted interview slot ${slotId}` });
   return { success: true };
@@ -114,8 +120,13 @@ export async function setSlotBookedAction(slotId: string, bookedCount: number): 
   const slot = slots.find((s) => s.id === slotId);
   if (!slot) return { success: false, error: "Slot not found" };
 
-  const count = Number(bookedCount) || 0;
-  if (count < 0) return { success: false, error: "Booked count cannot be negative" };
+  const count = Number(bookedCount);
+  if (!Number.isInteger(count) || count < 0) {
+    return { success: false, error: "Booked count must be a non-negative integer" };
+  }
+  if (slot.status === "closed") {
+    return { success: false, error: "Cannot change booked count on a closed slot" };
+  }
   if (count > slot.capacity) {
     return { success: false, error: `Booked count exceeds slot capacity (${slot.capacity})` };
   }
@@ -123,6 +134,6 @@ export async function setSlotBookedAction(slotId: string, bookedCount: number): 
   const result = await setSlotBooked(slotId, count);
   if (!result.success) return { success: false, error: result.error };
 
-  revalidatePath("/(dashboard)/interviews/schedule");
+  revalidatePath("/interviews/schedule");
   return { success: true };
 }

@@ -51,12 +51,13 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-export async function fetchActivity(): Promise<ActivityEntry[]> {
+export async function fetchActivity(throwOnError = false): Promise<ActivityEntry[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
+  } catch (error) {
     console.error("SETTINGS_SPREADSHEET_ID missing");
+    if (throwOnError) throw error;
     return [];
   }
   try {
@@ -80,6 +81,7 @@ export async function fetchActivity(): Promise<ActivityEntry[]> {
     return parseActivityRows(rows).reverse();
   } catch (error) {
     console.error("Error getting activity log:", error);
+    if (throwOnError) throw error;
     return [];
   }
 }
@@ -138,15 +140,15 @@ export async function logActivity(entry: Omit<ActivityEntry, "at">): Promise<voi
     if (!tabs.some((t) => t.title === ACTIVITY_LOG_TAB)) {
       await ensureTab(spreadsheetId);
     }
+    const now = new Date().toISOString();
     await addSheetRow(
       ACTIVITY_LOG_TAB,
-      serializeActivityEntry({ ...entry, at: new Date().toISOString() }),
+      serializeActivityEntry({ ...entry, at: now }),
       spreadsheetId,
     );
     invalidateActivityCache();
 
-    // Also write to DB (source of truth).
-    const now = new Date().toISOString();
+    // Also update local LokiJS mirror with the exact same timestamp for dedup.
     await upsertActivityLogInDb({
       id: `${entry.action}-${now}`,
       at: now,

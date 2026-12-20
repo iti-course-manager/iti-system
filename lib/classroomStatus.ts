@@ -88,11 +88,12 @@ export function getStudentStatus(
     return "Disqualified";
   }
 
+  const hasAnyGradeGate = rules.quizMin > 0 || rules.projectMin > 0 || minTotal > 0;
   if (
+    hasAnyGradeGate &&
     absences < rules.maxAbsences &&
     missingTasks < rules.maxMissedTasks &&
-    quiz !== null &&
-    quiz >= rules.quizMin &&
+    (rules.quizMin <= 0 || (quiz !== null && quiz >= rules.quizMin)) &&
     (rules.projectMin <= 0 || (project !== null && project >= rules.projectMin)) &&
     (minTotal <= 0 || (total !== null && total >= minTotal))
   ) {
@@ -109,6 +110,24 @@ export function parseQuizScore(raw: unknown): number | null {
   if (text === "") return null;
   const value = Number(text);
   return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Returns the computable total for the `minTotal` gate based on which component
+ * gates are active. Only requires quiz/project to be graded when their own
+ * minimum threshold is enabled (> 0).
+ */
+export function computeEffectiveTotal(
+  input: { quiz: number | null; project: number | null; total: number },
+  rules: Pick<StatusRules, "quizMin" | "projectMin" | "minTotal">,
+): number | null {
+  if (input.quiz === null && input.project === null) return null;
+  if (rules.quizMin > 0 && input.quiz === null) return null;
+  if (rules.projectMin > 0 && input.project === null) return null;
+  if ((rules.minTotal ?? 0) <= 0 && (input.quiz === null || input.project === null)) {
+    return null;
+  }
+  return input.total;
 }
 
 /** Generic grade-cell parser (project/quiz share the blank-or-number shape). */

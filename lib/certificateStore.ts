@@ -76,18 +76,20 @@ async function readCertificateRows(spreadsheetId: string): Promise<string[][]> {
   }
 }
 
-export async function fetchAllCertificates(): Promise<Certificate[]> {
+export async function fetchAllCertificates(throwOnError = false): Promise<Certificate[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
+  } catch (error) {
     console.error("SETTINGS_SPREADSHEET_ID missing");
+    if (throwOnError) throw error;
     return [];
   }
   try {
     return parseCertificateRows(await readCertificateRows(spreadsheetId));
   } catch (error) {
     console.error("Error getting certificates:", error);
+    if (throwOnError) throw error;
     return [];
   }
 }

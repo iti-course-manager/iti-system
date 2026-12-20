@@ -48,6 +48,25 @@ describe("findStudentRegistration — National ID link (own data only)", () => {
     expect(findStudentRegistration(H, rows, "29999999999999", "01012345678")).toBeNull();
     expect(findStudentRegistration(H, rows, "", "")).toBeNull();
   });
+
+  it("blocks phone-only login when another row on the same phone has a National ID", () => {
+    const mixed = [
+      ["t", "a", "WithID", "WithID", "29812345678901", "01055555555", "U", "F", "", "Python"],
+      ["t", "a", "LegacyBlankID", "LegacyBlankID", "", "01055555555", "U", "F", "", "SQL"],
+    ];
+    expect(findStudentRegistration(H, mixed, "", "01055555555")).toBeNull();
+    expect(findStudentRegistration(H, mixed, "29812345678901", "01055555555")?.name).toBe("WithID");
+  });
+
+  it("blocks ID-only bypass when an older blank-phone row exists alongside a phone-recorded row", () => {
+    const mixedPhones = [
+      ["t", "a", "OldBlankPhone", "OldBlankPhone", "29812345678901", "", "U", "F", "", "Python"],
+      ["t", "a", "NewWithPhone", "NewWithPhone", "29812345678901", "01055555555", "U", "F", "", "SQL"],
+    ];
+    expect(findStudentRegistration(H, mixedPhones, "29812345678901", "")).toBeNull();
+    expect(findStudentRegistration(H, mixedPhones, "29812345678901", "01099999999")).toBeNull();
+    expect(findStudentRegistration(H, mixedPhones, "29812345678901", "01055555555")?.name).toBe("NewWithPhone");
+  });
 });
 
 describe("student session — separate from staff auth", () => {

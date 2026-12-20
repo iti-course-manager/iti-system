@@ -53,7 +53,7 @@ export function RegistrationTrends({
                   <stop offset="100%" stopColor="#e11d48" stopOpacity={0.04} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="4 4" stroke="#232329" />
+              <CartesianGrid strokeDasharray="4 4" stroke="var(--border-subtle)" />
               <XAxis dataKey="label" stroke="#8e8e99" fontSize={11} tickLine={false} axisLine={false} />
               <YAxis stroke="#8e8e99" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip content={<HudTooltip />} cursor={{ stroke: "#e11d48", strokeOpacity: 0.3 }} />
@@ -90,10 +90,10 @@ export function RegistrationTrends({
                   <stop offset="100%" stopColor="#fb7185" />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="4 4" stroke="#232329" horizontal={false} />
-              <XAxis type="number" stroke="#8e8e99" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
-              <YAxis dataKey="course" type="category" stroke="#8e8e99" fontSize={11} width={130} tickLine={false} axisLine={false} />
-              <Tooltip content={<HudTooltip />} cursor={{ fill: "rgb(255 255 255 / 0.04)" }} />
+              <CartesianGrid strokeDasharray="4 4" stroke="var(--border-subtle)" horizontal={false} />
+              <XAxis type="number" stroke="var(--muted)" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+              <YAxis dataKey="course" type="category" stroke="var(--muted)" fontSize={11} width={130} tickLine={false} axisLine={false} />
+              <Tooltip content={<HudTooltip />} cursor={{ fill: "var(--border-subtle)" }} />
               <Bar
                 dataKey="applied"
                 name="Applied"

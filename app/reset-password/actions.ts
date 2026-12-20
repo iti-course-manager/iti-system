@@ -1,8 +1,10 @@
 "use server";
 
 import { createHash, timingSafeEqual } from "node:crypto";
+import { headers } from "next/headers";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { revalidateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 
@@ -15,6 +17,13 @@ function tokensMatch(a: string, b: string): boolean {
 
 export async function resetPasswordAction(token: string, newPasswordPlain: string) {
   try {
+    const reqHeaders = await headers();
+    const ip = getClientIpFromHeaders(reqHeaders);
+    const limit = checkRateLimit(`reset-pw:ip:${ip}`, 10, 15 * 60_000);
+    if (!limit.allowed) {
+      return { success: false, error: "Too many reset attempts. Please try again later." };
+    }
+
     const cleanToken = String(token || "").trim();
     if (!cleanToken) {
       return { success: false, error: "Invalid or expired token." };
@@ -42,30 +51,27 @@ export async function resetPasswordAction(token: string, newPasswordPlain: strin
     // Hash new password
     const hashedPassword = await bcrypt.hash(newPasswordPlain, 10);
     
-    // Update spreadsheet: password in col B, clear token in col E and expiry in col F
+    // Update spreadsheet atomically: password in col B, clear token in col E and expiry in col F
     const spreadsheetId = getSettingsSpreadsheetId();
     
     const sheets = await getAuthClient();
     const rowToUpdate = user.rowIndex + 1; // +1 for 1-based indexing
     
-    // 1. Update Password (B)
-    await sheets.spreadsheets.values.update({
+    await sheets.spreadsheets.values.batchUpdate({
       spreadsheetId,
-      range: `'SystemUsers'!B${rowToUpdate}:B${rowToUpdate}`,
-      valueInputOption: "USER_ENTERED",
       requestBody: {
-        values: [[hashedPassword]]
-      }
-    });
-    
-    // 2. Clear Token and Expiry (E, F)
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [["", ""]]
-      }
+        valueInputOption: "RAW",
+        data: [
+          {
+            range: `'SystemUsers'!B${rowToUpdate}:B${rowToUpdate}`,
+            values: [[hashedPassword]],
+          },
+          {
+            range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
+            values: [["", ""]],
+          },
+        ],
+      },
     });
     
     invalidateUsersCache();

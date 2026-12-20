@@ -107,18 +107,19 @@ export async function startExamForApplicantAction(input: {
     const startedAt = new Date(startedAtMs).toISOString();
     const deadlineAt = new Date(deadlineAtMs).toISOString();
 
-    const randomized = randomizeExamQuestions(
-      activeQuestions.map((q) => ({
-        questionId: q.questionId,
-        text: q.text,
-        type: q.type,
-        points: q.points,
-        blanksCount: q.blanks.length,
-        options: q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctOptionIndex })),
-        correctOptionIndex: q.correctOptionIndex,
-      })),
-      seed,
-    );
+    const preparedQuestions = activeQuestions.map((q) => ({
+      questionId: q.questionId,
+      text: q.text,
+      type: q.type,
+      points: q.points,
+      blanksCount: q.blanks.length,
+      options: q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctOptionIndex })),
+      correctOptionIndex: q.correctOptionIndex,
+    }));
+    const randomized =
+      quiz.randomize === false
+        ? preparedQuestions
+        : randomizeExamQuestions(preparedQuestions, seed);
     const maxScore = activeQuestions.reduce((s, q) => s + q.points, 0);
 
     const saved = await appendExamAttempt({
@@ -245,6 +246,19 @@ export async function submitExamAttemptAction(input: {
     return { success: false, error: "Token does not match this attempt." };
   }
 
+  const globalForExamSubmit = globalThis as unknown as {
+    itiInFlightExamSubmissions?: Set<string>;
+  };
+  if (!globalForExamSubmit.itiInFlightExamSubmissions) {
+    globalForExamSubmit.itiInFlightExamSubmissions = new Set();
+  }
+  const inFlight = globalForExamSubmit.itiInFlightExamSubmissions;
+  if (inFlight.has(input.attemptId)) {
+    return { success: false, error: "Submission already in progress" };
+  }
+  inFlight.add(input.attemptId);
+
+  try {
   // 2. Load the stored attempt; reject duplicates / missing.
   const attempts = await getExamAttempts();
   const found = attempts.find((a) => a.attemptId === input.attemptId);
@@ -266,6 +280,7 @@ export async function submitExamAttemptAction(input: {
     .map((id, qi) => {
       const base = questionMap.get(id);
       if (!base) return null;
+      if (quiz.randomize === false) return base;
       const shuffled = shuffleAnswers(base.options, base.correctOptionIndex, `${payload.seed}:a:${id}:${qi}`);
       return {
         ...base,
@@ -283,7 +298,8 @@ export async function submitExamAttemptAction(input: {
     marksByQuestion[q.questionId] = q.points;
   }
 
-  const effectivePassMark = found.passMark > 0 ? found.passMark : quiz.passMark;
+  const effectivePassMark =
+    Number.isFinite(found.passMark) && found.passMark >= 0 ? found.passMark : quiz.passMark;
 
   const result = gradeExam({
     questions: quizQuestions,
@@ -320,9 +336,11 @@ export async function submitExamAttemptAction(input: {
     };
   });
 
+  const now = new Date().toISOString();
   const updated = await updateExamAttempt(input.attemptId, {
-    status: "submitted",
-    submittedAt: new Date().toISOString(),
+    status: result.needsReview ? "submitted" : "graded",
+    submittedAt: now,
+    ...(!result.needsReview ? { gradedBy: "system", gradedAt: now } : {}),
     score: result.score,
     maxScore: result.maxScore,
     passMark: effectivePassMark,
@@ -360,4 +378,7 @@ export async function submitExamAttemptAction(input: {
     verdict,
     needsReview: result.needsReview,
   };
+  } finally {
+    inFlight.delete(input.attemptId);
+  }
 }

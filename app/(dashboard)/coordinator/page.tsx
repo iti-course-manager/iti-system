@@ -20,11 +20,16 @@ export default async function CoordinatorDashboardPage() {
   const assigned = session.user.assignedRounds ?? [];
 
   const [overview, activity] = await Promise.all([
-    getDashboardOverview(assigned.length > 0 ? assigned : []),
+    getDashboardOverview(assigned.length > 0 ? assigned : [], {
+      canViewContact: false,
+      viewerEmail: session.user.email || "",
+    }),
     getRecentActivity(15).catch(() => []),
   ]);
   const allowed = new Set(assigned);
-  const myActivity = activity.filter((e) => e.round && allowed.has(e.round));
+  const myActivity = activity
+    .filter((e) => e.round && allowed.has(e.round))
+    .map((e) => ({ ...e, actor: "" }));
   const activeRounds = overview.rounds.filter((r) => !r.finalized);
   const atRiskCount = activeRounds.reduce((sum, r) => sum + r.atRisk.length, 0);
 

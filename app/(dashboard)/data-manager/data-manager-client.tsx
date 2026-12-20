@@ -10,6 +10,12 @@ import { QuickFilterBar } from "./quick-filter-bar";
 import { PresetManager } from "./preset-manager";
 import { StudentNameButton } from "@/components/student/student-profile-modal";
 import {
+  ColumnResizeHandle,
+  ResetColumnWidthsButton,
+  useResizableColumns,
+  type ColumnDef,
+} from "@/components/ui/resizable-columns";
+import {
   MAX_PRESETS,
   countPresetRows,
   createPreset,
@@ -30,7 +36,6 @@ import {
   isColumnFilterActive,
   matchesRowSearch,
   opsForKind,
-  pinLeftOffset,
   uniqueColumnValues,
   type ColumnFilter,
   type ColumnFilterOp,
@@ -107,8 +112,39 @@ function AddRecordModal({
   };
 
   return (
-    <Dialog open={true} onClose={onClose} title={`Add New Record to ${activeTab}`} className="max-w-2xl">
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+    <Dialog
+      open={true}
+      busy={isPending}
+      onClose={() => {
+        if (!isPending) onClose();
+      }}
+      title={`Add New Record to ${activeTab}`}
+      className="max-w-2xl"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isPending}
+            className="btn-ghost-dark h-9 px-4"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isPending}
+            className="btn-blood h-9 px-6"
+          >
+            {isPending && (
+              <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            )}
+            Save Record
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
         {errorMsg && (
           <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300 animate-pop">
             {errorMsg}
@@ -133,25 +169,6 @@ function AddRecordModal({
             </div>
           ))}
         </div>
-      </div>
-      <div className="flex justify-end gap-3 border-t border-white/[0.06] bg-white/[0.02] p-4">
-        <button
-          onClick={onClose}
-          disabled={isPending}
-          className="btn-ghost-dark h-9 px-4"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={isPending}
-          className="btn-blood h-9 px-6"
-        >
-          {isPending && (
-            <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-          )}
-          Save Record
-        </button>
       </div>
     </Dialog>
   );
@@ -404,6 +421,7 @@ export function DataManagerClient({
   // User-controlled pinned (frozen) columns, per tab, persisted across
   // restarts. Nothing is pinned by default — not even Timestamp.
   const [pinnedCols, setPinnedCols] = useState<number[]>([]);
+  const pinnedLoadedTabRef = useRef<string | null>(null);
   useEffect(() => {
     try {
       const raw = localStorage.getItem(`dm-pinned:${activeTab}`);
@@ -415,8 +433,10 @@ export function DataManagerClient({
     } catch {
       setPinnedCols([]);
     }
+    pinnedLoadedTabRef.current = activeTab;
   }, [activeTab]);
   useEffect(() => {
+    if (pinnedLoadedTabRef.current !== activeTab) return;
     try {
       localStorage.setItem(`dm-pinned:${activeTab}`, JSON.stringify(pinnedCols));
     } catch {
@@ -428,6 +448,39 @@ export function DataManagerClient({
     setPinnedCols((prev) =>
       (prev.includes(col) ? prev.filter((c) => c !== col) : [...prev, col]).sort((a, b) => a - b),
     );
+  };
+
+  const dmColumns = useMemo<ColumnDef[]>(() => {
+    const cols: ColumnDef[] = [{ key: "row", defaultWidth: 68, minWidth: 56 }];
+    for (let i = 0; i < maxCols; i++) {
+      cols.push({ key: `col-${i}`, defaultWidth: 170, minWidth: 90 });
+    }
+    if (!isAnalyze && !readOnly) {
+      cols.push({ key: "actions", defaultWidth: 115, minWidth: 90 });
+    }
+    return cols;
+  }, [maxCols, isAnalyze, readOnly]);
+
+  const {
+    widths: dmWidths,
+    totalWidth: dmTotalWidth,
+    hasCustomWidths: dmHasCustomWidths,
+    activeKey: dmActiveKey,
+    startResize: dmStartResize,
+    stepResize: dmStepResize,
+    resetColumn: dmResetColumn,
+    resetAll: dmResetAll,
+    tableResizeProps: dmTableResizeProps,
+  } = useResizableColumns(`data-manager:${activeTab}`, dmColumns);
+
+  const pinLeftForCol = (colIdx: number): number | null => {
+    const pos = pinnedCols.indexOf(colIdx);
+    if (pos === -1) return null;
+    let offset = dmWidths.row ?? 68;
+    for (let i = 0; i < pos; i++) {
+      offset += dmWidths[`col-${pinnedCols[i]}`] ?? 170;
+    }
+    return offset;
   };
 
   // Close the open filter popover on outside click or Escape.
@@ -455,6 +508,7 @@ export function DataManagerClient({
   );
 
   const [filtersHydrated, setFiltersHydrated] = useState(false);
+  const filtersLoadedTabRef = useRef<string | null>(null);
   // A preset applied across tabs wins over the session snapshot restore.
   const pendingPresetRef = useRef<FilterPreset | null>(null);
   // Restore the saved filter/search snapshot on mount + tab switch.
@@ -470,11 +524,12 @@ export function DataManagerClient({
       setRowQuery(saved?.rowQuery ?? "");
     }
     setOpenFilterCol(null);
+    filtersLoadedTabRef.current = activeTab;
     setFiltersHydrated(true);
   }, [activeTab]);
-  // Persist snapshots (skipped until the restore above has run once).
+  // Persist snapshots (skipped until the restore above has run for this tab).
   useEffect(() => {
-    if (!filtersHydrated) return;
+    if (!filtersHydrated || filtersLoadedTabRef.current !== activeTab) return;
     persistTabFilters(activeTab, { filters: columnFilters, rowQuery });
   }, [activeTab, columnFilters, rowQuery, filtersHydrated]);
 
@@ -518,12 +573,31 @@ export function DataManagerClient({
   // Interview-style quick dimensions auto-mapped from header names.
   const dimensions = useMemo(() => detectQuickDimensions(headers), [headers]);
 
-  // Phone column powers click-to-profile on the first column (same header
-  // rule as the allocator/round readers; absent → names stay plain text).
+  // Phone/Name/NationalID columns power click-to-profile on the actual Name column
+  // (never column 0 when column 0 is Timestamp).
   const phoneColIdx = useMemo(
-    () => headers.findIndex((h) => String(h).toLowerCase().includes("phone")),
+    () => headers.findIndex((h) => /phone|mobile|الهاتف/i.test(String(h))),
     [headers],
   );
+  const nationalIdColIdx = useMemo(
+    () =>
+      headers.findIndex((h) => {
+        const l = String(h).toLowerCase().trim();
+        return l === "id" || l.includes("national") || l.includes("الرقم القومي");
+      }),
+    [headers],
+  );
+  const nameColIdx = useMemo(() => {
+    const idx = headers.findIndex((h) => {
+      const l = String(h).toLowerCase().trim();
+      return l.includes("name") || l.includes("الاسم");
+    });
+    if (idx !== -1) return idx;
+    if (phoneColIdx !== -1 && headers.length > 3 && /time|date|تاريخ/i.test(String(headers[0] ?? ""))) {
+      return 3;
+    }
+    return -1;
+  }, [headers, phoneColIdx]);
 
   // Named presets live in localStorage (survive restarts). Guarded so the
   // initial empty state never wipes a stored list.
@@ -613,47 +687,57 @@ export function DataManagerClient({
   };
 
   const saveEdit = async (row: RowData) => {
-    if (readOnly) return; // P6: read-only tab (server re-enforces)
+    if (readOnly || isProcessing) return; // P6: read-only tab (server re-enforces)
     setIsProcessing(true);
     setErrorMsg(null);
-    const res = await updateRowAction(activeTab, row.sheetRowNumber, editBuffer);
-    if (res.success) {
-      patchActiveRows((prev) => prev.map(r => r.id === row.id ? { ...r, data: editBuffer } : r));
-      setEditingRowId(null);
-    } else {
-      setErrorMsg(res.error || "Failed to update row");
+    try {
+      const res = await updateRowAction(activeTab, row.sheetRowNumber, editBuffer);
+      if (res.success) {
+        patchActiveRows((prev) => prev.map(r => r.id === row.id ? { ...r, data: editBuffer } : r));
+        setEditingRowId(null);
+      } else {
+        setErrorMsg(res.error || "Failed to update row");
+      }
+    } catch {
+      setErrorMsg("Network error while updating row.");
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   const deleteRow = async (row: RowData) => {
-    if (readOnly) return; // P6: read-only tab
+    if (readOnly || isProcessing) return; // P6: read-only tab
     // P6 DANGER ZONE: explicit destructive confirmation.
     if (!confirm("⚠ Danger zone: permanently delete this row? This cannot be undone.")) return;
     setIsProcessing(true);
     setErrorMsg(null);
 
-    // Google Sheets API deleteDimension is 0-indexed for startIndex.
-    // E.g., sheet row 1 is index 0. So startIndex = sheetRowNumber - 1.
-    const res = await deleteRowAction(activeTab, active.sheetId, row.sheetRowNumber - 1);
+    try {
+      // Google Sheets API deleteDimension is 0-indexed for startIndex.
+      // E.g., sheet row 1 is index 0. So startIndex = sheetRowNumber - 1.
+      const res = await deleteRowAction(activeTab, active.sheetId, row.sheetRowNumber - 1);
 
-    if (res.success) {
-      // Re-map all sheetRowNumbers for the rows AFTER this one,
-      // because they literally shift up in the actual Google Sheet.
-      // Resolved by id (not visible index) so filtered views stay correct.
-      const deletedNumber = row.sheetRowNumber;
-      patchActiveRows((prev) =>
-        prev
-          .filter((r) => r.id !== row.id)
-          .map((r) =>
-            r.sheetRowNumber > deletedNumber ? { ...r, sheetRowNumber: r.sheetRowNumber - 1 } : r,
-          ),
-      );
-      if (editingRowId === row.id) cancelEdit();
-    } else {
-      setErrorMsg(res.error || "Failed to delete row");
+      if (res.success) {
+        // Re-map all sheetRowNumbers for the rows AFTER this one,
+        // because they literally shift up in the actual Google Sheet.
+        // Resolved by id (not visible index) so filtered views stay correct.
+        const deletedNumber = row.sheetRowNumber;
+        patchActiveRows((prev) =>
+          prev
+            .filter((r) => r.id !== row.id)
+            .map((r) =>
+              r.sheetRowNumber > deletedNumber ? { ...r, sheetRowNumber: r.sheetRowNumber - 1 } : r,
+            ),
+        );
+        if (editingRowId === row.id) cancelEdit();
+      } else {
+        setErrorMsg(res.error || "Failed to delete row");
+      }
+    } catch {
+      setErrorMsg("Network error while deleting row.");
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -721,6 +805,7 @@ export function DataManagerClient({
                 + Add New Record
               </button>
             )}
+            <ResetColumnWidthsButton show={dmHasCustomWidths} onReset={dmResetAll} />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
@@ -806,24 +891,38 @@ export function DataManagerClient({
       )}
 
       <div className="glass-panel animate-rise overflow-hidden" style={{ animationDelay: "60ms" }}>
-        <div className="relative max-h-[70vh] w-full overflow-x-auto overflow-y-auto">
-          <table className="table-shell whitespace-nowrap text-left">
+        <div className="relative max-h-[70vh] min-h-[320px] w-full overflow-x-auto overflow-y-auto">
+          <table
+            {...dmTableResizeProps}
+            data-resizable-managed="true"
+            className="table-shell table-fixed whitespace-nowrap text-left"
+            style={{ width: dmTotalWidth, minWidth: "100%" }}
+          >
+            <colgroup>
+              {dmColumns.map((col) => (
+                <col key={col.key} style={{ width: dmWidths[col.key] }} />
+              ))}
+            </colgroup>
             <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-solid)]/95 text-xs uppercase text-zinc-500 shadow-sm backdrop-blur-xl">
               <tr>
-                <th className="sticky left-0 z-20 w-16 min-w-16 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-center font-semibold">Row</th>
+                <th className="sticky left-0 z-20 border-r border-white/[0.08] bg-[var(--panel-solid)] px-3 py-3 text-center font-semibold">
+                  <span className="block truncate">Row</span>
+                  <ColumnResizeHandle colKey="row" label="Row" active={dmActiveKey === "row"} onStartResize={dmStartResize} onReset={dmResetColumn} onStep={dmStepResize} />
+                </th>
                 {Array.from({ length: maxCols }).map((_, i) => {
                   const label = headerLabel(i);
                   const active = activeColumnFilters.find((f) => f.col === i);
-                  const pinLeft = pinLeftOffset(i, pinnedCols);
+                  const pinLeft = pinLeftForCol(i);
                   const pinned = pinLeft !== null;
+                  const colKey = `col-${i}`;
                   return (
                     <th
                       key={i}
                       style={pinned ? { left: pinLeft } : undefined}
-                      className={`${pinned ? "sticky z-20 w-[160px] min-w-[160px] max-w-[160px] border-r border-white/[0.08] bg-[var(--panel-solid)]" : "bg-[var(--panel-solid)]/95"} px-4 py-3 font-semibold`}
+                      className={`${pinned ? "sticky z-20 border-r border-white/[0.08] bg-[var(--panel-solid)]" : "relative bg-[var(--panel-solid)]/95"} px-4 py-3 font-semibold`}
                     >
-                      <span className={`inline-flex items-center gap-1 ${pinned ? "max-w-[140px]" : "max-w-[220px]"}`}>
-                        <span className="truncate" title={label}>{label}</span>
+                      <span className="inline-flex w-full min-w-0 items-center gap-1 pr-2">
+                        <span className="min-w-0 flex-1 truncate" title={label}>{label}</span>
                         <button
                           type="button"
                           data-filter-popover
@@ -836,6 +935,7 @@ export function DataManagerClient({
                           <Filter className="h-3.5 w-3.5" />
                         </button>
                       </span>
+                      <ColumnResizeHandle colKey={colKey} label={label} active={dmActiveKey === colKey} onStartResize={dmStartResize} onReset={dmResetColumn} onStep={dmStepResize} />
                       {openFilterCol === i && (
                         <ColumnFilterPopover
                           key={i}
@@ -853,7 +953,10 @@ export function DataManagerClient({
                   );
                 })}
                 {!isAnalyze && !readOnly && (
-                  <th className="sticky right-0 z-30 border-l border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-right font-semibold shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.35)]">Actions</th>
+                  <th className="sticky right-0 z-30 border-l border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-right font-semibold shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.35)]">
+                    <span className="block truncate">Actions</span>
+                    <ColumnResizeHandle colKey="actions" label="Actions" active={dmActiveKey === "actions"} onStartResize={dmStartResize} onReset={dmResetColumn} onStep={dmStepResize} />
+                  </th>
                 )}
               </tr>
             </thead>
@@ -863,16 +966,16 @@ export function DataManagerClient({
                 const isEditing = editingRowId === row.id && !isAnalyze;
                 return (
                   <tr key={row.id} className={`row-glow border-b border-white/[0.05] transition-colors duration-150 last:border-0 ${isEditing ? "bg-rose-950/20" : "hover:bg-white/[0.03]"}`}>
-                    <td className="sticky left-0 z-10 w-16 min-w-16 border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-center font-mono text-zinc-600">{row.sheetRowNumber}</td>
+                    <td className="sticky left-0 z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-3 py-3 text-center font-mono text-zinc-600">{row.sheetRowNumber}</td>
 
                     {Array.from({ length: maxCols }).map((_, colIdx) => {
-                      const pinLeft = pinLeftOffset(colIdx, pinnedCols);
+                      const pinLeft = pinLeftForCol(colIdx);
                       const pinned = pinLeft !== null;
                       return (
                       <td
                         key={colIdx}
                         style={pinned ? { left: pinLeft } : undefined}
-                        className={`${pinned ? "sticky z-10 w-[160px] min-w-[160px] max-w-[160px] border-r border-white/[0.08] bg-[var(--panel-solid)]" : ""} px-4 py-3 text-zinc-300`}
+                        className={`${pinned ? "sticky z-10 border-r border-white/[0.08] bg-[var(--panel-solid)]" : ""} overflow-hidden px-4 py-3 text-zinc-300`}
                       >
                         {isEditing ? (
                           <input
@@ -883,16 +986,17 @@ export function DataManagerClient({
                               newBuf[colIdx] = e.target.value;
                               setEditBuffer(newBuf);
                             }}
-                            className="w-full min-w-[120px] rounded-lg border border-itiAccent/40 bg-black/60 px-2 py-1 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-700 focus:border-itiAccent"
+                            className="w-full min-w-0 rounded-lg border border-itiAccent/40 bg-black/60 px-2 py-1 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-700 focus:border-itiAccent"
                           />
-                        ) : colIdx === 0 && phoneColIdx !== -1 ? (
+                        ) : colIdx === nameColIdx && nameColIdx !== -1 && (phoneColIdx !== -1 || nationalIdColIdx !== -1) ? (
                           <StudentNameButton
                             name={row.data[colIdx] || "—"}
-                            phone={row.data[phoneColIdx] || ""}
-                            className={`${pinned ? "max-w-[140px]" : "max-w-[200px]"} text-zinc-300`}
+                            phone={phoneColIdx !== -1 ? row.data[phoneColIdx] || "" : ""}
+                            nationalId={nationalIdColIdx !== -1 ? row.data[nationalIdColIdx] || "" : undefined}
+                            className="w-full min-w-0 text-zinc-300"
                           />
                         ) : (
-                          <div className={`${pinned ? "max-w-[140px]" : "max-w-[200px]"} truncate`} title={row.data[colIdx]}>
+                          <div className="w-full min-w-0 truncate" title={row.data[colIdx]}>
                             {row.data[colIdx]}
                           </div>
                         )}
@@ -901,7 +1005,7 @@ export function DataManagerClient({
                     })}
 
                     {!isAnalyze && !readOnly && (
-                    <td className="sticky right-0 border-l border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.25)]">
+                    <td className="sticky right-0 z-10 border-l border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.25)]">
                       <div className="flex items-center justify-end gap-2">
                         {isEditing ? (
                           <>
@@ -924,7 +1028,7 @@ export function DataManagerClient({
               })}
               {filteredRows.length === 0 && (
                 <tr>
-                  <td colSpan={isAnalyze ? maxCols + 1 : maxCols + 2}>
+                  <td colSpan={dmColumns.length}>
                     <EmptyState
                       icon={Database}
                       title={dataRows.length === 0 ? "No records found in this sheet tab." : "No rows match the current filters."}

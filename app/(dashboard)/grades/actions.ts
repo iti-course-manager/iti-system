@@ -1,13 +1,14 @@
 "use server";
 
-import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, readCourseSheet, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, invalidateRegistrationHeadersCache, readCourseSheet, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { signStudentProfileToken } from "@/lib/studentProfileToken";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { buildGradeRoundData } from "@/lib/roundData";
 import { getStudentStatus } from "@/lib/classroomStatus";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
 import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
 import { computeWeightedTotal, validateWeights, type GradeWeights } from "@/lib/grading";
-import { invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
+import { getFinalizedRounds, invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
 import { getRequiredSession } from "@/lib/session";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 import { logActivity } from "@/lib/activityLogStore";
@@ -35,6 +36,7 @@ async function resolveFinalStatusColumn(sheetId: string, sheets: Awaited<ReturnT
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [["Final Status"]] },
   });
+  invalidateRegistrationHeadersCache(sheetId, "Form_Responses_1");
   return colIndex;
 }
 
@@ -141,6 +143,16 @@ export async function finalizeCourseSync(
     // sheet + RoundSettings rather than trusting the client-supplied `students` array.
     void students;
     const roundSettings = await getRoundSettings(activeRound);
+    if (
+      roundSettings.quizMin <= 0 &&
+      roundSettings.projectMin <= 0 &&
+      (roundSettings.minTotal ?? 0) <= 0
+    ) {
+      return {
+        success: false,
+        error: "Configure at least one passing threshold (Quiz, Project, or Minimum Total) before finalizing.",
+      };
+    }
     const serverSettings = {
       ...DEFAULT_SETTINGS,
       disqualifyAfterAbsences: roundSettings.maxAbsences,
@@ -213,7 +225,10 @@ export async function finalizeCourseSync(
       return { success: false, error: `Round "${activeRound}" is empty.` };
     }
     const roundHeaders = roundRows[0].map((h) => String(h || ""));
-    const roundPhoneIdx = roundHeaders.findIndex((h) => h.toLowerCase().trim().includes("phone"));
+    const roundPhoneIdx = roundHeaders.findIndex((h) => {
+      const l = h.toLowerCase().trim();
+      return l.includes("phone") || l.includes("mobile") || l.includes("الهاتف");
+    });
     if (roundPhoneIdx === -1) {
       return { success: false, error: `Round "${activeRound}" has no Phone column.` };
     }
@@ -234,16 +249,9 @@ export async function finalizeCourseSync(
       }
     }
 
-    // ── Merged writes, one batch per spreadsheet ──
-    if (staffEntries.length > 0) {
-      await sheets.spreadsheets.values.batchUpdate({
-        spreadsheetId: getSettingsSpreadsheetId(),
-        requestBody: {
-          valueInputOption: "USER_ENTERED",
-          data: staffEntries,
-        },
-      });
-    }
+    // ── Merged writes: write main sheet + sort + finalize tracking FIRST,
+    //    then revoke staff access LAST so a partial failure never locks staff out
+    //    of an unfinalized round. ──
     if (mainEntries.length > 0) {
       await sheets.spreadsheets.values.batchUpdate({
         spreadsheetId,
@@ -282,6 +290,17 @@ export async function finalizeCourseSync(
       finalizedBy: session.user.email || "",
       weights,
     });
+
+    // ── Revoke staff access last ──
+    if (staffEntries.length > 0) {
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: getSettingsSpreadsheetId(),
+        requestBody: {
+          valueInputOption: "USER_ENTERED",
+          data: staffEntries,
+        },
+      });
+    }
 
     revalidatePath("/grades");
     revalidatePath("/classroom");
@@ -423,7 +442,31 @@ export async function getRoundGradesAction(roundName: string) {
       disqualifyAfterAbsences: roundSettings.maxAbsences,
       disqualifyAfterMissedTasks: roundSettings.maxMissedTasks,
     };
-    const data = await buildGradeRoundData(spreadsheetId, roundName, settings, roundSettings);
+    const finalizedList = await getFinalizedRounds();
+    const finalizedEntry = finalizedList.find((f) => f.round === roundName);
+    const rawData = await buildGradeRoundData(
+      spreadsheetId,
+      roundName,
+      settings,
+      roundSettings,
+      finalizedEntry?.weights ?? null,
+    );
+    const data = isAdmin
+      ? rawData
+      : {
+          ...rawData,
+          students: rawData.students.map((s) => ({
+            ...s,
+            profileToken:
+              signStudentProfileToken({
+                nationalId: s.nationalId,
+                phone: s.phone,
+                viewerEmail: session.user.email,
+              }) || undefined,
+            phone: "",
+            nationalId: "",
+          })),
+        };
     return { success: true, data };
   } catch (error: unknown) {
     console.error("getRoundGrades error:", error);

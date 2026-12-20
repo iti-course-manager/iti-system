@@ -40,7 +40,10 @@ export default async function InstructorDashboardPage() {
 
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   const [overview, allAssignments, activity, allRows, headers] = await Promise.all([
-    getDashboardOverview(isAdmin ? null : assigned!.length > 0 ? assigned : []),
+    getDashboardOverview(
+      isAdmin ? null : assigned!.length > 0 ? assigned : [],
+      { canViewContact: isAdmin, viewerEmail: session.user.email || "" },
+    ),
     getInterviewAssignments().catch(() => []),
     getRecentActivity(15).catch(() => []),
     sheetId
@@ -54,7 +57,9 @@ export default async function InstructorDashboardPage() {
   const visibleRounds = new Set(isAdmin ? overview.rounds.map((r) => r.name) : (assigned ?? []));
   const myActivity = isAdmin
     ? activity
-    : activity.filter((e) => e.round && visibleRounds.has(e.round));
+    : activity
+        .filter((e) => e.round && visibleRounds.has(e.round))
+        .map((e) => ({ ...e, actor: "" }));
   const myAssignments = isAdmin
     ? allAssignments
     : getAssignmentsForInstructor(allAssignments, session.user.email || "");

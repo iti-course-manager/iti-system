@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASSROOM_RULES, getStudentStatus, isTaskMissing } from "@/lib/classroomStatus";
+import { CLASSROOM_RULES, computeEffectiveTotal, getStudentStatus, isTaskMissing } from "@/lib/classroomStatus";
 
 describe("getStudentStatus", () => {
   it("exposes the strict business thresholds", () => {
@@ -68,6 +68,21 @@ describe("getStudentStatus", () => {
     expect(getStudentStatus({ absences: 1, missingTasks: 2, quiz: null })).toBe("Active");
   });
 
+  it("supports quizMin <= 0 while still gating on projectMin and never auto-passes with all gates disabled", () => {
+    expect(
+      getStudentStatus(
+        { absences: 0, missingTasks: 0, quiz: null, project: 25 },
+        { maxAbsences: 2, maxMissedTasks: 3, quizMin: 0, projectMin: 20 },
+      ),
+    ).toBe("Pass");
+    expect(
+      getStudentStatus(
+        { absences: 0, missingTasks: 0, quiz: null, project: null },
+        { maxAbsences: 2, maxMissedTasks: 3, quizMin: 0, projectMin: 0, minTotal: 0 },
+      ),
+    ).toBe("Active");
+  });
+
   it("prefers Disqualified when both bars are crossed", () => {
     expect(getStudentStatus({ absences: 5, missingTasks: 5, quiz: 30 })).toBe("Disqualified");
   });
@@ -86,5 +101,34 @@ describe("isTaskMissing", () => {
     expect(isTaskMissing("Submitted")).toBe(false);
     expect(isTaskMissing("8")).toBe(false);
     expect(isTaskMissing("10")).toBe(false);
+  });
+});
+
+describe("computeEffectiveTotal", () => {
+  it("returns null when a required component is ungraded", () => {
+    expect(
+      computeEffectiveTotal({ quiz: null, project: 50, total: 50 }, { quizMin: 10, projectMin: 0, minTotal: 0 }),
+    ).toBeNull();
+    expect(
+      computeEffectiveTotal({ quiz: 20, project: null, total: 20 }, { quizMin: 0, projectMin: 20, minTotal: 0 }),
+    ).toBeNull();
+    expect(
+      computeEffectiveTotal({ quiz: 20, project: null, total: 20 }, { quizMin: 0, projectMin: 0, minTotal: 0 }),
+    ).toBeNull();
+  });
+
+  it("returns null on Day 1 when both quiz and project are ungraded even if minTotal > 0", () => {
+    expect(
+      computeEffectiveTotal({ quiz: null, project: null, total: 2 }, { quizMin: 0, projectMin: 0, minTotal: 60 }),
+    ).toBeNull();
+  });
+
+  it("returns total when required components are graded or minTotal gate is enabled", () => {
+    expect(
+      computeEffectiveTotal({ quiz: 20, project: 50, total: 70 }, { quizMin: 10, projectMin: 20, minTotal: 60 }),
+    ).toBe(70);
+    expect(
+      computeEffectiveTotal({ quiz: 20, project: null, total: 20 }, { quizMin: 0, projectMin: 0, minTotal: 60 }),
+    ).toBe(20);
   });
 });

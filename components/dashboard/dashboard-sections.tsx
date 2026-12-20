@@ -753,6 +753,7 @@ export function AtRiskTable({
               <StudentNameButton
                 name={s.name}
                 phone={s.phone ?? ""}
+                profileToken={s.profileToken}
                 className="truncate text-sm font-semibold text-zinc-100"
               />
               <p className="text-xs text-zinc-500">

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { syncAllFromDbToSheets } from "@/lib/db/migrate";
+import { migrateAllFromSheetsToDb } from "@/lib/db/migrate";
 
 export const dynamic = "force-dynamic";
 
@@ -35,20 +35,20 @@ export async function GET(req: Request): Promise<NextResponse> {
 
   syncInFlight = true;
   try {
-    const pushSummary = await syncAllFromDbToSheets();
-    const pushTotal = Object.values(pushSummary).reduce(
+    const pullSummary = await migrateAllFromSheetsToDb();
+    const pullTotal = Object.values(pullSummary).reduce(
       (s, c) => s + c.migrated,
       0
     );
-    const pushErrors = Object.entries(pushSummary)
+    const pullErrors = Object.entries(pullSummary)
       .filter(([, c]) => c.error)
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
 
     return NextResponse.json({
-      success: pushErrors.length === 0,
-      pushed: pushTotal,
-      errors: pushErrors || null,
+      success: pullErrors.length === 0,
+      pulled: pullTotal,
+      errors: pullErrors || null,
       ranAt: new Date().toISOString(),
     });
   } catch (error: unknown) {

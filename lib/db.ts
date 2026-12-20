@@ -6,9 +6,9 @@
  * JSON file on disk (`./data/iti.db.json` by default), backed up with
  * deployments.
  *
- * Single source of truth for all live reads/writes. Google Sheets becomes a
- * synchronized mirror (pushed manually or on the 2:00 AM job), never the
- * live read path.
+ * Local read/sync mirror of Google Sheets, which remains the live source of
+ * truth for all mutations. The mirror is refreshed from Sheets via the admin
+ * sync page or the 2:00 AM cron job; bulk DB→Sheets pushes are disabled.
  *
  * Server-only: imports `lokijs` + Node `fs`. Never import from client
  * components.
@@ -82,10 +82,21 @@ export async function getDb(dbPath?: string): Promise<Loki> {
 
   let db: Loki;
   if (existsSync(path)) {
-    // Load previously saved database from disk.
-    const serialized = readFileSync(path, "utf-8");
-    db = new Loki(path, { autoload: false, autosave: false });
-    db.loadJSON(serialized);
+    try {
+      const serialized = readFileSync(path, "utf-8");
+      db = new Loki(path, { autoload: false, autosave: false });
+      db.loadJSON(serialized);
+    } catch (error) {
+      console.error("Failed to load DB file, starting empty in memory:", error);
+      // Preserve the unreadable file instead of letting the next save
+      // overwrite it with an empty database.
+      try {
+        renameSync(path, `${path}.corrupt-${Date.now()}`);
+      } catch (renameError) {
+        console.error("Failed to preserve corrupt DB file:", renameError);
+      }
+      db = new Loki(path, { autoload: false, autosave: false });
+    }
   } else {
     db = new Loki(path, { autoload: false, autosave: false });
   }
@@ -104,19 +115,32 @@ export async function getDb(dbPath?: string): Promise<Loki> {
 /**
  * Persist the in-memory database to disk. Call after any batch of writes.
  */
+const globalForSave = globalThis as unknown as { __itiDbSaveChain?: Promise<void> };
+
 export async function saveDb(dbPath?: string): Promise<void> {
-  const db = await getDb(dbPath);
-  const path = resolveDbPath(dbPath);
-  ensureDir(path);
-  const serialized = db.serialize();
-  const tmpPath = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
-  try {
-    writeFileSync(tmpPath, serialized, "utf-8");
-    renameSync(tmpPath, path);
-  } catch (error) {
-    try { unlinkSync(tmpPath); } catch {}
-    throw error;
-  }
+  const prev = globalForSave.__itiDbSaveChain ?? Promise.resolve();
+  const next = prev
+    .catch(() => undefined)
+    .then(async () => {
+      const db = await getDb(dbPath);
+      const path = resolveDbPath(dbPath);
+      ensureDir(path);
+      const serialized = db.serialize();
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const tmpPath = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+        try {
+          writeFileSync(tmpPath, serialized, "utf-8");
+          renameSync(tmpPath, path);
+          return;
+        } catch (error) {
+          try { unlinkSync(tmpPath); } catch {}
+          if (attempt === 2) throw error;
+          await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+        }
+      }
+    });
+  globalForSave.__itiDbSaveChain = next.catch(() => undefined);
+  return next;
 }
 
 /**
@@ -158,12 +182,13 @@ export function scheduleAutosave(dbPath?: string, ms: number = 2000): void {
 }
 
 export async function closeDb(dbPath?: string): Promise<void> {
-  await saveDb(dbPath);
-  setLokiRef(null, null);
+  autosavePending = false;
   if (saveHandle) {
     clearTimeout(saveHandle);
     saveHandle = null;
   }
+  await saveDb(dbPath);
+  setLokiRef(null, null);
 }
 
 export type Db = Loki;
@@ -195,7 +220,8 @@ export const collectionNames: string[] = Object.keys(COLLECTIONS);
    ======================================================================== */
 
 export async function createInterviewAssignmentInDb(
-  assignment: Record<string, unknown>
+  assignment: Record<string, unknown>,
+  persist = true,
 ): Promise<void> {
   const col = await getCollection("interview_assignments");
   const existing = col.findOne({ id: assignment.id } as never);
@@ -204,11 +230,12 @@ export async function createInterviewAssignmentInDb(
   } else {
     col.insert(assignment);
   }
-  await saveDb();
+  if (persist) await saveDb();
 }
 
 export async function upsertRoundSettingInDb(
-  setting: Record<string, unknown>
+  setting: Record<string, unknown>,
+  persist = true,
 ): Promise<void> {
   const col = await getCollection("round_settings");
   const existing = col.findOne({ round: setting.round } as never);
@@ -217,11 +244,12 @@ export async function upsertRoundSettingInDb(
   } else {
     col.insert(setting);
   }
-  await saveDb();
+  if (persist) await saveDb();
 }
 
 export async function upsertCourseQuizInDb(
-  quiz: Record<string, unknown>
+  quiz: Record<string, unknown>,
+  persist = true,
 ): Promise<void> {
   const col = await getCollection("course_quizzes");
   const existing = col.findOne({ course: quiz.course } as never);
@@ -230,11 +258,12 @@ export async function upsertCourseQuizInDb(
   } else {
     col.insert(quiz);
   }
-  await saveDb();
+  if (persist) await saveDb();
 }
 
 export async function upsertExamAttemptInDb(
-  attempt: Record<string, unknown>
+  attempt: Record<string, unknown>,
+  persist = true,
 ): Promise<void> {
   const col = await getCollection("exam_attempts");
   const existing = col.findOne({ attemptId: attempt.attemptId } as never);
@@ -243,11 +272,12 @@ export async function upsertExamAttemptInDb(
   } else {
     col.insert(attempt);
   }
-  await saveDb();
+  if (persist) await saveDb();
 }
 
 export async function upsertCertificateInDb(
-  cert: Record<string, unknown>
+  cert: Record<string, unknown>,
+  persist = true,
 ): Promise<void> {
   const col = await getCollection("certificates");
   const existing = col.findOne({ certificateId: cert.certificateId } as never);
@@ -256,11 +286,12 @@ export async function upsertCertificateInDb(
   } else {
     col.insert(cert);
   }
-  await saveDb();
+  if (persist) await saveDb();
 }
 
 export async function upsertActivityLogInDb(
-  log: Record<string, unknown>
+  log: Record<string, unknown>,
+  persist = true,
 ): Promise<void> {
   const col = await getCollection("activity_log");
   // Activity log entries are append-only; deduplicate by (at, actor, action, round, detail).
@@ -274,7 +305,7 @@ export async function upsertActivityLogInDb(
   const existing = col.findOne(query as never);
   if (!existing) {
     col.insert(log);
-    await saveDb();
+    if (persist) await saveDb();
   }
 }
 

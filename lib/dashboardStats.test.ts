@@ -219,6 +219,7 @@ describe("computeDisqualificationBreakdown", () => {
       tasks: 1,
       quiz: 1,
       project: 1,
+      minTotal: 0,
       total: 3,
     });
   });
@@ -233,12 +234,27 @@ describe("computeDisqualificationBreakdown", () => {
     expect(breakdown.tasks).toBe(1);
   });
 
+  it("counts a minTotal failure once in total and once in minTotal", () => {
+    const rounds = [
+      { atRisk: [{ name: "D", reasons: ["total 30 below minimum 60"], codes: ["minTotal" as const] }] },
+    ];
+    expect(computeDisqualificationBreakdown(rounds)).toEqual({
+      absences: 0,
+      tasks: 0,
+      quiz: 0,
+      project: 0,
+      minTotal: 1,
+      total: 1,
+    });
+  });
+
   it("returns zeros for empty input", () => {
     expect(computeDisqualificationBreakdown([])).toEqual({
       absences: 0,
       tasks: 0,
       quiz: 0,
       project: 0,
+      minTotal: 0,
       total: 0,
     });
   });
@@ -435,6 +451,25 @@ describe("computeInterviewScoreboard", () => {
   it("reports null rates when nothing was triaged", () => {
     const board = computeInterviewScoreboard([row("python level 1", "")], headers, assignments);
     expect(board.assignments[0].passRate).toBeNull();
+  });
+
+  it("matches multi-select universities and faculties arrays", () => {
+    const multiAssignments = [
+      {
+        id: "a2",
+        course: "Introduction to Programming Using Python (Level 1)",
+        university: "Ain Shams University, Cairo University",
+        faculty: "Medicine, Engineering",
+        universities: ["Ain Shams University", "Cairo University"],
+        faculties: ["Medicine", "Engineering"],
+        startDate: "",
+        endDate: "",
+        instructors: ["i@x.com"],
+      },
+    ];
+    const board = computeInterviewScoreboard([row("python level 1", "Pass")], headers, multiAssignments);
+    expect(board.assignments[0]).toMatchObject({ scoped: 1, triaged: 1, pass: 1 });
+    expect(board.unattributed).toBe(0);
   });
 });
 

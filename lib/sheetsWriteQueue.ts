@@ -58,6 +58,7 @@ export function chunkEntries(entries: BatchEntry[], size: number): BatchEntry[][
 
 type JobRecord = JobStatus & {
   spreadsheetId: string;
+  persistedEntries: BatchEntry[];
   chunks: BatchEntry[][];
   chunkSize: number;
   invalidateTabs: string[];
@@ -145,7 +146,7 @@ function toPersisted(record: JobRecord): PersistedJob {
     createdBy: record.createdBy,
     updatedAt: record.updatedAt,
     createdAt: record.createdAt,
-    entries: record.chunks.flat(),
+    entries: record.persistedEntries,
     spreadsheetId: record.spreadsheetId,
     invalidateTabs: record.invalidateTabs,
     paceMs: record.paceMs,
@@ -211,16 +212,18 @@ function persistLedger(): void {
       // Windows file locks (AV scanners, concurrent readers) can transiently
       // fail the atomic rename — retry briefly instead of losing the flush.
       for (let attempt = 0; attempt < 3; attempt++) {
+        let tmp: string | null = null;
         try {
           pruneFinished();
           const payload = [...store().jobs.values()].map(toPersisted);
           const file = ledgerPath();
           await fs.mkdir(path.dirname(file), { recursive: true });
-          const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+          tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
           await fs.writeFile(tmp, JSON.stringify(payload), "utf8");
           await fs.rename(tmp, file);
           return;
         } catch {
+          if (tmp) await fs.unlink(tmp).catch(() => undefined);
           if (attempt < 2) await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
         }
       }
@@ -257,6 +260,7 @@ function ensureLedgerLoaded(): void {
     s.jobs.set(entry.id, {
       ...entry,
       spreadsheetId: entry.spreadsheetId ?? "",
+      persistedEntries: entry.entries ?? [],
       chunks: [],
       chunkSize: entry.chunkSize ?? WRITE_CHUNK_SIZE,
       invalidateTabs: entry.invalidateTabs ?? [],
@@ -267,19 +271,24 @@ function ensureLedgerLoaded(): void {
   // flushed entries, so the remainder starts exactly where the crash left
   // off; rewrites are idempotent, so replaying is always safe.
   const ordered = [...resume].sort((a, b) => a.createdAt - b.createdAt);
+  let dirty = orphaned.length > 0;
   for (const entry of ordered) {
-    const remaining = (entry.entries ?? []).slice(entry.done);
+    const fullEntries = entry.entries ?? [];
+    const remaining = fullEntries.slice(entry.done);
     if (remaining.length === 0) {
-      // Everything had flushed before the crash; treat as done.
+      // Everything had flushed before the crash; invalidate caches and treat as done.
+      for (const tab of entry.invalidateTabs ?? []) invalidateTabCache(tab);
       s.jobs.set(entry.id, {
         ...entry,
         status: "done",
+        persistedEntries: fullEntries,
         chunks: [],
         chunkSize: entry.chunkSize ?? WRITE_CHUNK_SIZE,
         spreadsheetId: entry.spreadsheetId ?? "",
         invalidateTabs: entry.invalidateTabs ?? [],
         paceMs: entry.paceMs ?? WRITE_PACE_MS,
       });
+      dirty = true;
       continue;
     }
     const record: JobRecord = {
@@ -289,6 +298,7 @@ function ensureLedgerLoaded(): void {
       error: undefined,
       updatedAt: now,
       spreadsheetId: entry.spreadsheetId ?? "",
+      persistedEntries: fullEntries,
       chunks: chunkEntries(remaining, entry.chunkSize ?? WRITE_CHUNK_SIZE),
       chunkSize: entry.chunkSize ?? WRITE_CHUNK_SIZE,
       invalidateTabs: entry.invalidateTabs ?? [],
@@ -297,6 +307,7 @@ function ensureLedgerLoaded(): void {
     s.jobs.set(entry.id, record);
     s.tail = s.tail.then(() => runJob(record)).catch(() => undefined);
   }
+  if (dirty) persistLedger();
 }
 
 function snapshot(record: JobRecord): JobStatus {
@@ -375,6 +386,7 @@ async function runJob(record: JobRecord): Promise<void> {
     emitDashboardUpdate("write-job");
   } catch (error: unknown) {
     for (const tab of record.invalidateTabs) invalidateTabCache(tab);
+    record.failed = Math.max(0, record.total - record.done);
     record.status = "failed";
     record.error = error instanceof Error ? error.message : "Write job failed";
     record.updatedAt = Date.now();
@@ -412,6 +424,7 @@ export function enqueueBatchJob(opts: {
     createdBy: opts.createdBy,
     updatedAt: Date.now(),
     spreadsheetId: opts.spreadsheetId,
+    persistedEntries: [...opts.entries],
     chunks: chunkEntries(opts.entries, opts.chunkSize ?? WRITE_CHUNK_SIZE),
     chunkSize: opts.chunkSize ?? WRITE_CHUNK_SIZE,
     invalidateTabs: opts.invalidateTabs ?? [],

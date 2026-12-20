@@ -174,4 +174,30 @@ describe("lib/db", () => {
     const oneObj = one as { role: string };
     expect(oneObj.role).toBe("instructor");
   });
+
+  it("preserves a corrupt DB file instead of silently overwriting it", async () => {
+    const fs = await import("node:fs");
+    const corruptDir = mkdtempSync(join(tmpdir(), "iti-db-corrupt-"));
+    const corruptPath = join(corruptDir, "iti.db.json");
+    fs.writeFileSync(corruptPath, "{ not valid lokijs json", "utf-8");
+
+    try {
+      const db = await getDb(corruptPath);
+      expect(db).toBeDefined();
+
+      // The corrupt file must be renamed aside (never left in place to be
+      // clobbered by the next save) and its content kept intact.
+      expect(fs.existsSync(corruptPath)).toBe(false);
+      const preserved = fs
+        .readdirSync(corruptDir)
+        .filter((f) => f.startsWith("iti.db.json.corrupt-"));
+      expect(preserved.length).toBe(1);
+      const content = fs.readFileSync(join(corruptDir, preserved[0]!), "utf-8");
+      expect(content).toContain("{ not valid lokijs json");
+
+      await closeDb(corruptPath);
+    } finally {
+      rmSync(corruptDir, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
 });

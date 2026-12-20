@@ -40,6 +40,8 @@ export function ClassroomManager({
   staffRoster: StaffRosterMember[];
   initialRoundSettings: RoundSettings;
 }) {
+  const [deletedRounds, setDeletedRounds] = useState<string[]>([]);
+  const roundList = rounds.filter((r) => !deletedRounds.includes(r));
   const [store, setStore] = useState<Record<string, ClassroomRoundData>>({
     [initialRound]: initialRoundData,
   });
@@ -138,7 +140,8 @@ export function ClassroomManager({
       delete next[round];
       return next;
     });
-    const remaining = rounds.filter((r) => r !== round);
+    setDeletedRounds((prev) => (prev.includes(round) ? prev : [...prev, round]));
+    const remaining = roundList.filter((r) => r !== round);
     const nextRound = remaining[0] || "";
     if (nextRound && nextRound !== selectedRoundRef.current) {
       selectedRoundRef.current = nextRound;
@@ -146,6 +149,10 @@ export function ClassroomManager({
       if (typeof window !== "undefined") {
         window.history.replaceState(null, "", `?round=${encodeURIComponent(nextRound)}`);
       }
+      void ensureRound(nextRound, true, true);
+    } else if (!nextRound) {
+      selectedRoundRef.current = "";
+      setSelectedRound("");
     }
   };
 
@@ -165,7 +172,7 @@ export function ClassroomManager({
   const assignedStaff = staffRoster.filter((u) => u.assignedRounds.includes(selectedRound));
 
   return (
-    <div className="cascade-children space-y-4">
+    <div className="space-y-4">
       <div className="glass-panel hud-brackets mesh-crimson animate-rise p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -178,12 +185,12 @@ export function ClassroomManager({
                 id="round-select"
                 aria-label="Active Round"
                 value={selectedRound}
-                disabled={rounds.length <= 1}
+                disabled={roundList.length <= 1}
                 onChange={(e) => switchRound(e.target.value)}
                 className="field-dark focus:field-dark-focus w-auto min-w-[220px] py-2 font-semibold disabled:opacity-50"
               >
                 <option value="" disabled>Select a round</option>
-                {rounds.map((r) => (
+                {roundList.map((r) => (
                   <option key={r} value={r}>{r}</option>
                 ))}
               </select>
@@ -226,17 +233,17 @@ export function ClassroomManager({
         {assignedStaff.length > 0 ? (
           <>
             <div className="flex -space-x-2">
-              {assignedStaff.slice(0, 8).map((s) => (
-                <span key={s.email} className="ring-2 ring-black/60 rounded-xl" title={`${s.name} (${s.role})`}>
-                  <UserAvatar src={s.avatar} name={s.name} email={s.email} size="xs" />
+              {assignedStaff.slice(0, 8).map((s, idx) => (
+                <span key={`${s.email || s.name}-${s.role}-${idx}`} className="ring-2 ring-[var(--panel)] rounded-xl" title={`${s.name} (${s.role})`}>
+                  <UserAvatar src={s.avatar || null} name={s.name} email={s.email || undefined} size="xs" />
                 </span>
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              {assignedStaff.map((s) => (
+              {assignedStaff.map((s, idx) => (
                 <span
-                  key={s.email}
-                  title={s.email}
+                  key={`${s.email || s.name}-${s.role}-${idx}`}
+                  title={s.email || s.name}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-150 hover:scale-[1.03] ${ROLE_PILL[s.role] || "border-white/10 bg-white/[0.04] text-zinc-300"}`}
                 >
                   {s.name}

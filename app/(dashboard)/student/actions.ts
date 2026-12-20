@@ -13,6 +13,7 @@ import { getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/inte
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
 import {
+  computeEffectiveTotal,
   getStudentStatus,
   isAbsence,
   isTaskMissing,
@@ -21,6 +22,7 @@ import {
 import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { getCertificatesForStudent } from "@/lib/certificateStore";
+import { signStudentProfileToken, verifyStudentProfileToken } from "@/lib/studentProfileToken";
 import {
   buildStudentCareer,
   matchStudentCareer,
@@ -38,6 +40,8 @@ export type StudentCareerResult =
       found: boolean;
       /** Server-derived permission flag; the UI never decides certificate rights. */
       canIssueCertificates: boolean;
+      /** Opaque token for linking to `/students/[token]` without leaking PII. */
+      profileToken?: string;
     }
   | { success: false; error: string };
 
@@ -58,20 +62,36 @@ function findHeader(headers: string[], predicate: (h: string) => boolean): numbe
  * quota involved). Scope is enforced here, never in the UI: staff only ever
  * receive rounds in their assignedRounds and applications inside their own
  * interview-assignment scope; contact columns only go to roles that may see
- * them in the tables (everyone except instructors).
+ * them in the tables (admins and system admins).
  */
 export async function getStudentCareerAction(
   rawPhone: string,
   rawNationalId?: string,
+  rawProfileToken?: string,
 ): Promise<StudentCareerResult> {
   const session = await getRequiredSession();
   const role = session.user.role;
   const isAdmin = role === "admin" || role === "system_admin";
   const isStaff = role === "instructor" || role === "coordinator";
-  const canViewContact = role !== "instructor";
+  const canViewContact = isAdmin;
 
-  const phone = normalizeCareerPhone(rawPhone);
-  const nationalId = normalizeCareerNationalId(rawNationalId);
+  let phone = isAdmin ? normalizeCareerPhone(rawPhone) : "";
+  let nationalId = isAdmin ? normalizeCareerNationalId(rawNationalId) : "";
+  if (rawProfileToken) {
+    const verified = verifyStudentProfileToken(
+      rawProfileToken,
+      undefined,
+      isAdmin ? undefined : (session.user.email || ""),
+    );
+    if (!verified) {
+      return { success: false, error: "Invalid or expired student link." };
+    }
+    phone = verified.phone;
+    nationalId = verified.nationalId;
+  }
+  if (!isAdmin && !rawProfileToken) {
+    return { success: false, error: "Invalid or expired student link." };
+  }
   if (!phone && !nationalId) {
     return { success: false, error: "No phone number or National ID to look up." };
   }
@@ -224,13 +244,23 @@ export async function getStudentCareerAction(
         const parsedQuiz = parseGradeScore(quizGrade);
         const parsedProject = parseGradeScore(projectGrade);
         const bonusNum = bonusCol !== -1 ? parseGradeScore(String(row[bonusCol] || "")) ?? 0 : 0;
-        const effectiveTotal =
-          parsedQuiz !== null && parsedProject !== null
-            ? computeWeightedTotal(
-                { presentDays, taskSum, projectGrade: parsedProject, examGrade: parsedQuiz, bonus: bonusNum },
-                DEFAULT_WEIGHTS,
-              )
-            : null;
+        const effectiveTotal = computeEffectiveTotal(
+          {
+            quiz: parsedQuiz,
+            project: parsedProject,
+            total: computeWeightedTotal(
+              { presentDays, taskSum, projectGrade: parsedProject ?? 0, examGrade: parsedQuiz ?? 0, bonus: bonusNum },
+              DEFAULT_WEIGHTS,
+            ),
+          },
+          settings
+            ? {
+                quizMin: settings.quizMin,
+                projectMin: settings.projectMin,
+                minTotal: settings.minTotal,
+              }
+            : { quizMin: 10, projectMin: 0, minTotal: 0 },
+        );
         const status = getStudentStatus(
           {
             absences,
@@ -292,10 +322,20 @@ export async function getStudentCareerAction(
     identityIncomplete: match.identityIncomplete,
     canViewContact,
   });
+  const issuedProfileToken =
+    match.applications.length + match.enrollments.length > 0
+      ? signStudentProfileToken({
+          nationalId: resolvedNationalId,
+          phone: match.phone || phone,
+          viewerEmail: isAdmin ? undefined : session.user.email,
+        }) || undefined
+      : undefined;
+
   return {
     success: true,
     career,
     found: match.applications.length + match.enrollments.length > 0,
     canIssueCertificates: isAdmin,
+    profileToken: issuedProfileToken,
   };
 }

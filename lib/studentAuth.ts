@@ -107,26 +107,33 @@ export function findStudentRegistration(
 
   // Prefer National ID match (rows carrying another non-empty ID never merge).
   if (queryId) {
-    let sawIdMatch = false;
-    for (const row of rows) {
-      if (idCell(row) !== queryId) continue;
-      sawIdMatch = true;
-      const recordedPhone = phoneCell(row);
-      // When a phone is on record, require it to match (prevents ID-only bypass).
-      if (recordedPhone && (!queryPhone || queryPhone !== recordedPhone)) continue;
-      return matchRow(row);
+    const idMatches = rows.filter((row) => idCell(row) === queryId);
+    if (idMatches.length > 0) {
+      const hasRecordedPhone = idMatches.some((row) => phoneCell(row) !== "");
+      for (const row of idMatches) {
+        const recordedPhone = phoneCell(row);
+        // If ANY row for this ID has a recorded phone, require phone match
+        // (prevents an older blank-phone row from bypassing phone verification).
+        if (hasRecordedPhone && (!recordedPhone || !queryPhone || queryPhone !== recordedPhone)) {
+          continue;
+        }
+        return matchRow(row);
+      }
+      return null;
     }
-    if (sawIdMatch) return null;
   }
 
-  // Phone-only fallback when NO National ID can be resolved on either side.
+  // Phone-only fallback when NO National ID can be resolved on ANY row for this phone.
   if (queryPhone && !queryId) {
+    const hasIdOnPhone = rows.some(
+      (row) => phoneCell(row) === queryPhone && idCell(row) !== "",
+    );
+    if (hasIdOnPhone) return null;
     for (const row of rows) {
-      if (idCell(row) !== "") continue; // has ID -> require ID match
+      if (idCell(row) !== "") continue;
       if (phoneCell(row) !== queryPhone) continue;
       return matchRow(row);
     }
-    // phone match against recorded ID rows requires ID query; do not merge.
   }
 
   function matchRow(row: string[]): RegistrationMatch {

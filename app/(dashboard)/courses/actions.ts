@@ -13,6 +13,10 @@ import {
   removeCourseResource,
   saveCourseProfile,
 } from "@/lib/courseProfileStore";
+import {
+  getCourseConfig,
+  upsertCourseConfig,
+} from "@/lib/courseConfigStore";
 
 function isAdminRole(role: string): boolean {
   return role === "admin" || role === "system_admin";
@@ -135,6 +139,45 @@ export async function removeCourseResourceAction(input: {
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to remove resource.",
+    };
+  }
+}
+
+/**
+ * Toggles whether applicants to a course need an interview before allocation.
+ * FALSE = auto-accept: an applicant with an empty Interview cell is treated as
+ * Approved at allocation time (explicit Reject/Waitlist verdicts still block).
+ */
+export async function setCourseInterviewRequiredAction(input: {
+  course: string;
+  interviewRequired: boolean;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!isAdminRole(session.user.role)) {
+    return { success: false, error: "Only admins and system admins can change interview requirements." };
+  }
+  const course = String(input.course || "").trim();
+  if (!course) {
+    return { success: false, error: "Course name is required." };
+  }
+
+  try {
+    const existing = await getCourseConfig(course);
+    await upsertCourseConfig({
+      course,
+      displayName: existing.displayName || course,
+      interviewRequired: Boolean(input.interviewRequired),
+      active: existing.active,
+      updatedBy: session.user.email || session.user.name || "admin",
+    });
+
+    revalidatePath("/courses");
+    revalidatePath("/interviews");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to update interview requirement.",
     };
   }
 }

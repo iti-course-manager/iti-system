@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import type { UserRole } from "@/lib/types";
 import { getSystemUsers } from "@/lib/users";
 import { avatarUrlFor } from "@/lib/userProfile";
+import { checkRateLimit } from "@/lib/rateLimit";
 import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
@@ -17,6 +18,9 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials.password) return null;
 
         const targetEmail = credentials.email.toLowerCase().trim();
+        const limit = checkRateLimit(`staff-login:email:${targetEmail}`, 10, 15 * 60_000);
+        if (!limit.allowed) return null;
+
         // Sheets is authoritative for user CRUD/password resets/round revocations;
         // fail closed if Sheets is unavailable (never fall back to stale DB hashes).
         const sheetUsers = await getSystemUsers();
@@ -53,7 +57,7 @@ export const authOptions: NextAuthOptions = {
   trustHost: true,
   callbacks: {
     async jwt({ token, user, trigger }) {
-      const REVALIDATE_MS = 5 * 60_000;
+      const REVALIDATE_MS = 60_000;
       if (user) {
         token.role = user.role;
         token.id = user.id;

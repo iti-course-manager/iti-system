@@ -42,13 +42,14 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-export async function fetchAllRoundSettings(): Promise<Map<string, RoundSettings>> {
+export async function fetchAllRoundSettings(throwOnError = false): Promise<Map<string, RoundSettings>> {
   const out = new Map<string, RoundSettings>();
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
+  } catch (error) {
     console.error("SETTINGS_SPREADSHEET_ID missing");
+    if (throwOnError) throw error;
     return out;
   }
   try {
@@ -82,6 +83,7 @@ export async function fetchAllRoundSettings(): Promise<Map<string, RoundSettings
     return out;
   } catch (error) {
     console.error("Error getting round settings:", error);
+    if (throwOnError) throw error;
     return out;
   }
 }

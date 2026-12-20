@@ -9,16 +9,18 @@
  * `ConsentAt` columns; registration flow consent; no Google-Form change).
  */
 
-import { cookies } from "next/headers";
+import { cookies, headers as nextHeaders } from "next/headers";
 import { STUDENT_COOKIE } from "@/lib/studentPortalConstants";
 import { revalidatePath } from "next/cache";
 import {
   readMainRegistrationSheet,
   readRegistrationHeaders,
   invalidateTabCache,
+  invalidateRegistrationHeadersCache,
   getColumnLetter,
   getAuthClient,
 } from "@/lib/googleSheets";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { findStudentRegistration, signStudentSession, type StudentSession } from "@/lib/studentAuth";
 
 const SESSION_MS = 4 * 60 * 60_000; // 4h
@@ -41,6 +43,30 @@ export async function studentLoginAction(input: {
 }): Promise<{ success: boolean; error?: string }> {
   const isAr = input.locale === "ar";
   try {
+    const reqHeaders = await nextHeaders();
+    const ip = getClientIpFromHeaders(reqHeaders);
+    const limit = checkRateLimit(`student-login:${ip}`, 15, 15 * 60_000);
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: isAr
+          ? `محاولات كثيرة جداً. يرجى المحاولة بعد ${limit.retryAfterSeconds} ثانية.`
+          : `Too many login attempts. Please try again in ${limit.retryAfterSeconds}s.`,
+      };
+    }
+    const idKey = String(input.nationalId || input.phone || "").replace(/\D/g, "");
+    if (idKey) {
+      const idLimit = checkRateLimit(`student-login:id:${idKey}`, 10, 15 * 60_000);
+      if (!idLimit.allowed) {
+        return {
+          success: false,
+          error: isAr
+            ? `محاولات كثيرة جداً. يرجى المحاولة بعد ${idLimit.retryAfterSeconds} ثانية.`
+            : `Too many login attempts. Please try again in ${idLimit.retryAfterSeconds}s.`,
+        };
+      }
+    }
+
     // Data-usage consent is required at registration/portal login.
     if (input.consent !== true) {
       return {
@@ -76,7 +102,7 @@ export async function studentLoginAction(input: {
 
     const session: StudentSession = {
       nationalId: match.nationalId,
-      phone: match.phone || (input.phone || "").replace(/\D/g, ""),
+      phone: match.phone,
       name: match.name,
       exp: Date.now() + SESSION_MS,
     };
@@ -143,6 +169,7 @@ async function recordDataConsent(
       await sheets.spreadsheets.values.update({
         spreadsheetId, range: `'Form_Responses_1'!${getColumnLetter(consentCol)}1`, valueInputOption: "USER_ENTERED", requestBody: { values: [["Data Usage Consent"]] },
       });
+      invalidateRegistrationHeadersCache(spreadsheetId, "Form_Responses_1");
     }
     await sheets.spreadsheets.values.update({
       spreadsheetId, range: `'Form_Responses_1'!${getColumnLetter(consentCol)}${sheetRow}`, valueInputOption: "USER_ENTERED", requestBody: { values: [["Yes"]] },

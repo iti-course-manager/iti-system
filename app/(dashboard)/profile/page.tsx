@@ -2,6 +2,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
 import { getSystemUsers } from "@/lib/users";
 import { getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/interviewAssignments";
+import { loadOwnStudentCareerForStaff } from "@/lib/unifiedProfile";
 import { ProfileClient } from "./profile-client";
 
 export default async function ProfilePage() {
@@ -15,6 +16,16 @@ export default async function ProfilePage() {
     session.user.role === "instructor"
       ? getAssignmentsForInstructor(await getInterviewAssignments(), email)
       : [];
+
+  const ownStudentData = me
+    ? await loadOwnStudentCareerForStaff({
+        email: me.email,
+        role: session.user.role,
+        nationalId: me.nationalId || "",
+        phone: me.phone || "",
+        name: me.name || session.user.name || "",
+      }).catch(() => null)
+    : null;
 
   return (
     <DashboardShell role={session.user.role} name={session.user.name} title="My Profile">
@@ -39,7 +50,13 @@ export default async function ProfilePage() {
             nationalId: me?.nationalId || "",
             avatar: me?.avatar || "",
             assignedRounds: session.user.assignedRounds || [],
-            myAssignments,
+            myAssignments: myAssignments.map((a) => ({
+              ...a,
+              createdBy: "",
+              instructors: email ? [email] : [],
+            })),
+            studentCareer: ownStudentData?.career ?? null,
+            studentExams: ownStudentData?.exams ?? [],
           }}
         />
       </div>

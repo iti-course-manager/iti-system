@@ -1,6 +1,6 @@
 "use server";
 
-import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache, isSystemTab } from "@/lib/googleSheets";
+import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache, invalidateRegistrationHeadersCache, isSystemTab } from "@/lib/googleSheets";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
@@ -11,6 +11,8 @@ import { normalizeSyncPhone } from "@/lib/projectGradeSync";
 import { asSheetText } from "@/lib/validators";
 import { checkAllocatable, findRegistrationColumns, type AllocationReport } from "@/lib/roundMembership";
 import { evaluateEligibility, type EligibilityPolicy } from "@/lib/eligibility";
+import { getAllCourseConfigs } from "@/lib/courseConfigStore";
+import { isInterviewRequired } from "@/lib/courseConfig";
 import { sendNotification, type NotificationDispatchInput } from "@/lib/notifications/dispatch";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
@@ -20,12 +22,12 @@ import { logActivity } from "@/lib/activityLogStore";
 
 const PYTHON_LVL1_NAME = "Introduction to Programming Using Python (Level 1)";
 
-/** Default eligibility policy used when auto-checking applicants during interview triage. */
+/** Default eligibility policy used for advisory checks (non-restrictive on diverse Egyptian faculty names). */
 const DEFAULT_ELIGIBILITY_POLICY: EligibilityPolicy = {
-  allowedColleges: ["Engineering", "Computer Science", "Information Technology"],
-  allowedAcademicYears: [3, 4, 5],
-  minAge: 18,
-  maxAge: 35,
+  allowedColleges: [],
+  allowedAcademicYears: [],
+  minAge: 15,
+  maxAge: 65,
 };
 
 const LOCALE_HEADER = ["language", "locale", "preferred language"];
@@ -43,6 +45,7 @@ async function readApplicantEligibilityFields(
 ): Promise<{
   nationalId: string;
   college: string;
+  course: string;
   academicYear: number | null;
   name: string;
   email: string;
@@ -55,7 +58,10 @@ async function readApplicantEligibilityFields(
 
   const nationalIdCol = findIdx((h) => h === "id" || h.includes("national"));
   const collegeCol = findIdx((h) => h.includes("faculty") || h.includes("college"));
-  const yearCol = findIdx((h) => h.includes("year") || h.includes("academic"));
+  const courseCol = findIdx((h) => h.includes("course"));
+  const yearCol = findIdx(
+    (h) => h.includes("academic") || (h.includes("year") && !h.includes("grad") && !h.includes("birth")),
+  );
   const nameCol = findIdx((h) => h.includes("name"));
   const emailCol = findIdx((h) => h.includes("email") || h.includes("e-mail"));
   const phoneCol = findIdx((h) => h.includes("phone") || h.includes("mobile"));
@@ -80,6 +86,7 @@ async function readApplicantEligibilityFields(
   return {
     nationalId: cell(nationalIdCol),
     college: cell(collegeCol) !== "" ? cell(collegeCol) : cell(7),
+    course: cell(courseCol) !== "" ? cell(courseCol) : cell(9),
     academicYear,
     name: cell(nameCol) !== "" ? cell(nameCol) : cell(3) || cell(2) || "",
     email: cell(emailCol),
@@ -136,11 +143,11 @@ async function notifyInterviewDecision(input: {
     await sendNotification({
       channel,
       kind,
-      locale: input.locale === "ar" ? "ar" : "en",
+      locale: (fields.locale || input.locale) === "ar" ? "ar" : "en",
       to,
       data: {
         name: fields.name || "Applicant",
-        course: fields.college || undefined,
+        course: fields.course || undefined,
         date: undefined,
         round: undefined,
         location: undefined,
@@ -167,6 +174,7 @@ async function resolveInterviewColumn(spreadsheetId: string, sheets?: Awaited<Re
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [["Interview"]] },
   });
+  invalidateRegistrationHeadersCache(spreadsheetId, "Form_Responses_1");
   return colIndex;
 }
 
@@ -230,6 +238,10 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       }
     }
 
+    if (!Number.isInteger(rowNumber) || rowNumber < 2) {
+      return { success: false, error: "Invalid applicant row number" };
+    }
+
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
     const sheets = await getAuthClient();
@@ -239,14 +251,14 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       if (!allowed) return { success: false, error: "Unauthorized" };
     }
 
-    // Eligibility auto-check: never auto-approve an ineligible applicant.
-    // Defensive — missing/malformed columns yield a flag rather than a hard
-    // reject, and any read failure leaves the requested status untouched.
-    let finalStatus = status;
+    // Advisory eligibility check: never silently flip an explicit Pass to Reject/Waitlist.
+    let eligibilityWarning: string | undefined;
+    let applicantLocale = "en";
     const targetApproves = status === "Pass" || status === "Approved";
     if (targetApproves) {
       try {
         const fields = await readApplicantEligibilityFields(sheets, spreadsheetId, rowNumber);
+        applicantLocale = fields.locale === "ar" ? "ar" : "en";
         const referenceDate = new Date().toISOString().slice(0, 10);
         const eligibility = evaluateEligibility(
           {
@@ -257,19 +269,14 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
           },
           DEFAULT_ELIGIBILITY_POLICY,
         );
-        if (eligibility.decision === "reject") {
-          finalStatus = "Reject";
-        } else if (eligibility.decision === "flag") {
-          finalStatus = "Waitlist";
+        if (eligibility.reasons.length > 0) {
+          eligibilityWarning = eligibility.reasons.join(", ");
         }
       } catch {
         // Leave the requested status untouched if eligibility can't be evaluated.
       }
     }
 
-    if (!Number.isInteger(rowNumber) || rowNumber < 2) {
-      return { success: false, error: "Invalid applicant row number" };
-    }
     const statusColIndex = await resolveInterviewColumn(spreadsheetId, sheets);
     const colLetter = getColumnLetter(statusColIndex);
 
@@ -278,7 +285,7 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       spreadsheetId,
       range: `'Form_Responses_1'!${colLetter}${rowNumber}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [[asSheetText(finalStatus)]] },
+      requestBody: { values: [[asSheetText(status)]] },
     });
 
     // Best-effort applicant notification; never blocks the status write.
@@ -286,14 +293,14 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       sheets,
       spreadsheetId,
       rowNumber,
-      status: finalStatus,
+      status,
       actorEmail: session.user.email || "",
-      locale: "en",
+      locale: applicantLocale,
     });
 
-    revalidatePath("/(dashboard)/interviews");
+    revalidatePath("/interviews");
     invalidateTabCache("Form_Responses_1");
-    return { success: true };
+    return { success: true, ...(eligibilityWarning ? { warning: eligibilityWarning } : {}) };
   } catch (error: unknown) {
     console.error("Failed to update status:", error);
     return { success: false, error: "Failed to update status" };
@@ -400,16 +407,20 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     if (!session || session.user.role !== "system_admin") {
       return { success: false, error: "Unauthorized" };
     }
-    if (!roundName || roundName.trim() === "") {
+    const cleanRoundName = String(roundName || "").trim();
+    if (!cleanRoundName) {
       return { success: false, error: "Round name is empty" };
     }
-    if (isSystemTab(roundName)) {
+    if (/[[\]:*?/\\'!]/.test(cleanRoundName)) {
+      return { success: false, error: "Round name contains invalid characters" };
+    }
+    if (isSystemTab(cleanRoundName)) {
       return { success: false, error: "Cannot allocate applicants into a system tab" };
     }
     const { getFinalizedRounds } = await import("@/lib/finalizedRounds");
     const { isRoundFinalized } = await import("@/lib/finalized");
-    if (isRoundFinalized(await getFinalizedRounds(), roundName)) {
-      return { success: false, error: `Round "${roundName}" is finalized and read-only` };
+    if (isRoundFinalized(await getFinalizedRounds(), cleanRoundName)) {
+      return { success: false, error: `Round "${cleanRoundName}" is finalized and read-only` };
     }
 
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
@@ -423,6 +434,13 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       return { success: false, error: "Could not read applications — please retry." };
     }
 
+    // Course interview policy: an explicit Courses row with InterviewRequired =
+    // FALSE auto-accepts (empty Interview treated as Approved). Explicit
+    // Reject/Waitlist verdicts still block.
+    const headerLower = headers.map((h) => String(h || "").toLowerCase().trim());
+    const courseColIdx = headerLower.findIndex((h) => h.includes("course"));
+    const courseConfigs = await getAllCourseConfigs().catch(() => []);
+
     // Ensure the Round column exists (create header if missing).
     let roundColIndex = cols.roundIdx;
     if (roundColIndex === -1) {
@@ -434,12 +452,13 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
         valueInputOption: "USER_ENTERED",
         requestBody: { values: [["Round"]] },
       });
+      invalidateRegistrationHeadersCache(spreadsheetId, "Form_Responses_1");
     }
     const roundColLetter = getColumnLetter(roundColIndex);
 
     const report: AllocationReport = { allocated: 0, failed: [] };
     const seen = new Set<number>();
-    const valid: { rowNumber: number; regRow: (string | number | boolean)[] }[] = [];
+    const valid: { rowNumber: number; regRow: (string | number | boolean)[]; autoAccepted: boolean }[] = [];
 
     for (const item of payload ?? []) {
       const rn = Number(item?.rowNumber);
@@ -461,7 +480,11 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       }
       const interview = cols.interviewIdx !== -1 ? regRow[cols.interviewIdx] : "";
       const roundCell = roundColIndex !== -1 ? regRow[roundColIndex] : "";
-      const check = checkAllocatable({ interview, roundCell, roundName });
+      const rowCourse = String(regRow[courseColIdx !== -1 ? courseColIdx : 9] || "").trim();
+      const autoAcceptCourse = !isInterviewRequired(courseConfigs, rowCourse);
+      const autoAccepted = autoAcceptCourse && String(interview ?? "").trim() === "";
+      const effectiveInterview = autoAccepted ? "Approved" : interview;
+      const check = checkAllocatable({ interview: effectiveInterview, roundCell, roundName: cleanRoundName });
       if (!check.ok) {
         report.failed.push({ rowNumber: rn, error: check.error });
         continue;
@@ -470,7 +493,9 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       const lowerHeaders = headers.map((h) => String(h || "").toLowerCase().trim());
       const nationalIdColIdx = lowerHeaders.findIndex((h) => h === "id" || h.includes("national"));
       const collegeColIdx = lowerHeaders.findIndex((h) => h.includes("faculty") || h.includes("college"));
-      const yearColIdx = lowerHeaders.findIndex((h) => h.includes("year") || h.includes("academic"));
+      const yearColIdx = lowerHeaders.findIndex(
+        (h) => h.includes("academic") || (h.includes("year") && !h.includes("grad") && !h.includes("birth")),
+      );
       const nationalId = nationalIdColIdx !== -1 ? String(regRow[nationalIdColIdx] || "").trim() : "";
       const college = collegeColIdx !== -1 ? String(regRow[collegeColIdx] || "").trim() : String(regRow[7] || "").trim();
       const rawYear = yearColIdx !== -1 ? String(regRow[yearColIdx] || "").trim() : "";
@@ -491,21 +516,33 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
           continue;
         }
       }
-      valid.push({ rowNumber: rn, regRow });
+      valid.push({ rowNumber: rn, regRow, autoAccepted });
     }
 
     if (valid.length > 0) {
       // Append sanitized registration rows to the round tab.
-      await allocateToRound(roundName, valid.map(v => v.regRow));
+      await allocateToRound(cleanRoundName, valid.map(v => v.regRow));
 
-      // Write Round on master through the serialized write queue.
+      // Write Round on master through the serialized write queue. Auto-accepted
+      // rows also get Interview=Approved so the master sheet stays truthful.
       const { jobId } = enqueueBatchJob({
-        label: `Allocate ${valid.length} to ${roundName}`,
+        label: `Allocate ${valid.length} to ${cleanRoundName}`,
         spreadsheetId,
-        entries: valid.map(v => ({
-          range: `'Form_Responses_1'!${roundColLetter}${v.rowNumber}`,
-          values: [[roundName]],
-        })),
+        entries: valid.flatMap((v) => {
+          const entries: { range: string; values: string[][] }[] = [
+            {
+              range: `'Form_Responses_1'!${roundColLetter}${v.rowNumber}`,
+              values: [[asSheetText(cleanRoundName)]],
+            },
+          ];
+          if (v.autoAccepted && cols.interviewIdx !== -1) {
+            entries.push({
+              range: `'Form_Responses_1'!${getColumnLetter(cols.interviewIdx)}${v.rowNumber}`,
+              values: [["Approved"]],
+            });
+          }
+          return entries;
+        }),
         createdBy: session.user.email || "",
         invalidateTabs: ["Form_Responses_1"],
       });
@@ -527,7 +564,7 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
             kind: "round_assignment",
             locale: "en",
             to,
-            data: { name, course, round: roundName },
+            data: { name, course, round: cleanRoundName },
           });
         }
       }
@@ -538,14 +575,18 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     revalidatePath("/(dashboard)/interviews", "page");
     invalidateTabsCache();
     revalidateTag("tabs", { expire: 0 });
-    invalidateTabCache(roundName);
+    invalidateTabCache(cleanRoundName);
     invalidateTabCache("Form_Responses_1");
     emitDashboardUpdate("allocate");
     await logActivity({
       actor: session.user.email || "",
       action: "allocate",
-      round: roundName,
-      detail: `${report.allocated} students allocated, ${report.failed.length} rejected`, // no PII
+      round: cleanRoundName,
+      detail: `${report.allocated} students allocated, ${report.failed.length} rejected${
+        valid.filter((v) => v.autoAccepted).length > 0
+          ? `, ${valid.filter((v) => v.autoAccepted).length} auto-accepted`
+          : ""
+      }`, // no PII
     });
 
     // Batch error report: overall success iff nothing was requested-failed
@@ -673,6 +714,13 @@ export async function syncQuizGradesAction(sheetUrl: string): Promise<QuizSyncRe
     const sheets = await getAuthClient();
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    if (
+      externalId === spreadsheetId ||
+      (process.env.SETTINGS_SPREADSHEET_ID && externalId === process.env.SETTINGS_SPREADSHEET_ID) ||
+      (process.env.COURSE_ROSTER_SHEET_ID && externalId === process.env.COURSE_ROSTER_SHEET_ID)
+    ) {
+      return { success: false, error: "External spreadsheet cannot be a system spreadsheet." };
+    }
 
     // Instructor scope, resolved once up front.
     const myAssignments = !isAdmin
@@ -743,19 +791,13 @@ export async function syncQuizGradesAction(sheetUrl: string): Promise<QuizSyncRe
     const notFound: string[] = [];
     let passed = 0;
     let rejected = 0;
-    let outOfScope = 0;
+    const outOfScope = 0;
 
     for (let j = 0; j < allRows.length; j++) {
       const row = allRows[j];
-      const phone = normalizeSyncPhone(row[phoneColIdx] ?? "");
-      if (!phone) continue;
-      const quiz = phone ? map.get(phone) : undefined;
-      if (!quiz) continue;
-      matchedExternal.add(phone);
-
       if (!isAdmin) {
-        // Same row mapping the allocator UI uses, checked with the shared
-        // filter so instructors only ever touch their own applicants.
+        // Scope-filter BEFORE matching against external phones so non-admins
+        // cannot probe whether out-of-scope phone numbers are registered.
         const inScope = myAssignments.some((a) =>
           matchesInterviewFilters(
             {
@@ -773,11 +815,14 @@ export async function syncQuizGradesAction(sheetUrl: string): Promise<QuizSyncRe
             },
           ),
         );
-        if (!inScope) {
-          outOfScope += 1;
-          continue;
-        }
+        if (!inScope) continue;
       }
+
+      const phone = normalizeSyncPhone(row[phoneColIdx] ?? "");
+      if (!phone) continue;
+      const quiz = phone ? map.get(phone) : undefined;
+      if (!quiz) continue;
+      matchedExternal.add(phone);
 
       if (quiz.status === "Pass") passed += 1;
       else rejected += 1;
@@ -788,7 +833,11 @@ export async function syncQuizGradesAction(sheetUrl: string): Promise<QuizSyncRe
     }
 
     for (const [phone] of map) {
-      if (!matchedExternal.has(phone)) notFound.push(phone);
+      if (!matchedExternal.has(phone)) {
+        notFound.push(
+          isAdmin ? phone : phone.length > 4 ? `••••${phone.slice(-4)}` : "••••",
+        );
+      }
     }
 
     if (entries.length === 0) {

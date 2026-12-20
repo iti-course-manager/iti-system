@@ -19,6 +19,7 @@ import { fetchActivity } from "@/lib/activityLogStore";
 import {
   saveDb,
   getCollection,
+  createInterviewAssignmentInDb,
   upsertRoundSettingInDb,
   upsertCourseQuizInDb,
   upsertExamAttemptInDb,
@@ -51,27 +52,33 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   }
 
   // Interview assignments — always read directly from Sheets (never DB-first)
-  // so re-running migration actually pulls latest Sheets changes.
+  // so re-running migration actually pulls latest Sheets changes and prunes stale docs.
   try {
-    const rows = await getInterviewAssignmentsFromSheets();
+    const rows = await getInterviewAssignmentsFromSheets(true);
+    const keepIds = new Set(rows.map((r) => r.id));
     let count = 0;
     for (const row of rows) {
-      // createInterviewAssignment writes to both Sheets and DB; for migration
-      // we write directly to DB to avoid double-writing to Sheets.
-      await (await import("@/lib/db")).createInterviewAssignmentInDb({
-        id: row.id,
-        course: row.course,
-        startDate: row.startDate,
-        endDate: row.endDate,
-        university: row.university,
-        faculty: row.faculty,
-        universities: row.universities,
-        faculties: row.faculties,
-        instructors: row.instructors,
-        createdBy: row.createdBy,
-        createdAt: row.createdAt,
-      });
+      await createInterviewAssignmentInDb(
+        {
+          id: row.id,
+          course: row.course,
+          startDate: row.startDate,
+          endDate: row.endDate,
+          university: row.university,
+          faculty: row.faculty,
+          universities: row.universities,
+          faculties: row.faculties,
+          instructors: row.instructors,
+          createdBy: row.createdBy,
+          createdAt: row.createdAt,
+        },
+        false,
+      );
       count++;
+    }
+    const col = await getCollection("interview_assignments");
+    for (const d of col.find() as { id?: string }[]) {
+      if (d.id && !keepIds.has(d.id)) col.findAndRemove({ id: d.id } as never);
     }
     summary.interview_assignments = { migrated: count };
   } catch (error: unknown) {
@@ -83,16 +90,25 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
 
   // Round settings — fetchAllRoundSettings reads Sheets directly.
   try {
-    const all = await fetchAllRoundSettings();
+    const all = await fetchAllRoundSettings(true);
+    const keepRounds = new Set(all.keys());
+    const col = await getCollection("round_settings");
     let count = 0;
     for (const [round, settings] of all.entries()) {
-      await upsertRoundSettingInDb({
-        round,
-        settingsJSON: JSON.stringify(settings),
-        updatedAt: new Date().toISOString(),
-        updatedBy: "migration",
-      });
+      const existing = col.findOne({ round } as never) as { updatedAt?: string; updatedBy?: string } | null;
+      await upsertRoundSettingInDb(
+        {
+          round,
+          settingsJSON: JSON.stringify(settings),
+          updatedAt: existing?.updatedAt || new Date().toISOString(),
+          updatedBy: existing?.updatedBy || "migration",
+        },
+        false,
+      );
       count++;
+    }
+    for (const d of col.find() as { round?: string }[]) {
+      if (d.round && !keepRounds.has(d.round)) col.findAndRemove({ round: d.round } as never);
     }
     summary.round_settings = { migrated: count };
   } catch (error: unknown) {
@@ -104,21 +120,30 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
 
   // Course quizzes — fetchCourseQuizzes reads Sheets directly.
   try {
-    const all = await fetchCourseQuizzes();
+    const all = await fetchCourseQuizzes(true);
+    const keepCourses = new Set<string>();
     let count = 0;
     for (const [, quiz] of all.entries()) {
-      await upsertCourseQuizInDb({
-        course: quiz.course,
-        quizId: quiz.quizId,
-        questionIds: quiz.questionIds,
-        categoryWeights: quiz.categoryWeights,
-        passMarkOverride: quiz.passMarkOverride,
-        durationOverride: quiz.durationOverride,
-        active: quiz.active,
-        createdAt: quiz.createdAt,
-        updatedAt: quiz.updatedAt,
-      });
+      keepCourses.add(quiz.course);
+      await upsertCourseQuizInDb(
+        {
+          course: quiz.course,
+          quizId: quiz.quizId,
+          questionIds: quiz.questionIds,
+          categoryWeights: quiz.categoryWeights,
+          passMarkOverride: quiz.passMarkOverride,
+          durationOverride: quiz.durationOverride,
+          active: quiz.active,
+          createdAt: quiz.createdAt,
+          updatedAt: quiz.updatedAt,
+        },
+        false,
+      );
       count++;
+    }
+    const col = await getCollection("course_quizzes");
+    for (const d of col.find() as { course?: string }[]) {
+      if (d.course && !keepCourses.has(d.course)) col.findAndRemove({ course: d.course } as never);
     }
     summary.course_quizzes = { migrated: count };
   } catch (error: unknown) {
@@ -130,11 +155,16 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
 
   // Exam attempts — fetchExamAttempts reads Sheets directly.
   try {
-    const rows = await fetchExamAttempts();
+    const rows = await fetchExamAttempts(true);
+    const keepIds = new Set(rows.map((r) => r.attemptId));
     let count = 0;
     for (const row of rows) {
-      await upsertExamAttemptInDb(row);
+      await upsertExamAttemptInDb(row, false);
       count++;
+    }
+    const col = await getCollection("exam_attempts");
+    for (const d of col.find() as { attemptId?: string }[]) {
+      if (d.attemptId && !keepIds.has(d.attemptId)) col.findAndRemove({ attemptId: d.attemptId } as never);
     }
     summary.exam_attempts = { migrated: count };
   } catch (error: unknown) {
@@ -146,11 +176,16 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
 
   // Certificates — fetchAllCertificates reads Sheets directly.
   try {
-    const rows = await fetchAllCertificates();
+    const rows = await fetchAllCertificates(true);
+    const keepIds = new Set(rows.map((r) => r.certificateId));
     let count = 0;
     for (const row of rows) {
-      await upsertCertificateInDb(row);
+      await upsertCertificateInDb(row, false);
       count++;
+    }
+    const col = await getCollection("certificates");
+    for (const d of col.find() as { certificateId?: string }[]) {
+      if (d.certificateId && !keepIds.has(d.certificateId)) col.findAndRemove({ certificateId: d.certificateId } as never);
     }
     summary.certificates = { migrated: count };
   } catch (error: unknown) {
@@ -162,10 +197,10 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
 
   // Activity log — fetchActivity reads Sheets directly.
   try {
-    const rows = await fetchActivity();
+    const rows = await fetchActivity(true);
     let count = 0;
     for (const row of rows) {
-      await upsertActivityLogInDb(row);
+      await upsertActivityLogInDb(row, false);
       count++;
     }
     summary.activity_log = { migrated: count };
@@ -181,37 +216,17 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
 }
 
 /**
- * Copy all data from DB collections back to Google Sheets tabs.
- * Idempotent: overwrites existing tab contents. Returns a summary per tab.
- * Requires admin/system_admin privileges (caller must enforce).
+ * Bulk DB→Sheets overwrite is intentionally disabled: all live mutations
+ * persist directly to Google Sheets, so blind overwrites would risk
+ * clobbering concurrent sheet edits. Use `migrateAllFromSheetsToDb()` to
+ * refresh the local mirror from Google Sheets.
  */
 export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
-  const summary: MigrationSummary = {};
-
-  // For now, report collection sizes as already-synced counts. Full
-  // DB→Sheets sheet-writing is delegated to each store's normal write path
-  // (createInterviewAssignment, upsertRoundSettings, etc.) which already
-  // writes to Sheets during the migration window.
-  for (const collection of [
-    "users",
-    "interview_assignments",
-    "round_settings",
-    "course_quizzes",
-    "exam_attempts",
-    "certificates",
-    "activity_log",
-  ] as const) {
-    try {
-      const col = await getCollection(collection);
-      const docs = col.find() as Record<string, unknown>[];
-      summary[collection] = { migrated: docs.length };
-    } catch (error: unknown) {
-      summary[collection] = {
-        migrated: 0,
-        error: error instanceof Error ? error.message : String(error),
-      };
-    }
-  }
-
-  return summary;
+  return {
+    db_to_sheets: {
+      migrated: 0,
+      error:
+        "Direct DB→Sheets bulk overwrite is disabled because all live writes persist directly to Google Sheets. Use Pull (Sheets→DB) to refresh the local mirror.",
+    },
+  };
 }

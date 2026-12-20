@@ -3,14 +3,16 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
 import { homePathForRole } from "@/lib/auth";
 import { getStudentCareerAction } from "@/app/(dashboard)/student/actions";
-import { getExamAttempts } from "@/lib/examAttemptStore";
 import { readMainRegistrationSheet, readRegistrationHeaders } from "@/lib/googleSheets";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { normalizeCareerNationalId, normalizeCareerPhone } from "@/lib/studentCareer";
+import { PROFILE_TOKEN_PREFIX, verifyStudentProfileToken } from "@/lib/studentProfileToken";
 import {
-  StudentProfileClient,
-  type StudentExamSummary,
-} from "./student-profile-client";
+  loadLinkedStaffProfile,
+  loadStudentExamsForKeys,
+} from "@/lib/unifiedProfile";
+import type { LinkedStaffProfile, StudentExamSummary } from "@/lib/userStudentMatch";
+import { StudentProfileClient } from "./student-profile-client";
 
 export default async function StudentProfilePage({
   params,
@@ -34,25 +36,47 @@ export default async function StudentProfilePage({
     decoded = "";
   }
 
-  const normId = normalizeCareerNationalId(decoded);
-  const normPhone = normalizeCareerPhone(decoded);
+  const isProfileToken = decoded.startsWith(PROFILE_TOKEN_PREFIX);
+  const verifiedToken = isProfileToken
+    ? verifyStudentProfileToken(decoded, undefined, isAdmin ? undefined : (session.user.email || ""))
+    : null;
+  const normId = verifiedToken
+    ? verifiedToken.nationalId
+    : isAdmin && !isProfileToken
+      ? normalizeCareerNationalId(decoded)
+      : "";
+  const normPhone = verifiedToken
+    ? verifiedToken.phone
+    : isAdmin && !isProfileToken
+      ? normalizeCareerPhone(decoded)
+      : "";
   const looksLikeNationalId = normId.length === 14;
 
-  const careerResult = decoded
-    ? await getStudentCareerAction(
-        looksLikeNationalId ? "" : decoded,
-        looksLikeNationalId ? decoded : undefined,
-      )
-    : ({ success: false, error: "Invalid student identifier." } as const);
+  const careerResult = !isAdmin
+    ? isProfileToken && verifiedToken
+      ? await getStudentCareerAction("", undefined, decoded)
+      : ({ success: false, error: "Invalid or expired student profile link." } as const)
+    : isProfileToken
+      ? verifiedToken
+        ? await getStudentCareerAction(verifiedToken.phone, verifiedToken.nationalId || undefined, decoded)
+        : ({ success: false, error: "Invalid or expired student profile link." } as const)
+      : decoded
+        ? await getStudentCareerAction(
+            looksLikeNationalId ? "" : decoded,
+            looksLikeNationalId ? decoded : undefined,
+          )
+        : ({ success: false, error: "Invalid student identifier." } as const);
 
-  // Resolve full cross-identifier keys (phone + nationalId) server-side for exam matching
+  // Resolve full cross-identifier keys (phone + nationalId) server-side for exam & dual-identity matching
   // without leaking contact PII to instructor browsers.
   let examSummaries: StudentExamSummary[] = [];
+  let linkedStaff: LinkedStaffProfile | null = null;
   if (careerResult.success && careerResult.found) {
     try {
       const candidatePhones = new Set<string>();
       const candidateIds = new Set<string>();
-      if (normPhone && !looksLikeNationalId) candidatePhones.add(normPhone);
+      const candidateEmails: string[] = [];
+      if (normPhone) candidatePhones.add(normPhone);
       if (looksLikeNationalId) candidateIds.add(normId);
       if (careerResult.career.phone) {
         const p = normalizeCareerPhone(careerResult.career.phone);
@@ -61,6 +85,8 @@ export default async function StudentProfilePage({
       for (const a of careerResult.career.applications) {
         const ap = normalizeCareerPhone(a.phone);
         if (ap) candidatePhones.add(ap);
+        const ae = String(a.email || "").trim();
+        if (ae) candidateEmails.push(ae);
       }
       if (careerResult.career.nationalId) {
         const nid = normalizeCareerNationalId(careerResult.career.nationalId);
@@ -80,14 +106,18 @@ export default async function StudentProfilePage({
         for (const row of regRows) {
           const rp = normalizeCareerPhone(row[phoneCol !== -1 ? phoneCol : 5] || "");
           const rid = normalizeCareerNationalId(idCol !== -1 ? row[idCol] || "" : "");
+          if (candidateIds.size > 0 && rid.length === 14 && !candidateIds.has(rid)) {
+            continue;
+          }
           if ((rp && candidatePhones.has(rp)) || (rid && candidateIds.has(rid))) {
             if (rp) candidatePhones.add(rp);
-            if (rid) candidateIds.add(rid);
+            if (rid.length === 14 && (candidateIds.size === 0 || candidateIds.has(rid))) {
+              candidateIds.add(rid);
+            }
           }
         }
       }
 
-      const allAttempts = await getExamAttempts();
       const visibleCourses = new Set(
         [
           ...careerResult.career.applications.map((a) => normalizeCourseName(a.course) || a.course),
@@ -97,45 +127,23 @@ export default async function StudentProfilePage({
           .filter(Boolean),
       );
 
-      examSummaries = allAttempts
-        .filter((attempt) => {
-          const aid = normalizeCareerNationalId(attempt.nationalId);
-          const ap = normalizeCareerPhone(attempt.phone);
-          const matchById = aid.length === 14 && candidateIds.has(aid);
-          const matchByPhone = ap !== "" && candidatePhones.has(ap);
-          if (!matchById && !matchByPhone) return false;
-          if (isInstructor) {
-            // Fail closed when no courses are visible within the instructor's scope
-            if (visibleCourses.size === 0) return false;
-            const attemptCourse = (
-              normalizeCourseName(attempt.course) ||
-              attempt.course ||
-              ""
-            )
-              .toLowerCase()
-              .trim();
-            return Boolean(attemptCourse && visibleCourses.has(attemptCourse));
-          }
-          return true;
-        })
-        .map((attempt) => ({
-          attemptId: attempt.attemptId,
-          quizId: attempt.quizId,
-          course: attempt.course || "—",
-          status: attempt.status,
-          score: attempt.score,
-          maxScore: attempt.maxScore,
-          passMark: attempt.passMark,
-          passed: attempt.passed,
-          submittedAt: attempt.submittedAt || attempt.startedAt,
-          gradedAt: attempt.gradedAt,
-          screenChanges: attempt.screenChanges
-            ? attempt.screenChanges.split(",").filter(Boolean).length
-            : 0,
-        }))
-        .sort((a, b) => (b.submittedAt || "").localeCompare(a.submittedAt || ""));
+      [examSummaries, linkedStaff] = await Promise.all([
+        loadStudentExamsForKeys({
+          candidateIds,
+          candidatePhones,
+          isInstructor,
+          visibleCourses,
+        }),
+        loadLinkedStaffProfile({
+          viewerRole: role,
+          nationalId: careerResult.career.nationalId || [...candidateIds][0],
+          phone: careerResult.career.phone || [...candidatePhones][0],
+          emails: candidateEmails,
+        }),
+      ]);
     } catch {
       examSummaries = [];
+      linkedStaff = null;
     }
   }
 
@@ -151,6 +159,7 @@ export default async function StudentProfilePage({
         lookupId={decoded}
         initialResult={careerResult}
         exams={examSummaries}
+        linkedStaff={linkedStaff}
       />
     </DashboardShell>
   );

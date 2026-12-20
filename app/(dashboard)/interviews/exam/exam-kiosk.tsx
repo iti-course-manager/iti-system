@@ -82,47 +82,59 @@ export function ExamKiosk({
 
   const [timeLeftMs, setTimeLeftMs] = useState<number>(() => deadlineMs - Date.now());
   const autoSubmittedRef = useRef(false);
+  const submittingRef = useRef(false);
 
   const setAnswer = useCallback((questionId: string, patch: Partial<Answer>) => {
     setAnswers((prev) => ({ ...prev, [questionId]: { ...prev[questionId], ...patch } }));
   }, []);
 
   const handleSubmit = useCallback(async () => {
-    if (submitting) return;
+    if (submittingRef.current || submitting) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
 
-    const payload = trackerRef.current ? trackerRef.current.snapshot() : null;
-    const serializedScreenChanges = JSON.stringify(payload?.events ?? []);
+    try {
+      const payload = trackerRef.current ? trackerRef.current.snapshot() : null;
+      const serializedScreenChanges = JSON.stringify(payload?.events ?? []);
 
-    const answerList = questions.map((q) => answers[q.questionId]);
+      const answerList = questions.map((q) => answers[q.questionId]);
 
-    const result = await submitExamAttemptAction({
-      attemptId,
-      token,
-      answers: answerList,
-      screenChanges: serializedScreenChanges,
-    });
+      const result = await submitExamAttemptAction({
+        attemptId,
+        token,
+        answers: answerList,
+        screenChanges: serializedScreenChanges,
+      });
 
-    if (!result.success) {
-      setError(result.error || "Failed to submit exam.");
+      if (!result.success) {
+        setError(result.error || "Failed to submit exam.");
+        submittingRef.current = false;
+        setSubmitting(false);
+        return;
+      }
+      setSubmitted(true);
+      setResult({
+        passed: result.passed,
+        score: result.score,
+        maxScore: result.maxScore,
+        passMark: result.passMark,
+        verdict: result.verdict,
+        needsReview: result.needsReview,
+      });
+    } catch {
+      setError("Network error submitting exam. Please retry.");
+      submittingRef.current = false;
       setSubmitting(false);
-      return;
     }
-    setSubmitted(true);
-    setResult({
-      passed: result.passed,
-      score: result.score,
-      maxScore: result.maxScore,
-      passMark: result.passMark,
-      verdict: result.verdict,
-      needsReview: result.needsReview,
-    });
   }, [attemptId, token, questions, answers, submitting]);
 
   const submitRef = useRef(handleSubmit);
   useEffect(() => {
     submitRef.current = handleSubmit;
+  }, [handleSubmit]);
+
+  useEffect(() => {
     if (submitted) return;
     timerRef.current = setInterval(() => {
       const remaining = Math.max(0, deadlineMs - Date.now());
@@ -136,7 +148,7 @@ export function ExamKiosk({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [submitted, deadlineMs, handleSubmit]);
+  }, [submitted, deadlineMs]);
 
   const timeLeft = Math.max(0, timeLeftMs);
   const minutes = Math.floor(timeLeft / 60000);
@@ -147,7 +159,7 @@ export function ExamKiosk({
       <div className="glass-panel hud-ring noise-overlay animate-rise p-6 max-w-lg mx-auto">
         <div className="flex flex-col items-center gap-3 text-center">
           <div
-            className={`h-16 w-16 rounded-full flex items-center justify-center mb-2 ${
+            className={`h-16 w-16 rounded-full border flex items-center justify-center mb-2 ${
               result.needsReview
                 ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
                 : result.passed
@@ -182,8 +194,8 @@ export function ExamKiosk({
             </div>
           </dl>
           {result.needsReview && (
-            <div className="rounded-md border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-300" role="status">
-              <AlertTriangle className="h-3.5 w-3.5 mr-1.5" /> Some answers need staff review.
+            <div className="inline-flex items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-300" role="status">
+              <AlertTriangle className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Some answers need staff review.
             </div>
           )}
           <button
@@ -210,7 +222,8 @@ export function ExamKiosk({
           </h2>
           <div className="flex items-center gap-2">
             <span
-              className={`px-2.5 py-0.5 rounded text-[10px] font-mono font-medium ${
+              suppressHydrationWarning
+              className={`px-2.5 py-0.5 rounded border text-[10px] font-mono font-medium ${
                 expired
                   ? "border-rose-500/40 bg-rose-500/10 text-rose-400"
                   : timeLeft < 60000
@@ -227,7 +240,7 @@ export function ExamKiosk({
           Tab/window switches are tracked. More than 3 switches flags the attempt.
         </p>
 
-        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(); }} className="mt-4 space-y-4">
+        <form onSubmit={(e) => { e.preventDefault(); }} className="mt-4 space-y-4">
           {questions.map((question) => {
             const answer = answers[question.questionId];
             const isMCQ = question.type === "mcq_single";
@@ -309,14 +322,16 @@ export function ExamKiosk({
           </p>
           <button
             type="button"
-            disabled={submitting || expired}
+            disabled={submitting || (expired && !error)}
             onClick={handleSubmit}
             className="btn-blood h-10 px-5 whitespace-nowrap disabled:opacity-50"
           >
             {submitting ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2" /> Submitting…
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Submitting…
               </>
+            ) : expired && error ? (
+              "Retry Submit"
             ) : expired ? (
               "Time expired"
             ) : (

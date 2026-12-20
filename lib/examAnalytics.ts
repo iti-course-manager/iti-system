@@ -8,6 +8,7 @@ export type ExamAttemptLike = {
   version: number;
   course: string;
   status: string;
+  gradedAt?: string;
   score: number;
   maxScore: number;
   passMark: number;
@@ -45,6 +46,14 @@ export function computeExamAnalytics(attempts: ExamAttemptLike[]): ExamAnalytics
 
   for (const attempt of attempts) {
     if (!COUNTED_STATUSES.has(String(attempt.status || "").trim().toLowerCase())) continue;
+    // Skip ungraded essay/practical Pending Review attempts so they aren't counted as failures.
+    if (
+      String(attempt.status || "").trim().toLowerCase() === "submitted" &&
+      attempt.gradedAt === "" &&
+      !attempt.passed
+    ) {
+      continue;
+    }
     const course = String(attempt.course || "").trim() || "Unknown course";
     const version = Number(attempt.version);
     const variant = Number.isFinite(version) && version > 0 ? `v${version}` : "v?";

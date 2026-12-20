@@ -8,6 +8,7 @@ import type { StudentGrade } from "@/lib/roundData";
 import type { SystemSettings } from "@/lib/types";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
+import { signStudentProfileToken } from "@/lib/studentProfileToken";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { GradesManager } from "./grades-manager";
 
@@ -16,27 +17,56 @@ async function GradesManagerHost({
   rounds,
   isAdmin,
   canSync,
+  viewerEmail,
 }: {
   selectedRound: string;
   rounds: string[];
   isAdmin: boolean;
   canSync: boolean;
+  viewerEmail: string;
 }) {
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
 
-  const roundSettings = await getRoundSettings(selectedRound);
+  const [roundSettings, rawFinalizedRounds] = await Promise.all([
+    getRoundSettings(selectedRound),
+    getFinalizedRounds(),
+  ]);
   const settings: SystemSettings = {
     ...DEFAULT_SETTINGS,
     disqualifyAfterAbsences: roundSettings.maxAbsences,
     disqualifyAfterMissedTasks: roundSettings.maxMissedTasks,
   };
+  const selectedFinalized = rawFinalizedRounds.find((f) => f.round === selectedRound);
 
   let students: StudentGrade[] = [];
   if (sheetId) {
-    const data = await buildGradeRoundData(sheetId, selectedRound, settings, roundSettings);
-    students = data.students;
+    const data = await buildGradeRoundData(
+      sheetId,
+      selectedRound,
+      settings,
+      roundSettings,
+      selectedFinalized?.weights ?? null,
+    );
+    students = isAdmin
+      ? data.students
+      : data.students.map((s) => ({
+          ...s,
+          profileToken:
+            signStudentProfileToken({
+              nationalId: s.nationalId,
+              phone: s.phone,
+              viewerEmail,
+            }) || undefined,
+          phone: "",
+          nationalId: "",
+        }));
   }
-  const finalizedRounds = await getFinalizedRounds();
+  const visibleRoundSet = new Set(rounds);
+  const finalizedRounds = isAdmin
+    ? rawFinalizedRounds
+    : rawFinalizedRounds
+        .filter((f) => visibleRoundSet.has(f.round))
+        .map((f) => ({ ...f, finalizedBy: "" }));
 
   return (
     <GradesManager
@@ -110,6 +140,7 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
           rounds={tabs}
           isAdmin={isAdmin}
           canSync={canSync}
+          viewerEmail={session.user.email || ""}
         />
       </Suspense>
     </DashboardShell>

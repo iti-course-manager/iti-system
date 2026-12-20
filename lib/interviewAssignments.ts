@@ -82,12 +82,13 @@ async function ensureAssignmentsTab(spreadsheetId: string): Promise<void> {
   invalidateTabsCache();
 }
 
-async function fetchInterviewAssignments(): Promise<InterviewAssignment[]> {
+async function fetchInterviewAssignments(throwOnError = false): Promise<InterviewAssignment[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
+  } catch (error) {
     console.error("SETTINGS_SPREADSHEET_ID missing");
+    if (throwOnError) throw error;
     return [];
   }
 
@@ -139,6 +140,7 @@ async function fetchInterviewAssignments(): Promise<InterviewAssignment[]> {
       .filter((a) => a.id && a.course);
   } catch (error) {
     console.error("Error getting interview assignments:", error);
+    if (throwOnError) throw error;
     return [];
   }
 }

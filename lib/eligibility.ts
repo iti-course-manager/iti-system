@@ -86,7 +86,10 @@ export function evaluateEligibility(
 
   if (year === null || year === undefined || !Number.isFinite(Number(year))) {
     reasons.push("missing_academic_year");
-  } else if (!policy.allowedAcademicYears.includes(Number(year))) {
+  } else if (
+    policy.allowedAcademicYears.length > 0 &&
+    !policy.allowedAcademicYears.includes(Number(year))
+  ) {
     reasons.push("academic_year_not_allowed");
   }
 

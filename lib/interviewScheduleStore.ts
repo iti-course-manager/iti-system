@@ -101,7 +101,7 @@ async function fetchSlots(): Promise<StoredInterviewSlot[]> {
     })).filter((s) => Boolean(s.id && s.course && s.roundName));
   } catch (error) {
     console.error("Error getting interview slots:", error);
-    return [];
+    throw error;
   }
 }
 
@@ -158,9 +158,13 @@ async function fetchSlotsWithRows(): Promise<SlotRowRef[]> {
 
 export const getInterviewSlots = cache(async (): Promise<StoredInterviewSlot[]> => {
   if (slotsCache && Date.now() - slotsCache.ts < slotsCacheTtlMs) return slotsCache.data;
-  const data = await fetchSlots();
-  slotsCache = { data, ts: Date.now() };
-  return data;
+  try {
+    const data = await fetchSlots();
+    slotsCache = { data, ts: Date.now() };
+    return data;
+  } catch {
+    return [];
+  }
 });
 
 export async function upsertInterviewSlot(input: {
@@ -234,6 +238,12 @@ export async function setSlotBooked(slotId: string, bookedCount: number): Promis
     const target = existing.find((s) => s.id === slotId);
     if (!target) return { success: false, error: "Slot not found" };
 
+    const nextStatus =
+      target.status === "closed"
+        ? "closed"
+        : bookedCount >= target.capacity
+          ? "full"
+          : "open";
     const row: (string | number | boolean)[] = [
       target.id,
       target.course,
@@ -242,7 +252,7 @@ export async function setSlotBooked(slotId: string, bookedCount: number): Promis
       target.endDateTime,
       target.capacity,
       bookedCount,
-      target.status,
+      nextStatus,
       target.createdBy ?? "",
       target.createdAt ?? "",
     ];

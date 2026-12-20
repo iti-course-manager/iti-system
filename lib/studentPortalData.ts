@@ -16,7 +16,7 @@ import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getInterviewAssignments, type InterviewAssignment } from "@/lib/interviewAssignments";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
-import { getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
+import { computeEffectiveTotal, getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
 import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import {
@@ -96,8 +96,13 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
   if (!sheetId) throw new Error("Sheets are not configured.");
 
   const rowMatchesIdentity = (rowPhone: string, rowId: string): boolean => {
+    const rid = normalizeCareerNationalId(rowId);
+    // Phone-only legacy sessions must NEVER match rows carrying a National ID.
+    if (nationalId === "" && rid !== "") return false;
+    // Different 14-digit National ID on a shared phone must NEVER match.
+    if (nationalId !== "" && rid !== "" && rid !== nationalId) return false;
+    if (nationalId !== "" && rid === nationalId) return true;
     if (phone !== "" && normalizeCareerPhone(rowPhone) === phone) return true;
-    if (nationalId !== "" && normalizeCareerNationalId(rowId) === nationalId) return true;
     return false;
   };
 
@@ -118,11 +123,6 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
   const phoneCol = findHeader(headers, (h) => h.includes("phone"));
 
   const applications: CareerApplication[] = [];
-  let displayName = session.name || "";
-  let ownUniversity = "";
-  let ownFaculty = "";
-  let ownCourse = "";
-  let ownTimestamp = "";
 
   regRows.forEach((row, index) => {
     const cell = row[phoneCol !== -1 ? phoneCol : 5] || "";
@@ -132,13 +132,6 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
     const university = String(row[6] || "").trim();
     const faculty = String(row[7] || "").trim();
     const name = row[3] || row[2] || "Unknown";
-    if (!displayName && name !== "Unknown") displayName = name;
-    if (ownCourse === "") {
-      ownCourse = course === "Unknown" ? "" : course;
-      ownUniversity = university;
-      ownFaculty = faculty;
-      ownTimestamp = String(row[0] || "");
-    }
     applications.push({
       rowNumber: index + 2,
       timestamp: row[0] || "",
@@ -167,14 +160,20 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
       const rPhoneCol = rh.findIndex((h) => h.includes("phone"));
       const rNationalIdCol = rh.findIndex((h) => h === "id" || h.includes("national"));
       const dayCols = rh
-        .map((h, i) => (h.includes("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
+        .map((h, i) => (h.startsWith("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
         .filter((x): x is { name: string; idx: number } => x !== null);
       const taskCols = rh
         .map((h, i) => (!h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h))) ? { name: h, idx: i } : null))
         .filter((x): x is { name: string; idx: number } => x !== null);
       const bonusCol = rh.findIndex((h) => h.includes("bonus"));
       const projectCol = rh.findIndex((h) => h.includes("project"));
-      const quizCol = rh.findIndex((h) => h === "quiz" || (h.includes("quiz") && !/^quiz \d+$/.test(h)) || h.includes("exam"));
+      const quizCol = rh.findIndex((h) => h === "quiz") !== -1
+        ? rh.findIndex((h) => h === "quiz")
+        : rh.findIndex((h) => h === "exam") !== -1
+          ? rh.findIndex((h) => h === "exam")
+          : rh.findIndex((h) => h.includes("quiz grade")) !== -1
+            ? rh.findIndex((h) => h.includes("quiz grade"))
+            : rh.findIndex((h) => h.includes("quiz") && !/^quiz \d+$/.test(h));
       const totalCol = rh.findIndex((h) => h === "total");
       const statusCol = rh.findIndex((h) => h.includes("final status"));
 
@@ -211,8 +210,17 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
           { presentDays, taskSum, projectGrade: parsedProject ?? 0, examGrade: parsedQuiz ?? 0, bonus: bonusNum },
           DEFAULT_WEIGHTS,
         );
-        const effectiveTotal = parsedQuiz !== null && parsedProject !== null ? computedTotal : null;
         const settings = await getRoundSettings(round).catch(() => null);
+        const effectiveTotal = computeEffectiveTotal(
+          { quiz: parsedQuiz, project: parsedProject, total: computedTotal },
+          settings
+            ? {
+                quizMin: settings.quizMin,
+                projectMin: settings.projectMin,
+                minTotal: settings.minTotal,
+              }
+            : { quizMin: 10, projectMin: 0, minTotal: 0 },
+        );
         const status = getStudentStatus(
           { absences, missingTasks, quiz: parsedQuiz, project: parsedProject, total: effectiveTotal },
           settings
@@ -244,10 +252,17 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
 
   const match = matchStudentCareer({ nationalId, phone, applications, enrollments });
 
+  const resolvedDisplayName =
+    session.name ||
+    match.applications.find((a) => a.name && a.name !== "Unknown")?.name ||
+    match.phone ||
+    phone ||
+    "Student";
+
   const career = buildStudentCareer({
     nationalId: match.nationalId,
     phone: match.phone || phone,
-    displayName: displayName || match.phone || phone || session.name || "Student",
+    displayName: resolvedDisplayName,
     applications: match.applications,
     enrollments: match.enrollments,
     conflicts: match.conflicts,
@@ -255,12 +270,22 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
     canViewContact: true, // student views own contact data
   });
 
-  const appointments = appointmentsForStudent(assignments as InterviewAssignment[], {
-    course: ownCourse || career.applications[0]?.course || "",
-    university: ownUniversity || career.applications[0]?.university || "",
-    faculty: ownFaculty || career.applications[0]?.faculty || "",
-    timestamp: ownTimestamp || career.applications[0]?.timestamp || "",
-  });
+  const seenSlots = new Set<string>();
+  const appointments = career.applications
+    .flatMap((app) =>
+      appointmentsForStudent(assignments as InterviewAssignment[], {
+        course: app.course === "Unknown" ? "" : app.course,
+        university: app.university,
+        faculty: app.faculty,
+        timestamp: app.timestamp,
+      }),
+    )
+    .filter((slot) => {
+      const key = `${slot.course}::${slot.startDate}::${slot.endDate}::${slot.universityScope}::${slot.facultyScope}`;
+      if (seenSlots.has(key)) return false;
+      seenSlots.add(key);
+      return true;
+    });
 
   return { career, appointments, found: match.applications.length > 0 || match.enrollments.length > 0 };
 }

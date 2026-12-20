@@ -17,6 +17,7 @@ import {
 } from "@/lib/googleSheets";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
+import { signStudentProfileToken } from "@/lib/studentProfileToken";
 import { buildClassroomRoundData } from "@/lib/roundData";
 
 // Server-only: reads Sheets via googleapis. Pages (never client components)
@@ -77,7 +78,10 @@ const emptyFunnel: RegistrationFunnel = {
  */
 export async function getDashboardOverview(
   visibleRounds?: string[] | null,
+  opts?: { canViewContact?: boolean; viewerEmail?: string },
 ): Promise<DashboardOverview> {
+  const canViewContact = opts?.canViewContact ?? true;
+  const viewerEmail = opts?.viewerEmail;
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!sheetId) {
     return {
@@ -168,7 +172,7 @@ export async function getDashboardOverview(
         disqualified: health.disqualified,
         averages: health.averages,
         finalized: isFinalized,
-        finalizedBy: info?.finalizedBy ?? "",
+        finalizedBy: canViewContact ? (info?.finalizedBy ?? "") : "",
         finalizedAt: info?.finalizedAt ?? "",
         attendanceTrend: computeAttendanceTrend(students, attendanceDays),
         gradeHistogram,
@@ -180,7 +184,14 @@ export async function getDashboardOverview(
             String(s.quizGrade ?? "").trim() !== "" ||
             String(s.projectGrade ?? "").trim() !== "",
         ),
-        atRisk: health.atRisk,
+        atRisk: canViewContact
+          ? health.atRisk
+          : health.atRisk.map((s) => ({
+              ...s,
+              profileToken:
+                signStudentProfileToken({ phone: s.phone, viewerEmail }) || undefined,
+              phone: "",
+            })),
       };
     }),
   );

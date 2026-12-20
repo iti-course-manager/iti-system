@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft, Search, Terminal, X } from "lucide-react";
 import { navGroupsForRole } from "@/components/layout/sidebar";
+import { lockBodyScroll } from "@/lib/scrollLock";
 import type { UserRole } from "@/lib/types";
 
 type CommandItem = {
@@ -56,12 +57,20 @@ export function CommandPalette({ role }: { role: UserRole }) {
 
   const activeIdx = filtered.length === 0 ? 0 : Math.min(selectedIndex, filtered.length - 1);
 
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        // Don't open over an active modal dialog.
+        const openDialog = document.querySelector('[role="dialog"][aria-modal="true"]');
+        if (openDialog && openDialog.getAttribute("aria-label") !== "Command palette") {
+          return;
+        }
         e.preventDefault();
         setOpen((prev) => {
           if (!prev) {
+            prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             setQuery("");
             setSelectedIndex(0);
           }
@@ -75,17 +84,23 @@ export function CommandPalette({ role }: { role: UserRole }) {
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = lockBodyScroll();
     const timer = setTimeout(() => inputRef.current?.focus(), 20);
     const onDocKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+        const last = dialogs[dialogs.length - 1];
+        if (last && last.getAttribute("aria-label") !== "Command palette") return;
+        setOpen(false);
+      }
     };
     document.addEventListener("keydown", onDocKey);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("keydown", onDocKey);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
+      prevFocusRef.current?.focus?.();
+      prevFocusRef.current = null;
     };
   }, [open]);
 
@@ -109,6 +124,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
       <button
         type="button"
         onClick={() => {
+          prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           setQuery("");
           setSelectedIndex(0);
           setOpen(true);
@@ -126,7 +142,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
       {open && typeof document !== "undefined"
         ? createPortal(
             <div
-              className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-[12vh] backdrop-blur-md"
+              className="fixed inset-0 z-[80] flex items-start justify-center bg-black/70 px-4 pt-[12vh] backdrop-blur-md"
               onClick={() => setOpen(false)}
               role="dialog"
               aria-modal="true"

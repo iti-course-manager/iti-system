@@ -77,4 +77,14 @@ describe("toCsv", () => {
   it("handles empty input", () => {
     expect(toCsv([], [])).toBe("");
   });
+
+  it("neutralizes spreadsheet formula prefixes while keeping negative numbers", () => {
+    const csv = toCsv(["=Col", "Val"], [["+1+1", "-15.5"], ["@SUM(A1)", "-evil"]]);
+    expect(csv).toBe("'=Col,Val\r\n'+1+1,-15.5\r\n'@SUM(A1),'-evil");
+  });
+
+  it("neutralizes formulas preceded by whitespace or newlines", () => {
+    const csv = toCsv(["A", "B"], [[" =1+1", "\n+cmd"], [" -evil", " -42.5"]]);
+    expect(csv).toBe('A,B\r\n\' =1+1,"\'\n+cmd"\r\n\' -evil, -42.5');
+  });
 });

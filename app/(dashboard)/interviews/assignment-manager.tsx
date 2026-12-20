@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Dialog } from "@/components/ui/dialog";
 import { createInterviewAssignmentAction, deleteInterviewAssignmentAction } from "./actions";
 import { assignmentToFilterPayload, dispatchAssignmentFilters } from "./filter-signal";
 import type { InterviewAssignment } from "@/lib/interviewAssignments";
@@ -45,44 +46,59 @@ export function AssignmentManager({
   };
 
   const handleSave = async () => {
+    if (isSaving) return;
     setIsSaving(true);
     setMessage(null);
 
-    const result = await createInterviewAssignmentAction({
-      course,
-      startDate,
-      endDate,
-      university: universities,
-      faculty: faculties,
-      instructorEmails: selectedInstructors.join(", "),
-    });
+    try {
+      const result = await createInterviewAssignmentAction({
+        course,
+        startDate,
+        endDate,
+        university: universities,
+        faculty: faculties,
+        instructorEmails: selectedInstructors.join(", "),
+      });
 
-    if (result.success) {
-      setMessage({ text: "Assignment created.", type: "success" });
-      setCourse("");
-      setStartDate("");
-      setEndDate("");
-      setUniversities([]);
-      setFaculties([]);
-      setSelectedInstructors([]);
-      router.refresh();
-    } else {
-      setMessage({ text: result.error || "Failed to create assignment.", type: "error" });
+      if (result.success) {
+        setMessage({ text: "Assignment created.", type: "success" });
+        setCourse("");
+        setStartDate("");
+        setEndDate("");
+        setUniversities([]);
+        setFaculties([]);
+        setSelectedInstructors([]);
+        router.refresh();
+      } else {
+        setMessage({ text: result.error || "Failed to create assignment.", type: "error" });
+      }
+    } catch {
+      setMessage({ text: "Network error while creating assignment.", type: "error" });
+    } finally {
+      setIsSaving(false);
     }
-
-    setIsSaving(false);
   };
 
-  const handleDelete = async (assignment: InterviewAssignment) => {
-    if (!window.confirm(`Remove the assignment for "${assignment.course}" (${assignment.startDate} – ${assignment.endDate})?`)) return;
-    setDeletingId(assignment.id);
-    const result = await deleteInterviewAssignmentAction(assignment.id);
-    if (result.success) {
-      router.refresh();
-    } else {
-      setMessage({ text: result.error || "Failed to delete assignment.", type: "error" });
+  const handleDelete = async (assignment: InterviewAssignment): Promise<boolean> => {
+    if (deletingId) return false;
+    if (!window.confirm(`Remove the assignment for "${assignment.course}" (${assignment.startDate} – ${assignment.endDate})?`)) {
+      return false;
     }
-    setDeletingId(null);
+    setDeletingId(assignment.id);
+    try {
+      const result = await deleteInterviewAssignmentAction(assignment.id);
+      if (result.success) {
+        router.refresh();
+        return true;
+      }
+      setMessage({ text: result.error || "Failed to delete assignment.", type: "error" });
+      return false;
+    } catch {
+      setMessage({ text: "Network error while deleting assignment.", type: "error" });
+      return false;
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const canSave = course.trim() !== "" && startDate.trim() !== "" && endDate.trim() !== "" && selectedInstructors.length > 0;
@@ -250,16 +266,56 @@ export function AssignmentManager({
           ))}
         </div>
       )}
-      {viewing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-          <div className="glass-panel noise-overlay mesh-ghost flex max-h-[90vh] w-full max-w-lg animate-pop flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.02] p-4">
-              <h2 className="truncate text-lg font-semibold text-zinc-100">{viewing.course}</h2>
-              <button onClick={() => setViewingId(null)} className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white" aria-label="Close assignment details">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      <Dialog
+        open={Boolean(viewing)}
+        busy={Boolean(viewing && deletingId === viewing.id)}
+        onClose={() => {
+          if (!viewing || deletingId !== viewing.id) setViewingId(null);
+        }}
+        title={viewing?.course}
+        ariaLabel={viewing ? `Assignment details for ${viewing.course}` : undefined}
+        className="glass-panel noise-overlay mesh-ghost max-w-lg"
+        footer={
+          viewing ? (
+            <div className="flex w-full items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  dispatchAssignmentFilters(assignmentToFilterPayload(viewing));
+                  setViewingId(null);
+                }}
+                disabled={deletingId === viewing.id}
+                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-all hover:bg-white/[0.08] hover:text-white active:scale-95 disabled:opacity-50"
+              >
+                Apply filters
               </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setViewingId(null)}
+                  disabled={deletingId === viewing.id}
+                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-400 transition-colors hover:text-zinc-200 disabled:opacity-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const deleted = await handleDelete(viewing);
+                    if (deleted) setViewingId(null);
+                  }}
+                  disabled={deletingId === viewing.id}
+                  className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition-all hover:bg-rose-500/25 active:scale-95 disabled:opacity-50"
+                >
+                  {deletingId === viewing.id ? "Removing..." : "Remove"}
+                </button>
+              </div>
             </div>
-            <div className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
+          ) : null
+        }
+      >
+        {viewing && (
+          <div className="space-y-4 text-sm">
               <div>
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">Date range</p>
                 <p className="text-zinc-200">{viewing.startDate} – {viewing.endDate}</p>
@@ -311,39 +367,9 @@ export function AssignmentManager({
                 Created by {viewing.createdBy || "unknown"}
                 {viewing.createdAt ? ` · ${viewing.createdAt}` : ""}
               </p>
-            </div>
-            <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] bg-white/[0.02] p-4">
-              <button
-                onClick={() => {
-                  dispatchAssignmentFilters(assignmentToFilterPayload(viewing));
-                  setViewingId(null);
-                }}
-                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition-all hover:bg-white/[0.08] hover:text-white active:scale-95"
-              >
-                Apply filters
-              </button>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setViewingId(null)}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-400 transition-colors hover:text-zinc-200"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={() => {
-                    setViewingId(null);
-                    void handleDelete(viewing);
-                  }}
-                  disabled={deletingId === viewing.id}
-                  className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition-all hover:bg-rose-500/25 active:scale-95 disabled:opacity-50"
-                >
-                  {deletingId === viewing.id ? "Removing..." : "Remove"}
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
     </div>
   );
 }

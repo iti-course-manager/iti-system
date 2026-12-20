@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -21,6 +22,9 @@ import {
 import type { Certificate } from "@/lib/certificates";
 import type { StudentCareer } from "@/lib/studentCareer";
 import { EmptyState } from "@/components/ui/empty-state";
+import { lockBodyScroll } from "@/lib/scrollLock";
+
+const emptySubscribe = () => () => {};
 
 function StatusPill({ status }: { status: string }) {
   const tone =
@@ -74,13 +78,16 @@ function certificateTone(status: Certificate["status"]): string {
 export function StudentProfileModal({
   phone,
   nationalId,
+  profileToken,
   onClose,
 }: {
   phone: string | null;
   nationalId?: string | null;
+  profileToken?: string | null;
   onClose: () => void;
 }) {
   const [career, setCareer] = useState<StudentCareer | null>(null);
+  const [resolvedToken, setResolvedToken] = useState<string | null>(null);
   const [found, setFound] = useState(true);
   const [canIssueCertificates, setCanIssueCertificates] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -91,24 +98,49 @@ export function StudentProfileModal({
   const [isBuildingPdf, setIsBuildingPdf] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const open = Boolean(phone || nationalId);
+  const open = Boolean(phone || nationalId || profileToken);
+  const requestSeqRef = useRef(0);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      prevFocusRef.current?.focus?.();
+      prevFocusRef.current = null;
+    };
+  }, [open]);
 
   const loadCareer = useCallback(async (): Promise<void> => {
-    if (!phone && !nationalId) return;
+    if (!phone && !nationalId && !profileToken) return;
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     setCareer(null);
+    setResolvedToken(null);
     setFound(true);
-    const res = await getStudentCareerAction(phone ?? "", nationalId ?? undefined);
-    setLoading(false);
-    if (!res.success) {
-      setError(res.error);
-      return;
+    try {
+      const res = await getStudentCareerAction(
+        phone ?? "",
+        nationalId ?? undefined,
+        profileToken ?? undefined,
+      );
+      if (seq !== requestSeqRef.current) return;
+      if (!res.success) {
+        setError(res.error);
+        return;
+      }
+      setCareer(res.career);
+      setResolvedToken(res.profileToken ?? null);
+      setFound(res.found);
+      setCanIssueCertificates(res.canIssueCertificates);
+    } catch {
+      if (seq !== requestSeqRef.current) return;
+      setError("Failed to load student profile.");
+    } finally {
+      if (seq === requestSeqRef.current) setLoading(false);
     }
-    setCareer(res.career);
-    setFound(res.found);
-    setCanIssueCertificates(res.canIssueCertificates);
-  }, [phone, nationalId]);
+  }, [phone, nationalId, profileToken]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,14 +148,30 @@ export function StudentProfileModal({
     void loadCareer();
   }, [open, loadCareer]);
 
+  const modalBusy = isBuildingPdf || issuingRound !== null || revokingId !== null;
+  const onCloseRef = useRef(onClose);
+  const busyRef = useRef(modalBusy);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    busyRef.current = modalBusy;
+  }, [modalBusy]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !busyRef.current) onCloseRef.current();
     };
+    const releaseScroll = lockBodyScroll();
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      releaseScroll();
+    };
+  }, [open]);
+
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const downloadCareerPdf = async () => {
     if (!career) return;
@@ -236,7 +284,9 @@ export function StudentProfileModal({
         !activeCertificateFor(e.course, e.round),
     ) ?? [];
 
-  return (
+  if (!isClient) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -245,8 +295,10 @@ export function StudentProfileModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4"
-          onClick={onClose}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4"
+          onClick={() => {
+            if (!modalBusy) onClose();
+          }}
           role="dialog"
           aria-modal="true"
           aria-label="Student profile"
@@ -257,9 +309,9 @@ export function StudentProfileModal({
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="glass-panel hud-ring noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-2xl animate-pop flex-col overflow-hidden"
+            className="glass-panel hud-ring noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-black/40 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-[var(--panel-2)] px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500/30 to-rose-900/30 text-sm font-bold text-rose-200">
                   {career ? career.displayName.trim().charAt(0).toUpperCase() || "?" : "…"}
@@ -273,15 +325,18 @@ export function StudentProfileModal({
                       ? `ID ${career.nationalId}`
                       : career?.phone
                         ? career.phone
-                        : phone || "Student career"}
+                        : "Student career"}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  if (!modalBusy) onClose();
+                }}
+                disabled={modalBusy}
                 aria-label="Close profile"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-[var(--text)] disabled:pointer-events-none disabled:opacity-40"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -293,7 +348,7 @@ export function StudentProfileModal({
                   {[0, 1, 2].map((i) => (
                     <div
                       key={i}
-                      className="h-16 rounded-xl bg-[linear-gradient(100deg,#16161c_30%,#232329_50%,#16161c_70%)] bg-[length:200%_100%] animate-shimmer"
+                      className="h-16 rounded-xl bg-[var(--panel-2)] animate-pulse"
                     />
                   ))}
                 </div>
@@ -548,10 +603,10 @@ export function StudentProfileModal({
             </div>
 
             {career && found && !loading && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-black/40 p-4">
-                {(nationalId || phone) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[var(--panel-2)] p-4">
+                {(career.nationalId || career.phone || resolvedToken || profileToken || nationalId) && (
                   <Link
-                    href={`/students/${encodeURIComponent(nationalId || phone || "")}`}
+                    href={`/students/${encodeURIComponent(career.nationalId || career.phone || resolvedToken || profileToken || nationalId || "")}`}
                     onClick={onClose}
                     className="btn-ghost h-11 px-4 text-xs"
                   >
@@ -573,7 +628,8 @@ export function StudentProfileModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -582,36 +638,47 @@ export function StudentNameButton({
   name,
   phone,
   nationalId,
+  profileToken,
   className,
   title,
 }: {
   name: string;
   phone: string;
   nationalId?: string;
+  profileToken?: string;
   className?: string;
   title?: string;
 }) {
-  const [open, setOpen] = useState<{ phone: string; nationalId: string } | null>(null);
+  const [open, setOpen] = useState<{ phone: string; nationalId: string; profileToken: string } | null>(null);
+  const handleClose = useCallback(() => setOpen(null), []);
   const usablePhone = phone && phone !== "Unknown" ? phone : "";
   const usableId = nationalId && nationalId !== "Unknown" ? nationalId : "";
-  if (!usablePhone && !usableId) {
-    return <span className={className}>{name}</span>;
+  const usableToken = profileToken?.trim() || "";
+  if (!usablePhone && !usableId && !usableToken) {
+    return (
+      <span className={`block min-w-0 truncate ${className ?? ""}`} title={name}>
+        {name}
+      </span>
+    );
   }
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen({ phone: usablePhone, nationalId: usableId })}
+        onClick={() => setOpen({ phone: usablePhone, nationalId: usableId, profileToken: usableToken })}
         title={title ?? `Open career profile for ${name}`}
-        className={`inline-flex min-h-[44px] min-w-0 cursor-pointer items-center text-left underline-offset-4 transition-colors hover:text-white hover:underline ${className ?? ""}`}
+        className={`inline-flex min-h-[44px] min-w-0 cursor-pointer items-center text-left underline-offset-4 transition-colors hover:text-[var(--text)] hover:underline ${className ?? ""}`}
       >
         <span className="block min-w-0 flex-1 truncate" title={name}>{name}</span>
       </button>
-      <StudentProfileModal
-        phone={open?.phone || null}
-        nationalId={open?.nationalId || null}
-        onClose={() => setOpen(null)}
-      />
+      {open && (
+        <StudentProfileModal
+          phone={open.phone || null}
+          nationalId={open.nationalId || null}
+          profileToken={open.profileToken || null}
+          onClose={handleClose}
+        />
+      )}
     </>
   );
 }

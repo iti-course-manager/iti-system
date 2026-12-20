@@ -39,8 +39,8 @@ async function requireQuizAdmin(): Promise<
 }
 
 function refreshQuizPaths(quizId?: string): void {
-  revalidatePath("/(dashboard)/quizzes");
-  if (quizId) revalidatePath(`/(dashboard)/quizzes/${quizId}`);
+  revalidatePath("/quizzes");
+  if (quizId) revalidatePath(`/quizzes/${quizId}`);
 }
 
 export type QuizDefinitionInput = {
@@ -296,11 +296,15 @@ export async function saveCourseBindingAction(
         ? input.categoryWeights
         : null,
       passMarkOverride:
-        input.passMarkOverride === null || input.passMarkOverride === undefined
+        input.passMarkOverride === null ||
+        input.passMarkOverride === undefined ||
+        String(input.passMarkOverride).trim() === ""
           ? null
           : Number(input.passMarkOverride),
       durationOverride:
-        input.durationOverride === null || input.durationOverride === undefined
+        input.durationOverride === null ||
+        input.durationOverride === undefined ||
+        String(input.durationOverride).trim() === ""
           ? null
           : Number(input.durationOverride),
       active: input.active !== false,

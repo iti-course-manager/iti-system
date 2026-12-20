@@ -172,11 +172,11 @@ export default async function GuidePage() {
       body: (
         <>
           <p>
-            Every route is gated by sign-in, middleware in <code className="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-xs text-[var(--text)]">proxy.ts</code>, and server-side checks. The UI adapts to your role, while server actions and loaders strictly enforce permissions before reading or writing data.
+            Every route is gated by sign-in, middleware in <code className="rounded bg-[var(--panel-2)] px-1.5 py-0.5 text-xs text-[var(--text)]">proxy.ts</code>, and server-side checks. The UI adapts to your role, while server actions and loaders strictly enforce permissions before reading or writing data.
           </p>
-          <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+          <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
             <table className="min-w-full text-left text-[13px]">
-              <thead className="bg-[var(--surface-2)] text-[var(--muted)]">
+              <thead className="bg-[var(--panel-2)] text-[var(--muted)]">
                 <tr>
                   <th className="px-3 py-2 font-semibold text-[var(--text)]">Role</th>
                   <th className="px-3 py-2 font-semibold text-[var(--text)]">Home</th>
@@ -217,7 +217,7 @@ export default async function GuidePage() {
           <BulletList
             items={[
               <>
-                <span className="font-semibold text-[var(--text)]">Command Palette (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">Ctrl+K</code>)</span> — jump straight to permitted routes, search actions, or switch context quickly from anywhere inside the shell.
+                <span className="font-semibold text-[var(--text)]">Command Palette (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">Ctrl+K</code>)</span> — jump straight to permitted routes, search actions, or switch context quickly from anywhere inside the shell.
               </>,
               <>
                 <span className="font-semibold text-[var(--text)]">Global Search &amp; Role Sidebar</span> — the top bar search queries role-allowed records, while the collapsible sidebar and mobile drawer show only routes valid for your account.
@@ -238,23 +238,23 @@ export default async function GuidePage() {
       body: (
         <>
           <p>
-            The platform runs on a fast embedded <span className="font-semibold text-[var(--text)]">LokiJS database</span> (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">data/iti.db.json</code>, gitignored) paired with a synchronized <span className="font-semibold text-[var(--text)]">Google Sheets mirror</span> (manual sync under <span className="font-semibold text-[var(--text)]">/admin/settings</span> and scheduled 2:00 AM <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/api/cron/sync</code>), plus dedicated local stores for course profiles and uploads.
+            The platform runs on a fast embedded <span className="font-semibold text-[var(--text)]">LokiJS database</span> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">data/iti.db.json</code>, gitignored) paired with a synchronized <span className="font-semibold text-[var(--text)]">Google Sheets mirror</span> (manual sync under <span className="font-semibold text-[var(--text)]">/admin/settings</span> and scheduled 2:00 AM <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/cron/sync</code>), plus dedicated local stores for course profiles and uploads.
           </p>
           <BulletList
             items={[
               <>
-                <span className="font-semibold text-[var(--text)]">Main Spreadsheet</span> (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">Form_Responses_1</code> &amp; Round tabs) — applicant master rows (with computed Interview / Round / Final Status columns) and one tab per classroom round. Round tab titles act as foreign keys and must never be renamed live.
+                <span className="font-semibold text-[var(--text)]">Main Spreadsheet</span> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">Form_Responses_1</code> &amp; Round tabs) — applicant master rows (with computed Interview / Round / Final Status columns) and one tab per classroom round. Round tab titles act as foreign keys and must never be renamed live.
               </>,
               <>
-                <span className="font-semibold text-[var(--text)]">Settings Spreadsheet</span> (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">SystemUsers</code>, <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">InterviewAssignments</code>, <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">RoundSettings</code>, <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">FinalizedRounds</code>, <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">ActivityLog</code>, plus quiz, exam, slot, and certificate tabs) — read strictly via <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">SETTINGS_SPREADSHEET_ID</code>.
+                <span className="font-semibold text-[var(--text)]">Settings Spreadsheet</span> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">SystemUsers</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">InterviewAssignments</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">RoundSettings</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">FinalizedRounds</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">ActivityLog</code>, plus quiz, exam, slot, and certificate tabs) — read strictly via <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">SETTINGS_SPREADSHEET_ID</code>.
               </>,
               <>
-                <span className="font-semibold text-[var(--text)]">Local Profile &amp; Upload Stores</span> — staff profile photos under <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">./uploads/</code> (served via <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/api/avatar</code>) and Course Profiles metadata in <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">data/course-profiles.json</code> with syllabus attachments in <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">./uploads/course-files/</code> (served via <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/api/course-files</code> with magic-byte validation).
+                <span className="font-semibold text-[var(--text)]">Local Profile &amp; Upload Stores</span> — staff profile photos under <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">./uploads/</code> (served via <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/avatar</code>) and Course Profiles metadata in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">data/course-profiles.json</code> with syllabus attachments in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">./uploads/course-files/</code> (served via <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/course-files</code> with magic-byte validation).
               </>,
             ]}
           />
           <p className="text-sm text-[var(--muted)]">
-            High-volume Sheets mutations route through the FIFO write queue to respect Google API rate limits, while staff authentication always verifies live against <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">SystemUsers</code>.
+            High-volume Sheets mutations route through the FIFO write queue to respect Google API rate limits, while staff authentication always verifies live against <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">SystemUsers</code>.
           </p>
         </>
       ),
@@ -325,7 +325,7 @@ export default async function GuidePage() {
       body: (
         <>
           <p>
-            Each round tab powers a live classroom grid where staff record attendance, tasks, project, quiz, and bonus scores. The shared classroom status engine computes status live using per-round <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">RoundSettings</code>.
+            Each round tab powers a live classroom grid where staff record attendance, tasks, project, quiz, and bonus scores. The shared classroom status engine computes status live using per-round <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">RoundSettings</code>.
           </p>
           <BulletList
             items={[
@@ -333,7 +333,7 @@ export default async function GuidePage() {
                 Attendance values are <span className="font-semibold text-[var(--text)]">Present / Excused / Not Present</span> (Excused absences do not count toward disqualification).
               </>,
               <>
-                Numbered task columns count toward missed-task limits when empty or <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">0</code>. Project, Quiz, and Bonus are graded separately and never count as missed tasks.
+                Numbered task columns count toward missed-task limits when empty or <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">0</code>. Project, Quiz, and Bonus are graded separately and never count as missed tasks.
               </>,
               <>
                 <span className="font-semibold text-[var(--text)]">Disqualification &amp; Pass gates</span> — defaults disqualify at 2+ absences or 3+ missed tasks, or when graded Quiz/Project falls below enabled minimums. Pass requires staying under limits with Quiz above threshold.
@@ -368,7 +368,7 @@ export default async function GuidePage() {
                 The Exam Kiosk tracks screen/tab focus changes, enforces time/token integrity, auto-grades deterministic items server-side, and queues subjective submissions for admin review on <span className="font-semibold text-[var(--text)]">Live Operations</span>.
               </>,
               <>
-                Quiz management, bindings, and the Exam Kiosk are admin/system_admin tools; instructors and coordinators are blocked by <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">proxy.ts</code> and server checks.
+                Quiz management, bindings, and the Exam Kiosk are admin/system_admin tools; instructors and coordinators are blocked by <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">proxy.ts</code> and server checks.
               </>,
             ]}
           />
@@ -388,10 +388,10 @@ export default async function GuidePage() {
           <BulletList
             items={[
               <>
-                Admins confirm percentage weights; the server runs <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">computeWeightedTotal</code>, writes totals and Final Status in a batched update, and sorts the round descending by score.
+                Admins confirm percentage weights; the server runs <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">computeWeightedTotal</code>, writes totals and Final Status in a batched update, and sorts the round descending by score.
               </>,
               <>
-                Finalized rounds vanish from Classrooms, store weights in <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">FinalizedRounds</code> so UI and sheet math always match, and display read-only to instructors and admins in Grades.
+                Finalized rounds vanish from Classrooms, store weights in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">FinalizedRounds</code> so UI and sheet math always match, and display read-only to instructors and admins in Grades.
               </>,
               <>
                 Unfinalizing clears status outputs and finalization tracking for corrections while keeping staff assignment revocation intact by design.
@@ -414,13 +414,13 @@ export default async function GuidePage() {
           <BulletList
             items={[
               <>
-                <span className="font-semibold text-[var(--text)]">Live Operations Hub (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/admin/operations</code>)</span> — for admin and system_admin: tracks active rounds, upcoming interview slot capacity &amp; fill rates, pending exam reviews needing grading, and the live activity audit feed.
+                <span className="font-semibold text-[var(--text)]">Live Operations Hub (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/admin/operations</code>)</span> — for admin and system_admin: tracks active rounds, upcoming interview slot capacity &amp; fill rates, pending exam reviews needing grading, and the live activity audit feed.
               </>,
               <>
-                <span className="font-semibold text-[var(--text)]">Courses Directory &amp; Profiles (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/courses</code>, <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/courses/[slug]</code>)</span> — admins edit course overview, syllabus, internal notes, external links, and upload syllabus files (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/api/course-files</code> with size + magic-byte checks), plus view every round run for that course. Instructors see only their assigned courses with applicant counts, internal notes, and uploader emails scrubbed.
+                <span className="font-semibold text-[var(--text)]">Courses Directory &amp; Profiles (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/courses</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/courses/[slug]</code>)</span> — admins edit course overview, syllabus, internal notes, external links, and upload syllabus files (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/course-files</code> with size + magic-byte checks), plus view every round run for that course. Instructors see only their assigned courses with applicant counts, internal notes, and uploader emails scrubbed.
               </>,
               <>
-                <span className="font-semibold text-[var(--text)]">Entity PDF &amp; CSV Reports (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">EntityReportMenu</code> &amp; <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/reports</code>)</span> — available directly on Student Profiles, Staff Profiles, Course Profiles, Classrooms, and Grades, plus the central Reports Hub. Wide tables auto-switch to landscape PDF, CSV outputs neutralize formula injection, and instructor exports automatically exclude student phone numbers.
+                <span className="font-semibold text-[var(--text)]">Entity PDF &amp; CSV Reports (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">EntityReportMenu</code> &amp; <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/reports</code>)</span> — available directly on Student Profiles, Staff Profiles, Course Profiles, Classrooms, and Grades, plus the central Reports Hub. Wide tables auto-switch to landscape PDF, CSV outputs neutralize formula injection, and instructor exports automatically exclude student phone numbers.
               </>,
             ]}
           />
@@ -440,16 +440,16 @@ export default async function GuidePage() {
           <BulletList
             items={[
               <>
-                <span className="font-semibold text-[var(--text)]">360° Student Profiles (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/students/[id]</code>)</span> — combines registration history, classroom attendance/grades, server-matched exam attempts, and certificates into a full profile with PDF/CSV export. Accessible to admins and scoped instructors (phone, email, and National ID redacted for instructors).
+                <span className="font-semibold text-[var(--text)]">360° Student Profiles (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/students/[id]</code>)</span> — combines registration history, classroom attendance/grades, server-matched exam attempts, and certificates into a full profile with PDF/CSV export. Accessible to admins and scoped instructors (phone, email, and National ID redacted for instructors).
               </>,
               <>
-                <span className="font-semibold text-[var(--text)]">Student Monitor (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/students/monitor</code>)</span> — admin directory for searching across cohorts, inspecting identity conflicts, and exporting Excel workbooks.
+                <span className="font-semibold text-[var(--text)]">Student Monitor (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/students/monitor</code>)</span> — admin directory for searching across cohorts, inspecting identity conflicts, and exporting Excel workbooks.
               </>,
               <>
-                <span className="font-semibold text-[var(--text)]">Student Self-Service Portal (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/student-portal</code>)</span> — students authenticate using their registered National ID + phone number via an HMAC-signed httpOnly session cookie (bilingual Arabic RTL / English UI) to view their application status, interview schedule, round grades, and issued certificates.
+                <span className="font-semibold text-[var(--text)]">Student Self-Service Portal (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/student-portal</code>)</span> — students authenticate using their registered National ID + phone number via an HMAC-signed httpOnly session cookie (bilingual Arabic RTL / English UI) to view their application status, interview schedule, round grades, and issued certificates.
               </>,
               <>
-                <span className="font-semibold text-[var(--text)]">Certificates &amp; Public Verification (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/verify</code>)</span> — issued strictly for finalized Pass enrollments with a valid 14-digit National ID (one active cert per student/course/round; revocation preserves audit history). Anyone can confirm authenticity on <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">/verify</code>.
+                <span className="font-semibold text-[var(--text)]">Certificates &amp; Public Verification (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/verify</code>)</span> — issued strictly for finalized Pass enrollments with a valid 14-digit National ID (one active cert per student/course/round; revocation preserves audit history). Anyone can confirm authenticity on <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/verify</code>.
               </>,
             ]}
           />
@@ -469,7 +469,7 @@ export default async function GuidePage() {
           <BulletList
             items={[
               <>
-                Access is strictly limited to <span className="font-semibold text-[var(--text)]">system_admin</span> in both middleware (<code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">proxy.ts</code>) and server actions.
+                Access is strictly limited to <span className="font-semibold text-[var(--text)]">system_admin</span> in both middleware (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">proxy.ts</code>) and server actions.
               </>,
               <>
                 Raw cell writes bypass classroom, status, and finalization guardrails — always prefer <span className="font-semibold text-[var(--text)]">Interviews, Classroom, Grades, Courses, Users,</span> and <span className="font-semibold text-[var(--text)]">Settings</span> for normal operations.
@@ -478,7 +478,7 @@ export default async function GuidePage() {
                 Confirm target tab, row index, and column headers before saving, and never rename system tabs or live round titles.
               </>,
               <>
-                Treat sheet data as confidential PII; keep credentials in <code className="rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs">.env.local</code> and never commit database snapshots or student records.
+                Treat sheet data as confidential PII; keep credentials in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">.env.local</code> and never commit database snapshots or student records.
               </>,
             ]}
           />
@@ -499,7 +499,7 @@ export default async function GuidePage() {
               return (
                 <div
                   key={item.step}
-                  className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4"
+                  className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-2)] p-4"
                 >
                   <div>
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">
@@ -547,13 +547,13 @@ export default async function GuidePage() {
               <a
                 key={section.id}
                 href={`#${section.id}`}
-                className="block rounded-lg px-2.5 py-2 text-[13px] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                className="block rounded-lg px-2.5 py-2 text-[13px] text-[var(--muted)] transition-colors hover:bg-[var(--panel-2)] hover:text-[var(--text)]"
               >
                 {section.title}
               </a>
             ))}
           </nav>
-          <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs leading-6 text-[var(--muted)]">
+          <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-2)] p-3 text-xs leading-6 text-[var(--muted)]">
             This guide is role-safe and contains no student personal data.
           </div>
         </aside>

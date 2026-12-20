@@ -9,6 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, deleteSheetRow, invalidateTabsCache } from "@/lib/googleSheets";
+import { asSheetText } from "@/lib/validators";
 import { cache } from "react";
 import {
   QUIZ_DEFINITIONS_TAB,
@@ -143,15 +144,19 @@ async function loadQuizBank(): Promise<QuizBankData> {
     };
   } catch (error) {
     console.error("Error loading quiz bank:", error);
-    return empty;
+    throw error;
   }
 }
 
 async function getQuizBankCached(): Promise<QuizBankData> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  const data = await loadQuizBank();
-  cacheBox = { data, ts: Date.now() };
-  return data;
+  try {
+    const data = await loadQuizBank();
+    cacheBox = { data, ts: Date.now() };
+    return data;
+  } catch {
+    return { definitions: [], sections: [], questions: [], variants: [], tabSheetIds: {} };
+  }
 }
 
 export const getQuizDefinitions = cache(async (): Promise<QuizDefinition[]> => {
@@ -211,7 +216,9 @@ async function writeRowById(
       spreadsheetId,
       range: `'${title}'!A${sheetRow}:${rowEnd(row.length)}${sheetRow}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [row] },
+      requestBody: {
+        values: [row.map((v) => asSheetText(String(v ?? "")))],
+      },
     });
   } else {
     await addSheetRow(title, row, spreadsheetId);
@@ -526,7 +533,9 @@ export async function replaceQuizSections(
       spreadsheetId,
       range: `'${QUIZ_SECTIONS_TAB}'!A${sheetRow}:G${sheetRow}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [toPayload(normalized[index])] },
+      requestBody: {
+        values: [toPayload(normalized[index]).map((v) => asSheetText(String(v ?? "")))],
+      },
     });
   }
   for (let index = reusedCount; index < normalized.length; index++) {

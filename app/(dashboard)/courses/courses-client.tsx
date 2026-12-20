@@ -7,14 +7,16 @@ import {
   ArrowUpRight,
   BookMarked,
   Clock,
+  FileCheck2,
   FileText,
   Layers,
+  Mic,
   Plus,
   Search,
   Users,
 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
-import { saveCourseProfileAction } from "./actions";
+import { saveCourseProfileAction, setCourseInterviewRequiredAction } from "./actions";
 
 export type CourseDirectoryCard = {
   course: string;
@@ -27,6 +29,8 @@ export type CourseDirectoryCard = {
   totalRounds: number;
   activeRounds: number;
   finalizedRounds: number;
+  /** null = unconfigured (interview gate applies). */
+  interviewRequired: boolean | null;
 };
 
 export function CoursesClient({
@@ -46,7 +50,44 @@ export function CoursesClient({
   const [newDuration, setNewDuration] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [cardMsg, setCardMsg] = useState<{ course: string; text: string; ok: boolean } | null>(null);
+  const [togglingCourse, setTogglingCourse] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const handleToggleInterview = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    card: CourseDirectoryCard,
+  ) => {
+    // Cards are links: never navigate when flipping the interview gate.
+    event.preventDefault();
+    event.stopPropagation();
+    if (!canEdit || togglingCourse) return;
+    const next = card.interviewRequired !== false ? false : true;
+    setTogglingCourse(card.course);
+    setCardMsg(null);
+    startTransition(async () => {
+      try {
+        const res = await setCourseInterviewRequiredAction({
+          course: card.course,
+          interviewRequired: next,
+        });
+        if (!res.success) {
+          setCardMsg({ course: card.course, text: res.error, ok: false });
+        } else {
+          setCardMsg({
+            course: card.course,
+            text: next ? "Interview required" : "Auto-accept enabled",
+            ok: true,
+          });
+          router.refresh();
+        }
+      } catch {
+        setCardMsg({ course: card.course, text: "Failed to update interview requirement.", ok: false });
+      } finally {
+        setTogglingCourse(null);
+      }
+    });
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -70,6 +111,7 @@ export function CoursesClient({
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending) return;
     setError(null);
     const trimmed = newCourse.trim();
     if (!trimmed) {
@@ -150,7 +192,10 @@ export function CoursesClient({
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((c) => (
+          {filtered.map((c) => {
+            const autoAccept = c.interviewRequired === false;
+            const msg = cardMsg && cardMsg.course === c.course ? cardMsg : null;
+            return (
             <Link
               key={c.course}
               href={`/courses/${encodeURIComponent(c.course)}`}
@@ -159,10 +204,55 @@ export function CoursesClient({
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    {c.category && (
-                      <span className="inline-block rounded-md border border-[var(--telemetry)]/30 bg-[var(--telemetry)]/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--telemetry)]">
-                        {c.category}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {c.category && (
+                        <span className="inline-block rounded-md border border-[var(--telemetry)]/30 bg-[var(--telemetry)]/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--telemetry)]">
+                          {c.category}
+                        </span>
+                      )}
+                      {canEdit ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleInterview(e, c)}
+                          disabled={togglingCourse === c.course}
+                          title={
+                            autoAccept
+                              ? "Auto-accept enabled: applicants are approved on allocation. Click to require an interview."
+                              : "Applicants need an interview verdict before allocation. Click to auto-accept."
+                          }
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors disabled:opacity-50 ${
+                            autoAccept
+                              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                              : "border-amber-500/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                          }`}
+                        >
+                          {autoAccept ? <FileCheck2 className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
+                          {togglingCourse === c.course
+                            ? "Saving…"
+                            : autoAccept
+                              ? "Auto-accept"
+                              : "Interview required"}
+                        </button>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
+                            autoAccept
+                              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                              : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                          }`}
+                        >
+                          {autoAccept ? <FileCheck2 className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
+                          {autoAccept ? "Auto-accept" : "Interview required"}
+                        </span>
+                      )}
+                    </div>
+                    {msg && (
+                      <p
+                        role={msg.ok ? "status" : "alert"}
+                        className={`mt-1 text-[10px] ${msg.ok ? "text-emerald-400" : "text-rose-400"}`}
+                      >
+                        {msg.text}
+                      </p>
                     )}
                     <h2 className="mt-1.5 truncate text-base font-bold text-[var(--text)] group-hover:text-[var(--theme-accent)]">
                       {c.displayName}
@@ -215,14 +305,17 @@ export function CoursesClient({
                 </div>
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {/* New Course Profile Modal */}
       <Dialog
         open={createOpen}
+        busy={isPending}
         onClose={() => {
+          if (isPending) return;
           setCreateOpen(false);
           resetCreateForm();
         }}
@@ -293,11 +386,12 @@ export function CoursesClient({
           <div className="flex justify-end gap-2">
             <button
               type="button"
+              disabled={isPending}
               onClick={() => {
                 setCreateOpen(false);
                 resetCreateForm();
               }}
-              className="btn-ghost h-10 px-4 text-xs"
+              className="btn-ghost h-10 px-4 text-xs disabled:opacity-50"
             >
               Cancel
             </button>

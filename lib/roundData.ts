@@ -1,9 +1,10 @@
 import { readCourseSheet } from "@/lib/googleSheets";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import type { SystemSettings } from "@/lib/types";
-import { getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
+import { computeEffectiveTotal, getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
 import { normalizeAttendance } from "@/lib/attendance";
 import { DEFAULT_ROUND_SETTINGS, type RoundSettings } from "@/lib/roundSettings";
+import { computeWeightedTotal, type GradeWeights } from "@/lib/grading";
 
 export type RoundStudent = {
   id: string;
@@ -14,6 +15,8 @@ export type RoundStudent = {
   email: string;
   /** Search-only: matched by search, never rendered as a column. */
   nationalId: string;
+  /** Opaque server-signed lookup token for non-admin profile views. */
+  profileToken?: string;
   attendance: Record<string, string>;
   tasks: Record<string, string>;
   /** Per-task integrity flag, keyed by lowercased task header. */
@@ -56,6 +59,9 @@ export type StudentGrade = {
   rowNumber: number;
   name: string;
   phone: string;
+  nationalId?: string;
+  /** Opaque server-signed lookup token for non-admin profile views. */
+  profileToken?: string;
   course?: string;
   projectGrade: number;
   examGrade: number;
@@ -109,8 +115,8 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
     }
 
     attendanceDays = headers
-      .filter(h => h.includes("day ") || h.includes("attendance day"))
-      .map(h => h.replace("attendance", "").trim());
+      .filter((h) => h.startsWith("day ") || h.includes("attendance day"))
+      .map((h) => h.replace(/\battendance\b/g, "").replace(/\s+/g, " ").trim());
     taskNames = headers
       .filter(h => !h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h))));
   }
@@ -156,10 +162,14 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
     .map((h) => h.trim())
     .filter((h) => /^quiz \d+$/i.test(h));
 
-  const students: RoundStudent[] = rows.map((row, index) => {
+  const HEADER_NAMES = new Set(["name", "name (english)", "full name", "student name", "الاسم"]);
+  const students: RoundStudent[] = rows.slice(1).map((row, index) => {
     const attendance: Record<string, string> = {};
     attendanceDays.forEach((day, i) => {
-      const colIdx = normalizedHeaders.indexOf(day.toLowerCase().trim());
+      const normalizedDay = day.toLowerCase().trim();
+      const colIdx = normalizedHeaders.findIndex(
+        (h) => h === normalizedDay || h.replace(/\battendance\b/g, "").replace(/\s+/g, " ").trim() === normalizedDay,
+      );
       const resolvedIdx = colIdx !== -1 ? colIdx : startColIndex + i;
       const raw = row[resolvedIdx] || "";
       // Canonical vocabulary; legacy "Absent" reads as "Not Present",
@@ -187,8 +197,8 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
     });
 
     return {
-      id: `student-${index}`,
-      rowNumber: index + 1,
+      id: `student-${index + 1}`,
+      rowNumber: index + 2,
       name: row[3] || row[2] || "Unknown",
       phone: row[5] || "Unknown",
       email: emailColIdx !== -1 ? String(row[emailColIdx] || "").trim() : "",
@@ -201,9 +211,12 @@ export async function buildClassroomRoundData(sheetId: string, roundName: string
       bonusPoints: bonusColIdx !== -1 ? row[bonusColIdx] || "" : row[projectIdx + 2] || "",
       quizValues,
     };
-  }).filter(s => s.name !== "Name (English)" && !s.name.includes("الاسم") && !s.name.toLowerCase().includes("name"));
+  }).filter((s) => {
+    const trimmed = s.name.trim().toLowerCase();
+    return trimmed !== "" && trimmed !== "unknown" && !HEADER_NAMES.has(trimmed);
+  });
 
-  const course = students.length > 0 ? normalizeCourseName(rows[1]?.[9] || "") || "" : "";
+  const course = students.length > 0 ? normalizeCourseName(rows[students[0].rowNumber - 1]?.[9] || "") || "" : "";
 
   return { students, attendanceDays, taskNames, quizNames, startColIndex, course, gradeOrder, headersLoaded: rows.length > 0 };
 }
@@ -223,7 +236,13 @@ export function gradeDisqualified(
     minTotal: roundRules.minTotal,
   }) === "Disqualified";
 }
-export async function buildGradeRoundData(sheetId: string, roundName: string, settings: SystemSettings, roundRules: RoundSettings = DEFAULT_ROUND_SETTINGS): Promise<GradeRoundData> {
+export async function buildGradeRoundData(
+  sheetId: string,
+  roundName: string,
+  settings: SystemSettings,
+  roundRules: RoundSettings = DEFAULT_ROUND_SETTINGS,
+  finalizedWeights: GradeWeights | null = null,
+): Promise<GradeRoundData> {
   const rows = await readCourseSheet(sheetId, ROUND_RANGE(roundName));
 
   let students: StudentGrade[] = [];
@@ -231,9 +250,10 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
   if (rows.length > 1) {
     const headers = rows[0].map((h: string) => h.toLowerCase().trim());
 
-    // Find column indexes dynamically
-    const nameIdx = headers.findIndex(h => h.includes("name"));
-    const phoneIdx = headers.findIndex(h => h.includes("phone"));
+    // Find column indexes dynamically (support Arabic & Mobile variants with positional fallback)
+    const nameIdx = headers.findIndex(h => h.includes("name") || h.includes("الاسم"));
+    const phoneIdx = headers.findIndex(h => h.includes("phone") || h.includes("mobile") || h.includes("الهاتف"));
+    const nationalIdIdx = headers.findIndex(h => h === "id" || h.includes("national") || h.includes("الرقم القومي"));
 
     const dayColumns = headers
       .map((h, i) => (h.startsWith("day ") || h.includes("attendance day")) ? i : -1)
@@ -255,14 +275,32 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
           ? headers.findIndex(h => h.includes("quiz grade"))
           : headers.findIndex(h => h.includes("exam") || (h.includes("quiz") && !QUIZ_NUMBERED.test(h)));
 
+    const readName = (row: string[]) =>
+      (nameIdx !== -1 ? String(row[nameIdx] || "") : String(row[3] || row[2] || "")).trim();
+    const readPhone = (row: string[]) =>
+      (phoneIdx !== -1 ? String(row[phoneIdx] || "") : String(row[5] || "")).trim();
+    const readNationalId = (row: string[]) =>
+      (nationalIdIdx !== -1 ? String(row[nationalIdIdx] || "") : "").trim();
+
+    const effectiveWeights: GradeWeights = finalizedWeights ?? {
+      attendanceWeight: settings.attendancePoints,
+      tasksMultiplier: 1,
+      projectMultiplier: 1,
+      quizMultiplier: 1,
+      bonusMultiplier: settings.bonusMultiplier,
+    };
+
+    const GRADE_HEADER_NAMES = new Set(["name", "name (english)", "full name", "student name", "الاسم"]);
     students = rows.slice(1)
-      .filter(row => {
-        const name = (row[nameIdx] || "").trim().toLowerCase();
-        return name && !name.includes("name") && !name.includes("الاسم");
+      .map((row, index) => ({ row, sheetRowNumber: index + 2 }))
+      .filter(({ row }) => {
+        const name = readName(row).toLowerCase();
+        return name !== "" && !GRADE_HEADER_NAMES.has(name);
       })
-      .map((row, index) => {
-        const name = row[nameIdx] || "Unknown";
-        const phone = (row[phoneIdx] || "").trim();
+      .map(({ row, sheetRowNumber }) => {
+        const name = readName(row) || "Unknown";
+        const phone = readPhone(row);
+        const nationalId = readNationalId(row);
 
         let presentDays = 0;
         let absentCount = 0;
@@ -278,23 +316,32 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
         taskColumns.forEach(idx => {
           const rawVal = row[idx];
           if (isTaskMissing(rawVal)) missedTasksCount++;
-          const val = parseFloat(rawVal);
-          if (!isNaN(val)) taskSum += val;
+          const val = parseGradeScore(rawVal);
+          if (val !== null) taskSum += val;
         });
 
-        const bonus = bonusIdx !== -1 ? parseFloat(row[bonusIdx] || "0") || 0 : 0;
-        const projectGrade = projectIdx !== -1 ? parseFloat(row[projectIdx] || "0") || 0 : 0;
-        const examGrade = examIdx !== -1 ? parseFloat(row[examIdx] || "0") || 0 : 0;
-
-        const totalScore = (bonus * settings.bonusMultiplier) + (presentDays * settings.attendancePoints) + projectGrade + examGrade + taskSum;
-
-        // P7 known bug #37: full 5-gate (was only absences + missed tasks).
-        // Blank quiz/project cells stay pending (not auto-fail); totalScore
-        // is the known total for the minTotal gate.
-        const examScore = examIdx !== -1 ? parseGradeScore(row[examIdx]) : null;
+        const bonus = bonusIdx !== -1 ? (parseGradeScore(row[bonusIdx]) ?? 0) : 0;
         const projectScore = projectIdx !== -1 ? parseGradeScore(row[projectIdx]) : null;
-        const effectiveTotal = examScore !== null && projectScore !== null ? totalScore : null;
-        const computedStatus = getStudentStatus(
+        const examScore = examIdx !== -1 ? parseGradeScore(row[examIdx]) : null;
+        const projectGrade = projectScore ?? 0;
+        const examGrade = examScore ?? 0;
+
+        const totalScore = computeWeightedTotal(
+          { presentDays, taskSum, projectGrade, examGrade, bonus },
+          effectiveWeights,
+        );
+
+        const effectiveTotal = finalizedWeights
+          ? totalScore
+          : computeEffectiveTotal(
+              { quiz: examScore, project: projectScore, total: totalScore },
+              {
+                quizMin: roundRules.quizMin,
+                projectMin: roundRules.projectMin,
+                minTotal: roundRules.minTotal,
+              },
+            );
+        const rawStatus = getStudentStatus(
           { absences: absentCount, missingTasks: missedTasksCount, quiz: examScore, project: projectScore, total: effectiveTotal },
           {
             maxAbsences: roundRules.maxAbsences,
@@ -304,13 +351,17 @@ export async function buildGradeRoundData(sheetId: string, roundName: string, se
             minTotal: roundRules.minTotal,
           },
         );
+        const computedStatus = finalizedWeights
+          ? (rawStatus === "Pass" && totalScore > 0 ? "Pass" : "Disqualified")
+          : rawStatus;
         const isDisqualified = computedStatus === "Disqualified";
 
         return {
-          id: `student-${index + 2}`,
-          rowNumber: index + 2,
+          id: `student-${sheetRowNumber}`,
+          rowNumber: sheetRowNumber,
           name,
           phone,
+          ...(nationalId ? { nationalId } : {}),
           course: roundName,
           projectGrade,
           examGrade,

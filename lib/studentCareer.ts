@@ -292,7 +292,7 @@ export function buildStudentCareer(input: {
     : applications.map((a) => ({ ...a, phone: "", email: "", nationalId: "" }));
   const scrubbedCertificates = input.canViewContact
     ? certificates
-    : certificates.map((certificate) => ({ ...certificate, nationalId: "" }));
+    : certificates.map((certificate) => ({ ...certificate, nationalId: "", issuedBy: "" }));
 
   return {
     displayName: input.displayName,

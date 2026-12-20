@@ -28,10 +28,10 @@ export default async function DbSyncPage() {
             Database ↔ Sheets Sync
           </h1>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Monitor embedded LokiJS persistence, trigger manual push/pull sync jobs, and inspect live mirror status.
+            Refresh the local embedded LokiJS mirror from live Google Sheets and monitor sync status.
           </p>
         </div>
-        <DbSyncPanel />
+        <DbSyncPanel dbPath={process.env.DB_PATH || "./data/iti.db.json"} />
       </div>
     </DashboardShell>
   );

@@ -31,30 +31,39 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
   const [endDateTime, setEndDateTime] = useState("");
   const [capacity, setCapacity] = useState("30");
   const [status, setStatus] = useState<InterviewSlot["status"]>("open");
+  const [isCreating, setIsCreating] = useState(false);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCreating || isPending) return;
+    setIsCreating(true);
     setMessage(null);
-    const result = await saveInterviewSlotAction({
-      course: course.trim(),
-      roundName: roundName.trim(),
-      startDateTime: startDateTime.trim(),
-      endDateTime: endDateTime.trim(),
-      capacity: Number(capacity),
-      status,
-    });
-    if (!result.success) {
-      setMessage({ text: result.error || "Failed to create slot.", type: "error" });
-      return;
+    try {
+      const result = await saveInterviewSlotAction({
+        course: course.trim(),
+        roundName: roundName.trim(),
+        startDateTime: startDateTime.trim(),
+        endDateTime: endDateTime.trim(),
+        capacity: Number(capacity),
+        status,
+      });
+      if (!result.success) {
+        setMessage({ text: result.error || "Failed to create slot.", type: "error" });
+        return;
+      }
+      setMessage({ text: "Interview slot created.", type: "success" });
+      setCourse("");
+      setRoundName("");
+      setStartDateTime("");
+      setEndDateTime("");
+      setCapacity("30");
+      setStatus("open");
+      void router.refresh();
+    } catch {
+      setMessage({ text: "Network error while creating slot.", type: "error" });
+    } finally {
+      setIsCreating(false);
     }
-    setMessage({ text: "Interview slot created.", type: "success" });
-    setCourse("");
-    setRoundName("");
-    setStartDateTime("");
-    setEndDateTime("");
-    setCapacity("30");
-    setStatus("open");
-    void router.refresh();
   };
 
   const handleSetBooked = async (slotId: string, current: number) => {
@@ -152,8 +161,8 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
             <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Capacity</label>
             <input type="number" min={1} className={inputClass} value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="30" />
           </div>
-          <button type="submit" disabled={isPending || !canCreate} className="btn-blood h-10 px-5 whitespace-nowrap">
-            <Save className="h-4 w-4" /> {isPending ? "Creating…" : "Create slot"}
+          <button type="submit" disabled={isCreating || isPending || !canCreate} className="btn-blood h-10 px-5 whitespace-nowrap">
+            <Save className="h-4 w-4" /> {isCreating || isPending ? "Creating…" : "Create slot"}
           </button>
         </form>
         <p className="text-[11px] text-zinc-600">
@@ -163,15 +172,15 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
 
       {/* Slots table */}
       <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise overflow-hidden">
-        <div className="sticky top-0 z-20 flex items-center justify-between rounded-t-2xl border-b border-white/[0.06] bg-black/40 px-4 py-3">
+        <div className="sticky top-0 z-20 flex items-center justify-between rounded-t-2xl border-b border-[var(--border-subtle)] bg-[var(--panel-2)] px-4 py-3">
           <h4 className="text-sm font-semibold text-zinc-200">Scheduled Slots ({slots.length})</h4>
           <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">fill rate</span>
         </div>
-        <div className="border-b border-white/[0.06] bg-black/40 px-4 py-2.5 overflow-x-auto">
+        <div className="overflow-x-auto bg-[var(--panel-solid)]">
           <table className="table-shell text-left min-w-full">
-            <thead className="sticky top-0 z-10 border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500 shadow-md backdrop-blur-xl">
+            <thead className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--panel-2)] text-xs uppercase text-zinc-500 shadow-sm">
               <tr>
-                <th className="sticky left-0 z-20 bg-[#0b0b0f] px-4 py-3 font-semibold">Course · Round</th>
+                <th className="sticky left-0 z-20 bg-[var(--panel-2)] px-4 py-3 font-semibold">Course · Round</th>
                 <th className="px-4 py-3 font-semibold">Date / Time</th>
                 <th className="px-4 py-3 font-semibold text-right">Capacity</th>
                 <th className="px-4 py-3 font-semibold text-right">Booked</th>
@@ -196,7 +205,7 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
                       key={slot.id}
                       className={`border-b border-white/[0.05] transition-colors duration-150 last:border-0 ${full ? "opacity-60" : "hover:bg-white/[0.02]"}`}
                     >
-                      <td className="sticky left-0 z-10 px-4 py-3 font-medium text-zinc-100">
+                      <td className="sticky left-0 z-10 bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
                         {formatSlotLabel(slot).split(" · ")[0]} ·{" "}
                         <span className="text-zinc-400">{formatSlotLabel(slot).split(" · ")[1]}</span>
                       </td>

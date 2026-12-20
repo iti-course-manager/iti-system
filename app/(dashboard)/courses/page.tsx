@@ -8,6 +8,7 @@ import {
   readMainRegistrationSheet,
 } from "@/lib/googleSheets";
 import { getAllCourseConfigs } from "@/lib/courseConfigStore";
+import { findCourseConfig } from "@/lib/courseConfig";
 import { getAllCourseProfiles } from "@/lib/courseProfileStore";
 import { instructorCanAccessCourse, roundMatchesCourse } from "@/lib/courseProfile";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
@@ -100,6 +101,7 @@ export default async function CoursesPage() {
       );
       const finalizedRounds = matchedRounds.filter((t) => finalizedSet.has(t)).length;
       const activeRounds = matchedRounds.length - finalizedRounds;
+      const interviewCfg = findCourseConfig(configs, course);
       return {
         course,
         displayName: profile?.displayName || cfg?.displayName || course,
@@ -111,6 +113,7 @@ export default async function CoursesPage() {
         totalRounds: matchedRounds.length,
         activeRounds,
         finalizedRounds,
+        interviewRequired: interviewCfg ? interviewCfg.interviewRequired : null,
       };
     })
     .sort((a, b) => b.totalRounds - a.totalRounds || a.displayName.localeCompare(b.displayName));

@@ -5,7 +5,8 @@ import { filterRoundTabs, getMainSheetTabs } from "@/lib/googleSheets";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getSystemUsers } from "@/lib/users";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
-import { displayNameOf } from "@/lib/userProfile";
+import { avatarUrlFor, displayNameOf } from "@/lib/userProfile";
+import { signStudentProfileToken } from "@/lib/studentProfileToken";
 import { buildClassroomRoundData } from "@/lib/roundData";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { ClassroomManager } from "./classroom-manager";
@@ -15,11 +16,13 @@ async function ClassroomManagerHost({
   rounds,
   isAdmin,
   canManageStructure,
+  viewerEmail,
 }: {
   selectedRound: string;
   rounds: string[];
   isAdmin: boolean;
   canManageStructure: boolean;
+  viewerEmail: string;
 }) {
   const sheetId = process.env.MAIN_SPREADSHEET_ID;
 
@@ -44,18 +47,31 @@ async function ClassroomManagerHost({
   const staffRoster = users
     .filter((u) => isAdmin || (u.assignedRounds || []).some((r) => visibleRounds.has(r)))
     .map((u) => ({
-      email: u.email,
+      email: isAdmin ? u.email : "",
       name: displayNameOf(u),
       role: u.role,
-      assignedRounds: u.assignedRounds || [],
-      avatar: u.avatar || "",
+      assignedRounds: isAdmin
+        ? u.assignedRounds || []
+        : (u.assignedRounds || []).filter((r) => visibleRounds.has(r)),
+      avatar: avatarUrlFor(u.avatar) || "",
     }));
 
   const safeRoundData = isAdmin
     ? roundData
     : {
         ...roundData,
-        students: roundData.students.map((s) => ({ ...s, email: "", nationalId: "" })),
+        students: roundData.students.map((s) => ({
+          ...s,
+          profileToken:
+            signStudentProfileToken({
+              nationalId: s.nationalId,
+              phone: s.phone,
+              viewerEmail,
+            }) || undefined,
+          phone: "",
+          email: "",
+          nationalId: "",
+        })),
       };
 
   return (
@@ -120,7 +136,8 @@ export default async function ClassroomPage({ searchParams }: { searchParams: Pr
           selectedRound={selectedRound}
           rounds={tabs}
           isAdmin={isAdmin}
-          canManageStructure={session.user.role === "system_admin"}
+          canManageStructure={["admin", "system_admin"].includes(session.user.role)}
+          viewerEmail={session.user.email || ""}
         />
       </Suspense>
     </DashboardShell>

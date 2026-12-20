@@ -31,12 +31,13 @@ export const getSystemUsers = cache(async (): Promise<SystemUser[]> => {
   return users;
 });
 
-async function fetchSystemUsers(): Promise<SystemUser[]> {
+async function fetchSystemUsers(throwOnError = false): Promise<SystemUser[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
+  } catch (error) {
     console.error("SETTINGS_SPREADSHEET_ID missing");
+    if (throwOnError) throw error;
     return [];
   }
 
@@ -158,6 +159,7 @@ async function fetchSystemUsers(): Promise<SystemUser[]> {
 
   } catch (error) {
     console.error("Error getting system users:", error);
+    if (throwOnError) throw error;
     return [];
   }
 }
@@ -280,12 +282,32 @@ export async function deleteSystemUserFromDb(email: string): Promise<void> {
  * safe. Returns the number of users migrated.
  */
 export async function migrateUsersFromSheetsToDb(): Promise<number> {
-  const sheetUsers = await getSystemUsers();
+  const sheetUsers = await fetchSystemUsers(true);
+  const db = await getDb();
+  const col = await db.getCollection("users");
+  const keepEmails = new Set(sheetUsers.map((u) => u.email.toLowerCase().trim()));
   let count = 0;
   for (const user of sheetUsers) {
-    await upsertSystemUserInDb(user);
+    const emailKey = user.email.toLowerCase().trim();
+    const existing = col.findOne({ email: emailKey } as never);
+    const doc = {
+      ...user,
+      email: emailKey,
+      nationalId: user.nationalId ? encryptNationalId(user.nationalId) : "",
+      assignedRounds: Array.isArray(user.assignedRounds) ? user.assignedRounds : [],
+    };
+    if (existing) col.update({ ...existing, ...doc });
+    else col.insert(doc);
     count++;
   }
+  if (sheetUsers.length > 0) {
+    const allDocs = col.find() as { email?: string }[];
+    for (const d of allDocs) {
+      const em = String(d.email || "").toLowerCase().trim();
+      if (em && !keepEmails.has(em)) col.findAndRemove({ email: em } as never);
+    }
+  }
+  await saveDb();
   return count;
 }
 

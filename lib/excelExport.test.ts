@@ -21,7 +21,7 @@ describe("excelExport — SpreadsheetML 2003 XML (.xls, no external dep)", () =>
     expect(xml).toContain("<Cell><Data ss:Type=\"Number\">3</Data></Cell>");
     expect(xml).toContain("<Cell><Data ss:Type=\"Number\">66.67</Data></Cell>");
     expect(xml).toContain("U&amp;2");
-    expect(xml.startsWith('<?xml version="1.0"?>')).toBe(true);
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
   });
 
   it("sanitizes worksheet name (no [ ] : * ? / \\ ) length cap", () => {
@@ -33,5 +33,23 @@ describe("excelExport — SpreadsheetML 2003 XML (.xls, no external dep)", () =>
   it("empty rows -> header only; empty cells safe", () => {
     const xml = buildSpreadsheetML(["a", "b"], [[null, undefined], ["", "x"]], "S");
     expect(xml).toContain('<Cell><Data ss:Type="String"></Data></Cell>');
+  });
+
+  it("neutralizes formula prefixes in headers while keeping negative numbers untouched", () => {
+    const xml = buildSpreadsheetML(["=CMD()", "+SUM"], [["-42", "@evil"]], "S");
+    expect(xml).toContain("<Cell><Data ss:Type=\"String\">&apos;=CMD()</Data></Cell>");
+    expect(xml).toContain("<Cell><Data ss:Type=\"String\">&apos;+SUM</Data></Cell>");
+    expect(xml).toContain("<Cell><Data ss:Type=\"Number\">-42</Data></Cell>");
+    expect(xml).toContain("<Cell><Data ss:Type=\"String\">&apos;@evil</Data></Cell>");
+  });
+
+  it("neutralizes leading-whitespace/newline formulas and keeps hex/scientific strings as String", () => {
+    const xml = buildSpreadsheetML(["A", "B"], [[" =1+1", "\n+cmd"], ["0x10", "1e5"], ["\t01012345678", "\n01012345678"]], "S");
+    expect(xml).toContain('<Cell><Data ss:Type="String">&apos; =1+1</Data></Cell>');
+    expect(xml).toContain('<Cell><Data ss:Type="String">&apos;\n+cmd</Data></Cell>');
+    expect(xml).toContain('<Cell><Data ss:Type="String">0x10</Data></Cell>');
+    expect(xml).toContain('<Cell><Data ss:Type="String">1e5</Data></Cell>');
+    expect(xml).toContain('<Cell><Data ss:Type="String">&apos;\t01012345678</Data></Cell>');
+    expect(xml).toContain('<Cell><Data ss:Type="String">&apos;\n01012345678</Data></Cell>');
   });
 });

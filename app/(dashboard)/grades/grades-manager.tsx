@@ -33,6 +33,7 @@ export function GradesManager({
   const [epochs, setEpochs] = useState<Record<string, number>>({});
   const [selectedRound, setSelectedRound] = useState(initialRound);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const selectedRoundRef = useRef(initialRound);
 
   const updateStore = useCallback((updater: (prev: Record<string, StudentGrade[]>) => Record<string, StudentGrade[]>) => {
@@ -45,16 +46,26 @@ export function GradesManager({
 
   const ensureRound = useCallback(async (round: string, quiet = false) => {
     if (!quiet) setRefreshing(true);
-    const result = await getRoundGradesAction(round);
-    if (result.success && result.data) {
-      const prevRound = storeRef.current[round];
-      const changed = !prevRound || JSON.stringify(prevRound) !== JSON.stringify(result.data.students);
-      if (changed) {
-        setEpochs((e) => ({ ...e, [round]: (e[round] || 0) + 1 }));
+    setLoadError(null);
+    try {
+      const result = await getRoundGradesAction(round);
+      if (result.success && result.data) {
+        const prevRound = storeRef.current[round];
+        const changed = !prevRound || JSON.stringify(prevRound) !== JSON.stringify(result.data.students);
+        if (changed) {
+          setEpochs((e) => ({ ...e, [round]: (e[round] || 0) + 1 }));
+        }
+        updateStore((prev) => ({ ...prev, [round]: result.data.students }));
+      } else if (round === selectedRoundRef.current) {
+        setLoadError(result.error || "Failed to load grades for this round.");
       }
-      updateStore((prev) => ({ ...prev, [round]: result.data.students }));
+    } catch {
+      if (round === selectedRoundRef.current) {
+        setLoadError("Network error while loading grades for this round.");
+      }
+    } finally {
+      if (!quiet) setRefreshing(false);
     }
-    if (!quiet) setRefreshing(false);
   }, [updateStore]);
 
   // Prefetch the adjacent round in the background so the first switch is
@@ -156,6 +167,17 @@ export function GradesManager({
           onDataChanged={() => handleDataChanged(selectedRound)}
           canSync={canSync}
         />
+      ) : loadError ? (
+        <div className="glass-panel rounded-xl border border-rose-500/25 bg-rose-500/10 p-6 text-center">
+          <p className="text-sm font-medium text-rose-300">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void ensureRound(selectedRound, false)}
+            className="btn-ghost mt-3 px-4 py-2 text-xs"
+          >
+            Retry
+          </button>
+        </div>
       ) : (
         <TableSkeleton rows={12} />
       )}

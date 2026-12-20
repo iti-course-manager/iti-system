@@ -170,4 +170,33 @@ describe("matchesInterviewFilters", () => {
       }),
     ).toBe(true);
   });
+
+  it("does not allow empty student fields to match active filters", () => {
+    const blankStudent = {
+      course: "",
+      university: "",
+      faculty: "",
+      timestamp: "05/06/2026 10:00:00",
+    };
+    expect(
+      matchesInterviewFilters(blankStudent, { ...OPEN_FILTERS, course: "Python" }),
+    ).toBe(false);
+    expect(
+      matchesInterviewFilters(blankStudent, { ...OPEN_FILTERS, university: "Cairo University" }),
+    ).toBe(false);
+    expect(
+      matchesInterviewFilters(blankStudent, { ...OPEN_FILTERS, faculty: "Engineering" }),
+    ).toBe(false);
+  });
+
+  it("treats whitespace-only filters as inactive wildcards", () => {
+    expect(
+      matchesInterviewFilters(BASE_STUDENT, {
+        ...OPEN_FILTERS,
+        course: "   ",
+        university: ["   ", "  "],
+        faculty: " All ",
+      }),
+    ).toBe(true);
+  });
 });

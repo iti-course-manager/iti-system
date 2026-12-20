@@ -8,12 +8,7 @@ import {
   saveEnvSettingsAction,
   restartServerAction,
 } from "./actions";
-import {
-  pushToSheetsAction,
-  pullFromSheetsAction,
-  runSyncJobAction,
-  migrateFromSheetsAction,
-} from "@/app/(dashboard)/db-sync/actions";
+import { pullFromSheetsAction } from "@/app/(dashboard)/db-sync/actions";
 import type { FieldState } from "@/lib/envSettings";
 
 export function SettingsClient() {
@@ -28,83 +23,40 @@ export function SettingsClient() {
   const [isSaving, startSave] = useTransition();
   const [isRestarting, startRestart] = useTransition();
 
-  // DB ↔ Sheets sync state
+  // DB mirror sync state
   const [syncStatus, setSyncStatus] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [isMigrating, setIsMigrating] = useState(false);
-
-  const handlePushToSheets = async () => {
-    setSyncStatus(null);
-    setIsSyncing(true);
-    try {
-      const result = await pushToSheetsAction();
-      if (result.success) {
-        setSyncStatus({ text: `Pushed ${result.summary} collections to Sheets.`, type: "success" });
-      } else {
-        setSyncStatus({ text: result.error || "Push failed.", type: "error" });
-      }
-    } catch (err) {
-      setSyncStatus({ text: err instanceof Error ? err.message : "Push failed unexpectedly.", type: "error" });
-    } finally {
-      setIsSyncing(false);
-    }
-  };
 
   const handlePullFromSheets = async () => {
+    if (isSyncing) return;
     setSyncStatus(null);
     setIsSyncing(true);
     try {
       const result = await pullFromSheetsAction();
       if (result.success) {
-        setSyncStatus({ text: `Pulled ${result.summary} collections from Sheets.`, type: "success" });
+        setSyncStatus({
+          text: result.summary
+            ? `Refreshed local mirror (${result.summary}).`
+            : "Local mirror refreshed from Google Sheets.",
+          type: "success",
+        });
       } else {
-        setSyncStatus({ text: result.error || "Pull failed.", type: "error" });
+        setSyncStatus({ text: result.error || "Mirror refresh failed.", type: "error" });
       }
     } catch (err) {
-      setSyncStatus({ text: err instanceof Error ? err.message : "Pull failed unexpectedly.", type: "error" });
+      setSyncStatus({
+        text: err instanceof Error ? err.message : "Mirror refresh failed unexpectedly.",
+        type: "error",
+      });
     } finally {
       setIsSyncing(false);
     }
   };
 
-  const handleRunSyncJob = async () => {
-    setSyncStatus(null);
-    setIsSyncing(true);
+  const loadSettings = async () => {
+    setLoadError(null);
     try {
-      const result = await runSyncJobAction();
-      if (result.success) {
-        setSyncStatus({ text: `Sync job ran: ${result.summary}.`, type: "success" });
-      } else {
-        setSyncStatus({ text: result.error || "Sync job failed.", type: "error" });
-      }
-    } catch (err) {
-      setSyncStatus({ text: err instanceof Error ? err.message : "Sync job failed unexpectedly.", type: "error" });
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const handleMigrate = async () => {
-    setIsMigrating(true);
-    setSyncStatus(null);
-    try {
-      const result = await migrateFromSheetsAction();
-      if (result.success) {
-        setSyncStatus({ text: result.summary || "Migration complete.", type: "success" });
-      } else {
-        setSyncStatus({ text: result.error || "Migration failed.", type: "error" });
-      }
-    } catch (err) {
-      setSyncStatus({ text: err instanceof Error ? err.message : "Migration failed unexpectedly.", type: "error" });
-    } finally {
-      setIsMigrating(false);
-    }
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    void getEnvSettingsAction().then((res) => {
-      if (cancelled) return;
+      const res = await getEnvSettingsAction();
       if (res.success && res.fields) {
         setFields(res.fields);
         setStaleKeys(res.staleKeys || []);
@@ -117,7 +69,32 @@ export function SettingsClient() {
       } else {
         setLoadError(res.error || "Failed to load settings");
       }
-    });
+    } catch {
+      setLoadError("Network error while loading settings.");
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    void getEnvSettingsAction()
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success && res.fields) {
+          setFields(res.fields);
+          setStaleKeys(res.staleKeys || []);
+          setIsProduction(!!res.isProduction);
+          const initial: Record<string, string> = {};
+          for (const f of res.fields) {
+            if (f.def.kind !== "secret") initial[f.def.key] = f.display;
+          }
+          setValues(initial);
+        } else {
+          setLoadError(res.error || "Failed to load settings");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("Network error while loading settings.");
+      });
     return () => {
       cancelled = true;
     };
@@ -127,23 +104,27 @@ export function SettingsClient() {
     setSaveMsg(null);
     setFieldErrors({});
     startSave(async () => {
-      const res = await saveEnvSettingsAction(values);
-      if (res.success) {
-        setSaveMsg({
-          text: `Saved ${res.updated?.length || 0} setting(s). Restart the server to apply.`,
-          type: "success",
-        });
-        setStaleKeys(res.staleKeys || []);
-        setValues((prev) => {
-          const next = { ...prev };
-          for (const f of fields || []) {
-            if (f.def.kind === "secret") next[f.def.key] = "";
-          }
-          return next;
-        });
-      } else {
-        setFieldErrors(res.errors || {});
-        setSaveMsg({ text: res.error || "Validation failed", type: "error" });
+      try {
+        const res = await saveEnvSettingsAction(values);
+        if (res.success) {
+          setSaveMsg({
+            text: `Saved ${res.updated?.length || 0} setting(s). Restart the server to apply.`,
+            type: "success",
+          });
+          setStaleKeys(res.staleKeys || []);
+          setValues((prev) => {
+            const next = { ...prev };
+            for (const f of fields || []) {
+              if (f.def.kind === "secret") next[f.def.key] = "";
+            }
+            return next;
+          });
+        } else {
+          setFieldErrors(res.errors || {});
+          setSaveMsg({ text: res.error || "Validation failed", type: "error" });
+        }
+      } catch {
+        setSaveMsg({ text: "Network error while saving settings.", type: "error" });
       }
     });
   };
@@ -151,11 +132,15 @@ export function SettingsClient() {
   const handleRestart = () => {
     if (!window.confirm("Restart the server now? The page will go down for a few seconds.")) return;
     startRestart(async () => {
-      const res = await restartServerAction();
-      if (!res.success) {
-        setSaveMsg({ text: res.error || "Failed to restart", type: "error" });
-      } else {
-        setSaveMsg({ text: "Restarting… if the site is not back in ~20s, run npm run dev manually.", type: "success" });
+      try {
+        const res = await restartServerAction();
+        if (!res.success) {
+          setSaveMsg({ text: res.error || "Failed to restart", type: "error" });
+        } else {
+          setSaveMsg({ text: "Restarting… if the site is not back in ~20s, run npm run dev manually.", type: "success" });
+        }
+      } catch {
+        setSaveMsg({ text: "Restart triggered — reconnecting shortly…", type: "success" });
       }
     });
   };
@@ -260,7 +245,10 @@ export function SettingsClient() {
             </button>
           )}
           <button
-            onClick={() => router.refresh()}
+            onClick={() => {
+              void loadSettings();
+              router.refresh();
+            }}
             className="btn-ghost px-4 py-2.5 text-sm text-zinc-400"
           >
             Recheck status
@@ -268,53 +256,28 @@ export function SettingsClient() {
         </div>
       </div>
 
-      {/* Database ↔ Sheets Sync Panel */}
+      {/* Sheets → Local Mirror Sync Panel */}
       <div className="glass-panel noise-overlay p-4 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] md:p-6">
         <div className="mb-3 flex items-center gap-2">
           <Database className="h-5 w-5 text-itiAccent" />
-          <h2 className="text-base font-bold tracking-tight text-zinc-100">Database ↔ Sheets Sync</h2>
+          <h2 className="text-base font-bold tracking-tight text-zinc-100">Sheets → Local Mirror Sync</h2>
         </div>
         <p className="mb-4 mt-1 text-[13px] text-zinc-500">
-          The embedded database (<span className="font-mono">./data/iti.db.json</span>) is the live source of truth.
-          Google Sheets is a synchronized mirror. Push DB changes to Sheets, or pull Sheets data into the DB.
+          Google Sheets is the live source of truth. The embedded LokiJS database (
+          <span className="font-mono">./data/iti.db.json</span>) is a local mirror refreshed on demand
+          or via the nightly cron job. Direct DB→Sheets bulk overwrite is disabled.
         </p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <button
-            type="button"
-            disabled={isSyncing}
-            onClick={handlePushToSheets}
-            className="btn-blood h-10 w-full px-4 text-sm disabled:opacity-50"
-          >
-            {isSyncing ? "Working…" : "Push DB → Sheets"}
-          </button>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
             type="button"
             disabled={isSyncing}
             onClick={handlePullFromSheets}
-            className="btn-ghost h-10 w-full px-4 text-sm disabled:opacity-50"
+            className="btn-blood h-10 shrink-0 px-4 text-sm disabled:opacity-50"
           >
-            {isSyncing ? "Working…" : "Pull Sheets → DB"}
-          </button>
-          <button
-            type="button"
-            disabled={isSyncing}
-            onClick={handleRunSyncJob}
-            className="btn-ghost h-10 w-full px-4 text-sm disabled:opacity-50"
-          >
-            {isSyncing ? "Working…" : "Run Full Sync Job"}
-          </button>
-        </div>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <button
-            type="button"
-            disabled={isMigrating}
-            onClick={handleMigrate}
-            className="btn-ghost h-10 shrink-0 px-4 text-sm disabled:opacity-50"
-          >
-            {isMigrating ? "Migrating…" : "Sheets → DB Migration"}
+            {isSyncing ? "Syncing mirror…" : "Pull Sheets → Local Mirror"}
           </button>
           <p className="text-xs text-zinc-500">
-            One-time import of all existing Sheets data into the DB (idempotent).
+            Idempotent refresh: upserts live records and prunes deleted rows from the mirror.
           </p>
         </div>
         {syncStatus && (

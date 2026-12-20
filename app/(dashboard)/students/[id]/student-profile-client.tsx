@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
+  Activity,
   ArrowLeft,
   Award,
   BookOpen,
@@ -20,6 +21,7 @@ import {
   Plus,
   Printer,
   ShieldAlert,
+  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import type { StudentCareerResult } from "@/app/(dashboard)/student/actions";
@@ -31,22 +33,15 @@ import type { Certificate } from "@/lib/certificates";
 import { EntityReportMenu } from "@/components/ui/entity-report-menu";
 import type { EntityReportSpec } from "@/lib/entityReportPdf";
 import type { UserRole } from "@/lib/types";
+import {
+  formatExamStatusLabel,
+  type LinkedStaffProfile,
+  type StudentExamSummary,
+} from "@/lib/userStudentMatch";
 
-export type StudentExamSummary = {
-  attemptId: string;
-  quizId: string;
-  course: string;
-  status: string;
-  score: number;
-  maxScore: number;
-  passMark: number;
-  passed: boolean;
-  submittedAt: string;
-  gradedAt: string;
-  screenChanges: number;
-};
+export type { StudentExamSummary } from "@/lib/userStudentMatch";
 
-type ProfileTab = "overview" | "rounds" | "applications" | "exams" | "certificates";
+type ProfileTab = "overview" | "rounds" | "applications" | "exams" | "certificates" | "staff";
 
 function StatusBadge({ status }: { status: string }) {
   const s = (status || "").toLowerCase();
@@ -84,7 +79,8 @@ function formatSafeDate(raw: string, includeTime = false): string {
   if (!raw) return "—";
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return raw;
-  return includeTime ? d.toLocaleString() : d.toLocaleDateString();
+  const iso = d.toISOString();
+  return includeTime ? `${iso.slice(0, 10)} ${iso.slice(11, 16)}` : iso.slice(0, 10);
 }
 
 export function StudentProfileClient({
@@ -92,11 +88,13 @@ export function StudentProfileClient({
   lookupId,
   initialResult,
   exams,
+  linkedStaff = null,
 }: {
   role: UserRole;
   lookupId: string;
   initialResult: StudentCareerResult;
   exams: StudentExamSummary[];
+  linkedStaff?: LinkedStaffProfile | null;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<ProfileTab>("overview");
@@ -137,15 +135,26 @@ export function StudentProfileClient({
   const { career, canIssueCertificates } = initialResult;
   const latestApp = career.applications[0];
 
+  const staffFullVisible = Boolean(linkedStaff?.fullDetailsVisible);
   const tabs: { id: ProfileTab; label: string; count?: number }[] = [
     { id: "overview", label: "Overview" },
     { id: "rounds", label: "Rounds & Grades", count: career.enrollments.length },
     { id: "applications", label: "Applications", count: career.applications.length },
     { id: "exams", label: "Exams", count: exams.length },
     { id: "certificates", label: "Certificates", count: career.certificates.length },
+    ...(staffFullVisible && linkedStaff
+      ? [
+          {
+            id: "staff" as const,
+            label: "Staff Profile",
+            count: linkedStaff.assignedRounds.length + linkedStaff.interviewAssignments.length,
+          },
+        ]
+      : []),
   ];
 
   const handleIssueCertificate = async (round: string) => {
+    if (certBusy !== null) return;
     setCertMsg(null);
     setCertBusy(`issue:${round}`);
     try {
@@ -170,6 +179,7 @@ export function StudentProfileClient({
   };
 
   const handleRevokeCertificate = async (certificateId: string) => {
+    if (certBusy !== null) return;
     if (!window.confirm("Revoke this certificate?")) return;
     setCertMsg(null);
     setCertBusy(`revoke:${certificateId}`);
@@ -208,26 +218,8 @@ export function StudentProfileClient({
     }
   };
 
-  const buildStudentReport = (): EntityReportSpec => ({
-    filename: `student-${career.displayName}`,
-    category: "Student 360 Profile Report",
-    title: career.displayName,
-    subtitle: [latestApp?.university, latestApp?.faculty].filter(Boolean).join(" · ") || "ITI Student",
-    metadata: [
-      { label: "University", value: latestApp?.university || "—" },
-      { label: "Faculty", value: latestApp?.faculty || "—" },
-      ...(career.phone ? [{ label: "Phone", value: career.phone }] : []),
-      ...(latestApp?.email ? [{ label: "Email", value: latestApp.email }] : []),
-      ...(career.nationalId ? [{ label: "National ID", value: career.nationalId }] : []),
-      ...(career.personal?.governorate ? [{ label: "Governorate", value: career.personal.governorate }] : []),
-    ],
-    kpis: [
-      { label: "Applications", value: String(career.summary.applicationCount) },
-      { label: "Rounds", value: String(career.summary.roundCount) },
-      { label: "Attendance", value: `${attendanceSummary.pct}%` },
-      { label: "Certificates", value: String(career.summary.certificateCount) },
-    ],
-    tables: [
+  const buildStudentReport = (): EntityReportSpec => {
+    const tables: EntityReportSpec["tables"] = [
       {
         title: `Classroom Rounds (${career.enrollments.length})`,
         headers: ["Round", "Course", "Attend", "Project", "Quiz", "Bonus", "Total", "Status"],
@@ -260,7 +252,7 @@ export function StudentProfileClient({
           ex.course,
           `${ex.score}/${ex.maxScore}`,
           String(ex.passMark),
-          ex.status === "submitted" && !ex.gradedAt ? "Pending Review" : ex.passed ? "Passed" : "Fail",
+          formatExamStatusLabel(ex),
           formatSafeDate(ex.submittedAt),
         ]),
       },
@@ -275,8 +267,78 @@ export function StudentProfileClient({
           c.issuedAt || "—",
         ]),
       },
-    ],
-  });
+    ];
+
+    if (staffFullVisible && linkedStaff) {
+      tables.push(
+        {
+          title: `Staff Assigned Rounds (${linkedStaff.assignedRounds.length})`,
+          headers: ["Round", "Status"],
+          rows: linkedStaff.assignedRounds.map((r) => [
+            r.round,
+            r.finalized ? "Finalized" : "Active",
+          ]),
+        },
+        {
+          title: `Staff Interview Assignments (${linkedStaff.interviewAssignments.length})`,
+          headers: ["Course", "Start Date", "End Date", "University", "Faculty"],
+          rows: linkedStaff.interviewAssignments.map((a) => [
+            a.course || "All",
+            a.startDate || "—",
+            a.endDate || "—",
+            a.university || "All",
+            a.faculty || "All",
+          ]),
+        },
+        {
+          title: `Recent Staff Activity (${linkedStaff.recentActivity.length})`,
+          headers: ["Timestamp", "Action", "Round", "Detail"],
+          rows: linkedStaff.recentActivity.map((act) => [
+            formatSafeDate(act.at, true),
+            act.action,
+            act.round || act.course || "—",
+            act.detail || "—",
+          ]),
+        },
+      );
+    }
+
+    return {
+      filename: `student-${career.displayName}`,
+      category:
+        staffFullVisible && linkedStaff
+          ? "Dual-Identity Profile Report (Student + Staff)"
+          : "Student 360 Profile Report",
+      title: career.displayName,
+      subtitle: [
+        [latestApp?.university, latestApp?.faculty].filter(Boolean).join(" · ") || "ITI Student",
+        linkedStaff ? `Also Staff (${linkedStaff.role.replace("_", " ")})` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      metadata: [
+        { label: "University", value: latestApp?.university || "—" },
+        { label: "Faculty", value: latestApp?.faculty || "—" },
+        ...(career.phone ? [{ label: "Phone", value: career.phone }] : []),
+        ...(latestApp?.email ? [{ label: "Email", value: latestApp.email }] : []),
+        ...(career.nationalId ? [{ label: "National ID", value: career.nationalId }] : []),
+        ...(career.personal?.governorate ? [{ label: "Governorate", value: career.personal.governorate }] : []),
+        ...(staffFullVisible && linkedStaff
+          ? [
+              { label: "Staff Role", value: linkedStaff.role.replace("_", " ") },
+              { label: "Staff Email", value: linkedStaff.email },
+            ]
+          : []),
+      ],
+      kpis: [
+        { label: "Applications", value: String(career.summary.applicationCount) },
+        { label: "Rounds", value: String(career.summary.roundCount) },
+        { label: "Attendance", value: `${attendanceSummary.pct}%` },
+        { label: "Certificates", value: String(career.summary.certificateCount) },
+      ],
+      tables,
+    };
+  };
 
   return (
     <div className="space-y-6">
@@ -286,6 +348,14 @@ export function StudentProfileClient({
           <ArrowLeft className="h-3.5 w-3.5" /> {backLabel}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
+          {linkedStaff?.canOpenUserProfile && (
+            <Link
+              href={`/admin/users/${encodeURIComponent(linkedStaff.email)}`}
+              className="btn-ghost h-9 px-3.5 text-xs"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" /> Open User Profile
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
@@ -299,68 +369,72 @@ export function StudentProfileClient({
 
       {/* Hero Student Identity Card */}
       <div className="glass-panel mesh-crimson p-5 sm:p-6">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-itiAccent to-rose-900 font-mono text-xl font-bold text-white shadow-lg ring-2 ring-white/15">
-              {initialsOf(career.displayName)}
+        <div className="flex items-start gap-4">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-itiAccent to-rose-900 font-mono text-xl font-bold text-white shadow-lg ring-2 ring-white/15">
+            {initialsOf(career.displayName)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">
+                {career.displayName}
+              </h2>
+              {career.enrollments[0] && (
+                <StatusBadge status={career.enrollments[0].finalStatus || career.enrollments[0].status} />
+              )}
+              {linkedStaff && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/35 bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-violet-300">
+                  <ShieldCheck className="h-3 w-3" />
+                  Dual Identity · Staff ({linkedStaff.role.replace("_", " ")})
+                </span>
+              )}
             </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold tracking-tight text-[var(--text)]">
-                  {career.displayName}
-                </h2>
-                {career.enrollments[0] && (
-                  <StatusBadge status={career.enrollments[0].finalStatus || career.enrollments[0].status} />
-                )}
-              </div>
-              <p className="mt-1 text-xs text-[var(--muted)] sm:text-sm">
-                {[latestApp?.university, latestApp?.faculty].filter(Boolean).join(" · ") ||
-                  "ITI Program Student"}
-              </p>
+            <p className="mt-1 text-xs text-[var(--muted)] sm:text-sm">
+              {[latestApp?.university, latestApp?.faculty].filter(Boolean).join(" · ") ||
+                "ITI Program Student"}
+            </p>
 
-              {/* Contact & Personal Pills (Admin-only for contact/ID) */}
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                {career.phone && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 font-mono text-[var(--text)]">
-                    <Phone className="h-3 w-3 text-[var(--theme-accent)]" /> {career.phone}
-                  </span>
-                )}
-                {latestApp?.email && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 text-[var(--text)]">
-                    <Mail className="h-3 w-3 text-[var(--theme-accent)]" /> {latestApp.email}
-                  </span>
-                )}
-                {career.nationalId && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 font-mono text-[var(--text)]">
-                    ID: {career.nationalId}
-                  </span>
-                )}
-                {career.personal?.governorate && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 text-[var(--text)]">
-                    <MapPin className="h-3 w-3 text-sky-400" /> {career.personal.governorate}
-                  </span>
-                )}
-              </div>
+            {/* Contact & Personal Pills (Admin-only for contact/ID) */}
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+              {career.phone && (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 font-mono text-[var(--text)]">
+                  <Phone className="h-3 w-3 text-[var(--theme-accent)]" /> {career.phone}
+                </span>
+              )}
+              {latestApp?.email && (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 text-[var(--text)]">
+                  <Mail className="h-3 w-3 text-[var(--theme-accent)]" /> {latestApp.email}
+                </span>
+              )}
+              {career.nationalId && (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 font-mono text-[var(--text)]">
+                  ID: {career.nationalId}
+                </span>
+              )}
+              {career.personal?.governorate && (
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2.5 py-1 text-[var(--text)]">
+                  <MapPin className="h-3 w-3 text-sky-400" /> {career.personal.governorate}
+                </span>
+              )}
             </div>
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
-              <p className="font-mono text-lg font-bold text-[var(--text)]">{career.summary.applicationCount}</p>
-              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Apps</p>
-            </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
-              <p className="font-mono text-lg font-bold text-[var(--text)]">{career.summary.roundCount}</p>
-              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Rounds</p>
-            </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
-              <p className="font-mono text-lg font-bold text-emerald-300">{attendanceSummary.pct}%</p>
-              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Attend</p>
-            </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2 text-center">
-              <p className="font-mono text-lg font-bold text-amber-300">{career.summary.certificateCount}</p>
-              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Certs</p>
-            </div>
+        <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-4">
+          <div className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2.5 text-center">
+            <p className="font-mono text-lg font-bold text-[var(--text)]">{career.summary.applicationCount}</p>
+            <p className="truncate text-[10px] uppercase tracking-wider text-[var(--muted)]">Applications</p>
+          </div>
+          <div className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2.5 text-center">
+            <p className="font-mono text-lg font-bold text-[var(--text)]">{career.summary.roundCount}</p>
+            <p className="truncate text-[10px] uppercase tracking-wider text-[var(--muted)]">Rounds</p>
+          </div>
+          <div className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2.5 text-center">
+            <p className="font-mono text-lg font-bold text-emerald-300">{attendanceSummary.pct}%</p>
+            <p className="truncate text-[10px] uppercase tracking-wider text-[var(--muted)]">Attendance</p>
+          </div>
+          <div className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)]/80 px-3 py-2.5 text-center">
+            <p className="font-mono text-lg font-bold text-amber-300">{career.summary.certificateCount}</p>
+            <p className="truncate text-[10px] uppercase tracking-wider text-[var(--muted)]">Certificates</p>
           </div>
         </div>
       </div>
@@ -660,15 +734,7 @@ export function StudentProfileClient({
                           {formatSafeDate(ex.submittedAt, true)}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <StatusBadge
-                            status={
-                              ex.status === "submitted" && !ex.gradedAt
-                                ? "Pending Review"
-                                : ex.passed
-                                  ? "Passed"
-                                  : "Fail"
-                            }
-                          />
+                          <StatusBadge status={formatExamStatusLabel(ex)} />
                         </td>
                       </tr>
                     ))}
@@ -732,6 +798,121 @@ export function StudentProfileClient({
               ))}
             </div>
           )}
+        </section>
+      )}
+
+      {/* Linked Staff Profile (Dual-Identity: Admin / System Admin) */}
+      {staffFullVisible && linkedStaff && (tab === "overview" || tab === "staff") && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--text)]">
+              <ShieldCheck className="h-4 w-4 text-violet-300" />
+              Staff / System Account ({linkedStaff.role.replace("_", " ")})
+            </h3>
+            {linkedStaff.canOpenUserProfile && (
+              <Link
+                href={`/admin/users/${encodeURIComponent(linkedStaff.email)}`}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--telemetry)] hover:underline"
+              >
+                Open full user profile <ExternalLink className="h-3 w-3" />
+              </Link>
+            )}
+          </div>
+
+          <div className="glass-panel p-5 space-y-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--muted)]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[var(--text)]">
+                <Mail className="h-3.5 w-3.5 text-violet-300" /> {linkedStaff.email}
+              </span>
+              <span>Role: <strong className="capitalize text-[var(--text)]">{linkedStaff.role.replace("_", " ")}</strong></span>
+              <span>Assigned Rounds: <strong className="text-[var(--text)]">{linkedStaff.assignedRounds.length}</strong></span>
+              <span>Interview Scopes: <strong className="text-[var(--text)]">{linkedStaff.interviewAssignments.length}</strong></span>
+            </div>
+
+            {linkedStaff.assignedRounds.length > 0 && (
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  Assigned Classroom Rounds
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {linkedStaff.assignedRounds.map((r) => (
+                    <Link
+                      key={r.round}
+                      href={
+                        r.finalized
+                          ? `/grades?round=${encodeURIComponent(r.round)}`
+                          : `/classroom?round=${encodeURIComponent(r.round)}`
+                      }
+                      className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--theme-accent)]/40"
+                    >
+                      <span>{r.round}</span>
+                      <StatusBadge status={r.finalized ? "Finalized" : "Active"} />
+                      <ExternalLink className="h-3 w-3 opacity-60" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {linkedStaff.interviewAssignments.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+                <table className="table-shell text-left">
+                  <thead className="border-b border-[var(--border-subtle)] bg-white/[0.03] text-[11px] uppercase text-[var(--muted)]">
+                    <tr>
+                      <th className="px-3 py-2">Interview Scope Course</th>
+                      <th className="px-3 py-2">Dates</th>
+                      <th className="px-3 py-2">University</th>
+                      <th className="px-3 py-2">Faculty</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                    {linkedStaff.interviewAssignments.map((a) => (
+                      <tr key={a.id}>
+                        <td className="px-3 py-2 font-semibold text-[var(--text)]">{a.course || "All"}</td>
+                        <td className="px-3 py-2 font-mono text-[var(--muted)]">
+                          {a.startDate || "—"} – {a.endDate || "—"}
+                        </td>
+                        <td className="px-3 py-2 text-[var(--muted)]">{a.university || "All"}</td>
+                        <td className="px-3 py-2 text-[var(--muted)]">{a.faculty || "All"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {linkedStaff.recentActivity.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+                <table className="table-shell text-left">
+                  <thead className="border-b border-[var(--border-subtle)] bg-white/[0.03] text-[11px] uppercase text-[var(--muted)]">
+                    <tr>
+                      <th className="px-3 py-2">Timestamp</th>
+                      <th className="px-3 py-2">Action</th>
+                      <th className="px-3 py-2">Round</th>
+                      <th className="px-3 py-2">Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
+                    {linkedStaff.recentActivity.slice(0, tab === "staff" ? 30 : 8).map((act, idx) => (
+                      <tr key={`${act.at}-${idx}`}>
+                        <td className="px-3 py-2 font-mono text-[var(--muted)]">
+                          {formatSafeDate(act.at, true)}
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text)]">
+                            <Activity className="h-3 w-3 text-[var(--theme-accent)]" />
+                            {act.action}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-[var(--text)]">{act.round || act.course || "—"}</td>
+                        <td className="px-3 py-2 text-[var(--muted)]">{act.detail || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </section>
       )}
     </div>

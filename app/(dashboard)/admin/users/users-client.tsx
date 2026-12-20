@@ -1,13 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Dialog } from "@/components/ui/dialog";
+import Link from "next/link";
 import { addUserAction, reorderUsersAction, updateUserAction, deleteUserAction } from "./actions";
 import type { SafeSystemUser } from "@/lib/userProfile";
 import { avatarUrlFor, displayNameOf, isTestAccount } from "@/lib/userProfile";
 import { formatBirthdate, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ArrowDown, ArrowUp, ChevronsUpDown, GripVertical, Trash, Edit2, UserPlus, X, Users } from "lucide-react";
+import {
+  ColumnResizeHandle,
+  ResetColumnWidthsButton,
+  useResizableColumns,
+  type ColumnDef,
+} from "@/components/ui/resizable-columns";
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronsUpDown, GripVertical, Trash, Edit2, UserPlus, Users } from "lucide-react";
 
 type SortKey = "name" | "role";
 
@@ -30,6 +38,33 @@ function SortHeaderIcon({ active, dir }: { active: boolean; dir: "asc" | "desc" 
 
 export function UsersClient({ initialUsers, availableRounds, currentUserRole }: { initialUsers: SafeSystemUser[], availableRounds: string[], currentUserRole: string }) {
   const [users, setUsers] = useState<SafeSystemUser[]>(initialUsers);
+
+  const columns = useMemo<ColumnDef[]>(() => {
+    const cols: ColumnDef[] = [
+      { key: "name", defaultWidth: 210, minWidth: 130 },
+      { key: "role", defaultWidth: 125, minWidth: 95 },
+      { key: "phone", defaultWidth: 145, minWidth: 100 },
+      { key: "email", defaultWidth: 230, minWidth: 130 },
+      { key: "nationalId", defaultWidth: 165, minWidth: 110 },
+    ];
+    if (currentUserRole === "system_admin") {
+      cols.push({ key: "passwordStatus", defaultWidth: 145, minWidth: 110 });
+    }
+    cols.push({ key: "actions", defaultWidth: 115, minWidth: 90 });
+    return cols;
+  }, [currentUserRole]);
+
+  const {
+    widths,
+    totalWidth,
+    hasCustomWidths,
+    activeKey,
+    startResize,
+    stepResize,
+    resetColumn,
+    resetAll,
+    tableResizeProps,
+  } = useResizableColumns("admin-users", columns);
   const [sort, setSort] = useState<{ key: SortKey | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
   const [dragEmail, setDragEmail] = useState<string | null>(null);
   const [overEmail, setOverEmail] = useState<string | null>(null);
@@ -56,6 +91,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
   
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [avatarMsg, setAvatarMsg] = useState<string | null>(null);
@@ -73,6 +109,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
     setAvatarUrl(null);
     setAvatarMsg(null);
     setErrorMsg(null);
+    setSubmitAttempted(false);
     setIsModalOpen(true);
   };
 
@@ -89,13 +126,31 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
     setAvatarUrl(avatarUrlFor(user.avatar));
     setAvatarMsg(null);
     setErrorMsg(null);
+    setSubmitAttempted(false);
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading || isUploadingAvatar) return;
+    if (modalMode === "edit" && !activeUser) return;
     setErrorMsg(null);
+
+    // Never fail silently: the Save button stays clickable, and an invalid
+    // profile reports the exact missing/invalid field instead of doing nothing.
+    if (!profileValid) {
+      setSubmitAttempted(true);
+      setErrorMsg(
+        profileName.trim() === ""
+          ? "Display name is required."
+          : !phoneCheck.valid
+            ? phoneCheck.error || "Phone must be a valid Egyptian mobile number (01xxxxxxxxx)."
+            : idCheck.error || "National ID must be a valid 14-digit Egyptian ID.",
+      );
+      return;
+    }
+
+    setLoading(true);
 
     try {
       if (modalMode === "add") {
@@ -111,8 +166,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
 
         window.location.reload();
       } else {
-        if (!activeUser) return;
-        const res = await updateUserAction(activeUser.rowIndex, activeUser.email, email, password || null, role, assignedRounds, {
+        const res = await updateUserAction(activeUser!.rowIndex, activeUser!.email, email, password || null, role, assignedRounds, {
           name: profileName,
           phone,
           nationalId,
@@ -128,8 +182,11 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
     }
   };
 
+  const [deletingEmail, setDeletingEmail] = useState<string | null>(null);
   const handleDelete = async (rowIndex: number, userEmail: string) => {
+    if (deletingEmail) return;
     if (!confirm(`Are you sure you want to delete ${userEmail}?`)) return;
+    setDeletingEmail(userEmail);
     try {
       const res = await deleteUserAction(rowIndex, userEmail);
       if (!res.success) {
@@ -139,6 +196,8 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
       }
     } catch {
       alert("Failed to delete user");
+    } finally {
+      setDeletingEmail(null);
     }
   };
 
@@ -204,7 +263,8 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <ResetColumnWidthsButton show={hasCustomWidths} onReset={resetAll} />
         <button
           onClick={openAddModal}
           className="btn-blood h-10 px-4"
@@ -216,36 +276,66 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
 
       <div className="glass-panel animate-rise overflow-hidden">
         <div className="overflow-x-auto">
-        <table className="table-shell whitespace-nowrap text-left">
-          <thead className="border-b border-white/[0.06] bg-black/40 text-xs uppercase text-zinc-500">
+        <table
+          {...tableResizeProps}
+          data-resizable-managed="true"
+          className="table-shell table-fixed whitespace-nowrap text-left"
+          style={{ width: totalWidth, minWidth: "100%" }}
+        >
+          <colgroup>
+            {columns.map((col) => (
+              <col key={col.key} style={{ width: widths[col.key] }} />
+            ))}
+          </colgroup>
+          <thead className="border-b border-[var(--border-subtle)] bg-[var(--panel-2)] text-xs uppercase text-zinc-500">
               <tr>
-                <th className="sticky left-0 z-20 w-[190px] min-w-[190px] border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">
+                <th className="sticky left-0 z-20 border-r border-[var(--border-subtle)] bg-[var(--panel-2)] px-4 py-3 font-semibold">
                   <button
                     type="button"
                     onClick={() => toggleSort("name")}
                     title="Sort by name (click again to reverse, third click clears)"
-                    className="flex min-h-[44px] items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
+                    className="flex min-h-[44px] w-full min-w-0 items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
                   >
-                    Name <SortHeaderIcon active={sort.key === "name"} dir={sort.dir} />
+                    <span className="truncate">Name</span> <SortHeaderIcon active={sort.key === "name"} dir={sort.dir} />
                   </button>
+                  <ColumnResizeHandle colKey="name" label="Name" active={activeKey === "name"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
                 </th>
-                <th className="sticky left-[190px] z-20 w-[110px] min-w-[110px] border-r border-white/[0.08] bg-[#0b0b0f] px-4 py-3 font-semibold">
+                <th
+                  style={{ left: widths.name }}
+                  className="md:sticky z-20 border-r border-[var(--border-subtle)] bg-[var(--panel-2)] px-4 py-3 font-semibold"
+                >
                   <button
                     type="button"
                     onClick={() => toggleSort("role")}
                     title="Sort by role (click again to reverse, third click clears)"
-                    className="flex min-h-[44px] items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
+                    className="flex min-h-[44px] w-full min-w-0 items-center gap-1.5 uppercase transition-colors hover:text-zinc-200"
                   >
-                    Role <SortHeaderIcon active={sort.key === "role"} dir={sort.dir} />
+                    <span className="truncate">Role</span> <SortHeaderIcon active={sort.key === "role"} dir={sort.dir} />
                   </button>
+                  <ColumnResizeHandle colKey="role" label="Role" active={activeKey === "role"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
                 </th>
-                <th className="bg-black/40 px-4 py-3 font-semibold">Phone</th>
-                <th className="bg-black/40 px-4 py-3 font-semibold">Email</th>
-                <th className="bg-black/40 px-4 py-3 font-semibold">National ID</th>
+                <th className="relative bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                  <span className="block truncate">Phone</span>
+                  <ColumnResizeHandle colKey="phone" label="Phone" active={activeKey === "phone"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                  <span className="block truncate">Email</span>
+                  <ColumnResizeHandle colKey="email" label="Email" active={activeKey === "email"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
+                <th className="relative bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                  <span className="block truncate">National ID</span>
+                  <ColumnResizeHandle colKey="nationalId" label="National ID" active={activeKey === "nationalId"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
                 {currentUserRole === "system_admin" && (
-                  <th className="bg-black/40 px-4 py-3 font-semibold">Password Status</th>
+                  <th className="relative bg-[var(--panel-2)] px-4 py-3 font-semibold">
+                    <span className="block truncate">Password Status</span>
+                    <ColumnResizeHandle colKey="passwordStatus" label="Password Status" active={activeKey === "passwordStatus"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                  </th>
                 )}
-                <th className="sticky right-0 z-10 bg-[#131318] px-4 py-3 text-right font-semibold shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)]">Actions</th>
+                <th className="md:sticky right-0 z-20 bg-[var(--panel-2)] px-4 py-3 text-right font-semibold shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.2)]">
+                  <span className="block truncate">Actions</span>
+                  <ColumnResizeHandle colKey="actions" label="Actions" active={activeKey === "actions"} onStartResize={startResize} onReset={resetColumn} onStep={stepResize} />
+                </th>
               </tr>
           </thead>
           <tbody>
@@ -278,23 +368,33 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                   dragEmail === user.email ? "opacity-40" : ""
                      } ${overEmail === user.email && dragEmail !== user.email ? "bg-itiAccent/10" : ""}`}
               >
-                <td className="sticky left-0 z-10 w-[190px] min-w-[190px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3 font-medium text-zinc-100">
+                <td className="sticky left-0 z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
                   <span className="flex items-center gap-2.5">
                     <span title="Drag to reorder" className="hidden shrink-0 cursor-grab text-zinc-600 transition-colors hover:text-zinc-300 active:cursor-grabbing sm:block">
                       <GripVertical className="h-4 w-4" />
                     </span>
                     <UserAvatar src={avatarUrlFor(user.avatar)} name={displayNameOf(user)} email={user.email} size="xs" />
                     <span className="min-w-0">
-                      <span className="block truncate" title={displayNameOf(user)}>
-                        {displayNameOf(user)}
-                      </span>
+                      <Link
+                        href={`/admin/users/${encodeURIComponent(user.email)}`}
+                        title={`Open full profile for ${displayNameOf(user)}`}
+                        className="group inline-flex max-w-full items-center gap-1 text-[var(--text)] transition-colors hover:text-[var(--theme-accent)]"
+                      >
+                        <span className="truncate underline-offset-4 group-hover:underline">
+                          {displayNameOf(user)}
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-40 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                      </Link>
                       {isTestAccount(user.email) && (
-                        <span className="mt-0.5 inline-block rounded border border-white/10 bg-white/[0.05] px-1.5 py-px text-[10px] font-medium text-zinc-500">test</span>
+                        <span className="mt-0.5 block w-fit rounded border border-white/10 bg-white/[0.05] px-1.5 py-px text-[10px] font-medium text-zinc-500">test</span>
                       )}
                     </span>
                   </span>
                 </td>
-                <td className="sticky left-[190px] z-10 w-[110px] min-w-[110px] border-r border-white/[0.08] bg-[#0d0d12] px-4 py-3">
+                <td
+                  style={{ left: widths.name }}
+                  className="md:sticky z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3"
+                >
                   <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold ${
                     user.role === 'system_admin' ? 'border-rose-500/40 bg-rose-500/15 font-bold text-rose-300 shadow-[0_0_12px_-4px_rgb(225_29_72/0.8)]' :
                     user.role === 'admin' ? 'border-violet-500/30 bg-violet-500/10 text-violet-300' :
@@ -304,23 +404,23 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                     {user.role}
                   </span>
                 </td>
-                <td className="px-4 py-3 font-mono text-[13px] text-zinc-400">{user.phone || "—"}</td>
-                <td className="px-4 py-3 text-[13px] text-zinc-400">{user.email}</td>
-                <td className="px-4 py-3 font-mono text-[13px] text-zinc-400">{user.nationalId || "—"}</td>
+                <td className="overflow-hidden truncate px-4 py-3 font-mono text-[13px] text-zinc-400" title={user.phone || undefined}>{user.phone || "—"}</td>
+                <td className="overflow-hidden truncate px-4 py-3 text-[13px] text-zinc-400" title={user.email}>{user.email}</td>
+                <td className="overflow-hidden truncate px-4 py-3 font-mono text-[13px] text-zinc-400" title={user.nationalId || undefined}>{user.nationalId || "—"}</td>
                 {currentUserRole === "system_admin" && (
-                  <td className="px-4 py-3">
+                  <td className="overflow-hidden px-4 py-3">
                     <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-xs font-medium text-zinc-400">
                       <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                       Encrypted
                     </span>
                   </td>
                 )}
-                <td className="sticky right-0 bg-[#131318] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.3)]">
+                <td className="md:sticky right-0 z-10 overflow-hidden bg-[var(--panel-solid)] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.3)]">
                   <div className="flex items-center justify-end gap-1">
                     <button onClick={() => openEditModal(user)} title="Edit user" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-white/[0.06] hover:text-white active:scale-95">
                       <Edit2 className="h-4 w-4" />
                     </button>
-                    <button onClick={() => handleDelete(user.rowIndex, user.email)} title="Delete user" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-rose-500/15 hover:text-rose-300 active:scale-95">
+                    <button onClick={() => handleDelete(user.rowIndex, user.email)} disabled={deletingEmail !== null} title="Delete user" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-rose-500/15 hover:text-rose-300 active:scale-95 disabled:opacity-50">
                       <Trash className="h-4 w-4" />
                     </button>
                   </div>
@@ -339,23 +439,18 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
         </div>
       </div>
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-4">
-          <div className="glass-panel noise-overlay mesh-ghost relative max-h-[92dvh] w-full max-w-md animate-pop overflow-y-auto p-6">
-            <button onClick={() => setIsModalOpen(false)} className="absolute right-4 top-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-white">
-              <X className="h-5 w-5" />
-            </button>
-            <h2 className="mb-6 text-xl font-bold tracking-tight text-zinc-50">
-              {modalMode === "add" ? "Add New User" : "Edit User"}
-            </h2>
-
-            {errorMsg && (
-              <div className="mb-4 rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300 animate-pop">
-                {errorMsg}
-              </div>
-            )}
-
+      <Dialog
+        open={isModalOpen}
+        busy={loading || isUploadingAvatar}
+        onClose={() => {
+          if (!loading && !isUploadingAvatar) setIsModalOpen(false);
+        }}
+        title={modalMode === "add" ? "Add New User" : "Edit User"}
+        ariaLabel={modalMode === "add" ? "Add New User" : "Edit User"}
+        className="glass-panel noise-overlay mesh-ghost max-w-md p-6"
+      >
             <form onSubmit={handleSubmit} className="space-y-4">
+              <fieldset disabled={loading} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">Email</label>
                 <input
@@ -383,6 +478,9 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                   className="field-dark focus:field-dark-focus py-2.5 placeholder:text-zinc-600"
                   placeholder="e.g. Ahmed Eladham"
                 />
+                {!exempt && submitAttempted && profileName.trim() === "" && (
+                  <span className="mt-1 block text-xs text-amber-400">Display name is required.</span>
+                )}
               </div>
 
               <div>
@@ -398,6 +496,9 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                   className="field-dark focus:field-dark-focus py-2.5 placeholder:text-zinc-600"
                   placeholder="01xxxxxxxxx"
                 />
+                {!exempt && submitAttempted && phone.trim() === "" && (
+                  <span className="mt-1 block text-xs text-amber-400">Phone is required (01xxxxxxxxx).</span>
+                )}
                 {phone.trim() !== "" && !phoneCheck.valid && (
                   <span className="mt-1 block text-xs text-amber-400">{phoneCheck.error}</span>
                 )}
@@ -416,6 +517,9 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                   className="field-dark focus:field-dark-focus py-2.5 placeholder:text-zinc-600"
                   placeholder="14 digits"
                 />
+                {!exempt && submitAttempted && nationalId.trim() === "" && (
+                  <span className="mt-1 block text-xs text-amber-400">National ID is required (14 digits).</span>
+                )}
                 {nationalId.trim() !== "" && !idCheck.valid && (
                   <span className="mt-1 block text-xs text-amber-400">{idCheck.error}</span>
                 )}
@@ -564,26 +668,35 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                 </div>
               )}
 
+              </fieldset>
+              {errorMsg && (
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300 animate-pop"
+                >
+                  {errorMsg}
+                </div>
+              )}
               <div className="flex justify-end gap-3 pt-4">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
+                  disabled={loading || isUploadingAvatar}
                   className="btn-ghost-dark h-10 px-4"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={loading || !profileValid}
+                  disabled={loading || isUploadingAvatar}
                   className="btn-blood h-10 px-4"
                 >
                   {loading ? "Saving..." : "Save User"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Dialog>
     </div>
   );
 }

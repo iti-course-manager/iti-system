@@ -17,12 +17,14 @@ export type InterviewFilterableStudent = {
 };
 
 function isWildcard(value: string, loweredAll: string[]): boolean {
-  const lowered = value.toLowerCase();
+  const lowered = value.trim().toLowerCase();
   return lowered === "all" || loweredAll.includes(lowered);
 }
 
 function isActiveFilter(value: string | string[], allVariants: string[]): boolean {
-  const values = (Array.isArray(value) ? value : [value]).filter((v) => v !== "");
+  const values = (Array.isArray(value) ? value : [value])
+    .map((v) => v.trim())
+    .filter((v) => v !== "");
   if (values.length === 0) return false;
   const loweredAll = allVariants.map((v) => v.toLowerCase());
   // Active unless every selected value is an "All" wildcard.
@@ -32,20 +34,22 @@ function isActiveFilter(value: string | string[], allVariants: string[]): boolea
 /** Active (non-wildcard) selections, preserving order. */
 function activeSelections(value: string | string[], allVariants: string[]): string[] {
   const loweredAll = allVariants.map((v) => v.toLowerCase());
-  return (Array.isArray(value) ? value : [value]).filter(
-    (v) => v !== "" && !isWildcard(v, loweredAll),
-  );
+  return (Array.isArray(value) ? value : [value])
+    .map((v) => v.trim())
+    .filter((v) => v !== "" && !isWildcard(v, loweredAll));
 }
 
 function fuzzyMatch(a: string, b: string): boolean {
   const sa = a.trim().toLowerCase();
   const sb = b.trim().toLowerCase();
+  if (!sa || !sb) return false;
   return sa.includes(sb) || sb.includes(sa);
 }
 
 function facultyMatches(filter: string, faculty: string): boolean {
   const sf = filter.trim().toLowerCase();
   const sfVal = faculty.trim().toLowerCase();
+  if (!sf || !sfVal) return false;
 
   if (sfVal.includes(sf) || sf.includes(sfVal)) return true;
 
