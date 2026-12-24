@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { Button, type ButtonStatus } from "@/components/ui/button";
 import {
   migrateFromSheetsAction,
   pullFromSheetsAction,
@@ -26,7 +26,14 @@ const KIND_LABEL: Record<SyncKind, string> = {
 export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string }) {
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [runningKind, setRunningKind] = useState<SyncKind | null>(null);
+  const [resultKind, setResultKind] = useState<{ kind: SyncKind; status: Exclude<ButtonStatus, "idle" | "loading"> } | null>(null);
   const isRunning = runningKind !== null;
+
+  useEffect(() => {
+    if (!resultKind) return;
+    const t = setTimeout(() => setResultKind(null), 1800);
+    return () => clearTimeout(t);
+  }, [resultKind]);
 
   const run = async (kind: SyncKind) => {
     if (isRunning) return;
@@ -39,6 +46,7 @@ export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string
     }
     setRunningKind(kind);
     setStatus(null);
+    setResultKind(null);
     try {
       const action =
         kind === "push"
@@ -56,17 +64,26 @@ export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string
             ? `${KIND_LABEL[kind]} completed (${result.summary}).`
             : `${KIND_LABEL[kind]} completed.`,
         });
+        setResultKind({ kind, status: "success" });
       } else {
         setStatus({ ok: false, message: result.error || `${KIND_LABEL[kind]} failed.` });
+        setResultKind({ kind, status: "error" });
       }
     } catch (error: unknown) {
       setStatus({
         ok: false,
         message: error instanceof Error ? error.message : `${KIND_LABEL[kind]} failed unexpectedly.`,
       });
+      setResultKind({ kind, status: "error" });
     } finally {
       setRunningKind(null);
     }
+  };
+
+  const statusFor = (kind: SyncKind): ButtonStatus => {
+    if (runningKind === kind) return "loading";
+    if (resultKind?.kind === kind) return resultKind.status;
+    return "idle";
   };
 
   return (
@@ -92,26 +109,29 @@ export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string
           <Button
             variant="primary"
             disabled={isRunning}
+            status={statusFor("push")}
             onClick={() => void run("push")}
             className="w-full"
           >
-            {runningKind === "push" ? "Backing up…" : "Push DB → Sheets"}
+            {runningKind === "push" ? "Backing up…" : resultKind?.kind === "push" ? (resultKind.status === "success" ? "Backup done" : "Backup failed") : "Push DB → Sheets"}
           </Button>
           <Button
             variant="ghost"
             disabled={isRunning}
+            status={statusFor("pull")}
             onClick={() => void run("pull")}
             className="w-full"
           >
-            {runningKind === "pull" ? "Restoring…" : "Pull Sheets → DB"}
+            {runningKind === "pull" ? "Restoring…" : resultKind?.kind === "pull" ? (resultKind.status === "success" ? "Restore done" : "Restore failed") : "Pull Sheets → DB"}
           </Button>
           <Button
             variant="ghost"
             disabled={isRunning}
+            status={statusFor("full")}
             onClick={() => void run("full")}
             className="w-full"
           >
-            {runningKind === "full" ? "Syncing…" : "Run Full Sync Job"}
+            {runningKind === "full" ? "Syncing…" : resultKind?.kind === "full" ? (resultKind.status === "success" ? "Sync done" : "Sync failed") : "Run Full Sync Job"}
           </Button>
         </div>
 
@@ -119,10 +139,11 @@ export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string
           <Button
             variant="ghost"
             disabled={isRunning}
+            status={statusFor("migrate")}
             onClick={() => void run("migrate")}
             className="w-full"
           >
-            {runningKind === "migrate" ? "Migrating…" : "One-time Sheets → DB Migration"}
+            {runningKind === "migrate" ? "Migrating…" : resultKind?.kind === "migrate" ? (resultKind.status === "success" ? "Migration done" : "Migration failed") : "One-time Sheets → DB Migration"}
           </Button>
           <p className="text-[11px] text-zinc-500">
             One-time import of all existing Sheets data into the DB (initial seeding or full

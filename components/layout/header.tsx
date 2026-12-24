@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { signOut, useSession } from "next-auth/react";
 import { ChevronDown, LogOut, UserRound } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -26,6 +26,7 @@ export function Header({
   const photo = data?.user?.image || null;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -87,34 +88,41 @@ export function Header({
             <ChevronDown className="hidden h-3.5 w-3.5 text-[var(--muted)] sm:block" aria-hidden="true" />
           </button>
 
-          {menuOpen ? (
-            <div
-              role="menu"
-              aria-label="Account"
-              className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel)] shadow-2xl"
-            >
-              <div className="border-b border-[var(--border-subtle)] px-3 py-2.5">
-                <p className="truncate text-sm font-semibold text-[var(--text)]">{name || "Signed in"}</p>
-                <p className="truncate text-[11px] text-[var(--muted)]">{roleLabel(role as UserRole)}</p>
-              </div>
-              <Link
-                href="/profile"
-                role="menuitem"
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] items-center gap-2.5 px-3 text-sm text-[var(--text)] transition-colors hover:bg-white/[0.06]"
+          <AnimatePresence>
+            {menuOpen ? (
+              <motion.div
+                role="menu"
+                aria-label="Account"
+                initial={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: -4 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                style={{ transformOrigin: "top right" }}
+                className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel)] shadow-2xl"
               >
-                <UserRound className="h-4 w-4" aria-hidden="true" /> Profile
-              </Link>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => signOut({ callbackUrl: "/login" })}
-                className="flex min-h-[44px] w-full items-center gap-2.5 px-3 text-sm text-[var(--text)] transition-colors hover:bg-white/[0.06]"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
-              </button>
-            </div>
-          ) : null}
+                <div className="border-b border-[var(--border-subtle)] px-3 py-2.5">
+                  <p className="truncate text-sm font-semibold text-[var(--text)]">{name || "Signed in"}</p>
+                  <p className="truncate text-[11px] text-[var(--muted)]">{roleLabel(role as UserRole)}</p>
+                </div>
+                <Link
+                  href="/profile"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex min-h-[44px] items-center gap-2.5 px-3 text-sm text-[var(--text)] transition-colors hover:bg-white/[0.06]"
+                >
+                  <UserRound className="h-4 w-4" aria-hidden="true" /> Profile
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => signOut({ callbackUrl: "/login" })}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 px-3 text-sm text-[var(--text)] transition-colors hover:bg-white/[0.06]"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+                </button>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
       </div>
     </motion.header>

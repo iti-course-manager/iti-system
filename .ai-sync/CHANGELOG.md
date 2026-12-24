@@ -4,6 +4,19 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## UI micro-interactions (shared primitives) (2026-12-24)
+- `components/ui/button.tsx`: added `status` (`idle|loading|success|error`) button-to-progress morph (in-place progress bar + success/error handoff) while keeping `loading` compat; optional `magnetic` prop (opt-in).
+- `components/ui/magnetic.tsx`: new magnetic-hover wrapper (damped spring, reduced-motion safe).
+- `components/ui/motion-card.tsx`: subtle velocity-tilt (clamped, springs back, reduced-motion safe) for MotionCard/Bento/Stat cards.
+- `components/ui/table-skeleton.tsx`: skeleton reveal uses motion fade/stagger (handoff-friendly) with reduced-motion guard.
+- `components/layout/header.tsx`: account menu now origin-aware animated open/close (transform-origin top-right).
+- `components/ui/entity-report-menu.tsx`: report menu now origin-aware animated open/close (origin based on open direction).
+- `components/layout/global-search.tsx`: search expands from compact icon to full input (spring width/focus continuity, Escape/blur collapse).
+- `components/layout/theme-toggle.tsx`: toggle squash on press + icon transition (reduced-motion safe).
+- `app/(dashboard)/db-sync/db-sync-panel.tsx`: uses Button `status` for action progress/success/error feedback.
+- `app/(dashboard)/quizzes/[quizId]/quiz-editor-client.tsx`: tab pill glide (shared animated indicator).
+- Verification: `npx tsc --noEmit` clean; `npm test` 72/649 green; eslint clean on touched files. Dev server on :3000 was hot-reloading; browser snapshot tool had frame errors so visual confirmation was limited to code-level + passing checks.
+
 ## Manual end-to-end smoke (dev) (2026-12-24)
 - Ran `npm run dev` (Next.js 16.3.5 Turbopack, :3000) and exercised the app in a browser.
 - Auth/routing: unauthenticated `/` → `/login?callbackUrl=%2F`; `admin@iti.local` (admin) and `system@iti.local` (system_admin) both logged in and landed on `/admin`.

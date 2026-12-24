@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import type { QuizDefinition, QuizQuestion, QuizSection, QuizVariant } from "@/lib/quizBank";
 import type { CourseQuiz } from "@/lib/courseQuiz";
@@ -32,6 +33,7 @@ export type QuizEditorProps = {
 
 export function QuizEditorClient(props: QuizEditorProps) {
   const [tab, setTab] = useState<TabKey>("definition");
+  const reduceMotion = useReducedMotion();
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
@@ -47,22 +49,32 @@ export function QuizEditorClient(props: QuizEditorProps) {
       </div>
 
       <div role="tablist" aria-label="Quiz editor sections" className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            onClick={() => setTab(item.key)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              tab === item.key
-                ? "bg-itiAccent/15 text-itiAccent"
-                : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        {TABS.map((item) => {
+          const active = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(item.key)}
+              className={`relative rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                active
+                  ? "text-itiAccent"
+                  : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+              }`}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="quiz-editor-tab"
+                  className="absolute inset-0 -z-10 rounded-lg bg-itiAccent/15 ring-1 ring-inset ring-itiAccent/30"
+                  transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                />
+              ) : null}
+              {item.label}
+            </button>
+          );
+        })}
       </div>
 
       {tab === "definition" ? (

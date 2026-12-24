@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, FileSpreadsheet, FileText } from "lucide-react";
 import {
   downloadEntityReportCsv,
@@ -24,9 +25,10 @@ export function EntityReportMenu({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [coords, setCoords] = useState<{ top: number; left: number; openUp: boolean }>({ top: 0, left: 0, openUp: false });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
 
   const MENU_WIDTH = 216;
   const MENU_HEIGHT = 96;
@@ -39,7 +41,7 @@ export function EntityReportMenu({
     const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, vw - MENU_WIDTH - 8));
     const openUp = rect.bottom + MENU_HEIGHT + 12 > vh && rect.top - MENU_HEIGHT - 8 > 8;
     const top = openUp ? rect.top - MENU_HEIGHT - 6 : rect.bottom + 6;
-    setCoords({ top, left });
+    setCoords({ top, left, openUp });
   }, []);
 
   useEffect(() => {
@@ -128,33 +130,41 @@ export function EntityReportMenu({
         </span>
       )}
 
-      {open && typeof document !== "undefined"
+      {typeof document !== "undefined"
         ? createPortal(
-            <div
-              ref={menuRef}
-              role="menu"
-              style={{ top: coords.top, left: coords.left, width: MENU_WIDTH }}
-              className="fixed z-[80] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)] p-1 shadow-2xl animate-pop"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run("pdf")}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--text)] transition-colors hover:bg-itiAccent/15 hover:text-[var(--theme-accent)]"
-              >
-                <FileText className="h-4 w-4 shrink-0 text-[var(--theme-accent)]" />
-                <span>Download PDF Report</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run("csv")}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--text)] transition-colors hover:bg-emerald-500/15 hover:text-emerald-400"
-              >
-                <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-400" />
-                <span>Download CSV / Excel</span>
-              </button>
-            </div>,
+            <AnimatePresence>
+              {open ? (
+                <motion.div
+                  ref={menuRef}
+                  role="menu"
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: coords.openUp ? 6 : -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: coords.openUp ? 6 : -6 }}
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                  style={{ top: coords.top, left: coords.left, width: MENU_WIDTH, transformOrigin: coords.openUp ? "bottom right" : "top right" }}
+                  className="fixed z-[80] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)] p-1 shadow-2xl"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => run("pdf")}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--text)] transition-colors hover:bg-itiAccent/15 hover:text-[var(--theme-accent)]"
+                  >
+                    <FileText className="h-4 w-4 shrink-0 text-[var(--theme-accent)]" />
+                    <span>Download PDF Report</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => run("csv")}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--text)] transition-colors hover:bg-emerald-500/15 hover:text-emerald-400"
+                  >
+                    <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <span>Download CSV / Excel</span>
+                  </button>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>,
             document.body,
           )
         : null}
