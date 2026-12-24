@@ -4,10 +4,18 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## Manual end-to-end smoke (dev) (2026-12-24)
+- Ran `npm run dev` (Next.js 16.3.5 Turbopack, :3000) and exercised the app in a browser.
+- Auth/routing: unauthenticated `/` → `/login?callbackUrl=%2F`; `admin@iti.local` (admin) and `system@iti.local` (system_admin) both logged in and landed on `/admin`.
+- DB-first reads: dashboard showed 1583 applicants (matches DB `applicants` 1583 from populate-through); `/interviews` loaded registration data (courses/university filters + applicant table); `/classroom` loaded ("No active rounds" — no round tabs/enrollments in DB).
+- DB Sync (`/db-sync`, system_admin-only): all 4 buttons present (Push DB→Sheets, Pull Sheets→DB, Run Full Sync Job, One-time Sheets→DB Migration). Push and Pull each raised a native confirm dialog (Pull dismissed). Push DB→Sheets ran against real Sheets and completed: "Push DB → Sheets completed (1623 records backed up)."
+- Console: favicon 404s only, no app errors. Server: no app errors (pre-existing CSS `has-text` warning only). Local temp system@iti.local password reset used for login was restored; no tracked files changed.
+- Files: `.ai-sync/ACTIVE_STATE.md`, `.ai-sync/CHANGELOG.md`.
+
 ## Code review fixes (2026-12-24)
 - `lib/db.ts`: module header now states the DB is primary and Sheets the backup; `course_configs` added to the collections list; dead `loadDb()` removed (no callers).
 - `lib/users.ts`: new exported `SYSTEM_USERS_HEADERS` (canonical SystemUsers tab headers; D/E/F blank) used by the SystemUsers bootstrap; `dbUserToSystemUser` now maps `rowIndex` from the DB doc so migrated users resolve their sheet row for best-effort backups.
-- `lib/db/migrate.ts`: SystemUsers push uses `SYSTEM_USERS_HEADERS`; Push no longer skips known rounds/registration with zero data rows (stale backup rows are cleared); ActivityLog push preserves the newest-first order.
+- `lib/db/migrate.ts`: SystemUsers push uses `SYSTEM_USERS_HEADERS`; Push no longer skips known zero-row rounds/registration (stale backup rows are cleared); ActivityLog push preserves the newest-first order.
 - `lib/quizBankStore.ts`: when the Sheets quiz-bank read fails after a mutation, fall back to the DB copy instead of returning an empty bank.
 - Verification: `npm test`: 72 suites / 649 tests; `npx tsc --noEmit`: 0 errors; eslint clean on touched files.
 
