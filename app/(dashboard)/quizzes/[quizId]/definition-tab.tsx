@@ -43,23 +43,27 @@ export function DefinitionTab({ quiz }: { quiz: QuizDefinition }) {
     }
 
     startTransition(async () => {
-      const result = await saveQuizDefinitionAction({
-        quizId: quiz.quizId,
-        title: title.trim(),
-        description: description.trim(),
-        durationMinutes,
-        totalMarks,
-        passMark,
-        randomize,
-        categories,
-        status,
-      });
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await saveQuizDefinitionAction({
+          quizId: quiz.quizId,
+          title: title.trim(),
+          description: description.trim(),
+          durationMinutes,
+          totalMarks,
+          passMark,
+          randomize,
+          categories,
+          status,
+        });
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setSaved(true);
+        router.refresh();
+      } catch {
+        setError("Failed to save definition.");
       }
-      setSaved(true);
-      router.refresh();
     });
   };
 
@@ -67,12 +71,17 @@ export function DefinitionTab({ quiz }: { quiz: QuizDefinition }) {
     if (!window.confirm(`Archive "${title}"? It will no longer be launchable.`)) return;
     setError(null);
     startTransition(async () => {
-      const result = await archiveQuizAction(quiz.quizId);
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await archiveQuizAction(quiz.quizId);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setStatus("archived");
+        router.refresh();
+      } catch {
+        setError("Failed to archive quiz.");
       }
-      router.refresh();
     });
   };
 

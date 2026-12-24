@@ -26,17 +26,14 @@ export async function loadReportApplications(): Promise<CareerApplication[]> {
   const interviewCol = h.findIndex((x) => x === "interview");
   const roundCol = h.findIndex((x) => x === "round");
   const finalCol = h.findIndex((x) => x.includes("final status"));
-  const nationalIdCol = h.findIndex((x) => x === "id" || x.includes("national"));
-  const phoneCol = h.findIndex((x) => x.includes("phone")) !== -1 ? h.findIndex((x) => x.includes("phone")) : 5;
-  const emailCol = h.findIndex((x) => x.includes("email"));
 
   return rows.map((row, index) => ({
     rowNumber: index + 2,
     timestamp: row[0] || "",
     name: row[3] || row[2] || "Unknown",
-    phone: row[phoneCol] || "",
-    email: emailCol !== -1 ? row[emailCol] || "" : "",
-    nationalId: nationalIdCol !== -1 ? row[nationalIdCol] || "" : "",
+    phone: "",
+    email: "",
+    nationalId: "",
     university: String(row[6] || "").trim(),
     faculty: String(row[7] || "").trim(),
     course: normalizeCourseName(row[9] || "") || "Unknown",

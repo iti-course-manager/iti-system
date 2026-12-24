@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { MotionConfig } from "framer-motion";
 import {
   applyThemeToDocument,
   getThemeFromLocalStorage,
@@ -66,7 +67,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [theme, resolved, setTheme, cycleTheme],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    </MotionConfig>
+  );
 }
 
 export function useTheme(): ThemeContextValue {

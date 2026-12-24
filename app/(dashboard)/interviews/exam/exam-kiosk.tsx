@@ -29,11 +29,13 @@ export function ExamKiosk({
   token,
   questions,
   deadlineAt,
+  standalone = false,
 }: {
   attemptId: string;
   token: string;
   questions: Question[];
   deadlineAt: string;
+  standalone?: boolean;
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -57,25 +59,27 @@ export function ExamKiosk({
   const trackerRef = useRef<ReturnType<typeof createScreenChangeTracker> | null>(null);
   const deadlineMs = new Date(deadlineAt).getTime();
 
-  // Initialize the screen-change tracker once and listen to visibility/focus events.
+  // Initialize the screen-change tracker once and listen to leave transitions only (500ms debounce).
   useEffect(() => {
     trackerRef.current = createScreenChangeTracker();
-    const track = (eventName: string) => {
+    let lastRecordedAt = 0;
+    const recordLeave = (eventName: string) => {
+      const now = Date.now();
+      if (now - lastRecordedAt < 500) return;
+      lastRecordedAt = now;
       trackerRef.current?.record(eventName, typeof location !== "undefined" ? location.href : undefined);
     };
-    const onVisibility = () => track("visibilitychange");
-    const onBlur = () => track("blur");
-    const onFocus = () => track("focus");
-    const onPageShow = () => track("pageshow");
+    const onVisibility = () => {
+      if (document.hidden) recordLeave("visibilitychange");
+    };
+    const onBlur = () => {
+      if (!document.hidden) recordLeave("blur");
+    };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("pageshow", onPageShow);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("pageshow", onPageShow);
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, []);
@@ -198,13 +202,17 @@ export function ExamKiosk({
               <AlertTriangle className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Some answers need staff review.
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="btn-blood h-9 px-4 text-sm mt-4"
-          >
-            Start another exam
-          </button>
+          {standalone ? (
+            <p className="text-xs text-zinc-400 mt-4">You may now close this window.</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn-blood h-9 px-4 text-sm mt-4"
+            >
+              Start another exam
+            </button>
+          )}
         </div>
       </div>
     );

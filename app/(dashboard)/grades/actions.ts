@@ -1,13 +1,14 @@
 "use server";
 
-import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, invalidateRegistrationHeadersCache, readCourseSheet, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { getAuthClient, getAllTabsWithIds, isSystemTab, readRegistrationHeaders, readMainRegistrationSheet, getColumnLetter, invalidateTabCache, invalidateRegistrationHeadersCache, readCourseSheet, getSettingsSpreadsheetId, syncSheetTabToDb } from "@/lib/googleSheets";
 import { signStudentProfileToken } from "@/lib/studentProfileToken";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { buildGradeRoundData } from "@/lib/roundData";
 import { getStudentStatus } from "@/lib/classroomStatus";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
-import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { getSystemUsers, invalidateUsersCache, migrateUsersFromSheetsToDb } from "@/lib/users";
 import { computeWeightedTotal, validateWeights, type GradeWeights } from "@/lib/grading";
+import { asSheetText } from "@/lib/validators";
 import { getFinalizedRounds, invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
 import { getRequiredSession } from "@/lib/session";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
@@ -137,6 +138,8 @@ export async function finalizeCourseSync(
     }
 
     // readMainRegistrationSheet excludes the header row, so row j maps to sheet row j + 2.
+    invalidateTabCache("Form_Responses_1");
+    invalidateTabCache(activeRound);
     const allRows = await readMainRegistrationSheet(spreadsheetId);
 
     // Server-side source of truth: recompute student grades directly from the round
@@ -236,15 +239,22 @@ export async function finalizeCourseSync(
     const totalColLetter = getColumnLetter(totalColIdx);
 
     let totalCount = 0;
+    const totalByRow = new Map<number, number>();
+    for (const student of serverStudents) {
+      if (Number.isInteger(student.rowNumber) && student.rowNumber >= 2) {
+        totalByRow.set(student.rowNumber, computeWeightedTotal(student, weights));
+      }
+    }
     // roundRows[0] is the header = sheet row 1, so data row i is sheet row i + 1.
     for (let i = 1; i < roundRows.length; i++) {
+      const sheetRow = i + 1;
       const phone = normPhone(roundRows[i][roundPhoneIdx]);
-      const entry = phone ? graded.get(phone) : undefined;
-      if (entry) {
+      const rowTotal = totalByRow.get(sheetRow) ?? (phone ? graded.get(phone)?.total : undefined);
+      if (rowTotal !== undefined) {
         totalCount += 1;
         mainEntries.push({
-          range: `'${activeRound}'!${totalColLetter}${i + 1}`,
-          values: [[String(entry.total)]],
+          range: `'${activeRound}'!${totalColLetter}${sheetRow}`,
+          values: [[String(rowTotal)]],
         });
       }
     }
@@ -263,7 +273,8 @@ export async function finalizeCourseSync(
     }
 
     // ── Sort the round tab descending by Total (must follow the write) ──
-    const headerCount = Math.max(roundHeaders.length, totalColIdx + 1);
+    const maxRowWidth = roundRows.reduce((max, r) => Math.max(max, r.length), 0);
+    const headerCount = Math.max(roundHeaders.length, totalColIdx + 1, maxRowWidth);
     await sheets.spreadsheets.batchUpdate({
       spreadsheetId,
       requestBody: {
@@ -296,8 +307,11 @@ export async function finalizeCourseSync(
       await sheets.spreadsheets.values.batchUpdate({
         spreadsheetId: getSettingsSpreadsheetId(),
         requestBody: {
-          valueInputOption: "USER_ENTERED",
-          data: staffEntries,
+          valueInputOption: "RAW",
+          data: staffEntries.map((entry) => ({
+            ...entry,
+            values: entry.values.map((row) => row.map((cell) => asSheetText(String(cell ?? "")))),
+          })),
         },
       });
     }
@@ -308,6 +322,17 @@ export async function finalizeCourseSync(
     revalidateTag("users", { expire: 0 });
     invalidateTabCache("Form_Responses_1");
     invalidateTabCache(activeRound);
+    // DB-primary mirror refresh (best-effort): round rows, registration
+    // statuses/totals, and staff revocations written above.
+    await syncSheetTabToDb(activeRound).catch((e) =>
+      console.error("Failed to mirror finalized round to DB:", e),
+    );
+    await syncSheetTabToDb("Form_Responses_1").catch((e) =>
+      console.error("Failed to mirror registration to DB after finalize:", e),
+    );
+    await migrateUsersFromSheetsToDb().catch((e) =>
+      console.error("Failed to mirror staff revocations to DB:", e),
+    );
     invalidateFinalizedRoundsCache();
     emitDashboardUpdate("finalize");
     await logActivity({
@@ -392,6 +417,9 @@ export async function unfinalizeCourseSync(activeRound: string) {
     invalidateUsersCache();
     revalidateTag("users", { expire: 0 });
     invalidateTabCache("Form_Responses_1");
+    await syncSheetTabToDb("Form_Responses_1").catch((e) =>
+      console.error("Failed to mirror registration to DB after unfinalize:", e),
+    );
     invalidateFinalizedRoundsCache();
     emitDashboardUpdate("unfinalize");
     await logActivity({

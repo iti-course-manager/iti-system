@@ -1,9 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { findLiveSystemUserRow, getSystemUsers, upsertSystemUserInDb, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
-import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { revalidateTag } from "next/cache";
 import nodemailer from "nodemailer";
 import crypto from "crypto";
@@ -13,7 +13,7 @@ export async function requestPasswordReset(email: string) {
     const normalizedEmail = String(email || "").toLowerCase().trim();
     const reqHeaders = await headers();
     const ip = getClientIpFromHeaders(reqHeaders);
-    const ipLimit = checkRateLimit(`forgot-pw:ip:${ip}`, 10, 15 * 60_000);
+    const ipLimit = checkRateLimit(`forgot-pw:ip:${ip}`, effectiveIpLimit(ip, 10), 15 * 60_000);
     if (!ipLimit.allowed) {
       return { success: false, error: "Too many reset requests. Please try again later." };
     }
@@ -26,34 +26,40 @@ export async function requestPasswordReset(email: string) {
 
     const users = await getSystemUsers();
     const user = users.find((u) => u.email === normalizedEmail);
-    
+
     if (!user) {
       // Return success anyway to prevent email enumeration
       return { success: true };
     }
     
-    // Generate token and store only its SHA-256 hash in Google Sheets.
+    // Generate token and store only its SHA-256 hash (DB primary, Sheets backup).
     const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const expiry = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
 
-    // Write hashed token and expiry to Google Sheets
-    const spreadsheetId = getSettingsSpreadsheetId();
-
-    const sheets = await getAuthClient();
-    const rowToUpdate = user.rowIndex + 1;
-
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
-      valueInputOption: "RAW",
-      requestBody: {
-        values: [[tokenHash, expiry]]
-      }
-    });
-
+    await upsertSystemUserInDb({ ...user, resetToken: tokenHash, tokenExpiry: expiry });
     invalidateUsersCache();
     revalidateTag("users", { expire: 0 });
+
+    // Sheets backup, best-effort (resolve the live sheet row for targeting).
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const sheets = await getAuthClient();
+      const liveRow = await findLiveSystemUserRow(normalizedEmail).catch(() => null);
+      const rowToUpdate = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
+      if (rowToUpdate >= 2) {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
+          valueInputOption: "RAW",
+          requestBody: {
+            values: [[tokenHash, expiry]]
+          }
+        });
+      }
+    } catch (error: unknown) {
+      console.error("Failed to back up reset token to Sheets (saved in DB):", error);
+    }
     
     // Send email
     const transporter = nodemailer.createTransport({

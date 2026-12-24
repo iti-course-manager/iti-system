@@ -199,7 +199,7 @@ export async function getStudentCareerAction(
       const rPhoneCol = rh.findIndex((h) => h.includes("phone"));
       const rNationalIdCol = rh.findIndex((h) => h === "id" || h.includes("national"));
       const dayCols = rh
-        .map((h, i) => (h.includes("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
+        .map((h, i) => (h.startsWith("day ") || h.includes("attendance day") ? { name: h, idx: i } : null))
         .filter((x): x is { name: string; idx: number } => x !== null);
       const taskCols = rh
         .map((h, i) => (!h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h))) ? { name: h, idx: i } : null))
@@ -327,7 +327,7 @@ export async function getStudentCareerAction(
       ? signStudentProfileToken({
           nationalId: resolvedNationalId,
           phone: match.phone || phone,
-          viewerEmail: isAdmin ? undefined : session.user.email,
+          viewerEmail: session.user.email,
         }) || undefined
       : undefined;
 

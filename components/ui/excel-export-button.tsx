@@ -1,6 +1,7 @@
 "use client";
 
 import { buildSpreadsheetML, toExcelFilename } from "@/lib/excelExport";
+import { logDownloadAction } from "@/app/actions/audit";
 
 /** Reusable: export ANY list to Excel (.xls SpreadsheetML; no external lib). */
 export function ExcelExportButton({
@@ -29,6 +30,8 @@ export function ExcelExportButton({
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    // Audit who downloaded what (best-effort, never blocks the file).
+    void logDownloadAction("excel", filename);
   };
   return (
     <button

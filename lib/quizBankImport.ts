@@ -35,18 +35,17 @@ function parseBool(value: unknown, defaultValue = true): boolean {
   return defaultValue;
 }
 
-function parseCorrectIndex(raw: unknown, optionCount: number): number | null {
+function parseCorrectIndex(raw: unknown, rawSlotCount: number): number | null {
   const v = norm(raw);
   if (!v) return null;
   const upper = v.toUpperCase();
-  if (/^[A-Z]$/.test(upper)) {
+  if (/^[A-D]$/.test(upper)) {
     const idx = upper.charCodeAt(0) - 65;
-    return idx >= 0 && idx < optionCount ? idx : null;
+    return idx >= 0 && idx < rawSlotCount ? idx : null;
   }
   const n = Number(v);
-  if (Number.isFinite(n)) {
-    if (n >= 1 && n <= optionCount) return n - 1;
-    if (n >= 0 && n < optionCount) return n;
+  if (Number.isInteger(n) && n >= 1 && n <= rawSlotCount) {
+    return n - 1;
   }
   return null;
 }
@@ -62,7 +61,11 @@ export function parseQuestionBankImportRows(rows: unknown[][]): ImportValidation
     if (row.every((c) => norm(c) === "")) continue;
 
     const prompt = norm(row[0]);
-    const optionTexts = [row[1], row[2], row[3], row[4]].map(norm).filter((t) => t !== "");
+    const rawSlots = [row[1], row[2], row[3], row[4]].map(norm);
+    const compacted: { text: string; rawIndex: number }[] = [];
+    rawSlots.forEach((text, rawIndex) => {
+      if (text !== "") compacted.push({ text, rawIndex });
+    });
     const correctRaw = row[5];
     const category = norm(row[6]) || "General";
     const pointsRaw = norm(row[7]);
@@ -71,20 +74,26 @@ export function parseQuestionBankImportRows(rows: unknown[][]): ImportValidation
 
     const rowErrors: string[] = [];
     if (!prompt) rowErrors.push("question is required");
-    if (optionTexts.length < 2) rowErrors.push("at least 2 options are required");
+    if (compacted.length < 2) rowErrors.push("at least 2 options are required");
     if (!Number.isFinite(points) || points <= 0) rowErrors.push("points must be positive");
 
-    const correctOptionIndex = parseCorrectIndex(correctRaw, optionTexts.length);
-    if (correctOptionIndex === null) rowErrors.push("correct option is invalid");
+    const rawCorrectIdx = parseCorrectIndex(correctRaw, rawSlots.length);
+    const mappedCorrectIdx =
+      rawCorrectIdx !== null
+        ? compacted.findIndex((slot) => slot.rawIndex === rawCorrectIdx)
+        : -1;
+    if (rawCorrectIdx === null || mappedCorrectIdx === -1) {
+      rowErrors.push("correct option is invalid");
+    }
 
     if (rowErrors.length > 0) {
       errors.push(`Row ${rowNumber}: ${rowErrors.join(", ")}`);
       continue;
     }
 
-    const options: QuizOptionDraft[] = optionTexts.map((text, idx) => ({
-      text,
-      isCorrect: idx === correctOptionIndex,
+    const options: QuizOptionDraft[] = compacted.map((slot, idx) => ({
+      text: slot.text,
+      isCorrect: idx === mappedCorrectIdx,
     }));
 
     questions.push({
@@ -92,7 +101,7 @@ export function parseQuestionBankImportRows(rows: unknown[][]): ImportValidation
       question: {
         prompt,
         options,
-        correctOptionIndex: correctOptionIndex as number,
+        correctOptionIndex: mappedCorrectIdx,
         category,
         points,
         isActive: active,

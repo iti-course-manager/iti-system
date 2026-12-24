@@ -277,12 +277,12 @@ export function ProfileClient({ initial }: { initial: ProfileData }) {
             </span>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <label className="btn-ghost-dark h-9 cursor-pointer px-4 text-[13px]">
+            <label className="btn-ghost-dark h-9 cursor-pointer px-4 text-[13px] focus-within:ring-2 focus-within:ring-[var(--theme-accent)] focus-within:ring-offset-2">
               {isUploadingPhoto ? "Uploading..." : "Upload Photo"}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                className="hidden"
+                className="sr-only"
                 disabled={isUploadingPhoto}
                 onChange={(e) => {
                   handlePhotoFile(e.target.files?.[0]);

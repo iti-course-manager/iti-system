@@ -119,20 +119,24 @@ export function CoursesClient({
       return;
     }
     startTransition(async () => {
-      const res = await saveCourseProfileAction({
-        course: trimmed,
-        displayName: trimmed,
-        category: newCategory,
-        durationHours: newDuration,
-        description: newDescription,
-      });
-      if (!res.success) {
-        setError(res.error);
-        return;
+      try {
+        const res = await saveCourseProfileAction({
+          course: trimmed,
+          displayName: trimmed,
+          category: newCategory,
+          durationHours: newDuration,
+          description: newDescription,
+        });
+        if (!res.success) {
+          setError(res.error);
+          return;
+        }
+        setCreateOpen(false);
+        resetCreateForm();
+        router.push(`/courses/${encodeURIComponent(trimmed)}`);
+      } catch {
+        setError("Failed to create course profile.");
       }
-      setCreateOpen(false);
-      resetCreateForm();
-      router.push(`/courses/${encodeURIComponent(trimmed)}`);
     });
   };
 

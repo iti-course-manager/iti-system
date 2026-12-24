@@ -23,6 +23,7 @@ const CENTRAL_SIG = 0x02014b50;
 
 const MAX_ENTRY_BYTES = 15 * 1024 * 1024;
 const MAX_COLS = 128;
+const MAX_ROWS = 100_000;
 
 function listZipEntries(buf: Buffer): Map<string, ZipEntry> {
   let eocd = -1;
@@ -102,10 +103,13 @@ function parseSharedStrings(xml: string): string[] {
   const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
   let m: RegExpExecArray | null;
   while ((m = siRe.exec(xml))) {
+    const cleaned = m[1].replace(/<rPh\b[^>]*>[\s\S]*?<\/rPh>/g, "");
     const texts: string[] = [];
-    const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
+    const tRe = /<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g;
     let mt: RegExpExecArray | null;
-    while ((mt = tRe.exec(m[1]))) texts.push(decodeXml(mt[1]));
+    while ((mt = tRe.exec(cleaned))) {
+      if (mt[1] !== undefined) texts.push(decodeXml(mt[1]));
+    }
     out.push(texts.join(""));
   }
   return out;
@@ -120,10 +124,19 @@ function colIndexFromRef(ref: string): number {
 
 function parseSheetRows(xml: string, shared: string[]): string[][] {
   const rows: string[][] = [];
-  const rowRe = /<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g;
+  const rowRe = /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g;
   let m: RegExpExecArray | null;
   while ((m = rowRe.exec(xml))) {
-    const inner = m[1] || "";
+    const rowAttrs = m[1] || "";
+    const rowNumRaw = attr(rowAttrs, "r");
+    const rowNum = rowNumRaw ? Number(rowNumRaw) : rows.length + 1;
+    const targetRowIdx = Number.isInteger(rowNum) && rowNum >= 1 ? rowNum - 1 : rows.length;
+    if (targetRowIdx >= MAX_ROWS) {
+      throw new Error(`Row index ${targetRowIdx + 1} exceeds maximum allowed (${MAX_ROWS}).`);
+    }
+    while (rows.length < targetRowIdx) rows.push([]);
+
+    const inner = m[2] || "";
     const cells: string[] = [];
     const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
     let c: RegExpExecArray | null;
@@ -133,15 +146,15 @@ function parseSheetRows(xml: string, shared: string[]): string[][] {
       const ref = attr(attrs, "r");
       const type = attr(attrs, "t");
       const idx = ref ? colIndexFromRef(ref) : cells.length;
-      if (idx < 0 || idx >= MAX_COLS) {
-        throw new Error(`Column index ${idx + 1} exceeds maximum allowed (${MAX_COLS}).`);
-      }
       let value = "";
       if (type === "inlineStr") {
+        const cleaned = body.replace(/<rPh\b[^>]*>[\s\S]*?<\/rPh>/g, "");
         const texts: string[] = [];
-        const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
+        const tRe = /<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g;
         let mt: RegExpExecArray | null;
-        while ((mt = tRe.exec(body))) texts.push(decodeXml(mt[1]));
+        while ((mt = tRe.exec(cleaned))) {
+          if (mt[1] !== undefined) texts.push(decodeXml(mt[1]));
+        }
         value = texts.join("");
       } else {
         const v = body.match(/<v\b[^>]*>([\s\S]*?)<\/v>/);
@@ -150,10 +163,14 @@ function parseSheetRows(xml: string, shared: string[]): string[][] {
         else if (type === "b") value = raw === "1" ? "TRUE" : "FALSE";
         else value = raw;
       }
+      if (idx < 0 || idx >= MAX_COLS) {
+        if (value === "") continue;
+        throw new Error(`Column index ${idx + 1} exceeds maximum allowed (${MAX_COLS}).`);
+      }
       while (cells.length < idx) cells.push("");
       cells[idx] = value;
     }
-    rows.push(cells);
+    rows[targetRowIdx] = cells;
   }
   // Drop trailing fully-empty rows.
   while (rows.length > 0 && rows[rows.length - 1].every((c) => c === "")) rows.pop();

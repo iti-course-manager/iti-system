@@ -82,6 +82,7 @@ type QueueStore = {
   ledgerLoaded: boolean;
   /** Latest ledger flush — lets tests await durability deterministically. */
   lastPersist: Promise<void>;
+  lastWriteAt: number;
 };
 
 const globalForQueue = globalThis as unknown as {
@@ -89,7 +90,7 @@ const globalForQueue = globalThis as unknown as {
 };
 
 function freshStore(): QueueStore {
-  return { jobs: new Map(), tail: Promise.resolve(), ledgerLoaded: false, lastPersist: Promise.resolve() };
+  return { jobs: new Map(), tail: Promise.resolve(), ledgerLoaded: false, lastPersist: Promise.resolve(), lastWriteAt: 0 };
 }
 
 function store(): QueueStore {
@@ -338,16 +339,30 @@ function pruneFinished(): void {
   }
 }
 
+/** After queued Sheets writes land, refresh the DB copies of touched tabs (best-effort). */
+async function refreshDbTabs(tabs: string[]): Promise<void> {
+  if (tabs.length === 0) return;
+  try {
+    const migrate = await import("@/lib/db/migrate");
+    await migrate.refreshTabsInDb(tabs);
+  } catch (error) {
+    console.error("Failed to refresh DB tabs after queued write:", error);
+  }
+}
+
 async function runJob(record: JobRecord): Promise<void> {
   record.status = "running";
   record.updatedAt = Date.now();
   persistLedger();
   try {
     const sheets = await getAuthClient();
+    const s = store();
     for (let i = 0; i < record.chunks.length; i++) {
-      if (i > 0) {
-        await new Promise((resolve) => setTimeout(resolve, record.paceMs));
+      const waitMs = record.paceMs - (Date.now() - s.lastWriteAt);
+      if (waitMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
       }
+      s.lastWriteAt = Date.now();
       try {
         await sheets.spreadsheets.values.batchUpdate({
           spreadsheetId: record.spreadsheetId,
@@ -369,6 +384,7 @@ async function runJob(record: JobRecord): Promise<void> {
         // follows the terminal state can never read stale (same ordering as
         // the success path below).
         for (const tab of record.invalidateTabs) invalidateTabCache(tab);
+        await refreshDbTabs(record.invalidateTabs);
         record.status = "failed";
         persistLedger();
         emitDashboardUpdate("write-job");
@@ -380,6 +396,7 @@ async function runJob(record: JobRecord): Promise<void> {
     // Invalidate BEFORE marking terminal states: polls that observe
     // done/failed must already see fresh reads on the following refresh.
     for (const tab of record.invalidateTabs) invalidateTabCache(tab);
+    await refreshDbTabs(record.invalidateTabs);
     record.status = "done";
     record.updatedAt = Date.now();
     persistLedger();

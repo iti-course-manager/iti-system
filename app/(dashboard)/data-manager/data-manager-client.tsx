@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useTransition } from "react";
 import { updateRowAction, deleteRowAction, addRowAction } from "./actions";
 import { Database, Filter, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -82,8 +82,6 @@ function normalizeTabRows(rawRows: string[][], tag: string): TabState {
   };
 }
 
-import { useTransition } from "react";
-
 function AddRecordModal({ 
   activeTab, 
   headers, 
@@ -102,11 +100,15 @@ function AddRecordModal({
   const handleSave = () => {
     setErrorMsg(null);
     startTransition(async () => {
-      const res = await addRowAction(activeTab, formData);
-      if (res.success) {
-        onSuccess(formData);  
-      } else {
-        setErrorMsg(res.error || "Failed to add record");
+      try {
+        const res = await addRowAction(activeTab, formData);
+        if (res.success) {
+          onSuccess(formData);  
+        } else {
+          setErrorMsg(res.error || "Failed to add record");
+        }
+      } catch {
+        setErrorMsg("Failed to add record. Please try again.");
       }
     });
   };

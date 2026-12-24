@@ -17,7 +17,12 @@ export type ActivityAction =
   // P5 round membership hardening (no PII; actor email only):
   | "member-add"
   | "member-remove"
-  | "member-transfer";
+  | "member-transfer"
+  // Session & download auditing:
+  | "login"
+  | "logout"
+  | "login-failed"
+  | "download";
 
 export type ActivityEntry = {
   /** ISO timestamp. */
@@ -37,10 +42,61 @@ const VALID_ACTIONS = new Set<string>([
   "member-add",
   "member-remove",
   "member-transfer",
+  "login",
+  "logout",
+  "login-failed",
+  "download",
 ]);
 
 export function isActivityAction(value: string): value is ActivityAction {
   return VALID_ACTIONS.has(value);
+}
+
+/** Human labels for filters and badges. */
+export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
+  finalize: "Round finalized",
+  unfinalize: "Round reopened",
+  allocate: "Allocation",
+  kick: "Student kicked",
+  "interview-status": "Interview status",
+  "member-add": "Member added",
+  "member-remove": "Member removed",
+  "member-transfer": "Member transferred",
+  login: "Signed in",
+  logout: "Signed out",
+  "login-failed": "Failed sign-in",
+  download: "Downloaded",
+};
+
+/** Server-grouped filter for the Activity Logs page. */
+export type ActivityFilter = {
+  action?: string;
+  query?: string;
+  /** Inclusive YYYY-MM-DD bounds compared against the entry's UTC day. */
+  from?: string;
+  to?: string;
+};
+
+/** Pure filter used by the logs UI (action + text + date range). */
+export function filterActivityEntries(
+  entries: readonly ActivityEntry[],
+  filter: ActivityFilter,
+): ActivityEntry[] {
+  const action = String(filter.action ?? "").trim();
+  const q = String(filter.query ?? "").trim().toLowerCase();
+  const from = String(filter.from ?? "").trim();
+  const to = String(filter.to ?? "").trim();
+  return entries.filter((e) => {
+    if (action && action !== "all" && e.action !== action) return false;
+    if (q) {
+      const hay = `${e.actor} ${e.action} ${e.round} ${e.detail}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    const day = e.at.slice(0, 10);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    return true;
+  });
 }
 
 /** Human sentence for feed rendering ("X finalized R1 — …"). */
@@ -64,6 +120,14 @@ export function describeActivity(entry: ActivityEntry): string {
       return `${actor} removed a student from${round}`;
     case "member-transfer":
       return `${actor} transferred a student${round}`;
+    case "login":
+      return `${actor} signed in`;
+    case "logout":
+      return `${actor} signed out`;
+    case "login-failed":
+      return `${actor} failed to sign in`;
+    case "download":
+      return `${actor} downloaded ${entry.detail || "a report"}`;
   }
 }
 

@@ -422,6 +422,7 @@ export function DisqualificationBreakdown({ rounds }: { rounds: OverviewRound[] 
     { label: "Missed tasks", value: breakdown.tasks, className: "bg-rose-500" },
     { label: "Quiz", value: breakdown.quiz, className: "bg-violet-500" },
     { label: "Project", value: breakdown.project, className: "bg-sky-500" },
+    { label: "Min total", value: breakdown.minTotal, className: "bg-fuchsia-500" },
   ];
   return (
     <div className="glass-panel animate-rise p-5">

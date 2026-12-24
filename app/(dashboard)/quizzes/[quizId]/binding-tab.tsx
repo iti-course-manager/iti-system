@@ -59,24 +59,28 @@ export function BindingTab({
 
     const existing = bindings.find((b) => b.course === draft.course);
     startTransition(async () => {
-      const result = await saveCourseBindingAction({
-        course: draft.course,
-        quizId: quiz.quizId,
-        questionIds: existing?.questionIds ?? [],
-        categoryWeights: existing?.categoryWeights ?? null,
-        passMarkOverride:
-          draft.passMarkOverride.trim() === "" ? null : Number(draft.passMarkOverride),
-        durationOverride:
-          draft.durationOverride.trim() === "" ? null : Number(draft.durationOverride),
-        active: draft.active,
-      });
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await saveCourseBindingAction({
+          course: draft.course,
+          quizId: quiz.quizId,
+          questionIds: existing?.questionIds ?? [],
+          categoryWeights: existing?.categoryWeights ?? null,
+          passMarkOverride:
+            draft.passMarkOverride.trim() === "" ? null : Number(draft.passMarkOverride),
+          durationOverride:
+            draft.durationOverride.trim() === "" ? null : Number(draft.durationOverride),
+          active: draft.active,
+        });
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setSaved(true);
+        setDraft(null);
+        router.refresh();
+      } catch {
+        setError("Failed to save course binding.");
       }
-      setSaved(true);
-      setDraft(null);
-      router.refresh();
     });
   };
 

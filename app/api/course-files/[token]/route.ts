@@ -42,8 +42,8 @@ export async function GET(
     return NextResponse.json({ error: "Invalid file type" }, { status: 400 });
   }
 
+  const ownerProfile = await findCourseOwningFileToken(safeToken);
   if (role === "instructor") {
-    const ownerProfile = await findCourseOwningFileToken(safeToken);
     if (!ownerProfile) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -70,12 +70,21 @@ export async function GET(
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 
+  const matchedResource = ownerProfile?.resources.find((r) => r.token === safeToken);
+  const rawDownloadName = matchedResource?.name || safeToken;
+  const asciiFilename =
+    rawDownloadName
+      .replace(/[\r\n"\\/:*?<>|]/g, "_")
+      .replace(/[^\x20-\x7E]/g, "_")
+      .trim() || safeToken;
+  const encodedFilename = encodeURIComponent(rawDownloadName.replace(/[\r\n]/g, ""));
+
   const data = await fsp.readFile(filePath);
   return new NextResponse(data, {
     status: 200,
     headers: {
       "Content-Type": "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${safeToken}"`,
+      "Content-Disposition": `attachment; filename="${asciiFilename}"; filename*=UTF-8''${encodedFilename}`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=3600",
     },

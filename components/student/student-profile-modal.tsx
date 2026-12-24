@@ -216,6 +216,8 @@ export function StudentProfileModal({
         ],
       });
       doc.save(`career-${career.displayName.replace(/\s+/g, "-")}.pdf`);
+    } catch {
+      setError("Failed to generate the student career PDF.");
     } finally {
       setIsBuildingPdf(false);
     }
@@ -247,6 +249,8 @@ export function StudentProfileModal({
         return;
       }
       await loadCareer();
+    } catch {
+      setCertError("Failed to issue certificate. Please try again.");
     } finally {
       setIssuingRound(null);
     }
@@ -262,6 +266,8 @@ export function StudentProfileModal({
         return;
       }
       await loadCareer();
+    } catch {
+      setCertError("Failed to revoke certificate. Please try again.");
     } finally {
       setRevokingId(null);
     }

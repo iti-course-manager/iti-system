@@ -75,13 +75,17 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
       return;
     }
     startTransition(async () => {
-      const result = await setSlotBookedAction(slotId, parsed);
-      if (!result.success) {
-        setMessage({ text: result.error || "Failed to update booked seats.", type: "error" });
-        return;
+      try {
+        const result = await setSlotBookedAction(slotId, parsed);
+        if (!result.success) {
+          setMessage({ text: result.error || "Failed to update booked seats.", type: "error" });
+          return;
+        }
+        setMessage({ text: "Booked seats updated.", type: "success" });
+        void router.refresh();
+      } catch {
+        setMessage({ text: "Network error while updating booked seats.", type: "error" });
       }
-      setMessage({ text: "Booked seats updated.", type: "success" });
-      void router.refresh();
     });
   };
 
@@ -89,13 +93,17 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
     const slot = slots.find((s) => s.id === slotId);
     if (!slot || !window.confirm(`Remove the interview slot "${slot.course} · ${slot.roundName}"?`)) return;
     startTransition(async () => {
-      const result = await deleteInterviewSlotAction(slotId);
-      if (!result.success) {
-        setMessage({ text: result.error || "Failed to delete slot.", type: "error" });
-        return;
+      try {
+        const result = await deleteInterviewSlotAction(slotId);
+        if (!result.success) {
+          setMessage({ text: result.error || "Failed to delete slot.", type: "error" });
+          return;
+        }
+        setMessage({ text: "Slot removed.", type: "success" });
+        void router.refresh();
+      } catch {
+        setMessage({ text: "Network error while deleting slot.", type: "error" });
       }
-      setMessage({ text: "Slot removed.", type: "success" });
-      void router.refresh();
     });
   };
 
@@ -259,7 +267,7 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
         </div>
         <div className="border-t border-white/[0.06] bg-black/40 px-4 py-2 flex items-center justify-between text-[11px] text-zinc-500">
           <span>
-            Filled slots at or above {slots.filter((s) => computeFillRate(s.bookedCount, s.capacity).rate >= 0.8).length}
+            Slots at or above 80% capacity: {slots.filter((s) => computeFillRate(s.bookedCount, s.capacity).rate >= 0.8).length}
           </span>
           <span>Capacity is the per-slot seat limit; overlaps are rejected on save.</span>
         </div>

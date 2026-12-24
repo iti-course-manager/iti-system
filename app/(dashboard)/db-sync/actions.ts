@@ -2,7 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { migrateAllFromSheetsToDb } from "@/lib/db/migrate";
+import { migrateAllFromSheetsToDb, syncAllFromDbToSheets } from "@/lib/db/migrate";
 import { revalidatePath } from "next/cache";
 
 export type SyncStatus = {
@@ -20,7 +20,8 @@ async function requireAdmin(): Promise<{ ok: true } | { ok: false; error: string
 }
 
 /**
- * Push all DB collections to Google Sheets. Admin/system_admin only.
+ * Back up the DB (primary store) to Google Sheets. Admin/system_admin only.
+ * Overwrites the backup tabs with current DB contents.
  */
 export async function pushToSheetsAction(): Promise<{
   success: boolean;
@@ -30,11 +31,27 @@ export async function pushToSheetsAction(): Promise<{
   const gate = await requireAdmin();
   if (!gate.ok) return { success: false, error: gate.error };
 
-  return {
-    success: false,
-    error:
-      "Direct DB→Sheets bulk overwrite is disabled to prevent clobbering live Google Sheets data. Live mutations already write directly to Sheets.",
-  };
+  try {
+    const summary = await syncAllFromDbToSheets();
+    const total = Object.values(summary).reduce((s, c) => s + c.migrated, 0);
+    const errors = Object.entries(summary)
+      .filter(([, c]) => c.error)
+      .map(([k, c]) => `${k}: ${c.error}`)
+      .join("; ");
+    revalidatePath("/db-sync");
+    revalidatePath("/admin/settings");
+    return {
+      success: errors.length === 0,
+      error: errors || undefined,
+      summary: errors ? `${total} records backed up with errors` : `${total} records backed up`,
+    };
+  } catch (error: unknown) {
+    console.error("Failed to push DB to Sheets:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to back up DB to Sheets.",
+    };
+  }
 }
 
 /**
@@ -75,7 +92,7 @@ export async function pullFromSheetsAction(): Promise<{
 }
 
 /**
- * Run the full sync job: pull Sheets→DB, then push DB→Sheets.
+ * Run the full sync job: back up DB → Sheets (the nightly backup).
  * Admin/system_admin only.
  */
 export async function runSyncJobAction(): Promise<{
@@ -87,13 +104,12 @@ export async function runSyncJobAction(): Promise<{
   if (!gate.ok) return { success: false, error: gate.error };
 
   try {
-    // Pull Sheets → DB mirror (all live writes already persist directly to Sheets).
-    const pullResult = await migrateAllFromSheetsToDb();
-    const pullTotal = Object.values(pullResult).reduce(
+    const pushResult = await syncAllFromDbToSheets();
+    const pushTotal = Object.values(pushResult).reduce(
       (s, c) => s + c.migrated,
       0
     );
-    const pullErrors = Object.entries(pullResult)
+    const pushErrors = Object.entries(pushResult)
       .filter(([, c]) => c.error)
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
@@ -101,9 +117,9 @@ export async function runSyncJobAction(): Promise<{
     revalidatePath("/db-sync");
     revalidatePath("/admin/settings");
     return {
-      success: pullErrors.length === 0,
-      error: pullErrors || undefined,
-      summary: `Pulled ${pullTotal} records from Sheets${pullErrors ? ` with errors: ${pullErrors}` : ""}`,
+      success: pushErrors.length === 0,
+      error: pushErrors || undefined,
+      summary: `Backed up ${pushTotal} records to Sheets${pushErrors ? ` with errors: ${pushErrors}` : ""}`,
     };
   } catch (error: unknown) {
     console.error("Failed to run sync job:", error);

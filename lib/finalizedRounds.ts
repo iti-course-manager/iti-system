@@ -1,5 +1,6 @@
 import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
+import { getCollection, saveDb } from "@/lib/db";
 import type { GradeWeights } from "@/lib/grading";
 import type { FinalizedRound } from "@/lib/finalized";
 
@@ -61,7 +62,7 @@ function parseWeights(raw: string): GradeWeights | null {
   }
 }
 
-async function fetchFinalizedRounds(): Promise<FinalizedRound[]> {
+export async function fetchFinalizedRounds(): Promise<FinalizedRound[]> {
   let spreadsheetId: string;
   try {
     spreadsheetId = getSettingsSpreadsheetId();
@@ -108,11 +109,65 @@ export function parseFinalizedRows(rows: string[][]): FinalizedRound[] {
     .filter((r) => r.round);
 }
 
+async function getFinalizedRoundsFromDb(): Promise<FinalizedRound[]> {
+  try {
+    const col = await getCollection("finalized_rounds");
+    const docs = col.find() as Record<string, unknown>[];
+    return docs
+      .map((doc) => ({
+        round: String(doc.round || "").trim(),
+        finalizedAt: String(doc.finalizedAt || ""),
+        finalizedBy: String(doc.finalizedBy || ""),
+        weights: parseWeights(String(doc.weightsJSON || "")),
+        rowNumber: Number(doc.rowNumber ?? -1),
+      }))
+      .filter((r) => r.round);
+  } catch (error) {
+    console.error("Error getting finalized rounds from DB:", error);
+    return [];
+  }
+}
+
+async function upsertFinalizedRoundInDb(entry: FinalizedRound & { weightsJSON: string }): Promise<void> {
+  const col = await getCollection("finalized_rounds");
+  const existing = col.findOne({ round: entry.round } as never);
+  const doc = {
+    round: entry.round,
+    finalizedAt: entry.finalizedAt,
+    finalizedBy: entry.finalizedBy,
+    weightsJSON: entry.weightsJSON,
+    rowNumber: entry.rowNumber,
+  };
+  if (existing) col.update({ ...existing, ...doc } as never);
+  else col.insert(doc as never);
+  await saveDb();
+}
+
 export const getFinalizedRounds = cache(async (): Promise<FinalizedRound[]> => {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  // DB-primary; fall back to Sheets only when the DB is empty, then populate.
+  const fromDb = await getFinalizedRoundsFromDb();
+  if (fromDb.length > 0) {
+    cacheBox = { data: fromDb, ts: Date.now() };
+    return fromDb;
+  }
   try {
     const data = await fetchFinalizedRounds();
     cacheBox = { data, ts: Date.now() };
+    if (data.length > 0) {
+      void (async () => {
+        try {
+          for (const r of data) {
+            await upsertFinalizedRoundInDb({
+              ...r,
+              weightsJSON: r.weights ? JSON.stringify(r.weights) : "",
+            });
+          }
+        } catch (e) {
+          console.error("Failed to populate finalized rounds DB from Sheets:", e);
+        }
+      })();
+    }
     return data;
   } catch {
     // Never negative-cache transient Sheets errors (would bypass finalized guards for 5 min).
@@ -126,45 +181,71 @@ export async function upsertFinalizedRound(data: {
   finalizedBy: string;
   weights: GradeWeights;
 }): Promise<void> {
-  const spreadsheetId = getSettingsSpreadsheetId();
-
+  const finalizedAt = new Date().toISOString();
+  const weightsJSON = JSON.stringify(data.weights);
   const existing = (await getFinalizedRounds()).find((r) => r.round === data.round);
-  if (existing) {
-    const sheets = await getAuthClient();
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'${FINALIZED_ROUNDS_TAB}'!A${existing.rowNumber}:D${existing.rowNumber}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [[
-          data.round,
-          new Date().toISOString(),
-          data.finalizedBy,
-          JSON.stringify(data.weights),
-        ]],
-      },
-    });
-  } else {
-    await addSheetRow(FINALIZED_ROUNDS_TAB, [
-      data.round,
-      new Date().toISOString(),
-      data.finalizedBy,
-      JSON.stringify(data.weights),
-    ], spreadsheetId);
-  }
+
+  // DB first (primary), Sheets backup best-effort.
+  await upsertFinalizedRoundInDb({
+    round: data.round,
+    finalizedAt,
+    finalizedBy: data.finalizedBy,
+    weights: data.weights,
+    rowNumber: existing?.rowNumber ?? -1,
+    weightsJSON,
+  });
   invalidateFinalizedRoundsCache();
+
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    if (existing && existing.rowNumber > 1) {
+      const sheets = await getAuthClient();
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${FINALIZED_ROUNDS_TAB}'!A${existing.rowNumber}:D${existing.rowNumber}`,
+        valueInputOption: "RAW",
+        requestBody: {
+          values: [[data.round, finalizedAt, data.finalizedBy, weightsJSON]],
+        },
+      });
+    } else {
+      await addSheetRow(FINALIZED_ROUNDS_TAB, [
+        data.round,
+        finalizedAt,
+        data.finalizedBy,
+        weightsJSON,
+      ], spreadsheetId);
+    }
+  } catch (error) {
+    console.error("Failed to back up finalized round to Sheets (saved in DB):", error);
+  }
 }
 
 /** Removes the tracking row (unfinalize restores the round to Classroom). */
 export async function removeFinalizedRound(roundName: string): Promise<boolean> {
   const existing = (await getFinalizedRounds()).find((r) => r.round === roundName);
   if (!existing) return false;
-  const spreadsheetId = getSettingsSpreadsheetId();
-  const tabs = await getSettingsTabsWithIds();
-  const tab = tabs.find((t) => t.title === FINALIZED_ROUNDS_TAB);
-  if (!tab) return false;
-  // deleteSheetRow takes a 0-based start index: sheet row N -> N - 1.
-  await deleteSheetRow(tab.sheetId, existing.rowNumber - 1, spreadsheetId);
+
+  // DB first (primary), Sheets backup best-effort.
+  try {
+    const col = await getCollection("finalized_rounds");
+    col.findAndRemove({ round: roundName } as never);
+    await saveDb();
+  } catch (error) {
+    console.error("Failed to remove finalized round from DB:", error);
+  }
   invalidateFinalizedRoundsCache();
+
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const tabs = await getSettingsTabsWithIds();
+    const tab = tabs.find((t) => t.title === FINALIZED_ROUNDS_TAB);
+    if (tab && existing.rowNumber > 1) {
+      // deleteSheetRow takes a 0-based start index: sheet row N -> N - 1.
+      await deleteSheetRow(tab.sheetId, existing.rowNumber - 1, spreadsheetId);
+    }
+  } catch (error) {
+    console.error("Failed to back up finalized-round removal to Sheets (removed in DB):", error);
+  }
   return true;
 }

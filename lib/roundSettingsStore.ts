@@ -1,7 +1,7 @@
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
 import { DEFAULT_ROUND_SETTINGS, ROUND_SETTINGS_TAB, validateRoundSettings, type RoundSettings } from "@/lib/roundSettings";
-import { getCollection, upsertRoundSettingInDb } from "@/lib/db";
+import { getCollection, upsertRoundSettingInDb, saveDb } from "@/lib/db";
 
 // Server-only: googleapis access. Client components must import from
 // lib/roundSettings.ts (pure) instead — never from this module.
@@ -119,15 +119,31 @@ async function getAllRoundSettingsCached(): Promise<Map<string, RoundSettings>> 
   if (pendingFetch) return pendingFetch;
   pendingFetch = (async () => {
     try {
-      // Sheets is authoritative (dual-written on every save); fall back to DB only if Sheets is empty.
+      // DB-primary (dual-written on every save); fall back to Sheets only when
+      // the DB is empty, then populate the DB from what Sheets returned.
+      const fromDb = await getAllRoundSettingsFromDb();
+      if (fromDb.size > 0) {
+        cacheBox = { data: fromDb, ts: Date.now() };
+        return fromDb;
+      }
       const data = await fetchAllRoundSettings();
       if (data.size > 0) {
-        cacheBox = { data, ts: Date.now() };
-        return data;
+        void (async () => {
+          try {
+            for (const [round, settings] of data.entries()) {
+              await upsertRoundSettingInDb(
+                { round, settingsJSON: JSON.stringify(settings), updatedAt: new Date().toISOString(), updatedBy: "migration" },
+                false,
+              );
+            }
+            await saveDb();
+          } catch (e) {
+            console.error("Failed to populate round settings DB from Sheets:", e);
+          }
+        })();
       }
-      const fromDb = await getAllRoundSettingsFromDb();
-      cacheBox = { data: fromDb, ts: Date.now() };
-      return fromDb;
+      cacheBox = { data, ts: Date.now() };
+      return data;
     } finally {
       pendingFetch = null;
     }
@@ -148,49 +164,54 @@ export async function upsertRoundSettings(data: {
   updatedBy: string;
   settings: RoundSettings;
 }): Promise<void> {
-  const spreadsheetId = getSettingsSpreadsheetId();
-  const sheets = await getAuthClient();
+  // DB first (primary), Sheets backup best-effort.
+  const nowIso = new Date().toISOString();
+  await upsertRoundSettingInDb({
+    round: data.round,
+    updatedAt: nowIso,
+    updatedBy: data.updatedBy,
+    settingsJSON: JSON.stringify(data.settings),
+  });
+  invalidateRoundSettingsCache();
 
-  let response;
   try {
-    response = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${ROUND_SETTINGS_TAB}'!A:A`,
-    });
-  } catch (error: unknown) {
-    const err = error as { code?: number; message?: string };
-    if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
-      await ensureTab(spreadsheetId);
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const sheets = await getAuthClient();
+
+    let response;
+    try {
       response = await sheets.spreadsheets.values.get({
         spreadsheetId,
         range: `'${ROUND_SETTINGS_TAB}'!A:A`,
       });
-    } else {
-      throw error;
+    } catch (error: unknown) {
+      const err = error as { code?: number; message?: string };
+      if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
+        await ensureTab(spreadsheetId);
+        response = await sheets.spreadsheets.values.get({
+          spreadsheetId,
+          range: `'${ROUND_SETTINGS_TAB}'!A:A`,
+        });
+      } else {
+        throw error;
+      }
     }
-  }
-  const rows = response.data.values || [];
-  const rowIdx = rows.findIndex((r) => String(r[0] || "").trim() === data.round);
-  const payload = [[data.round, new Date().toISOString(), data.updatedBy, JSON.stringify(data.settings)]];
+    const rows = response.data.values || [];
+    const dataRowIdx = rows.slice(1).findIndex((r) => String(r[0] || "").trim() === data.round);
+    const payload = [[data.round, nowIso, data.updatedBy, JSON.stringify(data.settings)]];
 
-  if (rowIdx !== -1) {
-    const sheetRow = rowIdx + 1;
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'${ROUND_SETTINGS_TAB}'!A${sheetRow}:D${sheetRow}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: payload },
-    });
-  } else {
-    await addSheetRow(ROUND_SETTINGS_TAB, [data.round, new Date().toISOString(), data.updatedBy, JSON.stringify(data.settings)], spreadsheetId);
+    if (dataRowIdx !== -1) {
+      const sheetRow = dataRowIdx + 2;
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${ROUND_SETTINGS_TAB}'!A${sheetRow}:D${sheetRow}`,
+        valueInputOption: "RAW",
+        requestBody: { values: payload },
+      });
+    } else {
+      await addSheetRow(ROUND_SETTINGS_TAB, [data.round, nowIso, data.updatedBy, JSON.stringify(data.settings)], spreadsheetId);
+    }
+  } catch (error: unknown) {
+    console.error("Failed to back up round settings to Sheets (saved in DB):", error);
   }
-  invalidateRoundSettingsCache();
-
-  // Also write to DB (source of truth).
-  await upsertRoundSettingInDb({
-    round: data.round,
-    updatedAt: new Date().toISOString(),
-    updatedBy: data.updatedBy,
-    settingsJSON: JSON.stringify(data.settings),
-  });
 }

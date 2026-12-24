@@ -97,6 +97,37 @@ describe("validateCourseQuiz", () => {
     expect(result.valid).toBe(true);
   });
 
+  it("rejects non-positive/over-100 weights, negative counts, and duplicate categories", () => {
+    expect(
+      validateCourseQuiz({
+        course: "Python",
+        quizId: "quiz-1",
+        categoryWeights: [{ name: "A", weight: 0, questionCount: 1 }, { name: "B", weight: 100, questionCount: 1 }],
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateCourseQuiz({
+        course: "Python",
+        quizId: "quiz-1",
+        categoryWeights: [{ name: "A", weight: 100, questionCount: -1 }],
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateCourseQuiz({
+        course: "Python",
+        quizId: "quiz-1",
+        categoryWeights: [{ name: "A", weight: 50, questionCount: 0 }, { name: "a", weight: 50, questionCount: 0 }],
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateCourseQuiz({
+        course: "Python",
+        quizId: "quiz-1",
+        categoryWeights: [{ name: "A", weight: 100, questionCount: 0 }],
+      }).valid,
+    ).toBe(true);
+  });
+
   it("rejects override weights that do not sum to 100", () => {
     const result = validateCourseQuiz({
       course: "Python",

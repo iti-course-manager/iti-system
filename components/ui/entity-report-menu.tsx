@@ -8,6 +8,7 @@ import {
   downloadEntityReportPdf,
   type EntityReportSpec,
 } from "@/lib/entityReportPdf";
+import { logDownloadAction } from "@/app/actions/audit";
 
 export function EntityReportMenu({
   label = "Full Report",
@@ -84,6 +85,11 @@ export function EntityReportMenu({
         } else {
           downloadEntityReportCsv(spec);
         }
+        // Audit who downloaded what (best-effort, never blocks the file).
+        void logDownloadAction(
+          format === "pdf" ? "report-pdf" : "report-csv",
+          spec.category || spec.title || label,
+        );
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : "Failed to generate report.");
       } finally {
@@ -128,7 +134,7 @@ export function EntityReportMenu({
               ref={menuRef}
               role="menu"
               style={{ top: coords.top, left: coords.left, width: MENU_WIDTH }}
-              className="fixed z-50 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)] p-1 shadow-2xl animate-pop"
+              className="fixed z-[80] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-solid)] p-1 shadow-2xl animate-pop"
             >
               <button
                 type="button"

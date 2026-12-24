@@ -33,6 +33,8 @@ export type ExamTokenPayload = {
   seed: string;
   /** Pinned question ids in display order. */
   questionIds: string[];
+  /** Whether answer options were randomized per attempt. */
+  randomize?: boolean;
   /** Replay guard. */
   nonce: string;
 };
@@ -99,6 +101,7 @@ function asPayload(value: unknown): ExamTokenPayload | null {
     deadlineAt: raw.deadlineAt,
     seed: raw.seed,
     questionIds: raw.questionIds as string[],
+    ...(typeof raw.randomize === "boolean" ? { randomize: raw.randomize } : {}),
     nonce: raw.nonce,
   };
 }

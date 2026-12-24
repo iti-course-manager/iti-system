@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACTIVITY_ACTION_LABELS,
   ACTIVITY_HEADERS,
   describeActivity,
+  filterActivityEntries,
   isActivityAction,
   parseActivityRows,
   serializeActivityEntry,
@@ -61,6 +63,10 @@ describe("describeActivity", () => {
     expect(describeActivity({ ...base, action: "allocate" })).toContain("allocated");
     expect(describeActivity({ ...base, action: "kick" })).toContain("removed");
     expect(describeActivity({ ...base, action: "interview-status", round: "" })).toContain("interview");
+    expect(describeActivity({ ...base, action: "login" })).toContain("signed in");
+    expect(describeActivity({ ...base, action: "logout" })).toContain("signed out");
+    expect(describeActivity({ ...base, action: "login-failed" })).toContain("failed");
+    expect(describeActivity({ ...base, action: "download", detail: "report-pdf: R1" })).toContain("downloaded");
   });
 
   it("falls back to Someone for blank actors", () => {
@@ -71,8 +77,55 @@ describe("describeActivity", () => {
 });
 
 describe("isActivityAction", () => {
-  it("accepts the five tracked actions only", () => {
+  it("accepts tracked actions only", () => {
     expect(isActivityAction("finalize")).toBe(true);
+    expect(isActivityAction("login")).toBe(true);
+    expect(isActivityAction("download")).toBe(true);
     expect(isActivityAction("delete")).toBe(false);
+  });
+});
+
+describe("ACTIVITY_ACTION_LABELS", () => {
+  it("labels every action", () => {
+    expect(ACTIVITY_ACTION_LABELS.login).toBe("Signed in");
+    expect(ACTIVITY_ACTION_LABELS.download).toBe("Downloaded");
+    expect(ACTIVITY_ACTION_LABELS["login-failed"]).toBe("Failed sign-in");
+  });
+});
+
+describe("filterActivityEntries", () => {
+  const entries: ActivityEntry[] = [
+    { at: "2026-12-20T10:00:00.000Z", actor: "sara@x.com", action: "login", round: "", detail: "Credentials sign-in" },
+    { at: "2026-12-20T11:00:00.000Z", actor: "omar@x.com", action: "download", round: "", detail: "report-pdf: R1" },
+    { at: "2026-12-19T09:00:00.000Z", actor: "sara@x.com", action: "finalize", round: "R1", detail: "12 students" },
+    { at: "2026-12-18T09:00:00.000Z", actor: "nour@x.com", action: "logout", round: "", detail: "" },
+  ];
+
+  it("returns everything with an empty filter", () => {
+    expect(filterActivityEntries(entries, {})).toHaveLength(4);
+    expect(filterActivityEntries(entries, { action: "all" })).toHaveLength(4);
+  });
+
+  it("filters by action", () => {
+    expect(filterActivityEntries(entries, { action: "login" }).map((e) => e.actor)).toEqual(["sara@x.com"]);
+    expect(filterActivityEntries(entries, { action: "download" })).toHaveLength(1);
+  });
+
+  it("filters by free text across actor/action/round/detail", () => {
+    expect(filterActivityEntries(entries, { query: "sara" })).toHaveLength(2);
+    expect(filterActivityEntries(entries, { query: "r1" })).toHaveLength(2);
+    expect(filterActivityEntries(entries, { query: "pdf" })).toHaveLength(1);
+  });
+
+  it("filters by inclusive date range", () => {
+    expect(filterActivityEntries(entries, { from: "2026-12-20", to: "2026-12-20" })).toHaveLength(2);
+    expect(filterActivityEntries(entries, { from: "2026-12-19" })).toHaveLength(3);
+    expect(filterActivityEntries(entries, { to: "2026-12-18" })).toHaveLength(1);
+  });
+
+  it("combines action, text and date filters", () => {
+    expect(
+      filterActivityEntries(entries, { action: "login", query: "sara", from: "2026-12-20" }),
+    ).toHaveLength(1);
   });
 });

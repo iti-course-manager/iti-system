@@ -44,8 +44,11 @@ export function parseQuizScore(raw: unknown): QuizResult | null {
   if (!text.includes("/")) return null;
   const parts = text.split("/");
   if (parts.length !== 2) return null;
-  const score = Number(parts[0].trim());
-  const max = Number(parts[1].trim());
+  const rawScore = parts[0].trim();
+  const rawMax = parts[1].trim();
+  if (!rawScore || !rawMax) return null;
+  const score = Number(rawScore);
+  const max = Number(rawMax);
   if (!Number.isFinite(score) || !Number.isFinite(max) || max <= 0) return null;
   return { score, max };
 }

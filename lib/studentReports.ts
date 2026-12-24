@@ -51,24 +51,26 @@ function keyFor(a: CareerApplication, dimension: ReportDimension): string {
 }
 
 export function acceptanceRateBy(applications: CareerApplication[], dimension: ReportDimension): GroupRate[] {
-  const groups = new Map<string, { total: number; accepted: number }>();
+  const groups = new Map<string, { label: string; total: number; accepted: number }>();
   for (const a of applications) {
-    const key = keyFor(a, dimension);
-    const g = groups.get(key) ?? { total: 0, accepted: 0 };
+    const label = keyFor(a, dimension);
+    const key = label.toLowerCase();
+    const g = groups.get(key) ?? { label, total: 0, accepted: 0 };
     g.total++;
     if (ACCEPTED_INTERVIEW.has(String(a.interviewStatus ?? "").trim().toLowerCase())) g.accepted++;
     groups.set(key, g);
   }
-  return [...groups.entries()]
-    .map(([group, v]) => ({ group, total: v.total, accepted: v.accepted, rate: pct(v.accepted, v.total) }))
+  return [...groups.values()]
+    .map((v) => ({ group: v.label, total: v.total, accepted: v.accepted, rate: pct(v.accepted, v.total) }))
     .sort((a, b) => a.group.localeCompare(b.group));
 }
 
 export function performanceBreakdown(applications: CareerApplication[], dimension: ReportDimension): GroupPerformance[] {
-  const groups = new Map<string, { total: number; passed: number; failed: number; pending: number }>();
+  const groups = new Map<string, { label: string; total: number; passed: number; failed: number; pending: number }>();
   for (const a of applications) {
-    const key = keyFor(a, dimension);
-    const g = groups.get(key) ?? { total: 0, passed: 0, failed: 0, pending: 0 };
+    const label = keyFor(a, dimension);
+    const key = label.toLowerCase();
+    const g = groups.get(key) ?? { label, total: 0, passed: 0, failed: 0, pending: 0 };
     g.total++;
     const s = String(a.finalStatus ?? "").trim().toLowerCase();
     if (PASSED_FINAL.has(s)) g.passed++;
@@ -76,7 +78,7 @@ export function performanceBreakdown(applications: CareerApplication[], dimensio
     else g.pending++;
     groups.set(key, g);
   }
-  return [...groups.entries()]
-    .map(([group, v]) => ({ group, total: v.total, passed: v.passed, failed: v.failed, pending: v.pending, rate: pct(v.passed, v.total) }))
+  return [...groups.values()]
+    .map((v) => ({ group: v.label, total: v.total, passed: v.passed, failed: v.failed, pending: v.pending, rate: pct(v.passed, v.total) }))
     .sort((a, b) => a.group.localeCompare(b.group));
 }

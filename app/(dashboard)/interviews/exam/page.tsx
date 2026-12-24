@@ -3,6 +3,7 @@ import { getRequiredSession } from "@/lib/session";
 import { homePathForRole } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getQuizDefinitions } from "@/lib/quizBankStore";
+import { getAllCourseConfigs } from "@/lib/courseConfigStore";
 import type { QuizDefinition } from "@/lib/quizBank";
 import { ExamStartForm } from "./exam-start-form";
 
@@ -13,7 +14,14 @@ export default async function ExamPage() {
     redirect(homePathForRole(role));
   }
 
-  const quizzes = await getQuizDefinitions();
+  const [quizzes, courseConfigs] = await Promise.all([
+    getQuizDefinitions(),
+    getAllCourseConfigs(),
+  ]);
+  const courses = courseConfigs
+    .filter((c) => c.active && c.course)
+    .map((c) => c.course)
+    .sort((a, b) => a.localeCompare(b));
 
   return (
     <DashboardShell role={role} name={session.user.name} title="Exam Kiosk">
@@ -37,7 +45,7 @@ export default async function ExamPage() {
             </div>
           </div>
         </div>
-        <ExamStartForm quizzes={quizzes as QuizDefinition[]} />
+        <ExamStartForm quizzes={quizzes as QuizDefinition[]} courses={courses} />
       </div>
     </DashboardShell>
   );

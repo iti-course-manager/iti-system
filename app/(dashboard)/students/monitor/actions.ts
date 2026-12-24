@@ -3,6 +3,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { buildSpreadsheetML, toExcelFilename } from "@/lib/excelExport";
+import { logActivity } from "@/lib/activityLogStore";
 import { type StudentCareer } from "@/lib/studentCareer";
 
 export async function exportStudentsToExcelAction(careers: StudentCareer[]): Promise<{
@@ -74,6 +75,12 @@ export async function exportStudentsToExcelAction(careers: StudentCareer[]): Pro
   });
 
   const xml = buildSpreadsheetML(headers, rows, "StudentMonitor");
+  await logActivity({
+    actor: String(session.user.email || ""),
+    action: "download",
+    round: "",
+    detail: `excel: Student monitor (${rows.length} rows)`,
+  });
   return {
     success: true,
     xml,

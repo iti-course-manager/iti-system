@@ -5,13 +5,13 @@ import { DbSyncPanel } from "./db-sync-panel";
 export default async function DbSyncPage() {
   const session = await getRequiredSession();
   const role = session.user.role;
-  const isAdmin = ["admin", "system_admin"].includes(role);
+  const isSystemAdmin = role === "system_admin";
 
-  if (!isAdmin) {
+  if (!isSystemAdmin) {
     return (
       <DashboardShell role={role} name={session.user.name} title="DB Sync">
         <div className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300">
-          Admin or system_admin access required.
+          System admin access required.
         </div>
       </DashboardShell>
     );

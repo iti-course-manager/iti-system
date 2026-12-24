@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, BookOpen, Clock, FileQuestion, Plus, Target } from "lucide-react";
 import {
@@ -31,8 +31,15 @@ const STATUS_STYLES: Record<string, string> = {
   archived: "border-white/10 bg-white/[0.04] text-zinc-400",
 };
 
-export function QuizListClient({ quizzes }: { quizzes: QuizSummary[] }) {
+export function QuizListClient({
+  quizzes,
+  courseOptions = [],
+}: {
+  quizzes: QuizSummary[];
+  courseOptions?: string[];
+}) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [archivingId, setArchivingId] = useState<string | null>(null);
@@ -47,8 +54,12 @@ export function QuizListClient({ quizzes }: { quizzes: QuizSummary[] }) {
 
   const selectedQuiz = quizzes.find((q) => q.quizId === importQuizId) ?? null;
   const availableCourses = Array.from(
-    new Set(selectedQuiz ? selectedQuiz.courses : quizzes.flatMap((q) => q.courses)),
-  );
+    new Set(
+      selectedQuiz && selectedQuiz.courses.length > 0
+        ? selectedQuiz.courses
+        : [...courseOptions, ...quizzes.flatMap((q) => q.courses)],
+    ),
+  ).sort((a, b) => a.localeCompare(b));
 
   const handleImport = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -75,6 +86,8 @@ export function QuizListClient({ quizzes }: { quizzes: QuizSummary[] }) {
         return;
       }
       setImportResult(result);
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       router.refresh();
     } catch {
       setImportError("Failed to read or import the selected file.");
@@ -88,30 +101,23 @@ export function QuizListClient({ quizzes }: { quizzes: QuizSummary[] }) {
     setError(null);
     setArchivingId(quiz.quizId);
     startTransition(async () => {
-      const result = await archiveQuizAction(quiz.quizId);
-      setArchivingId(null);
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await archiveQuizAction(quiz.quizId);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        router.refresh();
+      } catch {
+        setError("Failed to archive quiz.");
+      } finally {
+        setArchivingId(null);
       }
-      router.refresh();
     });
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-100">Question Bank</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Build quizzes, sections, variants, and course bindings. Correct answers never leave the server.
-          </p>
-        </div>
-        <Link href="/quizzes/new" className="btn-blood h-10 px-4">
-          <Plus className="h-4 w-4" /> New quiz
-        </Link>
-      </div>
-
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       {error ? (
         <div className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">
           {error}
@@ -177,6 +183,7 @@ export function QuizListClient({ quizzes }: { quizzes: QuizSummary[] }) {
               Select quiz file:
             </label>
             <input
+              ref={fileInputRef}
               type="file"
               accept=".csv,.tsv,.xlsx"
               onChange={(e) => {

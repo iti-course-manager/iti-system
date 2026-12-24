@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
-import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { findLiveSystemUserRow, getSystemUsers, invalidateUsersCache, upsertSystemUserInDb } from "@/lib/users";
 
 // Server-only: uses node fs. Never import from client components.
 
@@ -48,41 +48,50 @@ export function contentTypeForToken(token: string): string {
 }
 
 async function writeAvatarCell(email: string, token: string): Promise<boolean> {
-  let spreadsheetId: string;
-  try {
-    spreadsheetId = getSettingsSpreadsheetId();
-  } catch {
-    return false;
-  }
-  const users = await getSystemUsers();
+  // DB first (primary): the avatar token lives on the DB user doc; the sheet
+  // Avatar cell is a best-effort backup written afterwards.
+  const users = await getSystemUsers().catch(() => []);
   const user = users.find((u) => u.email === email.toLowerCase().trim());
   if (!user) return false;
-  const sheets = await getAuthClient();
-  const cell = `J${user.rowIndex + 1}`;
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `'SystemUsers'!${cell}`,
-    valueInputOption: "USER_ENTERED",
-    requestBody: { values: [[token]] },
-  });
-  // Read-back verification: the API can acknowledge a write that never
-  // lands (quota/partial failure). Never report success blindly.
   try {
-    const check = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'SystemUsers'!${cell}`,
-      valueRenderOption: "FORMATTED_VALUE",
-    });
-    const stored = String(check.data.values?.[0]?.[0] ?? "").trim().replace(/^'/, "");
-    if (stored !== token) {
-      console.error(`Avatar cell verification failed for ${email}: stored=${stored || "<empty>"}`);
-      return false;
-    }
+    await upsertSystemUserInDb({ ...user, avatar: token });
   } catch (error) {
-    console.error(`Avatar cell verification read failed for ${email}:`, error);
+    console.error(`Avatar DB write failed for ${email}:`, error);
     return false;
   }
   invalidateUsersCache();
+
+  // Sheets backup (target the live sheet row; failures never fail the save).
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const sheets = await getAuthClient();
+    const liveRow = await findLiveSystemUserRow(email).catch(() => null);
+    const sheetRow = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
+    if (sheetRow < 2) return true;
+    const cell = `J${sheetRow}`;
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'SystemUsers'!${cell}`,
+      valueInputOption: "RAW",
+      requestBody: { values: [[token]] },
+    });
+    // Read-back verification of the backup when the sheet is reachable.
+    try {
+      const check = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'SystemUsers'!${cell}`,
+        valueRenderOption: "FORMATTED_VALUE",
+      });
+      const stored = String(check.data.values?.[0]?.[0] ?? "").trim().replace(/^'/, "");
+      if (stored !== token) {
+        console.error(`Avatar sheet backup mismatch for ${email}: stored=${stored || "<empty>"}`);
+      }
+    } catch (error) {
+      console.error(`Avatar sheet backup verification read failed for ${email}:`, error);
+    }
+  } catch (error) {
+    console.error(`Avatar sheet backup failed for ${email} (saved in DB):`, error);
+  }
   return true;
 }
 

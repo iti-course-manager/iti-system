@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -20,6 +20,7 @@ import {
   Filter,
   GraduationCap,
   HelpCircle,
+  History,
   LayoutDashboard,
   ShieldCheck,
   SlidersHorizontal,
@@ -79,6 +80,7 @@ export const adminNavGroups: readonly NavGroup[] = [
     label: "System",
     items: [
       { href: "/admin/users", label: "System Users", icon: ShieldCheck, systemAdminOnly: true },
+      { href: "/admin/logs", label: "Activity Logs", icon: History },
       { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal, systemAdminOnly: true },
       { href: "/guide", label: "System Guide", icon: HelpCircle },
       { href: "/profile", label: "My Profile", icon: UserRound },
@@ -163,6 +165,7 @@ export function isNavItemActive(pathname: string, href: string): boolean {
 }
 
 const STORAGE_KEY = "iti:sidebar-collapsed";
+const SCROLL_STORAGE_KEY = "iti:sidebar-scroll";
 
 function subscribeSidebar(onChange: () => void) {
   window.addEventListener("iti:sidebar-toggle", onChange);
@@ -184,6 +187,40 @@ function getSidebarSnapshot(): boolean {
 export function Sidebar({ role, name }: { role: UserRole; name?: string | null }) {
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
+  const navRef = useRef<HTMLElement | null>(null);
+
+  // The sidebar remounts on every navigation (DashboardShell is per-page, not
+  // in the layout), which reset its scroll. Persist scrollTop and restore it
+  // on mount so the nav stays where the user left it. Stable callback ref =
+  // runs on mount only, before paint.
+  const navScrollRef = useCallback((el: HTMLElement | null) => {
+    navRef.current = el;
+    if (el) {
+      try {
+        const saved = Number(localStorage.getItem(SCROLL_STORAGE_KEY));
+        if (Number.isFinite(saved) && saved > 0) el.scrollTop = saved;
+      } catch {}
+    }
+  }, []);
+
+  const handleNavScroll = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    try {
+      localStorage.setItem(SCROLL_STORAGE_KEY, String(el.scrollTop));
+    } catch {}
+  }, []);
+
+  // Re-apply after a navigation that reused this mount (no-op on first mount,
+  // where the ref callback already restored it).
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    try {
+      const saved = Number(localStorage.getItem(SCROLL_STORAGE_KEY));
+      if (Number.isFinite(saved)) el.scrollTop = saved;
+    } catch {}
+  }, [pathname]);
 
   function toggle() {
     const next = !collapsed;
@@ -236,7 +273,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
       </div>
 
       {/* Grouped Telemetry Navigation */}
-      <nav className={`flex-1 space-y-4 overflow-y-auto py-4 ${collapsed ? "px-2" : "px-3"}`} aria-label="Main navigation">
+      <nav ref={navScrollRef} onScroll={handleNavScroll} className={`flex-1 space-y-4 overflow-y-auto py-4 ${collapsed ? "px-2" : "px-3"}`} aria-label="Main navigation">
         {groups.map((group, groupIdx) => (
           <div key={group.label} className={groupIdx > 0 && collapsed ? "border-t border-[var(--border-subtle)] pt-3" : ""}>
             {!collapsed && (

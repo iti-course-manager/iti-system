@@ -23,7 +23,7 @@ export async function DataManagerAllTabsLoader({
     tabsInfo.map(async (t) => {
       try {
         let rows = await readCourseSheet(t.spreadsheetId, `'${t.title}'!A:ZZ`);
-        if (t.title.toLowerCase() === "systemusers" && rows.length > 1) {
+        if (t.title.replace(/[\s_]+/g, "").toLowerCase() === "systemusers" && rows.length > 1) {
           // Never serialize password hashes (col 1), reset tokens/expiry (cols 4-5),
           // or encrypted National IDs (col 8) to the browser.
           const REDACTED_COLS = new Set([1, 4, 5, 8]);

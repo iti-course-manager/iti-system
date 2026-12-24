@@ -1,6 +1,6 @@
 import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
-import { getCollection, createInterviewAssignmentInDb, deleteInterviewAssignmentInDb } from "@/lib/db";
+import { getCollection, createInterviewAssignmentInDb, deleteInterviewAssignmentInDb, saveDb } from "@/lib/db";
 
 export const INTERVIEW_ASSIGNMENTS_TAB = "InterviewAssignments";
 
@@ -190,10 +190,38 @@ export const getInterviewAssignments = cache(async (): Promise<InterviewAssignme
   if (assignmentsCache && Date.now() - assignmentsCache.ts < assignmentsCacheTtlMs) {
     return assignmentsCache.data;
   }
-  // Sheets is authoritative (dual-written on create/delete); fall back to DB only if Sheets is empty.
-  let data = await fetchInterviewAssignments();
+  // DB-primary (dual-written on create/delete); fall back to Sheets only when
+  // the DB is empty, then populate the DB from what Sheets returned.
+  let data = await getInterviewAssignmentsFromDb();
   if (data.length === 0) {
-    data = await getInterviewAssignmentsFromDb();
+    data = await fetchInterviewAssignments();
+    if (data.length > 0) {
+      void (async () => {
+        try {
+          for (const row of data) {
+            await createInterviewAssignmentInDb(
+              {
+                id: row.id,
+                course: row.course,
+                startDate: row.startDate,
+                endDate: row.endDate,
+                university: row.university,
+                faculty: row.faculty,
+                universities: row.universities,
+                faculties: row.faculties,
+                instructors: row.instructors,
+                createdBy: row.createdBy,
+                createdAt: row.createdAt,
+              },
+              false,
+            );
+          }
+          await saveDb();
+        } catch (e) {
+          console.error("Failed to populate assignments DB from Sheets:", e);
+        }
+      })();
+    }
   }
   if (data.length > 0) {
     assignmentsCache = { data, ts: Date.now() };
@@ -220,15 +248,6 @@ export async function createInterviewAssignment(data: {
   createdBy: string;
 }): Promise<{ success: boolean; error?: string }> {
   try {
-    const spreadsheetId = getSettingsSpreadsheetId();
-
-    // Ensure the tab exists before appending (first-use path).
-    await getInterviewAssignments();
-    const tabs = await getSettingsTabsWithIds();
-    if (!tabs.some((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB)) {
-      await ensureAssignmentsTab(spreadsheetId);
-    }
-
     const id = `ias-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)
       .toString()
       .padStart(4, "0")}`;
@@ -236,34 +255,49 @@ export async function createInterviewAssignment(data: {
     const joinScope = (v: string | string[]) =>
       (Array.isArray(v) ? v : [v]).map((s) => String(s || "").trim()).filter(Boolean).join(", ");
 
-    await addSheetRow(INTERVIEW_ASSIGNMENTS_TAB, [
-      id,
-      data.course,
-      data.startDate,
-      data.endDate,
-      joinScope(data.university),
-      joinScope(data.faculty),
-      data.instructors.join(", "),
-      data.createdBy,
-      new Date().toISOString(),
-    ], spreadsheetId);
+    const createdAt = new Date().toISOString();
 
-    // Also write to DB (source of truth).
-    await createInterviewAssignmentInDb({
-      id,
-      course: data.course,
-      startDate: data.startDate,
-      endDate: data.endDate,
-      university: joinScope(data.university),
-      faculty: joinScope(data.faculty),
-      universities: (Array.isArray(data.university) ? data.university : [data.university]).filter(Boolean),
-      faculties: (Array.isArray(data.faculty) ? data.faculty : [data.faculty]).filter(Boolean),
-      instructors: data.instructors.map((s) => s.toLowerCase().trim()),
-      createdBy: data.createdBy,
-      createdAt: new Date().toISOString(),
-    });
-
+    // DB first (primary), Sheets backup best-effort.
+    await createInterviewAssignmentInDb(
+      {
+        id,
+        course: data.course,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        university: joinScope(data.university),
+        faculty: joinScope(data.faculty),
+        universities: (Array.isArray(data.university) ? data.university : [data.university]).filter(Boolean),
+        faculties: (Array.isArray(data.faculty) ? data.faculty : [data.faculty]).filter(Boolean),
+        instructors: data.instructors.map((s) => s.toLowerCase().trim()),
+        createdBy: data.createdBy,
+        createdAt,
+      },
+      true,
+    );
     invalidateInterviewAssignmentsCache();
+
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      await getInterviewAssignments();
+      const tabs = await getSettingsTabsWithIds();
+      if (!tabs.some((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB)) {
+        await ensureAssignmentsTab(spreadsheetId);
+      }
+      await addSheetRow(INTERVIEW_ASSIGNMENTS_TAB, [
+        id,
+        data.course,
+        data.startDate,
+        data.endDate,
+        joinScope(data.university),
+        joinScope(data.faculty),
+        data.instructors.join(", "),
+        data.createdBy,
+        createdAt,
+      ], spreadsheetId);
+    } catch (error) {
+      console.error("Failed to back up assignment to Sheets (saved in DB):", error);
+    }
+
     return { success: true };
   } catch (error) {
     console.error("Error creating interview assignment:", error);
@@ -296,20 +330,25 @@ export async function deleteInterviewAssignment(
       }
     }
 
-    if (sheetRowNumber > 1) {
-      const tabs = await getSettingsTabsWithIds();
-      const tab = tabs.find((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB);
-      if (tab) {
-        // deleteDimension is 0-indexed: sheet row N -> startIndex N - 1.
-        await deleteSheetRow(tab.sheetId, sheetRowNumber - 1, spreadsheetId);
-      }
-    }
-
     if (targetId) {
       await deleteInterviewAssignmentInDb(targetId);
     }
-
     invalidateInterviewAssignmentsCache();
+
+    // Sheets backup removal, best-effort (resolve sheet row by id when needed).
+    try {
+      if (sheetRowNumber > 1) {
+        const tabs = await getSettingsTabsWithIds();
+        const tab = tabs.find((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB);
+        if (tab) {
+          // deleteDimension is 0-indexed: sheet row N -> startIndex N - 1.
+          await deleteSheetRow(tab.sheetId, sheetRowNumber - 1, spreadsheetId);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to back up assignment deletion to Sheets (deleted in DB):", error);
+    }
+
     return { success: true };
   } catch (error) {
     console.error("Error deleting interview assignment:", error);

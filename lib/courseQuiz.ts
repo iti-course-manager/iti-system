@@ -125,6 +125,20 @@ export function validateCourseQuiz(input: unknown): CourseQuizValidation {
 
   const categoryWeights = parseCategoryWeights(raw.categoryWeights);
   if (categoryWeights) {
+    const seen = new Set<string>();
+    for (const c of categoryWeights) {
+      if (!Number.isFinite(c.weight) || c.weight <= 0 || c.weight > 100) {
+        return { valid: false, error: "Override category weights must be between 0 and 100." };
+      }
+      if (!Number.isFinite(c.questionCount) || c.questionCount < 0) {
+        return { valid: false, error: "Category question counts cannot be negative." };
+      }
+      const key = c.name.toLowerCase();
+      if (seen.has(key)) {
+        return { valid: false, error: `Duplicate category "${c.name}".` };
+      }
+      seen.add(key);
+    }
     const sum = categoryWeights.reduce((total, c) => total + c.weight, 0);
     if (Math.abs(sum - 100) > 0.01) {
       return { valid: false, error: "Override category weights must sum to 100." };

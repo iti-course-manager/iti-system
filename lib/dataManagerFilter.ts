@@ -240,8 +240,8 @@ export function detectColumnKind(cells: string[]): ColumnKind {
   if (present.length === 0) return "text";
   const looksNumeric = (v: string) =>
     NUMERIC_PATTERN.test(v) &&
-    !(v.length > 1 && v.startsWith("0")) &&
-    !v.startsWith("-0") &&
+    !(v.length > 1 && v.startsWith("0") && !v.startsWith("0.")) &&
+    !(v.startsWith("-0") && !v.startsWith("-0.") && v !== "-0") &&
     v.replace(/[-.]/g, "").length < ID_LIKE_MIN_LENGTH;
   if (present.every(looksNumeric)) return "numeric";
   // Timestamp columns: every value parses as an explicit date (bare years

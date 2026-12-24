@@ -13,6 +13,7 @@ import {
   getSettingsSpreadsheetId,
   getAuthClient,
   isSystemTab,
+  syncSheetTabToDb,
 } from "@/lib/googleSheets";
 import { enqueueBatchJob, type BatchEntry } from "@/lib/sheetsWriteQueue";
 import { isReadOnlyTab, isDangerZoneConfirmed, type TabSource } from "@/lib/dataManagerTabs";
@@ -97,6 +98,11 @@ export async function deleteRowAction(tabName: string, _sheetId: number, startIn
     // Always use server-resolved tab.sheetId, never the client-supplied sheetId.
     await deleteSheetRow(tab.sheetId, startIndex, tab.spreadsheetId); // deleteDimension 0-based
     invalidateTabCache(tabName);
+    if (tab.source === "main") {
+      await syncSheetTabToDb(tabName).catch((e) =>
+        console.error("Failed to mirror deleted row to DB:", e),
+      );
+    }
     revalidatePath("/(dashboard)/data-manager", "page");
     return { success: true };
   } catch (error: unknown) {
@@ -202,6 +208,11 @@ export async function bulkDeleteRowsAction(
       },
     });
     invalidateTabCache(tabName);
+    if (tab.source === "main") {
+      await syncSheetTabToDb(tabName).catch((e) =>
+        console.error("Failed to mirror bulk delete to DB:", e),
+      );
+    }
     revalidatePath("/(dashboard)/data-manager", "page");
     return { success: true, deleted: idxs.length };
   } catch (error: unknown) {

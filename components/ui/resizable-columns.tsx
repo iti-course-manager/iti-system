@@ -137,6 +137,9 @@ export function detectCellWall(
 function isTableRtl(table: HTMLTableElement): boolean {
   if (table.dir === "rtl") return true;
   if (table.dir === "ltr") return false;
+  if (typeof window !== "undefined" && typeof getComputedStyle === "function") {
+    return getComputedStyle(table).direction === "rtl";
+  }
   return typeof document !== "undefined" && document.documentElement.dir === "rtl";
 }
 

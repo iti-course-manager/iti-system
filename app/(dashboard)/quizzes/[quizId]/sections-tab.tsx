@@ -88,16 +88,20 @@ export function SectionsTab({
     }
 
     startTransition(async () => {
-      const result = await saveQuizSectionsAction(
-        quiz.quizId,
-        drafts.map((draft, index) => ({ ...draft, order: index + 1 })),
-      );
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await saveQuizSectionsAction(
+          quiz.quizId,
+          drafts.map((draft, index) => ({ ...draft, order: index + 1 })),
+        );
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setSaved(true);
+        router.refresh();
+      } catch {
+        setError("Failed to save sections.");
       }
-      setSaved(true);
-      router.refresh();
     });
   };
 

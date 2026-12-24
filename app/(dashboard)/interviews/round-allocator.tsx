@@ -58,10 +58,15 @@ function InterviewTableRow({ student, isParentPending, canViewContact, rowIndex,
     setLocalStatus(newStatus); // Optimistic UI
     
     startTransition(async () => {
-      const res = await updateInterviewStatusAction(student.rowNumber, newStatus);
-      if (!res.success) {
-        console.error(res.error);
-        setLocalStatus(oldStatus); // Revert
+      try {
+        const res = await updateInterviewStatusAction(student.rowNumber, newStatus);
+        if (!res.success) {
+          console.error(res.error);
+          setLocalStatus(oldStatus); // Revert
+        }
+      } catch (err) {
+        console.error(err);
+        setLocalStatus(oldStatus); // Revert on network/server throw
       }
     });
   };

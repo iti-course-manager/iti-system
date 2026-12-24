@@ -63,20 +63,24 @@ export function VariantsTab({
     }
 
     startTransition(async () => {
-      const result = await saveQuizVariantAction({
-        variantId: draft.variantId || undefined,
-        quizId: quiz.quizId,
-        variantLabel: draft.variantLabel.trim(),
-        questionIds: draft.questionIds,
-        isActive: draft.isActive,
-      });
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await saveQuizVariantAction({
+          variantId: draft.variantId || undefined,
+          quizId: quiz.quizId,
+          variantLabel: draft.variantLabel.trim(),
+          questionIds: draft.questionIds,
+          isActive: draft.isActive,
+        });
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setSaved(true);
+        setDraft(null);
+        router.refresh();
+      } catch {
+        setError("Failed to save variant.");
       }
-      setSaved(true);
-      setDraft(null);
-      router.refresh();
     });
   };
 
@@ -84,12 +88,16 @@ export function VariantsTab({
     if (!window.confirm("Archive this variant?")) return;
     setError(null);
     startTransition(async () => {
-      const result = await archiveVariantAction(variantId);
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await archiveVariantAction(variantId);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        router.refresh();
+      } catch {
+        setError("Failed to archive variant.");
       }
-      router.refresh();
     });
   };
 

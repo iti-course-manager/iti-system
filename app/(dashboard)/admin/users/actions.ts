@@ -2,7 +2,7 @@
 
 import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
-import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { getSystemUsers, invalidateUsersCache, upsertSystemUserInDb, deleteSystemUserFromDb, reorderSystemUsersInDb, findLiveSystemUserRow, type SystemUser } from "@/lib/users";
 import { appearanceCells, DEFAULT_APPEARANCE } from "@/lib/appearance";
 import { isTestAccount } from "@/lib/userProfile";
 import { asSheetText, isValidEmail, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
@@ -114,6 +114,29 @@ export async function addUserAction(
 
   const hash = await bcrypt.hash(passwordPlain, 10);
 
+  // DB first (primary store), Sheets backup best-effort.
+  try {
+    await upsertSystemUserInDb({
+      email: email.toLowerCase().trim(),
+      passwordHash: hash,
+      role: normalizedRole as SystemUser["role"],
+      assignedRounds,
+      resetToken: "",
+      tokenExpiry: "",
+      name,
+      phone,
+      nationalId,
+      avatar: "",
+      theme: DEFAULT_APPEARANCE.theme,
+      animationsEnabled: DEFAULT_APPEARANCE.animationsEnabled,
+      accentColor: DEFAULT_APPEARANCE.accentColor,
+      rowIndex: -1,
+    });
+  } catch (error: unknown) {
+    console.error("Failed to add user to DB:", error);
+    return { success: false, error: "Could not save the user to the database." };
+  }
+
   try {
     const sheets = await getAuthClient();
     await sheets.spreadsheets.values.append({
@@ -137,11 +160,8 @@ export async function addUserAction(
       },
     });
   } catch (error: unknown) {
-    console.error("Failed to add user to Sheets:", error);
-    return {
-      success: false,
-      error: `Could not add the user to the Settings spreadsheet. Make sure the service account has Editor access to it. (${error instanceof Error ? error.message : "unknown error"})`,
-    };
+    // Saved in DB; the nightly/manual Push reconciles the Sheets backup.
+    console.error("Failed to back up new user to Sheets (saved in DB):", error);
   }
 
   revalidatePath("/admin/users");
@@ -206,35 +226,69 @@ export async function updateUserAction(
     finalHash = await bcrypt.hash(newPasswordPlain, 10);
   }
 
+  // DB first (primary store). Resolve the live sheet row for the backup write
+  // (DB rowIndex may be -1 for DB-created users).
+  const liveRow = await findLiveSystemUserRow(user.email).catch(() => null);
+  const sheetRow = liveRow?.sheetRow ?? (rowIndex >= 1 ? rowIndex + 1 : -1);
   try {
-    const sheets = await getAuthClient();
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'SystemUsers'!A${rowIndex + 1}:M${rowIndex + 1}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        // Preserve reset-token columns (E:F) unless password was changed.
-        values: [[
-          asSheetText(normalizedNewEmail),
-          finalHash,
-          normalizedNewRole,
-          asSheetText(newAssignedRounds.join(",")),
-          newPasswordPlain ? "" : (user.resetToken || ""),
-          newPasswordPlain ? "" : (user.tokenExpiry || ""),
-          asSheetText(name),
-          asSheetText(phone),
-          asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
-          user.avatar || "",
-          ...appearanceCells({ theme: user.theme, animationsEnabled: user.animationsEnabled, accentColor: user.accentColor }),
-        ]],
-      },
+    if (normalizedNewEmail !== user.email) {
+      await deleteSystemUserFromDb(user.email);
+    }
+    await upsertSystemUserInDb({
+      ...user,
+      email: normalizedNewEmail,
+      passwordHash: finalHash,
+      role: normalizedNewRole as SystemUser["role"],
+      assignedRounds: newAssignedRounds,
+      resetToken: newPasswordPlain ? "" : user.resetToken,
+      tokenExpiry: newPasswordPlain ? "" : user.tokenExpiry,
+      name,
+      phone,
+      nationalId,
     });
   } catch (error: unknown) {
-    console.error("Failed to save user to Sheets:", error);
-    return {
-      success: false,
-      error: `Could not save the user to the Settings spreadsheet. Make sure the service account has Editor access to it. (${error instanceof Error ? error.message : "unknown error"})`,
-    };
+    console.error("Failed to save user to DB:", error);
+    return { success: false, error: "Could not save the user to the database." };
+  }
+  invalidateUsersCache();
+
+  // Sheets backup, best-effort (Push reconciles any lag).
+  try {
+    if (sheetRow >= 2) {
+      const sheets = await getAuthClient();
+      // The Avatar cell (J) is owned exclusively by /api/avatar (upload/remove,
+      // verified writes). Never rewrite it here from a cached read, or a fresh
+      // upload gets clobbered by this save.
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          valueInputOption: "USER_ENTERED",
+          data: [
+            {
+              range: `'SystemUsers'!A${sheetRow}:I${sheetRow}`,
+              // Preserve reset-token columns (E:F) unless password was changed.
+              values: [[
+                asSheetText(normalizedNewEmail),
+                finalHash,
+                normalizedNewRole,
+                asSheetText(newAssignedRounds.join(",")),
+                newPasswordPlain ? "" : (user.resetToken || ""),
+                newPasswordPlain ? "" : (user.tokenExpiry || ""),
+                asSheetText(name),
+                asSheetText(phone),
+                asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
+              ]],
+            },
+            {
+              range: `'SystemUsers'!K${sheetRow}:M${sheetRow}`,
+              values: [appearanceCells({ theme: user.theme, animationsEnabled: user.animationsEnabled, accentColor: user.accentColor })],
+            },
+          ],
+        },
+      });
+    }
+  } catch (error: unknown) {
+    console.error("Failed to back up user save to Sheets (saved in DB):", error);
   }
 
   revalidatePath("/admin/users");
@@ -266,30 +320,54 @@ export async function reorderUsersAction(orderedEmails: string[]) {
   }
 
   const byEmail = new Map(users.map((u) => [u.email, u]));
-  const sheets = await getAuthClient();
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `'SystemUsers'!A2:M${users.length + 1}`,
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: normalized.map((email) => {
-        const u = byEmail.get(email)!;
-        return [
-          asSheetText(u.email),
-          u.passwordHash,
-          u.role,
-          asSheetText((u.assignedRounds || []).join(",")),
-          u.resetToken || "",
-          u.tokenExpiry || "",
-          asSheetText(u.name),
-          asSheetText(u.phone),
-          asSheetText(u.nationalId ? encryptNationalId(u.nationalId) : ""),
-          asSheetText(u.avatar || ""),
-          ...appearanceCells({ theme: u.theme, animationsEnabled: u.animationsEnabled, accentColor: u.accentColor }),
-        ];
-      }),
-    },
-  });
+
+  // DB first (primary order), Sheets backup best-effort.
+  try {
+    await reorderSystemUsersInDb(normalized);
+  } catch (error: unknown) {
+    console.error("Failed to reorder users in DB:", error);
+    return { success: false, error: "Could not save the new order to the database." };
+  }
+  invalidateUsersCache();
+
+  try {
+    const sheets = await getAuthClient();
+    // Avatar (J) is owned by /api/avatar; reordering must not rewrite it.
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        valueInputOption: "USER_ENTERED",
+        data: [
+          {
+            range: `'SystemUsers'!A2:I${users.length + 1}`,
+            values: normalized.map((email) => {
+              const u = byEmail.get(email)!;
+              return [
+                asSheetText(u.email),
+                u.passwordHash,
+                u.role,
+                asSheetText((u.assignedRounds || []).join(",")),
+                u.resetToken || "",
+                u.tokenExpiry || "",
+                asSheetText(u.name),
+                asSheetText(u.phone),
+                asSheetText(u.nationalId ? encryptNationalId(u.nationalId) : ""),
+              ];
+            }),
+          },
+          {
+            range: `'SystemUsers'!K2:M${users.length + 1}`,
+            values: normalized.map((email) => {
+              const u = byEmail.get(email)!;
+              return appearanceCells({ theme: u.theme, animationsEnabled: u.animationsEnabled, accentColor: u.accentColor });
+            }),
+          },
+        ],
+      },
+    });
+  } catch (error: unknown) {
+    console.error("Failed to back up reorder to Sheets (saved in DB):", error);
+  }
 
   revalidatePath("/admin/users");
   invalidateUsersCache();
@@ -327,29 +405,45 @@ export async function deleteUserAction(rowIndex: number, email: string) {
       return { success: false, error: "Cannot delete the last admin" };
     }
 
-    const sheets = await getAuthClient();
-    const { getSettingsTabsWithIds } = await import("@/lib/googleSheets");
-    const tabs = await getSettingsTabsWithIds();
-    const sheetId = tabs.find((s) => s.title === "SystemUsers")?.sheetId;
-    if (sheetId === undefined) throw new Error("Sheet not found");
+    // DB first (primary), Sheets backup best-effort. Resolve the live sheet
+    // row first (DB rowIndex may be -1 for DB-created users).
+    const liveRow = await findLiveSystemUserRow(targetEmail).catch(() => null);
+    try {
+      await deleteSystemUserFromDb(targetEmail);
+    } catch (error: unknown) {
+      console.error("Failed to delete user from DB:", error);
+      return { success: false, error: "Could not delete the user from the database." };
+    }
+    invalidateUsersCache();
 
-    await sheets.spreadsheets.batchUpdate({
-      spreadsheetId,
-      requestBody: {
-        requests: [
-          {
-            deleteDimension: {
-              range: {
-                sheetId: sheetId,
-                dimension: "ROWS",
-                startIndex: rowIndex, // 0-indexed in API, so rowIndex 1 (Row 2) is startIndex 1
-                endIndex: rowIndex + 1,
+    try {
+      const sheets = await getAuthClient();
+      const { getSettingsTabsWithIds } = await import("@/lib/googleSheets");
+      const tabs = await getSettingsTabsWithIds();
+      const sheetId = tabs.find((s) => s.title === "SystemUsers")?.sheetId;
+      const sheetStartIndex = liveRow ? liveRow.sheetRow - 1 : rowIndex;
+      if (sheetId !== undefined) {
+        await sheets.spreadsheets.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            requests: [
+              {
+                deleteDimension: {
+                  range: {
+                    sheetId: sheetId,
+                    dimension: "ROWS",
+                    startIndex: sheetStartIndex, // 0-indexed in API: sheet row N -> N-1
+                    endIndex: sheetStartIndex + 1,
+                  },
+                },
               },
-            },
+            ],
           },
-        ],
-      },
-    });
+        });
+      }
+    } catch (error: unknown) {
+      console.error("Failed to back up user deletion to Sheets (deleted in DB):", error);
+    }
 
     revalidatePath("/admin/users");
     invalidateUsersCache();

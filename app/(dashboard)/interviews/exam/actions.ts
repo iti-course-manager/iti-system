@@ -16,7 +16,11 @@ import {
 } from "@/lib/examAttemptStore";
 import { getQuizDefinition, getQuizQuestions } from "@/lib/quizBankStore";
 import { getCourseQuiz } from "@/lib/courseQuizStore";
-import { type QuizQuestion } from "@/lib/quizBank";
+import {
+  computeQuestionMarks,
+  selectQuestions,
+  type QuizQuestion,
+} from "@/lib/quizBank";
 import { gradeExam, type SubmittedAnswer } from "@/lib/examGrading";
 import { randomizeExamQuestions, shuffleAnswers } from "@/lib/examRandomization";
 import { buildScreenChangesPayload, type ScreenChangeRecord } from "@/lib/screenChange";
@@ -55,6 +59,7 @@ export async function startExamForApplicantAction(input: {
       token: string;
       seed: string;
       deadlineAt: string;
+      kioskUrl: string;
     }
   | { success: false; error: string }
 > {
@@ -77,17 +82,25 @@ export async function startExamForApplicantAction(input: {
       return { success: false, error: "Quiz is not active" };
     }
 
-    const [pool, binding] = await Promise.all([
-      getQuizQuestions(input.course),
-      getCourseQuiz(input.course).catch(() => null),
+    const courseTrimmed = input.course.trim();
+    const courseLower = courseTrimmed.toLowerCase();
+    const [allPool, binding] = await Promise.all([
+      getQuizQuestions(),
+      getCourseQuiz(courseTrimmed).catch(() => null),
     ]);
+    const matchedCourse =
+      allPool.find((q) => q.courseId.trim().toLowerCase() === courseLower)?.courseId ??
+      courseTrimmed;
+    const pool = allPool.filter(
+      (q) => q.courseId.trim().toLowerCase() === courseLower,
+    );
     const matchingBinding = binding && binding.active && binding.quizId === input.quizId ? binding : null;
     const pinnedIds =
       matchingBinding && matchingBinding.questionIds.length > 0
         ? new Set(matchingBinding.questionIds)
         : null;
     const activeQuestions = pool.filter(
-      (q) => q.courseId === input.course && q.active && (!pinnedIds || pinnedIds.has(q.questionId)),
+      (q) => q.active && (!pinnedIds || pinnedIds.has(q.questionId)),
     );
     if (activeQuestions.length === 0) {
       return {
@@ -107,26 +120,53 @@ export async function startExamForApplicantAction(input: {
     const startedAt = new Date(startedAtMs).toISOString();
     const deadlineAt = new Date(deadlineAtMs).toISOString();
 
-    const preparedQuestions = activeQuestions.map((q) => ({
+    const effectiveCategories =
+      matchingBinding?.categoryWeights?.length
+        ? matchingBinding.categoryWeights
+        : quiz.categories;
+    let selectedQuestions: QuizQuestion[];
+    if (pinnedIds) {
+      selectedQuestions = activeQuestions;
+    } else if (effectiveCategories.length > 0) {
+      const drawn = selectQuestions(activeQuestions, effectiveCategories, seed).selected;
+      selectedQuestions = drawn.length > 0 ? drawn : activeQuestions;
+    } else {
+      selectedQuestions = activeQuestions;
+    }
+
+    const computedMarks = computeQuestionMarks(
+      selectedQuestions,
+      effectiveCategories,
+      quiz.totalMarks,
+    );
+    const useScaledMarks = computedMarks.total > 0;
+    const pointsFor = (q: QuizQuestion) =>
+      useScaledMarks && computedMarks.marksByQuestion[q.questionId] !== undefined
+        ? computedMarks.marksByQuestion[q.questionId]
+        : q.points;
+
+    const shouldRandomize = quiz.randomize !== false;
+    const preparedQuestions = selectedQuestions.map((q) => ({
       questionId: q.questionId,
       text: q.text,
       type: q.type,
-      points: q.points,
+      points: pointsFor(q),
       blanksCount: q.blanks.length,
       options: q.options.map((text, idx) => ({ text, isCorrect: idx === q.correctOptionIndex })),
       correctOptionIndex: q.correctOptionIndex,
     }));
-    const randomized =
-      quiz.randomize === false
-        ? preparedQuestions
-        : randomizeExamQuestions(preparedQuestions, seed);
-    const maxScore = activeQuestions.reduce((s, q) => s + q.points, 0);
+    const randomized = shouldRandomize
+      ? randomizeExamQuestions(preparedQuestions, seed)
+      : preparedQuestions;
+    const maxScore = Math.round(
+      selectedQuestions.reduce((s, q) => s + pointsFor(q), 0) * 100,
+    ) / 100;
 
     const saved = await appendExamAttempt({
       attemptId,
       quizId: input.quizId,
       version: quiz.version,
-      course: input.course,
+      course: matchedCourse,
       applicantName: input.applicantName,
       phone: input.phone,
       nationalId: input.nationalId,
@@ -156,7 +196,7 @@ export async function startExamForApplicantAction(input: {
         attemptId,
         quizId: input.quizId,
         quizVersion: quiz.version,
-        course: input.course,
+        course: matchedCourse,
         applicant: {
           name: input.applicantName,
           phone: input.phone,
@@ -166,10 +206,13 @@ export async function startExamForApplicantAction(input: {
         deadlineAt: deadlineAtMs,
         seed,
         questionIds: randomized.map((q) => q.questionId),
+        randomize: shouldRandomize,
         nonce: createNonce(),
       },
       secret,
     );
+
+    const kioskUrl = `/exam-kiosk?attempt=${encodeURIComponent(attemptId)}&token=${encodeURIComponent(token)}`;
 
     return {
       success: true,
@@ -185,6 +228,7 @@ export async function startExamForApplicantAction(input: {
       token,
       seed,
       deadlineAt,
+      kioskUrl,
     };
   } catch (error: unknown) {
     console.error("Failed to start exam attempt:", error);
@@ -223,15 +267,25 @@ export async function submitExamAttemptAction(input: {
     }
   | { success: false; error: string }
 > {
-  const session = await getServerSession(authOptions);
-  if (!session || !["admin", "system_admin"].includes(session.user.role)) {
-    return { success: false, error: "Unauthorized" };
-  }
-
   const secret = resolveExamTokenSecret();
   if (!secret) {
     return { success: false, error: "Exam token secret is not configured." };
   }
+
+  if (typeof input.screenChanges === "string" && input.screenChanges.length > 50_000) {
+    return { success: false, error: "Screen change payload too large." };
+  }
+  if (!Array.isArray(input.answers) || input.answers.length > 500) {
+    return { success: false, error: "Invalid answers payload." };
+  }
+  const sanitizedAnswers = input.answers.map((a) => ({
+    questionId: String(a.questionId || ""),
+    chosenIndex: typeof a.chosenIndex === "number" ? a.chosenIndex : null,
+    values: Array.isArray(a.values)
+      ? a.values.slice(0, 50).map((v) => (typeof v === "string" ? v.slice(0, 2_000) : v))
+      : null,
+    text: typeof a.text === "string" ? a.text.slice(0, 20_000) : null,
+  }));
 
   // 1. Verify the signed token (replay guard + expiry enforced server-side).
   const tokenResult = verifyExamToken(input.token, secret);
@@ -245,6 +299,8 @@ export async function submitExamAttemptAction(input: {
   if (payload.attemptId !== input.attemptId) {
     return { success: false, error: "Token does not match this attempt." };
   }
+
+  const session = await getServerSession(authOptions).catch(() => null);
 
   const globalForExamSubmit = globalThis as unknown as {
     itiInFlightExamSubmissions?: Set<string>;
@@ -274,13 +330,17 @@ export async function submitExamAttemptAction(input: {
   if (!quiz) {
     return { success: false, error: "Quiz not found" };
   }
-  const pool = await getQuizQuestions(found.course);
+  const [pool, binding] = await Promise.all([
+    getQuizQuestions(found.course),
+    getCourseQuiz(found.course).catch(() => null),
+  ]);
   const questionMap = new Map(pool.map((q) => [q.questionId, q]));
+  const shouldRandomize = payload.randomize ?? quiz.randomize !== false;
   const quizQuestions = payload.questionIds
     .map((id, qi) => {
       const base = questionMap.get(id);
       if (!base) return null;
-      if (quiz.randomize === false) return base;
+      if (!shouldRandomize) return base;
       const shuffled = shuffleAnswers(base.options, base.correctOptionIndex, `${payload.seed}:a:${id}:${qi}`);
       return {
         ...base,
@@ -293,9 +353,21 @@ export async function submitExamAttemptAction(input: {
     return { success: false, error: "No gradeable questions found" };
   }
 
+  const matchingBinding =
+    binding && binding.active && binding.quizId === found.quizId ? binding : null;
+  const effectiveCategories =
+    matchingBinding?.categoryWeights?.length
+      ? matchingBinding.categoryWeights
+      : quiz.categories;
+  const computedMarks = computeQuestionMarks(quizQuestions, effectiveCategories, quiz.totalMarks);
+  const useScaledMarks = computedMarks.total > 0;
+
   const marksByQuestion: Record<string, number> = {};
   for (const q of quizQuestions) {
-    marksByQuestion[q.questionId] = q.points;
+    marksByQuestion[q.questionId] =
+      useScaledMarks && computedMarks.marksByQuestion[q.questionId] !== undefined
+        ? computedMarks.marksByQuestion[q.questionId]
+        : q.points;
   }
 
   const effectivePassMark =
@@ -303,7 +375,7 @@ export async function submitExamAttemptAction(input: {
 
   const result = gradeExam({
     questions: quizQuestions,
-    answers: input.answers as SubmittedAnswer[],
+    answers: sanitizedAnswers as SubmittedAnswer[],
     marksByQuestion,
     passMark: effectivePassMark,
   });
@@ -325,7 +397,7 @@ export async function submitExamAttemptAction(input: {
 
   // Preserve submitted answer text/values alongside grading results so
   // essay/practical "Pending Review" attempts can be manually graded by staff.
-  const submittedByQ = new Map(input.answers.map((a) => [a.questionId, a]));
+  const submittedByQ = new Map(sanitizedAnswers.map((a) => [a.questionId, a]));
   const storedAnswers = result.graded.map((g) => {
     const raw = submittedByQ.get(g.questionId);
     return {
@@ -362,7 +434,7 @@ export async function submitExamAttemptAction(input: {
   revalidatePath("/interviews/exam");
   emitDashboardUpdate("allocate");
   await logActivity({
-    actor: session.user.email || "",
+    actor: session?.user?.email || "kiosk",
     action: "interview-status",
     round: "",
     detail: `exam ${result.needsReview ? "pending-review" : result.passed ? "passed" : "failed"} · score ${result.score}/${result.maxScore}`, // no PII

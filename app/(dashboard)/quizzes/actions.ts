@@ -375,7 +375,7 @@ export async function importQuizQuestionsAction(input: {
     if (rawRows.length === 0) return { success: false, error: "The file has no rows." };
     if (rawRows.length > MAX_IMPORT_ROWS) return { success: false, error: `Too many rows (max ${MAX_IMPORT_ROWS}).` };
 
-    const bank = await getQuizQuestions();
+    const bank = await getQuizQuestions(courseId);
     const plan = planQuizImport({
       rawRows,
       existing: bank.map((q) => ({ text: q.text, category: q.category, active: q.active })),

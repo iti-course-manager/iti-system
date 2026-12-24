@@ -43,36 +43,34 @@ export function NewQuizClient() {
     }
 
     startTransition(async () => {
-      const result = await saveQuizDefinitionAction({
-        title: title.trim(),
-        description: description.trim(),
-        durationMinutes,
-        totalMarks,
-        passMark,
-        randomize,
-        categories,
-        status,
-      });
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await saveQuizDefinitionAction({
+          title: title.trim(),
+          description: description.trim(),
+          durationMinutes,
+          totalMarks,
+          passMark,
+          randomize,
+          categories,
+          status,
+        });
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        router.push(`/quizzes/${result.quizId}`);
+      } catch {
+        setError("Failed to create quiz.");
       }
-      router.push(`/quizzes/${result.quizId}`);
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
+    <form onSubmit={handleSubmit} className="mx-auto w-full max-w-3xl space-y-5">
       <div className="flex items-center gap-3">
         <Link href="/quizzes" className="btn-ghost-dark h-9 px-3 text-xs">
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="h-4 w-4" /> Back to Question Bank
         </Link>
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-100">New quiz</h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            Create the definition first, then add sections and course questions.
-          </p>
-        </div>
       </div>
 
       {error ? (

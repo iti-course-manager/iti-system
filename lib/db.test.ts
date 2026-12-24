@@ -200,4 +200,30 @@ describe("lib/db", () => {
       rmSync(corruptDir, { recursive: true, force: true, maxRetries: 3 });
     }
   });
+
+  it("preserves a valid-JSON wrong-shape DB file (Loki loadJSON would silently load empty)", async () => {
+    const fs = await import("node:fs");
+    const corruptDir = mkdtempSync(join(tmpdir(), "iti-db-wrongshape-"));
+    const corruptPath = join(corruptDir, "iti.db.json");
+    fs.writeFileSync(corruptPath, JSON.stringify({ hello: "world" }), "utf-8");
+
+    try {
+      const db = await getDb(corruptPath);
+      expect(db).toBeDefined();
+      // Fresh collections are registered on the new empty DB.
+      expect(db.getCollection("users")).not.toBeNull();
+
+      expect(fs.existsSync(corruptPath)).toBe(false);
+      const preserved = fs
+        .readdirSync(corruptDir)
+        .filter((f) => f.startsWith("iti.db.json.corrupt-"));
+      expect(preserved.length).toBe(1);
+      const content = fs.readFileSync(join(corruptDir, preserved[0]!), "utf-8");
+      expect(content).toContain('"hello"');
+
+      await closeDb(corruptPath);
+    } finally {
+      rmSync(corruptDir, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
 });

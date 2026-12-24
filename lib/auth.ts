@@ -3,7 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import type { UserRole } from "@/lib/types";
 import { getSystemUsers } from "@/lib/users";
 import { avatarUrlFor } from "@/lib/userProfile";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
@@ -14,15 +14,20 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials.password) return null;
 
         const targetEmail = credentials.email.toLowerCase().trim();
-        const limit = checkRateLimit(`staff-login:email:${targetEmail}`, 10, 15 * 60_000);
+        const headerSource = req?.headers ? new Headers(req.headers as Record<string, string>) : new Headers();
+        const ip = getClientIpFromHeaders(headerSource);
+        const ipSprayLimit = checkRateLimit(`staff-login:ip:${ip}`, effectiveIpLimit(ip, 40), 15 * 60_000);
+        if (!ipSprayLimit.allowed) return null;
+        const limit = checkRateLimit(`staff-login:ip-email:${ip}:${targetEmail}`, 10, 15 * 60_000);
         if (!limit.allowed) return null;
 
-        // Sheets is authoritative for user CRUD/password resets/round revocations;
-        // fail closed if Sheets is unavailable (never fall back to stale DB hashes).
+        // DB is primary for users (getSystemUsers reads the DB collection and
+        // falls back to Sheets only when empty); fail closed if neither has
+        // the account (never fall back to stale hashes).
         const sheetUsers = await getSystemUsers();
         const user =
           sheetUsers.find((entry) => entry.email === targetEmail) ?? null;
@@ -30,7 +35,24 @@ export const authOptions: NextAuthOptions = {
         if (!user) return null;
 
         const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!isValid) return null;
+        if (!isValid) {
+          // Audit failed attempts for real accounts only (never arbitrary
+          // emails, which would be an unbounded Sheets-write vector).
+          void (async () => {
+            try {
+              const { logActivity } = await import("@/lib/activityLogStore");
+              await logActivity({
+                actor: user.email,
+                action: "login-failed",
+                round: "",
+                detail: "Invalid password",
+              });
+            } catch {
+              /* audit is best-effort */
+            }
+          })();
+          return null;
+        }
 
         const roundsArray = user.assignedRounds
           ? user.assignedRounds.map((r: string) => r.trim()).filter(Boolean)
@@ -53,6 +75,28 @@ export const authOptions: NextAuthOptions = {
   ],
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   pages: { signIn: "/login" },
+  events: {
+    async signIn({ user }) {
+      const email = String(user?.email || "").toLowerCase().trim();
+      if (!email) return;
+      try {
+        const { logActivity } = await import("@/lib/activityLogStore");
+        await logActivity({ actor: email, action: "login", round: "", detail: "Credentials sign-in" });
+      } catch {
+        /* audit is best-effort */
+      }
+    },
+    async signOut({ token }) {
+      const email = String(token?.id || token?.email || "").toLowerCase().trim();
+      if (!email) return;
+      try {
+        const { logActivity } = await import("@/lib/activityLogStore");
+        await logActivity({ actor: email, action: "logout", round: "", detail: "Session ended" });
+      } catch {
+        /* audit is best-effort */
+      }
+    },
+  },
   // @ts-expect-error NextAuth v4 types don't include trustHost but the runtime uses it
   trustHost: true,
   callbacks: {

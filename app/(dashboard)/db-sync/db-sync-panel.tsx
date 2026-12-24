@@ -2,40 +2,70 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { pullFromSheetsAction } from "./actions";
+import {
+  migrateFromSheetsAction,
+  pullFromSheetsAction,
+  pushToSheetsAction,
+  runSyncJobAction,
+} from "./actions";
 
 type SyncStatus = {
   ok: boolean;
   message: string;
 };
 
+type SyncKind = "push" | "pull" | "full" | "migrate";
+
+const KIND_LABEL: Record<SyncKind, string> = {
+  push: "Push DB → Sheets",
+  pull: "Pull Sheets → DB",
+  full: "Run Full Sync Job",
+  migrate: "Sheets → DB Migration",
+};
+
 export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string }) {
   const [status, setStatus] = useState<SyncStatus | null>(null);
-  const [isRunning, setIsRunning] = useState(false);
+  const [runningKind, setRunningKind] = useState<SyncKind | null>(null);
+  const isRunning = runningKind !== null;
 
-  const handlePullFromSheets = async () => {
+  const run = async (kind: SyncKind) => {
     if (isRunning) return;
-    setIsRunning(true);
+    // Both directions overwrite the destination — confirm first.
+    if (kind === "push" || kind === "full") {
+      if (!window.confirm("Overwrite the Google Sheets backup with the current DB contents?")) return;
+    }
+    if (kind === "pull" || kind === "migrate") {
+      if (!window.confirm("Overwrite the local DB with the Google Sheets backup contents? Unsaved DB-only changes will be lost.")) return;
+    }
+    setRunningKind(kind);
     setStatus(null);
     try {
-      const result = await pullFromSheetsAction();
+      const action =
+        kind === "push"
+          ? pushToSheetsAction
+          : kind === "pull"
+            ? pullFromSheetsAction
+            : kind === "full"
+              ? runSyncJobAction
+              : migrateFromSheetsAction;
+      const result = await action();
       if (result.success) {
         setStatus({
           ok: true,
           message: result.summary
-            ? `Refreshed local mirror (${result.summary}).`
-            : "Local mirror refreshed from Google Sheets.",
+            ? `${KIND_LABEL[kind]} completed (${result.summary}).`
+            : `${KIND_LABEL[kind]} completed.`,
         });
       } else {
-        setStatus({ ok: false, message: result.error || "Mirror refresh failed." });
+        setStatus({ ok: false, message: result.error || `${KIND_LABEL[kind]} failed.` });
       }
     } catch (error: unknown) {
       setStatus({
         ok: false,
-        message: error instanceof Error ? error.message : "Mirror refresh failed unexpectedly.",
+        message: error instanceof Error ? error.message : `${KIND_LABEL[kind]} failed unexpectedly.`,
       });
     } finally {
-      setIsRunning(false);
+      setRunningKind(null);
     }
   };
 
@@ -48,26 +78,55 @@ export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
           </div>
-          <h2 className="text-sm font-semibold text-zinc-100">Sheets → Local Mirror Sync</h2>
+          <h2 className="text-sm font-semibold text-zinc-100">Database ↔ Sheets Backup Sync</h2>
         </div>
         <p className="text-[11px] text-zinc-500 mt-1">
-          Google Sheets is the live source of truth. The embedded LokiJS database (
-          <span className="font-mono">{dbPath}</span>) acts as a local mirror refreshed on demand
-          below or by the nightly cron job. Direct DB→Sheets bulk overwrite is intentionally
-          disabled to prevent clobbering concurrent sheet edits.
+          The embedded LokiJS database (<span className="font-mono">{dbPath}</span>) is the live
+          source of truth — every save lands there first. Google Sheets is the backup:{" "}
+          <strong>Push DB → Sheets</strong> overwrites the backup with current DB contents (also
+          run nightly at 2:00 AM). <strong>Pull Sheets → DB</strong> restores the DB from the
+          backup and overwrites local data. Admin and system_admin only.
         </p>
 
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <Button
             variant="primary"
             disabled={isRunning}
-            onClick={handlePullFromSheets}
-            className="w-full sm:w-auto"
+            onClick={() => void run("push")}
+            className="w-full"
           >
-            {isRunning ? "Syncing mirror…" : "Pull Sheets → Local Mirror"}
+            {runningKind === "push" ? "Backing up…" : "Push DB → Sheets"}
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={isRunning}
+            onClick={() => void run("pull")}
+            className="w-full"
+          >
+            {runningKind === "pull" ? "Restoring…" : "Pull Sheets → DB"}
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={isRunning}
+            onClick={() => void run("full")}
+            className="w-full"
+          >
+            {runningKind === "full" ? "Syncing…" : "Run Full Sync Job"}
+          </Button>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Button
+            variant="ghost"
+            disabled={isRunning}
+            onClick={() => void run("migrate")}
+            className="w-full"
+          >
+            {runningKind === "migrate" ? "Migrating…" : "One-time Sheets → DB Migration"}
           </Button>
           <p className="text-[11px] text-zinc-500">
-            Idempotent refresh: upserts live records and prunes deleted rows from the local mirror.
+            One-time import of all existing Sheets data into the DB (initial seeding or full
+            restore from backup). Safe to re-run (idempotent upserts).
           </p>
         </div>
 

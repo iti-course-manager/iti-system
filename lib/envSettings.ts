@@ -47,7 +47,7 @@ export type FieldState = {
 /** Parse .env content into KEY -> VALUE (handles quoted + multiline values). */
 export function parseEnvContent(content: string): Map<string, string> {
   const out = new Map<string, string>();
-  const lines = content.split("\n");
+  const lines = content.split(/\r?\n/);
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
@@ -103,7 +103,7 @@ export function serializeEnvUpdate(
     if (HIDDEN_KEYS.has(key)) throw new Error(`Refusing to write protected key ${key}`);
   }
   const endsWithNewline = content.endsWith("\n");
-  const lines = content.split("\n");
+  const lines = content.split(/\r?\n/);
   const seen = new Set<string>();
   const out = lines.map((line) => {
     const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=.*$/);

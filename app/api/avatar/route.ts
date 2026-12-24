@@ -4,8 +4,6 @@ import { authOptions } from "@/lib/auth";
 import { getSystemUsers } from "@/lib/users";
 import { AVATAR_MAX_BYTES, removeAvatar, saveAvatarUpload } from "@/lib/avatars";
 
-const STAFF_MANAGERS = ["admin", "system_admin"];
-
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
@@ -32,7 +30,7 @@ export async function POST(req: Request) {
   }
   const targetEmail = String(form.get("email") || selfEmail).toLowerCase().trim();
   const isSelf = targetEmail === selfEmail;
-  if (!isSelf && !STAFF_MANAGERS.includes(session.user.role)) {
+  if (!isSelf && session.user.role !== "system_admin") {
     return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
   }
 
@@ -40,9 +38,6 @@ export async function POST(req: Request) {
   const targetUser = users.find((u) => u.email === targetEmail);
   if (!targetUser) {
     return NextResponse.json({ success: false, error: "Account not found" }, { status: 404 });
-  }
-  if (!isSelf && targetUser.role === "system_admin" && session.user.role !== "system_admin") {
-    return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
   }
 
   // Support removal through the same endpoint.

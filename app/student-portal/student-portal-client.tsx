@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { studentLoginAction, studentLogoutAction } from "./actions";
 import { dirForLocale, t, type PortalLocale } from "@/lib/studentPortalI18n";
 import { buildSpreadsheetML, toExcelFilename } from "@/lib/excelExport";
@@ -59,12 +59,42 @@ export function StudentPortalClient({
   loadError: boolean;
 }) {
   const [locale, setLocale] = useState<PortalLocale>("en");
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("iti:student-portal-locale");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate client-only locale preference after SSR
+      if (saved === "ar" || saved === "en") setLocale(saved);
+    } catch {
+      // Ignore storage access errors.
+    }
+  }, []);
+  const changeLocale = (next: PortalLocale) => {
+    setLocale(next);
+    try {
+      window.localStorage.setItem("iti:student-portal-locale", next);
+    } catch {
+      // Ignore storage access errors.
+    }
+  };
   const dir = dirForLocale(locale);
   const [nationalId, setNationalId] = useState("");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setError(null);
+    try {
+      await studentLogoutAction();
+    } catch {
+      setError(locale === "ar" ? "تعذر تسجيل الخروج. حاول مرة أخرى." : "Failed to log out. Please try again.");
+      setLoggingOut(false);
+    }
+  };
 
   const L = (key: string) => t(locale, key);
 
@@ -118,12 +148,12 @@ export function StudentPortalClient({
           </div>
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--muted)]" htmlFor="locale">{L("chooseLanguage")}</label>
-            <select id="locale" value={locale} onChange={(e) => setLocale(e.target.value as PortalLocale)} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--panel-solid)] px-2.5 py-1.5 text-sm text-[var(--text)]">
+            <select id="locale" value={locale} onChange={(e) => changeLocale(e.target.value as PortalLocale)} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--panel-solid)] px-2.5 py-1.5 text-sm text-[var(--text)]">
               <option value="en">{L("english")}</option>
               <option value="ar">{L("arabic")}</option>
             </select>
             {session && (
-              <button type="button" onClick={() => studentLogoutAction()} className="btn-ghost px-3 py-1.5 text-xs">{L("logout")}</button>
+              <button type="button" disabled={loggingOut} onClick={handleLogout} className="btn-ghost px-3 py-1.5 text-xs disabled:opacity-50">{L("logout")}</button>
             )}
           </div>
         </header>
@@ -160,7 +190,13 @@ export function StudentPortalClient({
                 {L("name")}: <span className="font-semibold text-[var(--text)]">{session.name}</span>
               </p>
               {!view?.found && <p className="mt-1 text-xs text-[var(--muted)]">{L("noData")}</p>}
-              {loadError && <p role="alert" className="mt-2 rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300">{L("loginFailed")}</p>}
+              {loadError && (
+                <p role="alert" className="mt-2 rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300">
+                  {locale === "ar"
+                    ? "تعذر تحميل بياناتك الآن. يرجى تحديث الصفحة والمحاولة لاحقاً."
+                    : "Unable to load your records right now. Please refresh and try again shortly."}
+                </p>
+              )}
             </section>
 
             {/* STATUS */}

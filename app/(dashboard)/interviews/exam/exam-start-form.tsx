@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Copy, Check, ExternalLink, AlertTriangle } from "lucide-react";
 import { startExamForApplicantAction } from "./actions";
-import { ExamKiosk } from "./exam-kiosk";
 
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent";
 
 export function ExamStartForm({
   quizzes,
+  courses = [],
 }: {
   quizzes: Array<{
     quizId: string;
@@ -19,15 +20,17 @@ export function ExamStartForm({
     passMark: number;
     status: string;
   }>;
+  courses?: string[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [started, setStarted] = useState(false);
-  const [exam, setExam] = useState<{
+  const [copied, setCopied] = useState(false);
+  const [launched, setLaunched] = useState<{
     attemptId: string;
-    token: string;
-    questions: Array<{ questionId: string; text: string; type: string; options: string[]; points: number }>;
+    kioskUrl: string;
     deadlineAt: string;
+    applicantName: string;
+    course: string;
   } | null>(null);
   const [applicantName, setApplicantName] = useState("");
   const [phone, setPhone] = useState("");
@@ -52,36 +55,105 @@ export function ExamStartForm({
     }
 
     startTransition(async () => {
-      const result = await startExamForApplicantAction({
-        applicantName,
-        phone,
-        nationalId,
-        course,
-        quizId,
-        durationMinutes: duration,
-      });
-      if (!result.success) {
-        setError(result.error || "Failed to start exam.");
-        return;
+      try {
+        const result = await startExamForApplicantAction({
+          applicantName,
+          phone,
+          nationalId,
+          course,
+          quizId,
+          durationMinutes: duration,
+        });
+        if (!result.success) {
+          setError(result.error || "Failed to start exam.");
+          return;
+        }
+        setLaunched({
+          attemptId: result.attemptId,
+          kioskUrl: result.kioskUrl,
+          deadlineAt: result.deadlineAt,
+          applicantName,
+          course,
+        });
+      } catch {
+        setError("Failed to start exam. Please try again.");
       }
-      setExam({
-        attemptId: result.attemptId,
-        token: result.token,
-        questions: result.questions,
-        deadlineAt: result.deadlineAt,
-      });
-      setStarted(true);
     });
   };
 
-  if (started && exam) {
+  const handleCopyLink = async () => {
+    if (!launched) return;
+    const fullUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${launched.kioskUrl}`
+        : launched.kioskUrl;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Could not copy link automatically. Please copy it from the Open Isolated Kiosk link.");
+    }
+  };
+
+  if (launched) {
     return (
-      <ExamKiosk
-        attemptId={exam.attemptId}
-        token={exam.token}
-        questions={exam.questions}
-        deadlineAt={exam.deadlineAt}
-      />
+      <div className="space-y-4 p-4 sm:p-6 max-w-2xl mx-auto">
+        <div className="glass-panel hud-ring noise-overlay mesh-ghost animate-rise space-y-4 p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-400">
+                ATTEMPT READY // {launched.attemptId}
+              </p>
+              <h2 className="mt-1 text-base font-semibold text-zinc-100">
+                Isolated Exam Kiosk Link Ready
+              </h2>
+              <p className="mt-1 text-xs text-zinc-400">
+                {launched.applicantName} · {launched.course}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
+            <span>
+              Open this link on an applicant kiosk device or an incognito/private browser window so the applicant never shares your staff session.
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="btn-ghost-dark h-10 px-4 text-xs"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+              {copied ? "Copied Kiosk Link" : "Copy Kiosk Link"}
+            </button>
+            <a
+              href={launched.kioskUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-blood h-10 px-4 text-xs inline-flex items-center gap-1.5"
+            >
+              <ExternalLink className="h-4 w-4" /> Open Isolated Kiosk
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setLaunched(null);
+                setApplicantName("");
+                setPhone("");
+                setNationalId("");
+                setCopied(false);
+              }}
+              className="btn-ghost-dark h-10 px-4 text-xs ml-auto"
+            >
+              Launch Another
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -133,11 +205,19 @@ export function ExamStartForm({
           <div className="flex flex-col">
             <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Course</label>
             <input
+              list="exam-courses-list"
               className={inputClass}
               value={course}
               onChange={(e) => setCourse(e.target.value)}
               placeholder="e.g. Python Level 1"
             />
+            {courses.length > 0 && (
+              <datalist id="exam-courses-list">
+                {courses.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            )}
           </div>
           <div className="flex flex-col">
             <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">Quiz</label>

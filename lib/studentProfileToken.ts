@@ -86,9 +86,9 @@ export function verifyStudentProfileToken(
     if (!parsed || typeof parsed !== "object") return null;
     if (typeof parsed.exp !== "number" || parsed.exp <= Date.now()) return null;
 
-    if (parsed.sub && expectedViewerEmail !== undefined && expectedViewerEmail !== null) {
+    if (expectedViewerEmail !== undefined && expectedViewerEmail !== null) {
       const expected = String(expectedViewerEmail).toLowerCase().trim();
-      if (!expected || parsed.sub !== expected) return null;
+      if (!expected || !parsed.sub || parsed.sub !== expected) return null;
     }
 
     const nationalId = normalizeCareerNationalId(parsed.nid);

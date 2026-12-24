@@ -49,13 +49,15 @@ export function GlobalSearch() {
   }, [searchingQuery, isActive]);
 
   const handleQueryChange = (value: string) => {
+    const prevTrimmed = query.trim();
+    const nextTrimmed = value.trim();
     setQuery(value);
     // Event handler (not an effect): own all synchronous state transitions.
-    if (value.trim().length < 2) {
+    if (nextTrimmed.length < 2) {
       setResults([]);
       setSearching(false);
       setOpen(false);
-    } else {
+    } else if (nextTrimmed !== prevTrimmed) {
       setSearching(true);
     }
   };

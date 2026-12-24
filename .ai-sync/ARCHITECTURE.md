@@ -27,7 +27,7 @@ and appointment dates — staff manage everything else on their behalf.
 |---------------|--------|
 | Framework     | Next.js 16.3.5 (App Router, React 19, Server Components + Server Actions) |
 | Auth          | next-auth v4 credentials provider, JWT sessions (email + bcryptjs hash, `_local` test accounts) |
-| Database      | **Google Sheets via `googleapis` service account** as the live source of truth. **Embedded LokiJS database** (`./data/iti.db.json`, `DB_PATH` env) serves as a local read/sync mirror (one-way pull via manual admin sync page or 2:00 AM cron; `Push DB → Sheets` is disabled). No SQL/ORM. Password-reset mail via nodemailer |
+| Database      | **Embedded LokiJS database** (`./data/iti.db.json`, `DB_PATH` env) is the live source of truth: DB-first reads, DB-first writes (incl. registration `applicants` + round `enrollments` rows and `course_configs`), queued Sheets writes refresh DB tabs on completion. **Google Sheets via `googleapis`** is the backup: Push DB→Sheets overwrites backup tabs (manual button + 2:00 AM cron), Pull Sheets→DB restores. No SQL/ORM. Password-reset mail via nodemailer |
 | Styling       | Tailwind CSS v4 (`@import "tailwindcss"` + `@theme inline` tokens in `app/globals.css`), dark glassmorphism, framer-motion for animation |
 | Charts        | recharts (admin analytics) + server-rendered bar/sparkline sections |
 | PDF           | jspdf + jspdf-autotable (data-manager reports) |
@@ -58,6 +58,7 @@ first.
 app/
   page.tsx                  # role → home redirect (lib/auth.ts homePathForRole)
   login/ forgot-password/ reset-password/   # auth surface (public)
+  exam-kiosk/               # standalone public exam-taking route authenticated solely by signed examToken (no staff shell/session)
   (dashboard)/              # gated shell; proxy.ts (middleware) + layout re-checks
     admin/                  # admin dashboard (analytics; chart suite)
       operations/           # admin/system_admin live operations hub (active rounds, interview slots, pending exam reviews, activity feed)
@@ -193,7 +194,7 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 | Career/impersonation | — | Students have separate portal accounts (National ID + phone verified) to view their own status, results, grades, and appointment dates. Staff manage everything else. |
 | Activity feed | `lib/activityLog.ts` + `activityLogStore.ts` | 8 action types: `finalize`, `unfinalize`, `allocate`, `kick`, `interview-status`, `member-add`, `member-remove`, `member-transfer`. Feed never renders phone numbers. |
 | Quiz bank | `lib/quizBank.ts` + `lib/quizBankStore.ts` + `lib/courseQuiz.ts` + `lib/courseQuizStore.ts` | Course-owned question bank with QuizSections, QuizVariants, BlanksJSON, ExpectedAnswerJSON. Question types: mcq_single, code_completion, output_trace, essay, practical. Correct answers never leave server. |
-| Exam engine | `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` | Staff-authenticated kiosk (no public URL). Signed HMAC token + server deadline. Submit: verify + grade + single ExamAttempts write + verdict mapping (auto → Approved/Rejected, manual → staff verdict). No-show stays pending. |
+| Exam engine | `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` + `app/exam-kiosk/page.tsx` | Staff launches at `/interviews/exam`, returning an isolated public `/exam-kiosk?attempt=…&token=…` link (no staff session required on submit). Signed HMAC token pins quiz version, question IDs, `randomize`, and server deadline; selection/marks use `selectQuestions` + `computeQuestionMarks`. Submit verifies token, applies payload caps, grades deterministically, and persists a single `ExamAttempts` row. |
 | Round membership | `lib/roundMembership.ts` | Transfer guard helpers (add/remove/transfer actions removed as unused). |
 | Certificates | `lib/certificates.ts` + `lib/certificateStore.ts` + `lib/certificatePdf.ts` | Issue/revoke. Eligibility only on finalized round with Pass. PDF generation. QR code on PDF (verification metadata, no National ID). |
 | Student portal auth | `lib/studentAuth.ts` + `app/student-portal/actions.ts` | Separate HMAC httpOnly `student_session` cookie. National ID + phone verified against existing registration. Own-identity-only sessions. |
@@ -204,13 +205,13 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 | National ID security | `lib/nationalIdSecurity.ts` | AES-256-GCM encryption of National ID at rest. `encrypt/decrypt/mask/display/canViewFullNationalId/hashNationalId/nationalIdsEqual`. |
 | Student profile tokens | `lib/studentProfileToken.ts` | AES-256-GCM encrypted, expiring `pt_<iv>.<tag>.<ct>` opaque tokens (`server-only`) with optional `viewerEmail` (`sub`) binding so non-admin staff can open `StudentProfileModal` and `/students/[token]` without raw phone or National ID PII ever reaching the browser. Non-admins cannot query by raw phone or National ID. |
 | Modal scroll lock | `lib/scrollLock.ts` | Shared ref-counted `lockBodyScroll()` utility used across `<Dialog>`, `StudentProfileModal`, `CommandPalette`, and `MobileNav` so nested overlays never unlock scrolling prematurely. |
-| Rate limiting | `lib/rateLimit.ts` | `globalThis`-backed in-memory sliding-window limiter (`checkRateLimit`, `getClientIpFromHeaders`) protecting staff login (`lib/auth.ts`), Student Portal login, forgot-password, reset-password, and `/verify`. Proxy forwarding headers are only trusted when `TRUST_PROXY=true`. |
+| Rate limiting | `lib/rateLimit.ts` | `globalThis`-backed in-memory sliding-window limiter (`checkRateLimit`, `effectiveIpLimit`, `getClientIpFromHeaders`) protecting staff login (`lib/auth.ts` `(ip, email)` + IP spray buckets), Student Portal login, forgot-password, reset-password, `/profile` password changes, and `/verify`. Proxy forwarding headers are only trusted when `TRUST_PROXY=true`; optional `TRUST_PROXY_HEADER` selects a trusted edge header (`cf-connecting-ip`, `x-vercel-forwarded-for`, `x-real-ip`), otherwise rightmost `x-forwarded-for` then `x-real-ip`. |
 | Eligibility | `lib/eligibility.ts` | Advisory eligibility policy (college/year/age; `DEFAULT_ELIGIBILITY_POLICY` leaves colleges/years open and returns warnings on `Pass` rather than silently rejecting). Pure + tested. |
 | Quiz bank import | `lib/quizBankImport.ts` | Excel-row parsing + required-field/option validation + shortage summary. Pure + tested. |
 | Exam randomization | `lib/examRandomization.ts` | Seeded per-candidate question/answer randomization. Pure + tested. |
 | Notifications templates | `lib/notifications/templates.ts` | WhatsApp/Email templates for interview/acceptance/rejection/round assignment. |
 | Round policy | `lib/roundPolicy.ts` | Round capacity + status transitions (No-show/Retake/Appeal). Pure + tested. |
-| Exam kiosk | `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` + `lib/screenChange.ts` | Staff-authenticated kiosk (no public URL). Signed HMAC token + server deadline. Submit: verify token → re-hydrate pinned questions → grade → single ExamAttempts write + verdict. Screen-change tracker flags >3 tab/window switches. |
+| Exam kiosk | `app/exam-kiosk/page.tsx` + `lib/examToken.ts` + `lib/examAttemptStore.ts` + `lib/examGrading.ts` + `lib/screenChange.ts` | Standalone public exam route gated solely by signed HMAC token + server deadline (staff launch at `/interviews/exam`). Submit verifies token, re-hydrates pinned questions with matching randomization/marks scaling, grades, and persists a single `ExamAttempts` write + verdict. Screen-change tracker records leave transitions only (500ms debounce) and flags >3 tab/window switches. |
 | Student monitor | `lib/studentCareer.ts` (`buildStudentCareers`) + `app/(dashboard)/students/monitor/` | Staff 360° view across all rounds: one career per unique student (National ID keyed, phone fallback), attendance/grades/status per round, certificate count, course/university/faculty filters, Excel export. All staff roles read-only. |
 
 ## 7. Data Manager sub-tools

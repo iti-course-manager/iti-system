@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,9 +12,31 @@ import { APP_NAME } from "@/lib/constants";
 import { lockBodyScroll } from "@/lib/scrollLock";
 import type { UserRole } from "@/lib/types";
 
+const MOBILE_SCROLL_KEY = "iti:mobile-nav-scroll";
+
 export function MobileNav({ role, name }: { role: UserRole; name?: string | null }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement | null>(null);
+
+  // Keep the drawer where the user left it between opens (it unmounts on close).
+  const navScrollRef = useCallback((el: HTMLElement | null) => {
+    navRef.current = el;
+    if (el) {
+      try {
+        const saved = Number(localStorage.getItem(MOBILE_SCROLL_KEY));
+        if (Number.isFinite(saved) && saved > 0) el.scrollTop = saved;
+      } catch {}
+    }
+  }, []);
+
+  const handleNavScroll = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    try {
+      localStorage.setItem(MOBILE_SCROLL_KEY, String(el.scrollTop));
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +74,7 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
             <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <button
             type="button"
+            data-scrim
             onClick={() => setOpen(false)}
             aria-label="Close navigation menu"
             className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
@@ -78,7 +101,7 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
               </button>
             </div>
 
-            <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-3" aria-label="Navigation menu">
+            <nav ref={navScrollRef} onScroll={handleNavScroll} className="flex-1 space-y-4 overflow-y-auto px-3 py-3" aria-label="Navigation menu">
               {navGroupsForRole(role)
                 .map((group) => ({
                   ...group,

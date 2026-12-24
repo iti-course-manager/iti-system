@@ -44,6 +44,7 @@ const COLLECTIONS: Record<string, string[]> = {
   course_quizzes: ["course"],
   exam_attempts: ["attemptId"],
   certificates: ["certificateId"],
+  course_configs: ["course"],
   sync_metadata: ["key"],
 };
 
@@ -84,12 +85,29 @@ export async function getDb(dbPath?: string): Promise<Loki> {
   if (existsSync(path)) {
     try {
       const serialized = readFileSync(path, "utf-8");
+      // Loki's loadJSON silently accepts valid JSON with the wrong shape
+      // (loads zero collections), so validate the serialized structure
+      // explicitly — anything else goes through the preserve-and-restart path.
+      const parsed: unknown = JSON.parse(serialized);
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        !Array.isArray((parsed as { collections?: unknown }).collections)
+      ) {
+        throw new Error("DB file is not a LokiJS serialized database");
+      }
       db = new Loki(path, { autoload: false, autosave: false });
       db.loadJSON(serialized);
     } catch (error) {
+      const errCode = (error as NodeJS.ErrnoException)?.code;
+      if (errCode === "EBUSY" || errCode === "EPERM" || errCode === "EACCES") {
+        // Transient I/O contention: fail loudly instead of starting empty.
+        throw error;
+      }
       console.error("Failed to load DB file, starting empty in memory:", error);
-      // Preserve the unreadable file instead of letting the next save
-      // overwrite it with an empty database.
+      // Preserve ANY unreadable file (bad JSON, valid JSON with the wrong
+      // shape, etc.) instead of letting the next save overwrite it with an
+      // empty database.
       try {
         renameSync(path, `${path}.corrupt-${Date.now()}`);
       } catch (renameError) {
@@ -313,4 +331,156 @@ export async function deleteInterviewAssignmentInDb(id: string): Promise<void> {
   const col = await getCollection("interview_assignments");
   col.findAndRemove({ id } as never);
   await saveDb();
+}
+
+// ========================================================================
+// Registration + round-table rows (DB-primary since the Sheets flip)
+// ========================================================================
+
+export type DbSheetData = {
+  headers: string[];
+  /** Data rows only (header excluded); sheet row = index + 2. */
+  rows: string[][];
+};
+
+function cloneRows(rows: string[][]): string[][] {
+  return rows.map((r) => r.map((c) => String(c ?? "")));
+}
+
+async function upsertSyncMeta(key: string, patch: Record<string, unknown>): Promise<void> {
+  const col = await getCollection("sync_metadata");
+  const existing = col.findOne({ key } as never) as Record<string, unknown> | null;
+  const doc = { ...(existing ?? {}), ...patch, key, updatedAt: new Date().toISOString() };
+  if (existing) col.update(doc as never);
+  else col.insert(doc as never);
+}
+
+async function getSyncMeta(key: string): Promise<Record<string, unknown> | null> {
+  const col = await getCollection("sync_metadata");
+  return (col.findOne({ key } as never) as Record<string, unknown> | null) ?? null;
+}
+
+/** Registration rows from DB (null when never synced). */
+export async function getDbRegistration(): Promise<DbSheetData | null> {
+  const meta = await getSyncMeta("registration");
+  if (!meta) return null;
+  const col = await getCollection("applicants");
+  const docs = (col.find() as { rowNumber?: number; cells?: string[] }[]).sort(
+    (a, b) => (a.rowNumber ?? 0) - (b.rowNumber ?? 0),
+  );
+  return {
+    headers: Array.isArray(meta.headers) ? (meta.headers as string[]) : [],
+    rows: docs.map((d) => cloneRows([d.cells ?? []])[0]!),
+  };
+}
+
+/** Persist registration rows (data rows, header excluded) + headers when given. */
+export async function saveDbRegistration(
+  headers: string[] | null,
+  rows: string[][],
+  persist = true,
+): Promise<void> {
+  const col = await getCollection("applicants");
+  const keep = new Set<number>();
+  rows.forEach((cells, i) => {
+    const rowNumber = i + 2;
+    keep.add(rowNumber);
+    const doc = { rowNumber, cells: cloneRows([cells])[0]! };
+    const existing = col.findOne({ rowNumber } as never);
+    if (existing) col.update({ ...existing, ...doc } as never);
+    else col.insert(doc as never);
+  });
+  for (const d of col.find() as { rowNumber?: number }[]) {
+    if (d.rowNumber !== undefined && !keep.has(d.rowNumber)) {
+      col.findAndRemove({ rowNumber: d.rowNumber } as never);
+    }
+  }
+  await upsertSyncMeta("registration", headers ? { headers: [...headers] } : {});
+  if (persist) await saveDb();
+}
+
+function enrollmentId(round: string, rowNumber: number): string {
+  return `${round} ${rowNumber}`;
+}
+
+/** Round-table data (header + rows) from DB (null when never synced). */
+export async function getDbRound(round: string): Promise<DbSheetData | null> {
+  const meta = await getSyncMeta(`round:${round}`);
+  if (!meta) return null;
+  const col = await getCollection("enrollments");
+  const docs = (col.find() as { id?: string; rowNumber?: number; cells?: string[] }[])
+    .filter((d) => String(d.id ?? "").startsWith(`${round} `))
+    .sort((a, b) => (a.rowNumber ?? 0) - (b.rowNumber ?? 0));
+  return {
+    headers: Array.isArray(meta.headers) ? (meta.headers as string[]) : [],
+    rows: docs.map((d) => cloneRows([d.cells ?? []])[0]!),
+  };
+}
+
+/** Persist a full round tab (header row + data rows) and prune stale rows. */
+export async function saveDbRound(
+  round: string,
+  allRows: string[][],
+  persist = true,
+): Promise<void> {
+  const col = await getCollection("enrollments");
+  const headers = allRows[0] ? [...allRows[0]] : [];
+  const dataRows = allRows.slice(1);
+  const keep = new Set<string>();
+  dataRows.forEach((cells, i) => {
+    const rowNumber = i + 2;
+    const id = enrollmentId(round, rowNumber);
+    keep.add(id);
+    const doc = { id, round, rowNumber, cells: cloneRows([cells])[0]! };
+    const existing = col.findOne({ id } as never);
+    if (existing) col.update({ ...existing, ...doc } as never);
+    else col.insert(doc as never);
+  });
+  for (const d of col.find() as { id?: string }[]) {
+    if (String(d.id ?? "").startsWith(`${round} `) && d.id && !keep.has(d.id)) {
+      col.findAndRemove({ id: d.id } as never);
+    }
+  }
+  await upsertSyncMeta(`round:${round}`, { headers });
+  if (persist) await saveDb();
+}
+
+/** Remove a round's rows + metadata from the DB. */
+export async function deleteDbRound(round: string): Promise<void> {
+  const col = await getCollection("enrollments");
+  for (const d of col.find() as { id?: string }[]) {
+    if (String(d.id ?? "").startsWith(`${round} `) && d.id) {
+      col.findAndRemove({ id: d.id } as never);
+    }
+  }
+  const meta = await getCollection("sync_metadata");
+  meta.findAndRemove({ key: `round:${round}` } as never);
+  await saveDb();
+}
+
+/** Round names known to the DB (synced at least once). */
+export async function listDbRounds(): Promise<string[]> {
+  const col = await getCollection("sync_metadata");
+  return (col.find() as { key?: string }[])
+    .map((d) => String(d.key ?? ""))
+    .filter((k) => k.startsWith("round:"))
+    .map((k) => k.slice("round:".length));
+}
+
+/** Headers-only update for registration metadata (never touches applicant rows). */
+export async function saveDbRegistrationHeaders(headers: string[], persist = true): Promise<void> {
+  await upsertSyncMeta("registration", { headers: [...headers] });
+  if (persist) await saveDb();
+}
+
+/** Upsert a course config doc into the DB (course_configs collection). */
+export async function upsertCourseConfigInDb(
+  config: Record<string, unknown>,
+  persist = true,
+): Promise<void> {
+  const col = await getCollection("course_configs");
+  const existing = col.findOne({ course: config.course } as never);
+  if (existing) col.update({ ...existing, ...config } as never);
+  else col.insert(config as never);
+  if (persist) await saveDb();
 }

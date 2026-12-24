@@ -22,11 +22,41 @@ export function invalidateUsersCache(): void {
   usersCache = null;
 }
 
+/**
+ * Bypasses usersCache and reads the live SystemUsers tab so callers about to
+ * write to a specific row never target a stale rowIndex after concurrent adds/deletes.
+ */
+export async function findLiveSystemUserRow(
+  email: string,
+): Promise<{ user: SystemUser; sheetRow: number } | null> {
+  const target = email.toLowerCase().trim();
+  if (!target) return null;
+  const users = await fetchSystemUsers(true);
+  const user = users.find((u) => u.email === target);
+  if (!user) return null;
+  return { user, sheetRow: user.rowIndex + 1 };
+}
+
+export async function getLiveSystemUsers(): Promise<SystemUser[]> {
+  return fetchSystemUsers(true);
+}
+
 export const getSystemUsers = cache(async (): Promise<SystemUser[]> => {
   if (usersCache && Date.now() - usersCache.ts < usersCacheTtlMs) return usersCache.data;
+  // DB-primary: serve the users collection when populated; fall back to the
+  // Sheets SystemUsers tab only on an empty DB (first run / after restore),
+  // then populate the DB from what Sheets returned.
+  const fromDb = await getSystemUsersFromDb().catch(() => [] as SystemUser[]);
+  if (fromDb.length > 0) {
+    usersCache = { data: fromDb, ts: Date.now() };
+    return fromDb;
+  }
   const users = await fetchSystemUsers();
   if (users.length > 0) {
     usersCache = { data: users, ts: Date.now() };
+    void migrateUsersFromSheetsToDb().catch((e) =>
+      console.error("Failed to populate users DB from Sheets:", e),
+    );
   }
   return users;
 });
@@ -200,6 +230,16 @@ export async function getSystemUsersFromDb(): Promise<SystemUser[]> {
     const db = await getDb();
     const col = db.getCollection("users");
     const docs = col.find() as Record<string, unknown>[];
+    // DB-primary ordering: explicit reorder sets rowIndex; migrated rows keep
+    // sheet order. Users without an order (rowIndex -1) sort last by email.
+    docs.sort((a, b) => {
+      const ra = Number(a.rowIndex ?? -1);
+      const rb = Number(b.rowIndex ?? -1);
+      const ka = ra >= 1 ? ra : Number.MAX_SAFE_INTEGER;
+      const kb = rb >= 1 ? rb : Number.MAX_SAFE_INTEGER;
+      if (ka !== kb) return ka - kb;
+      return String(a.email || "").localeCompare(String(b.email || ""));
+    });
     return docs.map(dbUserToSystemUser);
   } catch (error) {
     console.error("Error getting system users from DB:", error);
@@ -246,7 +286,8 @@ export async function upsertSystemUserInDb(user: SystemUser): Promise<void> {
       theme: user.theme,
       animationsEnabled: user.animationsEnabled,
       accentColor: user.accentColor,
-      rowIndex: -1,
+      // Preserve DB ordering on updates; only explicit reorder/migration sets it.
+      rowIndex: existing ? Number((existing as Record<string, unknown>).rowIndex ?? -1) : -1,
     };
     if (existing) {
       col.update({ ...existing, ...doc });
@@ -309,5 +350,20 @@ export async function migrateUsersFromSheetsToDb(): Promise<number> {
   }
   await saveDb();
   return count;
+}
+
+/**
+ * Persist a manual user order in the DB (rowIndex = display position).
+ * The Sheets backup is rewritten by the caller (best-effort).
+ */
+export async function reorderSystemUsersInDb(orderedEmails: string[]): Promise<void> {
+  const db = await getDb();
+  const col = await db.getCollection("users");
+  orderedEmails.forEach((rawEmail, i) => {
+    const email = String(rawEmail || "").toLowerCase().trim();
+    const existing = col.findOne({ email } as never) as Record<string, unknown> | null;
+    if (existing) col.update({ ...existing, rowIndex: i + 1 });
+  });
+  await saveDb();
 }
 

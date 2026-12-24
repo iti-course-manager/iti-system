@@ -394,11 +394,11 @@ body.disable-animations *::after {
   [data-theme="light"] [class~="placeholder:text-zinc-700"]::placeholder {
     color: #64748b;
   }
-  [data-theme="light"] [class~="bg-black/20"]:not(:checked),
-  [data-theme="light"] [class~="bg-black/30"]:not(:checked),
-  [data-theme="light"] [class~="bg-black/40"]:not(:checked),
-  [data-theme="light"] [class~="bg-black/50"]:not(:checked),
-  [data-theme="light"] [class~="bg-black/60"]:not(:checked) {
+  [data-theme="light"] [class~="bg-black/20"]:not(:checked):not([data-scrim]),
+  [data-theme="light"] [class~="bg-black/30"]:not(:checked):not([data-scrim]),
+  [data-theme="light"] [class~="bg-black/40"]:not(:checked):not([data-scrim]),
+  [data-theme="light"] [class~="bg-black/50"]:not(:checked):not([data-scrim]),
+  [data-theme="light"] [class~="bg-black/60"]:not(:checked):not([data-scrim]) {
     background-color: var(--panel-2);
   }
   [data-theme="light"] [class~="bg-rose-950/20"],
@@ -567,6 +567,10 @@ body.disable-animations *::after {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.btn-blood:focus-visible {
+  outline: 2px solid var(--theme-accent, #e30613);
+  outline-offset: 2px;
+}
 
 .btn-ghost,
 .btn-ghost-dark {
@@ -597,6 +601,11 @@ body.disable-animations *::after {
 .btn-ghost-dark:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.btn-ghost:focus-visible,
+.btn-ghost-dark:focus-visible {
+  outline: 2px solid var(--theme-accent, #e30613);
+  outline-offset: 2px;
 }
 
 .glow-focus:focus,

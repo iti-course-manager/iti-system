@@ -9,13 +9,44 @@
  * These are used by the admin sync page and the 2:00 AM cron job.
  */
 
-import { migrateUsersFromSheetsToDb } from "@/lib/users";
-import { getInterviewAssignmentsFromSheets } from "@/lib/interviewAssignments";
+import { migrateUsersFromSheetsToDb, getSystemUsersFromDb } from "@/lib/users";
+import { getInterviewAssignmentsFromSheets, getInterviewAssignmentsFromDb } from "@/lib/interviewAssignments";
 import { fetchAllRoundSettings } from "@/lib/roundSettingsStore";
-import { fetchCourseQuizzes } from "@/lib/courseQuizStore";
-import { fetchExamAttempts } from "@/lib/examAttemptStore";
-import { fetchAllCertificates } from "@/lib/certificateStore";
-import { fetchActivity } from "@/lib/activityLogStore";
+import { fetchCourseQuizzes, getAllCourseQuizzesFromDb } from "@/lib/courseQuizStore";
+import { fetchExamAttempts, getAllExamAttemptsFromDb } from "@/lib/examAttemptStore";
+import { fetchAllCertificates, getAllCertificatesFromDb } from "@/lib/certificateStore";
+import { fetchActivity, getAllActivityFromDb } from "@/lib/activityLogStore";
+import { fetchFinalizedRounds } from "@/lib/finalizedRounds";
+import { fetchAllCourseConfigs } from "@/lib/courseConfigStore";
+import {
+  getQuizDefinitions,
+  getQuizQuestions,
+  getQuizSections,
+  getQuizVariants,
+  invalidateQuizBankCache,
+} from "@/lib/quizBankStore";
+import {
+  fetchSheetRowsDirect,
+  filterRoundTabs,
+  getAuthClient,
+  getColumnLetter,
+  getMainSheetTabs,
+  getSettingsSpreadsheetId,
+  syncSheetTabToDb,
+} from "@/lib/googleSheets";
+import { asSheetText } from "@/lib/validators";
+import { encryptNationalId, isEncryptedNationalId } from "@/lib/nationalIdSecurity";
+import { appearanceCells } from "@/lib/appearance";
+import { serializeCertificate } from "@/lib/certificates";
+import { ACTIVITY_HEADERS, serializeActivityEntry } from "@/lib/activityLog";
+import { buildExamAttemptRow } from "@/lib/examAttempts";
+import {
+  EXAM_ATTEMPT_HEADERS,
+  QUIZ_DEFINITION_HEADERS,
+  QUIZ_QUESTION_HEADERS,
+  QUIZ_SECTION_HEADERS,
+  QUIZ_VARIANT_HEADERS,
+} from "@/lib/quizBank";
 import {
   saveDb,
   getCollection,
@@ -25,12 +56,32 @@ import {
   upsertExamAttemptInDb,
   upsertCertificateInDb,
   upsertActivityLogInDb,
+  upsertCourseConfigInDb,
+  getDbRegistration,
+  getDbRound,
+  listDbRounds,
+  saveDbRegistration,
+  saveDbRound,
 } from "@/lib/db";
 
 export type MigrationSummary = Record<
   string,
   { migrated: number; error?: string }
 >;
+
+/**
+ * Refresh DB copies of the given MAIN-spreadsheet tabs from Sheets
+ * (best-effort per tab). Called by the write queue after queued writes land.
+ */
+export async function refreshTabsInDb(tabs: string[]): Promise<void> {
+  for (const tab of tabs) {
+    try {
+      await syncSheetTabToDb(tab);
+    } catch (error) {
+      console.error(`Failed to refresh DB copy of tab "${tab}":`, error);
+    }
+  }
+}
 
 /**
  * Copy all data from Google Sheets tabs into the DB collections.
@@ -211,22 +262,501 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     };
   }
 
+  // Registration (Form_Responses_1) — direct Sheets fetch into applicants.
+  try {
+    const mainId = process.env.MAIN_SPREADSHEET_ID;
+    if (!mainId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    const headers = (await fetchSheetRowsDirect(mainId, `'Form_Responses_1'!A1:ZZ1`))[0] ?? [];
+    const rows = await fetchSheetRowsDirect(mainId, `'Form_Responses_1'!A2:ZZ`);
+    await saveDbRegistration(headers, rows, false);
+    summary.applicants = { migrated: rows.length };
+  } catch (error: unknown) {
+    summary.applicants = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  // Round tabs — direct Sheets fetch into enrollments.
+  try {
+    const mainId = process.env.MAIN_SPREADSHEET_ID;
+    if (!mainId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    const rounds = filterRoundTabs(await getMainSheetTabs());
+    let count = 0;
+    for (const round of rounds) {
+      try {
+        const rows = await fetchSheetRowsDirect(mainId, `'${round}'!A:ZZ`);
+        if (rows.length > 0) {
+          await saveDbRound(round, rows, false);
+          count += rows.length - 1;
+        }
+      } catch (error) {
+        console.error(`Failed to pull round "${round}" into DB:`, error);
+      }
+    }
+    summary.enrollments = { migrated: count };
+  } catch (error: unknown) {
+    summary.enrollments = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  // Finalized rounds.
+  try {
+    const rows = await fetchFinalizedRounds();
+    const col = await getCollection("finalized_rounds");
+    const keep = new Set(rows.map((r) => r.round));
+    for (const r of rows) {
+      const doc = {
+        round: r.round,
+        finalizedAt: r.finalizedAt,
+        finalizedBy: r.finalizedBy,
+        weightsJSON: r.weights ? JSON.stringify(r.weights) : "",
+        rowNumber: r.rowNumber,
+      };
+      const existing = col.findOne({ round: r.round } as never);
+      if (existing) col.update({ ...existing, ...doc } as never);
+      else col.insert(doc as never);
+    }
+    for (const d of col.find() as { round?: string }[]) {
+      if (d.round && !keep.has(d.round)) col.findAndRemove({ round: d.round } as never);
+    }
+    summary.finalized_rounds = { migrated: rows.length };
+  } catch (error: unknown) {
+    summary.finalized_rounds = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  // Course configs.
+  try {
+    const all = await fetchAllCourseConfigs();
+    const col = await getCollection("course_configs");
+    const keep = new Set(all.keys());
+    for (const cfg of all.values()) {
+      await upsertCourseConfigInDb(cfg as unknown as Record<string, unknown>, false);
+    }
+    for (const d of col.find() as { course?: string }[]) {
+      if (d.course && !keep.has(d.course)) col.findAndRemove({ course: d.course } as never);
+    }
+    summary.course_configs = { migrated: all.size };
+  } catch (error: unknown) {
+    summary.course_configs = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  // Quiz bank — force a Sheets load through the store (which populates DB).
+  try {
+    invalidateQuizBankCache();
+    const [defs, secs, qs, vars] = await Promise.all([
+      getQuizDefinitions(),
+      getQuizSections(),
+      getQuizQuestions(),
+      getQuizVariants(),
+    ]);
+    summary.quiz_definitions = { migrated: defs.length };
+    summary.quiz_sections = { migrated: secs.length };
+    summary.quiz_questions = { migrated: qs.length };
+    summary.quiz_variants = { migrated: vars.length };
+  } catch (error: unknown) {
+    summary.quiz_bank = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
   await saveDb();
   return summary;
 }
 
 /**
- * Bulk DB→Sheets overwrite is intentionally disabled: all live mutations
- * persist directly to Google Sheets, so blind overwrites would risk
- * clobbering concurrent sheet edits. Use `migrateAllFromSheetsToDb()` to
- * refresh the local mirror from Google Sheets.
+ * Overwrite one Sheets tab with DB rows (header row + data rows).
+ * The existing header row is preserved when present (positional parsers only
+ * care about columns). Stale tail rows/columns are cleared best-effort.
+ * Returns the number of data rows written.
+ */
+async function overwriteSheetTab(
+  sheets: Awaited<ReturnType<typeof getAuthClient>>,
+  spreadsheetId: string,
+  title: string,
+  header: string[],
+  dataRows: (string | number | boolean)[][],
+): Promise<number> {
+  // Ensure the tab exists (backup of a DB-only round creates its tab).
+  try {
+    await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${title}'!A1` });
+  } catch (error: unknown) {
+    const err = error as { code?: number; message?: string };
+    if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
+      try {
+        await sheets.spreadsheets.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            requests: [
+              {
+                addSheet: {
+                  properties: { title, gridProperties: { frozenRowCount: 1 } },
+                },
+              },
+            ],
+          },
+        });
+      } catch (addError) {
+        const msg = addError instanceof Error ? addError.message : String(addError);
+        if (!msg.toLowerCase().includes("already exists")) throw addError;
+      }
+    } else {
+      throw error;
+    }
+  }
+
+  let headerRow = header;
+  try {
+    const existing = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'${title}'!A1:ZZ1`,
+      valueRenderOption: "FORMATTED_VALUE",
+    });
+    const first = (existing.data.values?.[0] as string[] | undefined) ?? [];
+    if (first.some((c) => String(c ?? "").trim() !== "")) headerRow = first;
+  } catch {
+    /* keep provided header */
+  }
+
+  const body = dataRows.map((row) => row.map((c) => asSheetText(String(c ?? ""))));
+  const allRows: string[][] = [
+    headerRow.map((c) => asSheetText(String(c ?? ""))),
+    ...body,
+  ];
+  const colCount = Math.max(1, ...allRows.map((r) => r.length));
+  const lastCol = getColumnLetter(colCount - 1);
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${title}'!A1:${lastCol}${allRows.length}`,
+    valueInputOption: "RAW",
+    requestBody: { values: allRows },
+  });
+
+  // Clear stale tail (best-effort): rows below the new content, then columns
+  // beyond the new width.
+  try {
+    await sheets.spreadsheets.values.clear({
+      spreadsheetId,
+      range: `'${title}'!A${allRows.length + 1}:ZZ10000`,
+    });
+  } catch {
+    /* best-effort */
+  }
+  try {
+    if (colCount < 702) {
+      const nextCol = getColumnLetter(colCount);
+      await sheets.spreadsheets.values.clear({
+        spreadsheetId,
+        range: `'${title}'!${nextCol}1:ZZ${allRows.length}`,
+      });
+    }
+  } catch {
+    /* best-effort */
+  }
+  return dataRows.length;
+}
+
+/**
+ * Push the DB (primary store) to Google Sheets as backup. Overwrites each
+ * Sheets tab with the DB contents; empty collections are skipped so a Push
+ * can never wipe a backup with an unpopulated mirror.
  */
 export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
-  return {
-    db_to_sheets: {
-      migrated: 0,
-      error:
-        "Direct DB→Sheets bulk overwrite is disabled because all live writes persist directly to Google Sheets. Use Pull (Sheets→DB) to refresh the local mirror.",
-    },
+  const summary: MigrationSummary = {};
+  const sheets = await getAuthClient();
+  const settingsId = getSettingsSpreadsheetId();
+  const mainId = process.env.MAIN_SPREADSHEET_ID;
+
+  const section = async (key: string, run: () => Promise<number>): Promise<void> => {
+    try {
+      summary[key] = { migrated: await run() };
+    } catch (error: unknown) {
+      summary[key] = {
+        migrated: 0,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
   };
+
+  await section("users", async () => {
+    const users = await getSystemUsersFromDb();
+    if (users.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "SystemUsers",
+      ["Email", "Password", "Role", "AssignedRounds", "ResetToken", "TokenExpiry", "Name", "Phone", "NationalId", "Avatar", "Theme", "AnimationsEnabled", "AccentColor"],
+      users.map((u) => [
+        u.email,
+        u.passwordHash,
+        u.role,
+        (u.assignedRounds || []).join(","),
+        u.resetToken || "",
+        u.tokenExpiry || "",
+        u.name,
+        u.phone,
+        u.nationalId ? (isEncryptedNationalId(u.nationalId) ? u.nationalId : encryptNationalId(u.nationalId)) : "",
+        u.avatar || "",
+        ...appearanceCells({ theme: u.theme, animationsEnabled: u.animationsEnabled, accentColor: u.accentColor }),
+      ]),
+    );
+  });
+
+  await section("interview_assignments", async () => {
+    const rows = await getInterviewAssignmentsFromDb();
+    if (rows.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "InterviewAssignments",
+      ["Id", "Course", "StartDate", "EndDate", "University", "Faculty", "Instructors", "CreatedBy", "CreatedAt"],
+      rows.map((r) => [
+        r.id,
+        r.course,
+        r.startDate,
+        r.endDate,
+        r.university,
+        r.faculty,
+        r.instructors.join(", "),
+        r.createdBy,
+        r.createdAt,
+      ]),
+    );
+  });
+
+  await section("round_settings", async () => {
+    const col = await getCollection("round_settings");
+    const docs = col.find() as Record<string, unknown>[];
+    if (docs.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "RoundSettings",
+      ["Round", "UpdatedAt", "UpdatedBy", "SettingsJSON"],
+      docs.map((d) => [
+        String(d.round || ""),
+        String(d.updatedAt || ""),
+        String(d.updatedBy || ""),
+        String(d.settingsJSON || ""),
+      ]),
+    );
+  });
+
+  await section("course_quizzes", async () => {
+    const all = await getAllCourseQuizzesFromDb();
+    if (all.size === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "CourseQuizzes",
+      ["Course", "QuizId", "QuestionIdsJSON", "CategoryWeightsJSON", "PassMarkOverride", "DurationOverride", "Active", "CreatedAt", "UpdatedAt"],
+      [...all.values()].map((q) => [
+        q.course,
+        q.quizId,
+        JSON.stringify(q.questionIds.map((id) => ({ questionId: id }))),
+        q.categoryWeights ? JSON.stringify(q.categoryWeights) : "",
+        q.passMarkOverride ?? "",
+        q.durationOverride ?? "",
+        String(q.active),
+        q.createdAt,
+        q.updatedAt,
+      ]),
+    );
+  });
+
+  await section("exam_attempts", async () => {
+    const attempts = await getAllExamAttemptsFromDb();
+    if (attempts.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "ExamAttempts",
+      EXAM_ATTEMPT_HEADERS,
+      attempts.map((a) => buildExamAttemptRow(a)),
+    );
+  });
+
+  await section("certificates", async () => {
+    const certs = await getAllCertificatesFromDb();
+    if (certs.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "Certificates",
+      ["CertificateId", "NationalId", "StudentName", "Course", "Round", "Total", "Result", "IssuedAt", "IssuedBy", "Status", "TemplateVersion"],
+      certs.map((c) => serializeCertificate(c)),
+    );
+  });
+
+  await section("finalized_rounds", async () => {
+    const col = await getCollection("finalized_rounds");
+    const docs = col.find() as Record<string, unknown>[];
+    if (docs.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "FinalizedRounds",
+      ["Round", "FinalizedAt", "FinalizedBy", "WeightsJSON"],
+      docs.map((d) => [
+        String(d.round || ""),
+        String(d.finalizedAt || ""),
+        String(d.finalizedBy || ""),
+        String(d.weightsJSON || ""),
+      ]),
+    );
+  });
+
+  await section("course_configs", async () => {
+    const col = await getCollection("course_configs");
+    const docs = col.find() as Record<string, unknown>[];
+    if (docs.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "Courses",
+      ["Course", "DisplayName", "InterviewRequired", "Active", "CreatedAt", "UpdatedAt"],
+      docs.map((d) => [
+        String(d.course || ""),
+        String(d.displayName || d.course || ""),
+        String(d.interviewRequired === true),
+        String(d.active !== false),
+        String(d.createdAt || ""),
+        String(d.updatedAt || ""),
+      ]),
+    );
+  });
+
+  await section("activity_log", async () => {
+    const entries = await getAllActivityFromDb();
+    if (entries.length === 0) return 0;
+    const chronological = [...entries].reverse();
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "ActivityLog",
+      ACTIVITY_HEADERS,
+      chronological.map((e) => serializeActivityEntry(e)),
+    );
+  });
+
+  await section("quiz_definitions", async () => {
+    const defs = await getQuizDefinitions();
+    if (defs.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "QuizDefinitions",
+      QUIZ_DEFINITION_HEADERS,
+      defs.map((q) => [
+        q.quizId,
+        q.title,
+        q.description,
+        q.durationMinutes,
+        q.totalMarks,
+        q.passMark,
+        String(q.randomize),
+        JSON.stringify(q.categories),
+        q.version,
+        q.status,
+        q.createdBy,
+        q.createdAt,
+        q.updatedAt,
+      ]),
+    );
+  });
+
+  await section("quiz_sections", async () => {
+    const secs = await getQuizSections();
+    if (secs.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "QuizSections",
+      QUIZ_SECTION_HEADERS,
+      secs.map((s) => [s.sectionId, s.quizId, s.sectionLabel, s.type, s.weight, s.questionCount, s.order]),
+    );
+  });
+
+  await section("quiz_questions", async () => {
+    const qs = await getQuizQuestions();
+    if (qs.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "QuizQuestions",
+      QUIZ_QUESTION_HEADERS,
+      qs.map((q) => [
+        q.questionId,
+        q.courseId,
+        q.sectionId,
+        q.type,
+        q.category,
+        q.text,
+        JSON.stringify(q.options),
+        JSON.stringify(q.blanks),
+        q.correctOptionIndex >= 0 ? q.correctOptionIndex : "",
+        q.expectedAnswer,
+        q.points,
+        String(q.active),
+        q.createdAt,
+        q.updatedAt,
+      ]),
+    );
+  });
+
+  await section("quiz_variants", async () => {
+    const vars = await getQuizVariants();
+    if (vars.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "QuizVariants",
+      QUIZ_VARIANT_HEADERS,
+      vars.map((v) => [
+        v.variantId,
+        v.quizId,
+        v.variantLabel,
+        JSON.stringify(
+          v.questionIds.map((id) =>
+            v.pointsOverrides[id] !== undefined
+              ? { questionId: id, pointsOverride: v.pointsOverrides[id] }
+              : { questionId: id },
+          ),
+        ),
+        String(v.isActive),
+        v.createdAt,
+        v.updatedAt,
+      ]),
+    );
+  });
+
+  if (mainId) {
+    await section("applicants", async () => {
+      const reg = await getDbRegistration();
+      if (!reg || reg.rows.length === 0) return 0;
+      return overwriteSheetTab(sheets, mainId, "Form_Responses_1", reg.headers, reg.rows);
+    });
+
+    await section("enrollments", async () => {
+      const rounds = await listDbRounds();
+      let total = 0;
+      for (const round of rounds) {
+        const data = await getDbRound(round);
+        if (!data || data.rows.length === 0) continue;
+        total += await overwriteSheetTab(sheets, mainId, round, data.headers, data.rows);
+      }
+      return total;
+    });
+  }
+
+  return summary;
 }

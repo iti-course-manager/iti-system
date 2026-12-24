@@ -2,9 +2,9 @@
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
-import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { findLiveSystemUserRow, getSystemUsers, upsertSystemUserInDb, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
-import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { revalidateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 
@@ -19,7 +19,7 @@ export async function resetPasswordAction(token: string, newPasswordPlain: strin
   try {
     const reqHeaders = await headers();
     const ip = getClientIpFromHeaders(reqHeaders);
-    const limit = checkRateLimit(`reset-pw:ip:${ip}`, 10, 15 * 60_000);
+    const limit = checkRateLimit(`reset-pw:ip:${ip}`, effectiveIpLimit(ip, 10), 15 * 60_000);
     if (!limit.allowed) {
       return { success: false, error: "Too many reset attempts. Please try again later." };
     }
@@ -50,32 +50,39 @@ export async function resetPasswordAction(token: string, newPasswordPlain: strin
     
     // Hash new password
     const hashedPassword = await bcrypt.hash(newPasswordPlain, 10);
-    
-    // Update spreadsheet atomically: password in col B, clear token in col E and expiry in col F
-    const spreadsheetId = getSettingsSpreadsheetId();
-    
-    const sheets = await getAuthClient();
-    const rowToUpdate = user.rowIndex + 1; // +1 for 1-based indexing
-    
-    await sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId,
-      requestBody: {
-        valueInputOption: "RAW",
-        data: [
-          {
-            range: `'SystemUsers'!B${rowToUpdate}:B${rowToUpdate}`,
-            values: [[hashedPassword]],
-          },
-          {
-            range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
-            values: [["", ""]],
-          },
-        ],
-      },
-    });
-    
+
+    // DB first (primary): new hash + clear token/expiry.
+    await upsertSystemUserInDb({ ...user, passwordHash: hashedPassword, resetToken: "", tokenExpiry: "" });
     invalidateUsersCache();
     revalidateTag("users", { expire: 0 });
+
+    // Sheets backup, best-effort (target the live sheet row when known).
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const sheets = await getAuthClient();
+      const liveRow = await findLiveSystemUserRow(user.email).catch(() => null);
+      const rowToUpdate = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
+      if (rowToUpdate >= 2) {
+        await sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            valueInputOption: "RAW",
+            data: [
+              {
+                range: `'SystemUsers'!B${rowToUpdate}:B${rowToUpdate}`,
+                values: [[hashedPassword]],
+              },
+              {
+                range: `'SystemUsers'!E${rowToUpdate}:F${rowToUpdate}`,
+                values: [["", ""]],
+              },
+            ],
+          },
+        });
+      }
+    } catch (error: unknown) {
+      console.error("Failed to back up password reset to Sheets (saved in DB):", error);
+    }
 
     return { success: true };
   } catch (error: unknown) {

@@ -80,12 +80,26 @@ export function buildPivot(cells: PivotCell[], agg: ReportAgg): ReportRow[] {
       case "average":
         value = nums.length > 0 ? nums.reduce((a, b) => a + b, 0) / nums.length : NaN;
         break;
-      case "min":
-        value = nums.length > 0 ? Math.min(...nums) : NaN;
+      case "min": {
+        if (nums.length === 0) {
+          value = NaN;
+        } else {
+          let m = nums[0];
+          for (let i = 1; i < nums.length; i++) if (nums[i] < m) m = nums[i];
+          value = m;
+        }
         break;
-      case "max":
-        value = nums.length > 0 ? Math.max(...nums) : NaN;
+      }
+      case "max": {
+        if (nums.length === 0) {
+          value = NaN;
+        } else {
+          let m = nums[0];
+          for (let i = 1; i < nums.length; i++) if (nums[i] > m) m = nums[i];
+          value = m;
+        }
         break;
+      }
     }
     return { group, value, count };
   });

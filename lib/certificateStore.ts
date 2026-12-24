@@ -10,7 +10,7 @@ import {
   getSettingsSpreadsheetId,
   invalidateTabsCache,
 } from "@/lib/googleSheets";
-import { getCollection, upsertCertificateInDb } from "@/lib/db";
+import { getCollection, upsertCertificateInDb, saveDb } from "@/lib/db";
 import { asSheetText } from "@/lib/validators";
 import {
   CERTIFICATES_TAB,
@@ -123,16 +123,26 @@ export async function getAllCertificatesFromDb(): Promise<Certificate[]> {
 
 async function getAllCertificatesCached(): Promise<Certificate[]> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  // Sheets is authoritative (dual-written on every issue/revoke); fall back to DB only if Sheets is empty.
-  const data = await fetchAllCertificates();
-  if (data.length > 0) {
-    cacheBox = { data, ts: Date.now() };
-    return data;
-  }
+  // DB-primary (dual-written on every issue/revoke); fall back to Sheets only
+  // when the DB is empty, then populate the DB from what Sheets returned.
   const fromDb = await getAllCertificatesFromDb();
   if (fromDb.length > 0) {
     cacheBox = { data: fromDb, ts: Date.now() };
     return fromDb;
+  }
+  const data = await fetchAllCertificates();
+  if (data.length > 0) {
+    void (async () => {
+      try {
+        for (const cert of data) {
+          await upsertCertificateInDb(cert as unknown as Record<string, unknown>, false);
+        }
+        await saveDb();
+      } catch (e) {
+        console.error("Failed to populate certificates DB from Sheets:", e);
+      }
+    })();
+    cacheBox = { data, ts: Date.now() };
   }
   return data;
 }
@@ -222,18 +232,22 @@ export async function issueCertificate(
     templateVersion: "1",
   };
 
-  const spreadsheetId = getSettingsSpreadsheetId();
+  // DB first (primary), Sheets backup best-effort.
   try {
-    await readCertificateRows(spreadsheetId); // ensures the tab exists
-    await addSheetRow(CERTIFICATES_TAB, serializeCertificate(certificate), spreadsheetId);
+    await upsertCertificateInDb(certificate as unknown as Record<string, unknown>);
   } catch (error) {
-    console.error("Error issuing certificate:", error);
+    console.error("Error issuing certificate in DB:", error);
     return { success: false, error: "Failed to write the certificate." };
   }
   invalidateCertificateCache();
 
-  // Also write to DB (source of truth).
-  await upsertCertificateInDb(certificate);
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    await readCertificateRows(spreadsheetId); // ensures the tab exists
+    await addSheetRow(CERTIFICATES_TAB, serializeCertificate(certificate), spreadsheetId);
+  } catch (error) {
+    console.error("Failed to back up certificate to Sheets (saved in DB):", error);
+  }
 
   return { success: true, certificate };
 }
@@ -246,56 +260,44 @@ export async function revokeCertificate(
   const targetId = certificateId.trim();
   if (!targetId) return { success: false, error: "Missing certificate id." };
 
-  const spreadsheetId = getSettingsSpreadsheetId();
-  let rows: string[][];
-  try {
-    rows = await readCertificateRows(spreadsheetId);
-  } catch (error) {
-    console.error("Error reading certificates for revocation:", error);
-    return { success: false, error: "Failed to load certificates." };
-  }
-
-  const rowIdx = rows.findIndex((row, idx) => idx >= 1 && String(row[0] || "").trim() === targetId);
-  if (rowIdx === -1) return { success: false, error: "Certificate not found." };
-  const current = rows[rowIdx] ?? [];
-  if (String(current[9] || "").trim().toLowerCase() === "revoked") {
+  const all = await getAllCertificatesCached();
+  const currentCert = all.find((c) => c.certificateId === targetId);
+  if (!currentCert) return { success: false, error: "Certificate not found." };
+  if (String(currentCert.status || "").trim().toLowerCase() === "revoked") {
     return { success: true };
   }
 
   // Keep a revoker audit trail in the IssuedBy column? No — preserve the
   // original issuer; revocation is an append-only fact for ActivityLog.
   void revokedBy;
-  const updated: Certificate = {
-    certificateId: targetId,
-    nationalId: normalizeCertificateNationalId(current[1]),
-    studentName: String(current[2] || "").trim(),
-    course: String(current[3] || "").trim(),
-    round: String(current[4] || "").trim(),
-    total: String(current[5] || "").trim(),
-    result: String(current[6] || "").trim(),
-    issuedAt: String(current[7] || "").trim(),
-    issuedBy: String(current[8] || "").trim(),
-    status: "revoked",
-    templateVersion: String(current[10] || "").trim() || "1",
-  };
+  const updated: Certificate = { ...currentCert, status: "revoked" };
 
+  // DB first (primary), Sheets backup best-effort.
   try {
-    const sheets = await getAuthClient();
-    const sheetRow = rowIdx + 1;
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'${CERTIFICATES_TAB}'!A${sheetRow}:K${sheetRow}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: [serializeCertificate(updated).map((c) => asSheetText(String(c ?? "")))] },
-    });
+    await upsertCertificateInDb(updated as unknown as Record<string, unknown>);
   } catch (error) {
-    console.error("Error revoking certificate:", error);
+    console.error("Error revoking certificate in DB:", error);
     return { success: false, error: "Failed to revoke the certificate." };
   }
   invalidateCertificateCache();
 
-  // Also write to DB (source of truth).
-  await upsertCertificateInDb(updated);
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const rows = await readCertificateRows(spreadsheetId);
+    const rowIdx = rows.findIndex((row, idx) => idx >= 1 && String(row[0] || "").trim() === targetId);
+    if (rowIdx !== -1) {
+      const sheets = await getAuthClient();
+      const sheetRow = rowIdx + 1;
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${CERTIFICATES_TAB}'!A${sheetRow}:K${sheetRow}`,
+        valueInputOption: "USER_ENTERED",
+        requestBody: { values: [serializeCertificate(updated).map((c) => asSheetText(String(c ?? "")))] },
+      });
+    }
+  } catch (error) {
+    console.error("Failed to back up revocation to Sheets (revoked in DB):", error);
+  }
 
   return { success: true };
 }

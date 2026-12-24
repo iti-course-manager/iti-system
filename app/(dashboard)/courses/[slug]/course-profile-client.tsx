@@ -230,23 +230,27 @@ export function CourseProfileClient({
     e.preventDefault();
     setMsg(null);
     startTransition(async () => {
-      const res = await saveCourseProfileAction({
-        course: profile.course,
-        displayName,
-        category,
-        durationHours,
-        description,
-        syllabus,
-        notes,
-      });
-      if (!res.success) {
-        setMsg({ text: res.error, type: "error" });
-        return;
+      try {
+        const res = await saveCourseProfileAction({
+          course: profile.course,
+          displayName,
+          category,
+          durationHours,
+          description,
+          syllabus,
+          notes,
+        });
+        if (!res.success) {
+          setMsg({ text: res.error, type: "error" });
+          return;
+        }
+        setProfile(res.profile);
+        setEditing(false);
+        setMsg({ text: "Course profile saved.", type: "success" });
+        router.refresh();
+      } catch {
+        setMsg({ text: "Failed to save course profile.", type: "error" });
       }
-      setProfile(res.profile);
-      setEditing(false);
-      setMsg({ text: "Course profile saved.", type: "success" });
-      router.refresh();
     });
   };
 
@@ -280,20 +284,24 @@ export function CourseProfileClient({
     e.preventDefault();
     setMsg(null);
     startTransition(async () => {
-      const res = await addCourseLinkResourceAction({
-        course: profile.course,
-        name: linkName,
-        url: linkUrl,
-      });
-      if (!res.success) {
-        setMsg({ text: res.error, type: "error" });
-        return;
+      try {
+        const res = await addCourseLinkResourceAction({
+          course: profile.course,
+          name: linkName,
+          url: linkUrl,
+        });
+        if (!res.success) {
+          setMsg({ text: res.error, type: "error" });
+          return;
+        }
+        setProfile(res.profile);
+        setLinkName("");
+        setLinkUrl("");
+        setMsg({ text: "Resource link added.", type: "success" });
+        router.refresh();
+      } catch {
+        setMsg({ text: "Failed to add resource link.", type: "error" });
       }
-      setProfile(res.profile);
-      setLinkName("");
-      setLinkUrl("");
-      setMsg({ text: "Resource link added.", type: "success" });
-      router.refresh();
     });
   };
 
@@ -301,14 +309,18 @@ export function CourseProfileClient({
     if (!window.confirm("Remove this resource from the course?")) return;
     setMsg(null);
     startTransition(async () => {
-      const res = await removeCourseResourceAction({ course: profile.course, resourceId });
-      if (!res.success) {
-        setMsg({ text: res.error, type: "error" });
-        return;
+      try {
+        const res = await removeCourseResourceAction({ course: profile.course, resourceId });
+        if (!res.success) {
+          setMsg({ text: res.error, type: "error" });
+          return;
+        }
+        setProfile(res.profile);
+        setMsg({ text: "Resource removed.", type: "success" });
+        router.refresh();
+      } catch {
+        setMsg({ text: "Failed to remove resource.", type: "error" });
       }
-      setProfile(res.profile);
-      setMsg({ text: "Resource removed.", type: "success" });
-      router.refresh();
     });
   };
 
@@ -639,14 +651,14 @@ export function CourseProfileClient({
               Course Files &amp; Resources ({profile.resources.length})
             </h2>
             {canEdit && (
-              <label className="btn-blood h-9 cursor-pointer px-3.5 text-xs">
+              <label className="btn-blood h-9 cursor-pointer px-3.5 text-xs focus-within:ring-2 focus-within:ring-[var(--theme-accent)] focus-within:ring-offset-2">
                 <Upload className="h-3.5 w-3.5" />
                 {uploading ? "Uploading…" : "Upload File"}
                 <input
                   type="file"
                   disabled={uploading}
                   onChange={handleFileUpload}
-                  className="hidden"
+                  className="sr-only"
                 />
               </label>
             )}
@@ -718,8 +730,9 @@ export function CourseProfileClient({
                     {canEdit && (
                       <button
                         type="button"
+                        disabled={isPending}
                         onClick={() => handleRemoveResource(res.id)}
-                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"
+                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
                         aria-label={`Remove ${res.name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

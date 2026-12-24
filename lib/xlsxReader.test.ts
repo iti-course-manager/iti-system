@@ -94,4 +94,33 @@ describe("readXlsxRows", () => {
     const empty = zip([{ name: "xl/workbook.xml", data: workbook }]);
     expect(() => readXlsxRows(empty)).toThrow(/worksheet/i);
   });
+
+  it("handles self-closing <t/>, strips <rPh>, preserves row gaps, and skips empty cells beyond MAX_COLS", () => {
+    const edgeShared = `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t/><t>After</t></si><si><t>Kanji</t><rPh sb="0" eb="1"><t>ph</t></rPh></si></sst>`;
+    const edgeSheet = `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1"><c r="A1" t="s"><v>0</v></c></row>
+<row r="3"><c r="A3" t="s"><v>1</v></c><c r="ZZ3"/></row>
+</sheetData></worksheet>`;
+    const buf = zip([
+      { name: "xl/workbook.xml", data: workbook },
+      { name: "xl/_rels/workbook.xml.rels", data: rels },
+      { name: "xl/sharedStrings.xml", data: edgeShared },
+      { name: "xl/worksheets/sheet1.xml", data: edgeSheet },
+    ]);
+    expect(readXlsxRows(buf)).toEqual([["After"], [], ["Kanji"]]);
+  });
+
+  it("throws on a crafted row number beyond the row cap instead of allocating it", () => {
+    const evilSheet = `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1"><c r="A1" t="s"><v>0</v></c></row>
+<row r="999999999"><c r="A999999999" t="s"><v>1</v></c></row>
+</sheetData></worksheet>`;
+    const buf = zip([
+      { name: "xl/workbook.xml", data: workbook },
+      { name: "xl/_rels/workbook.xml.rels", data: rels },
+      { name: "xl/sharedStrings.xml", data: shared },
+      { name: "xl/worksheets/sheet1.xml", data: evilSheet },
+    ]);
+    expect(() => readXlsxRows(buf)).toThrow(/exceeds maximum/);
+  });
 });

@@ -1,6 +1,6 @@
 "use server";
 
-import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache, invalidateRegistrationHeadersCache, isSystemTab } from "@/lib/googleSheets";
+import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache, invalidateRegistrationHeadersCache, isSystemTab, syncSheetTabToDb } from "@/lib/googleSheets";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
@@ -102,16 +102,14 @@ async function readApplicantEligibilityFields(
 function notificationKindForStatus(status: string): NotificationDispatchInput["kind"] | null {
   const s = String(status || "").trim();
   switch (s) {
-    case "Scheduled":
-      return "interview_date";
     case "Pass":
     case "Approved":
       return "acceptance";
     case "Reject":
     case "Rejected":
       return "rejection";
+    case "Scheduled":
     case "Waitlist":
-      return "round_assignment";
     default:
       return null;
   }
@@ -300,6 +298,9 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
 
     revalidatePath("/interviews");
     invalidateTabCache("Form_Responses_1");
+    await syncSheetTabToDb("Form_Responses_1").catch((e) =>
+      console.error("Failed to mirror registration to DB after status update:", e),
+    );
     return { success: true, ...(eligibilityWarning ? { warning: eligibilityWarning } : {}) };
   } catch (error: unknown) {
     console.error("Failed to update status:", error);
@@ -414,6 +415,9 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     if (/[[\]:*?/\\'!]/.test(cleanRoundName)) {
       return { success: false, error: "Round name contains invalid characters" };
     }
+    if (/^[=+\-@]/.test(cleanRoundName)) {
+      return { success: false, error: "Round name cannot start with =, +, -, or @" };
+    }
     if (isSystemTab(cleanRoundName)) {
       return { success: false, error: "Cannot allocate applicants into a system tab" };
     }
@@ -426,6 +430,20 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
 
+    const globalForAlloc = globalThis as unknown as {
+      itiRoundAllocationLocks?: Set<string>;
+    };
+    if (!globalForAlloc.itiRoundAllocationLocks) {
+      globalForAlloc.itiRoundAllocationLocks = new Set();
+    }
+    const allocLocks = globalForAlloc.itiRoundAllocationLocks;
+    if (allocLocks.has(cleanRoundName)) {
+      return { success: false, error: `Allocation for "${cleanRoundName}" is already in progress. Please wait.` };
+    }
+    allocLocks.add(cleanRoundName);
+
+    try {
+    invalidateTabCache("Form_Responses_1");
     // Server-side source of truth — read the master sheet ONCE, re-read per row.
     const headers = await readRegistrationHeaders(spreadsheetId);
     const mainRows = await readMainRegistrationSheet(spreadsheetId); // excludes header; sheet row = j + 2
@@ -520,33 +538,73 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     }
 
     if (valid.length > 0) {
-      // Append sanitized registration rows to the round tab.
-      await allocateToRound(cleanRoundName, valid.map(v => v.regRow));
+      // Dedup against rows already present on the round tab (prevents duplicate rows on retry/partial failure).
+      let toAppend = valid;
+      try {
+        invalidateTabCache(cleanRoundName);
+        const { readCourseSheet } = await import("@/lib/googleSheets");
+        const existingRoundRows = await readCourseSheet(spreadsheetId, `'${cleanRoundName}'!A:ZZ`);
+        if (existingRoundRows.length > 1) {
+          const existingPhones = new Set(
+            existingRoundRows
+              .slice(1)
+              .map((r) => normalizeSyncPhone(String(r[5] || "")))
+              .filter(Boolean),
+          );
+          const filtered = valid.filter((v) => {
+            const p = normalizeSyncPhone(String(v.regRow[5] || ""));
+            return !p || !existingPhones.has(p);
+          });
+          toAppend = filtered;
+        }
+      } catch {
+        // Round tab may not exist yet; allocateToRound creates it.
+      }
 
-      // Write Round on master through the serialized write queue. Auto-accepted
-      // rows also get Interview=Approved so the master sheet stays truthful.
-      const { jobId } = enqueueBatchJob({
-        label: `Allocate ${valid.length} to ${cleanRoundName}`,
-        spreadsheetId,
-        entries: valid.flatMap((v) => {
-          const entries: { range: string; values: string[][] }[] = [
-            {
-              range: `'Form_Responses_1'!${roundColLetter}${v.rowNumber}`,
-              values: [[asSheetText(cleanRoundName)]],
-            },
-          ];
-          if (v.autoAccepted && cols.interviewIdx !== -1) {
-            entries.push({
-              range: `'Form_Responses_1'!${getColumnLetter(cols.interviewIdx)}${v.rowNumber}`,
-              values: [["Approved"]],
-            });
-          }
-          return entries;
-        }),
-        createdBy: session.user.email || "",
-        invalidateTabs: ["Form_Responses_1"],
+      if (toAppend.length > 0) {
+        await allocateToRound(cleanRoundName, toAppend.map((v) => v.regRow));
+      }
+
+      const masterEntries = valid.flatMap((v) => {
+        const entries: { range: string; values: string[][] }[] = [
+          {
+            range: `'Form_Responses_1'!${roundColLetter}${v.rowNumber}`,
+            values: [[asSheetText(cleanRoundName)]],
+          },
+        ];
+        if (v.autoAccepted && cols.interviewIdx !== -1) {
+          entries.push({
+            range: `'Form_Responses_1'!${getColumnLetter(cols.interviewIdx)}${v.rowNumber}`,
+            values: [["Approved"]],
+          });
+        }
+        return entries;
       });
-      void jobId;
+
+      if (valid.length <= 100) {
+        const sheets = await getAuthClient();
+        await sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            valueInputOption: "RAW",
+            data: masterEntries,
+          },
+        });
+        // Direct path: refresh the DB registration copy now (queued path is
+        // refreshed by the write queue on completion).
+        await syncSheetTabToDb("Form_Responses_1").catch((e) =>
+          console.error("Failed to mirror registration to DB after allocation:", e),
+        );
+      } else {
+        const { jobId } = enqueueBatchJob({
+          label: `Allocate ${valid.length} to ${cleanRoundName}`,
+          spreadsheetId,
+          entries: masterEntries,
+          createdBy: session.user.email || "",
+          invalidateTabs: ["Form_Responses_1"],
+        });
+        void jobId;
+      }
       report.allocated = valid.length;
 
       // Send allocation notifications (best-effort, never blocks allocation)
@@ -592,6 +650,9 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
     // Batch error report: overall success iff nothing was requested-failed
     // is not the contract — caller inspects allocated/failed per row.
     return { success: true, ...report };
+    } finally {
+      allocLocks.delete(cleanRoundName);
+    }
   } catch (error: unknown) {
     console.error("Failed to allocate to round:", error);
     const msg = error instanceof Error ? error.message : "Failed to allocate";

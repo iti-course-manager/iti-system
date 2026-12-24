@@ -30,10 +30,17 @@ function payload(overrides: Partial<ExamTokenPayload> = {}): ExamTokenPayload {
 }
 
 describe("signExamToken / verifyExamToken", () => {
-  it("round-trips a valid payload", () => {
+  it("round-trips a valid payload including optional randomize flag", () => {
     const token = signExamToken(payload(), secret);
     const result = verifyExamToken(token, secret, { now: 2_000 });
     expect(result).toEqual({ valid: true, payload: payload() });
+
+    const pinned = payload({ randomize: false });
+    const pinnedToken = signExamToken(pinned, secret);
+    expect(verifyExamToken(pinnedToken, secret, { now: 2_000 })).toEqual({
+      valid: true,
+      payload: pinned,
+    });
   });
 
   it("rejects a tampered payload", () => {

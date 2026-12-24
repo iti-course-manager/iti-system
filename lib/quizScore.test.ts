@@ -21,6 +21,8 @@ describe("parseQuizScore", () => {
     expect(parseQuizScore("15 / 0")).toBeNull();
     expect(parseQuizScore("15 / abc")).toBeNull();
     expect(parseQuizScore("15 / 20 / extra")).toBeNull();
+    expect(parseQuizScore("/ 20")).toBeNull();
+    expect(parseQuizScore("15 /")).toBeNull();
   });
 
   it("rejects bare numbers with no max to compare against", () => {

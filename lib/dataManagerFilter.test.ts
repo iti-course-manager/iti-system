@@ -154,9 +154,10 @@ describe("matchesRowSearch", () => {
 });
 
 describe("detectColumnKind", () => {
-  it("detects genuine measures as numeric", () => {
+  it("detects genuine measures including leading-zero decimals as numeric", () => {
     expect(detectColumnKind(["10", "8.5", "", "0"])).toBe("numeric");
     expect(detectColumnKind(["-3", "12"])).toBe("numeric");
+    expect(detectColumnKind(["0.5", "-0.5", "0"])).toBe("numeric");
   });
 
   it("keeps phone-like and id-like strings textual", () => {

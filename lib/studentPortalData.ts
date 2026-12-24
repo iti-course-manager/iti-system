@@ -16,6 +16,8 @@ import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getInterviewAssignments, type InterviewAssignment } from "@/lib/interviewAssignments";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
+import { getCertificatesForStudent } from "@/lib/certificateStore";
+import { parseSheetDate } from "@/lib/dates";
 import { computeEffectiveTotal, getStudentStatus, isAbsence, isTaskMissing, parseGradeScore } from "@/lib/classroomStatus";
 import { computeWeightedTotal, DEFAULT_WEIGHTS } from "@/lib/grading";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
@@ -82,7 +84,11 @@ export function appointmentsForStudent(
       universityScope: a.university || "all",
       facultyScope: a.faculty || "all",
     }))
-    .sort((x, y) => x.startDate.localeCompare(y.startDate));
+    .sort((x, y) => {
+      const dx = parseSheetDate(x.startDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const dy = parseSheetDate(y.startDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return dx !== dy ? dx - dy : x.startDate.localeCompare(y.startDate);
+    });
 }
 
 export async function loadStudentPortal(session: StudentSession): Promise<StudentPortalView> {
@@ -114,7 +120,13 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
     getInterviewAssignments().catch(() => [] as InterviewAssignment[]),
   ]);
 
-  const finalizedNames = new Set((finalized as { round: string }[]).map((f) => f.round));
+  const finalizedMap = new Map(
+    (finalized as { round: string; weights?: typeof DEFAULT_WEIGHTS | null }[]).map((f) => [
+      f.round,
+      f.weights ?? null,
+    ]),
+  );
+  const finalizedNames = new Set(finalizedMap.keys());
   const interviewCol = findHeader(headers, (h) => h === "interview");
   const roundCol = findHeader(headers, (h) => h === "round");
   const finalStatusCol = findHeader(headers, (h) => h.includes("final status"));
@@ -206,9 +218,10 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
         const bonusNum = bonusCol !== -1 ? parseGradeScore(String(row[bonusCol] || "")) ?? 0 : 0;
         const parsedQuiz = parseGradeScore(quizGrade);
         const parsedProject = parseGradeScore(projectGrade);
+        const roundWeights = finalizedMap.get(round) ?? DEFAULT_WEIGHTS;
         const computedTotal = computeWeightedTotal(
           { presentDays, taskSum, projectGrade: parsedProject ?? 0, examGrade: parsedQuiz ?? 0, bonus: bonusNum },
-          DEFAULT_WEIGHTS,
+          roundWeights,
         );
         const settings = await getRoundSettings(round).catch(() => null);
         const effectiveTotal = computeEffectiveTotal(
@@ -251,6 +264,10 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
   );
 
   const match = matchStudentCareer({ nationalId, phone, applications, enrollments });
+  const resolvedNationalId = match.nationalId;
+  const certificates = resolvedNationalId
+    ? await getCertificatesForStudent(resolvedNationalId).catch(() => [])
+    : [];
 
   const resolvedDisplayName =
     session.name ||
@@ -260,11 +277,12 @@ export async function loadStudentPortal(session: StudentSession): Promise<Studen
     "Student";
 
   const career = buildStudentCareer({
-    nationalId: match.nationalId,
+    nationalId: resolvedNationalId,
     phone: match.phone || phone,
     displayName: resolvedDisplayName,
     applications: match.applications,
     enrollments: match.enrollments,
+    certificates,
     conflicts: match.conflicts,
     identityIncomplete: match.identityIncomplete,
     canViewContact: true, // student views own contact data

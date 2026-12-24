@@ -67,9 +67,15 @@ describe("performanceBreakdown", () => {
     expect(u2).toMatchObject({ total: 1, passed: 0, failed: 0, pending: 1, rate: 0 });
   });
 
-  it("by course + case-insensitive + blank->Unknown + empty", () => {
+  it("by course + case-insensitive grouping + blank->Unknown + empty", () => {
     expect(performanceBreakdown(apps, "course").map((g) => g.group)).toContain("Python");
     expect(performanceBreakdown([app({ finalStatus: "pass", university: "U" })], "university")[0].passed).toBe(1);
     expect(performanceBreakdown([], "course")).toEqual([]);
+    const merged = acceptanceRateBy(
+      [app({ course: "Python", interviewStatus: "Pass" }), app({ course: "python", interviewStatus: "Reject" })],
+      "course",
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ total: 2, accepted: 1, rate: 50 });
   });
 });

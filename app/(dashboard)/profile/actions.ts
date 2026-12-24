@@ -2,7 +2,8 @@
 
 import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
-import { getSystemUsers, invalidateUsersCache } from "@/lib/users";
+import { findLiveSystemUserRow, getSystemUsers, upsertSystemUserInDb, invalidateUsersCache } from "@/lib/users";
+import { checkRateLimit } from "@/lib/rateLimit";
 import { isTestAccount } from "@/lib/userProfile";
 import { normalizeCareerPhone } from "@/lib/studentCareer";
 import {
@@ -25,11 +26,11 @@ export async function updateOwnProfileAction(input: {
 }) {
   try {
     const session = await getRequiredSession();
-    const email = session.user.email || "";
+    const email = (session.user.email || "").toLowerCase().trim();
     if (!email) return { success: false, error: "Unauthorized" };
 
     const users = await getSystemUsers();
-    const user = users.find((u) => u.email === email.toLowerCase().trim());
+    const user = users.find((u) => u.email === email);
     if (!user) return { success: false, error: "Account not found" };
 
     const exempt = isTestAccount(user.email);
@@ -83,25 +84,39 @@ export async function updateOwnProfileAction(input: {
       nationalId = input.nationalId.replace(/[\s-]/g, "");
     }
 
-    const spreadsheetId = getSettingsSpreadsheetId();
+    // DB first (primary), Sheets backup best-effort. Only self-service
+    // columns (name/phone/nationalId) are written — role, rounds,
+    // passwordHash, tokens and avatar stay untouched here.
+    try {
+      await upsertSystemUserInDb({ ...user, name, phone, nationalId });
+    } catch (error: unknown) {
+      console.error("Failed to update profile in DB:", error);
+      return { success: false, error: "Failed to update profile" };
+    }
+    invalidateUsersCache();
 
-    const sheets = await getAuthClient();
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      // Write ONLY self-service columns G:I (Name, Phone, NationalId) so
-      // stale caches can never overwrite role, rounds, passwordHash, or tokens.
-      range: `'SystemUsers'!G${user.rowIndex + 1}:I${user.rowIndex + 1}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [
-          [
-            asSheetText(name),
-            asSheetText(phone),
-            asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
-          ],
-        ],
-      },
-    });
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const sheets = await getAuthClient();
+      const liveRow = await findLiveSystemUserRow(user.email).catch(() => null);
+      const sheetRow = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
+      if (sheetRow >= 2) {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'SystemUsers'!G${sheetRow}:I${sheetRow}`,
+          valueInputOption: "RAW",
+          requestBody: {
+            values: [[
+              asSheetText(name),
+              asSheetText(phone),
+              asSheetText(nationalId ? encryptNationalId(nationalId) : ""),
+            ]],
+          },
+        });
+      }
+    } catch (error: unknown) {
+      console.error("Failed to back up profile to Sheets (saved in DB):", error);
+    }
 
     invalidateUsersCache();
     revalidatePath("/profile");
@@ -118,11 +133,16 @@ export async function changeOwnPasswordAction(input: {
 }) {
   try {
     const session = await getRequiredSession();
-    const email = session.user.email || "";
+    const email = (session.user.email || "").toLowerCase().trim();
     if (!email) return { success: false, error: "Unauthorized" };
 
+    const pwLimit = checkRateLimit(`change-pw:${email}`, 10, 15 * 60_000);
+    if (!pwLimit.allowed) {
+      return { success: false, error: "Too many password change attempts. Please try again later." };
+    }
+
     const users = await getSystemUsers();
-    const user = users.find((u) => u.email === email.toLowerCase().trim());
+    const user = users.find((u) => u.email === email);
     if (!user) return { success: false, error: "Account not found" };
 
     const matches = await bcrypt.compare(
@@ -140,21 +160,38 @@ export async function changeOwnPasswordAction(input: {
       };
     }
 
-    const spreadsheetId = getSettingsSpreadsheetId();
-
-    const sheets = await getAuthClient();
     const hash = await bcrypt.hash(input.newPassword, 10);
-    // Update password hash (B) and clear any active password-reset token/expiry (E:F).
-    await sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId,
-      requestBody: {
-        valueInputOption: "USER_ENTERED",
-        data: [
-          { range: `'SystemUsers'!B${user.rowIndex + 1}`, values: [[hash]] },
-          { range: `'SystemUsers'!E${user.rowIndex + 1}:F${user.rowIndex + 1}`, values: [["", ""]] },
-        ],
-      },
-    });
+
+    // DB first (primary): new hash + clear any active reset token.
+    try {
+      await upsertSystemUserInDb({ ...user, passwordHash: hash, resetToken: "", tokenExpiry: "" });
+    } catch (error: unknown) {
+      console.error("Failed to change password in DB:", error);
+      return { success: false, error: "Failed to change password" };
+    }
+    invalidateUsersCache();
+
+    // Sheets backup, best-effort.
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const sheets = await getAuthClient();
+      const liveRow = await findLiveSystemUserRow(email).catch(() => null);
+      const sheetRow = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
+      if (sheetRow >= 2) {
+        await sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            valueInputOption: "RAW",
+            data: [
+              { range: `'SystemUsers'!B${sheetRow}`, values: [[hash]] },
+              { range: `'SystemUsers'!E${sheetRow}:F${sheetRow}`, values: [["", ""]] },
+            ],
+          },
+        });
+      }
+    } catch (error: unknown) {
+      console.error("Failed to back up password change to Sheets (saved in DB):", error);
+    }
 
     invalidateUsersCache();
     return { success: true };

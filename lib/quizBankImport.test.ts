@@ -23,6 +23,20 @@ describe("parseQuestionBankImportRows", () => {
     expect(out.questions).toHaveLength(0);
     expect(out.errors.some((e) => e.includes("Row 2"))).toBe(true);
   });
+
+  it("maps correct option against raw A-D slots before compacting blanks and rejects decimals/0", () => {
+    const rows = [
+      header,
+      ["Gap test?", "First", "", "Third", "", "C", "Logic", "1", "true"],
+      ["Bad decimal?", "A", "B", "", "", "1.5", "Logic", "1", "true"],
+      ["Bad zero?", "A", "B", "", "", "0", "Logic", "1", "true"],
+    ];
+    const out = parseQuestionBankImportRows(rows);
+    expect(out.questions).toHaveLength(1);
+    expect(out.questions[0].question.options.map((o) => o.text)).toEqual(["First", "Third"]);
+    expect(out.questions[0].question.correctOptionIndex).toBe(1);
+    expect(out.errors).toHaveLength(2);
+  });
 });
 
 describe("summarizeQuestionBankShortage", () => {

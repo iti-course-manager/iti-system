@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { buildSpreadsheetML, escapeXml, toExcelFilename } from "@/lib/excelExport";
 
 describe("excelExport — SpreadsheetML 2003 XML (.xls, no external dep)", () => {
-  it("escapeXml", () => {
+  it("escapeXml strips XML 1.0 illegal control characters", () => {
     expect(escapeXml(`a&b<c>d"e'f`)).toBe("a&amp;b&lt;c&gt;d&quot;e&apos;f");
+    expect(escapeXml("ok\x00\x08\x0B\x0C\x1F!\n\t")).toBe("ok!\n\t");
     expect(escapeXml("")).toBe("");
   });
 

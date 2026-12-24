@@ -12,6 +12,7 @@ import {
   type ReportAgg,
 } from "@/lib/dataManagerAnalyze";
 import type { ColumnKind } from "@/lib/dataManagerFilter";
+import { logDownloadAction } from "@/app/actions/audit";
 import {
   REPORT_TEMPLATES,
   resolveTemplate,
@@ -174,6 +175,7 @@ export function AnalyzePanel({
       filteredRows.map((r) => Array.from({ length: maxCols }, (_, i) => r.data[i] ?? "")),
     );
     downloadCsv(`${selectedTab}-filtered-${today}`, csv);
+    void logDownloadAction("csv", `${selectedTab} filtered rows`);
   };
 
   const exportReport = () => {
@@ -184,6 +186,7 @@ export function AnalyzePanel({
       reportRows.map((r) => [r.group, fmtMetric(r.value), String(r.count)]),
     );
     downloadCsv(`${selectedTab}-report-${today}`, csv);
+    void logDownloadAction("report-csv", `${selectedTab} grouped report`);
   };
 
   const panels = (

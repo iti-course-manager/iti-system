@@ -293,7 +293,14 @@ export default async function AdminDashboardPage() {
             <h2 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
               Applicant demographics
             </h2>
-            <AdminAnalytics data={allRows} />
+            <AdminAnalytics
+              data={allRows.map((row) => ({
+                timestamp: row[0] || "",
+                university: String(row[6] || ""),
+                faculty: String(row[7] || ""),
+                course: String(row[9] || ""),
+              }))}
+            />
           </div>
         }
       />

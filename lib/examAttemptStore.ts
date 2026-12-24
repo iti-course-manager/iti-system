@@ -15,7 +15,7 @@ import {
   parseExamAttemptRow,
   type ExamAttempt,
 } from "@/lib/examAttempts";
-import { getCollection, upsertExamAttemptInDb } from "@/lib/db";
+import { getCollection, upsertExamAttemptInDb, saveDb } from "@/lib/db";
 
 const cacheTtlMs = 5 * 60_000;
 let cacheBox: { data: ExamAttempt[]; ts: number } | null = null;
@@ -135,16 +135,26 @@ export async function getAllExamAttemptsFromDb(): Promise<ExamAttempt[]> {
 
 async function getExamAttemptsCached(): Promise<ExamAttempt[]> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  // Sheets is authoritative (dual-written on every attempt); fall back to DB only if Sheets is empty.
-  const data = await fetchExamAttempts();
-  if (data.length > 0) {
-    cacheBox = { data, ts: Date.now() };
-    return data;
-  }
+  // DB-primary (dual-written on every attempt); fall back to Sheets only when
+  // the DB is empty, then populate the DB from what Sheets returned.
   const fromDb = await getAllExamAttemptsFromDb();
   if (fromDb.length > 0) {
     cacheBox = { data: fromDb, ts: Date.now() };
     return fromDb;
+  }
+  const data = await fetchExamAttempts();
+  if (data.length > 0) {
+    void (async () => {
+      try {
+        for (const attempt of data) {
+          await upsertExamAttemptInDb(attempt as unknown as Record<string, unknown>, false);
+        }
+        await saveDb();
+      } catch (e) {
+        console.error("Failed to populate exam attempts DB from Sheets:", e);
+      }
+    })();
+    cacheBox = { data, ts: Date.now() };
   }
   return data;
 }
@@ -170,13 +180,17 @@ export async function appendExamAttempt(
   );
   if (existing) return { created: false, attempt: existing };
 
-  const spreadsheetId = getSettingsSpreadsheetId();
-  await ensureTabIfMissing(spreadsheetId);
-  await addSheetRow(EXAM_ATTEMPTS_TAB, buildExamAttemptRow(attempt), spreadsheetId);
+  // DB first (primary), Sheets backup best-effort.
+  await upsertExamAttemptInDb(attempt as unknown as Record<string, unknown>);
   invalidateExamAttemptCache();
 
-  // Also write to DB (source of truth).
-  await upsertExamAttemptInDb(attempt);
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    await ensureTabIfMissing(spreadsheetId);
+    await addSheetRow(EXAM_ATTEMPTS_TAB, buildExamAttemptRow(attempt), spreadsheetId);
+  } catch (error: unknown) {
+    console.error("Failed to back up exam attempt to Sheets (saved in DB):", error);
+  }
 
   return { created: true, attempt };
 }
@@ -207,45 +221,50 @@ export async function updateExamAttempt(
   );
   if (!existing) return null;
 
-  const spreadsheetId = getSettingsSpreadsheetId();
-  const sheets = await getAuthClient();
-  let response;
+  const updated: ExamAttempt = { ...existing, ...patch, attemptId };
+
+  // DB first (primary), Sheets backup best-effort.
+  await upsertExamAttemptInDb(updated as unknown as Record<string, unknown>);
+  invalidateExamAttemptCache();
+
   try {
-    response = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${EXAM_ATTEMPTS_TAB}'!A:A`,
-    });
-  } catch (error) {
-    if (isParseRangeError(error)) {
-      await ensureTab(spreadsheetId);
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const sheets = await getAuthClient();
+    let response;
+    try {
       response = await sheets.spreadsheets.values.get({
         spreadsheetId,
         range: `'${EXAM_ATTEMPTS_TAB}'!A:A`,
       });
-    } else {
-      throw error;
+    } catch (error) {
+      if (isParseRangeError(error)) {
+        await ensureTab(spreadsheetId);
+        response = await sheets.spreadsheets.values.get({
+          spreadsheetId,
+          range: `'${EXAM_ATTEMPTS_TAB}'!A:A`,
+        });
+      } else {
+        throw error;
+      }
     }
+    const rows = response.data.values || [];
+    const rowIndex = rows.findIndex(
+      (row) => String(row[0] || "").trim() === attemptId,
+    );
+    if (rowIndex !== -1) {
+      const sheetRow = rowIndex + 1;
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${EXAM_ATTEMPTS_TAB}'!A${sheetRow}:U${sheetRow}`,
+        valueInputOption: "USER_ENTERED",
+        requestBody: {
+          values: [buildExamAttemptRow(updated).map((v) => asSheetText(String(v ?? "")))],
+        },
+      });
+    }
+  } catch (error: unknown) {
+    console.error("Failed to back up exam attempt update to Sheets (saved in DB):", error);
   }
-  const rows = response.data.values || [];
-  const rowIndex = rows.findIndex(
-    (row) => String(row[0] || "").trim() === attemptId,
-  );
-  if (rowIndex === -1) return null;
-
-  const updated: ExamAttempt = { ...existing, ...patch, attemptId };
-  const sheetRow = rowIndex + 1;
-  await sheets.spreadsheets.values.update({
-    spreadsheetId,
-    range: `'${EXAM_ATTEMPTS_TAB}'!A${sheetRow}:U${sheetRow}`,
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: [buildExamAttemptRow(updated).map((v) => asSheetText(String(v ?? "")))],
-    },
-  });
-  invalidateExamAttemptCache();
-
-  // Also write to DB (source of truth).
-  await upsertExamAttemptInDb(updated);
 
   return updated;
 }

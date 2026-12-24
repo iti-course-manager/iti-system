@@ -127,8 +127,15 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ success: false, error: "Missing course or resourceId." }, { status: 400 });
   }
 
-  const { profile } = await removeCourseResource(course, resourceId, session.user.email);
-  revalidatePath("/courses");
-  revalidatePath(`/courses/${encodeURIComponent(course)}`);
-  return NextResponse.json({ success: true, profile });
+  try {
+    const { profile } = await removeCourseResource(course, resourceId, session.user.email);
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    return NextResponse.json({ success: true, profile });
+  } catch (err) {
+    return NextResponse.json(
+      { success: false, error: err instanceof Error ? err.message : "Failed to remove resource." },
+      { status: 500 },
+    );
+  }
 }

@@ -20,7 +20,7 @@ import {
   getColumnLetter,
   getAuthClient,
 } from "@/lib/googleSheets";
-import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { findStudentRegistration, signStudentSession, type StudentSession } from "@/lib/studentAuth";
 
 const SESSION_MS = 4 * 60 * 60_000; // 4h
@@ -45,7 +45,7 @@ export async function studentLoginAction(input: {
   try {
     const reqHeaders = await nextHeaders();
     const ip = getClientIpFromHeaders(reqHeaders);
-    const limit = checkRateLimit(`student-login:${ip}`, 15, 15 * 60_000);
+    const limit = checkRateLimit(`student-login:${ip}`, effectiveIpLimit(ip, 15), 15 * 60_000);
     if (!limit.allowed) {
       return {
         success: false,
@@ -175,6 +175,9 @@ async function recordDataConsent(
       spreadsheetId, range: `'Form_Responses_1'!${getColumnLetter(consentCol)}${sheetRow}`, valueInputOption: "USER_ENTERED", requestBody: { values: [["Yes"]] },
     });
     invalidateTabCache("Form_Responses_1");
+    // Keep the DB registration copy current (best-effort).
+    const { syncSheetTabToDb } = await import("@/lib/googleSheets");
+    await syncSheetTabToDb("Form_Responses_1").catch(() => undefined);
   } catch {
     // Consent recording must never block login; the checkbox itself was given.
   }

@@ -1,6 +1,7 @@
 ﻿"use server";
 
-import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds, isSystemTab, readMainRegistrationSheet, readRegistrationHeaders, invalidateTabCache, invalidateTabsCache, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { readCourseSheet, getAuthClient, insertRoundColumn, removeRoundColumn, getColumnLetter, getAllTabsWithIds, isSystemTab, readMainRegistrationSheet, readRegistrationHeaders, invalidateTabCache, invalidateTabsCache, getSettingsSpreadsheetId, syncSheetTabToDb } from "@/lib/googleSheets";
+import { deleteDbRound } from "@/lib/db";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
 import { taskSourceHeader, validateTaskIntegrityFlag } from "@/lib/taskIntegrity";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
@@ -128,11 +129,23 @@ export async function syncStudentRowAction(
     }
     
     // Broadcast the update via SSE (scope=sync-update; no PII)
-    emitter.emit('sync-update', buildSyncUpdateEvent(roundName, rowNumber, data as Record<string, unknown>));
+    emitter.emit(
+      'sync-update',
+      buildSyncUpdateEvent(roundName, rowNumber, {
+        attendance: data.attendance ?? {},
+        tasks: data.tasks ?? {},
+        projectGrade: data.projectGrade ?? "",
+        quizGrade: data.quizGrade ?? "",
+        bonusPoints: data.bonusPoints ?? "",
+      }),
+    );
     emitDashboardUpdate("row-sync");
 
     invalidateTabCache(roundName);
-    
+    await syncSheetTabToDb(roundName).catch((e) =>
+      console.error("Failed to mirror round to DB:", e),
+    );
+
     return { success: true };
   } catch (error) {
     console.error("Sync error:", error);
@@ -251,6 +264,9 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
     invalidateTabsCache();
     revalidateTag("tabs", { expire: 0 });
     invalidateTabCache(roundName);
+    await syncSheetTabToDb(roundName).catch((e) =>
+      console.error("Failed to mirror round to DB:", e),
+    );
     return { success: true };
   } catch (error: unknown) {
     console.error("Add column error:", error);
@@ -308,6 +324,9 @@ export async function removeRoundColumnAction(roundName: string, kind: Structure
     invalidateTabsCache();
     revalidateTag("tabs", { expire: 0 });
     invalidateTabCache(roundName);
+    await syncSheetTabToDb(roundName).catch((e) =>
+      console.error("Failed to mirror round to DB:", e),
+    );
     return { success: true };
   } catch (error: unknown) {
     console.error("Remove column error:", error);
@@ -353,6 +372,10 @@ export async function deleteRoundAction(roundName: string) {
     invalidateTabsCache();
     revalidateTag("tabs", { expire: 0 });
     invalidateTabCache(roundName);
+    // DB-primary: drop the deleted round from the DB too.
+    await deleteDbRound(roundName).catch((e) =>
+      console.error("Failed to delete round from DB:", e),
+    );
     return { success: true };
   } catch (error: unknown) {
     console.error("Delete round error:", error);
@@ -380,6 +403,8 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
 
+    invalidateTabCache(activeRound);
+    invalidateTabCache("Form_Responses_1");
     // Step A: Remove from Classroom
     const tabs = await getAllTabsWithIds();
     const roundTab = tabs.find(t => t.title === activeRound);
@@ -452,6 +477,12 @@ export async function kickStudentFromRoundAction(phone: string, activeRound: str
     // Step C: Revalidate
     invalidateTabCache(activeRound);
     invalidateTabCache("Form_Responses_1");
+    await syncSheetTabToDb(activeRound).catch((e) =>
+      console.error("Failed to mirror round to DB after kick:", e),
+    );
+    await syncSheetTabToDb("Form_Responses_1").catch((e) =>
+      console.error("Failed to mirror registration to DB after kick:", e),
+    );
     revalidatePath("/classroom");
     revalidatePath("/interviews");
     emitDashboardUpdate("kick");
@@ -493,6 +524,7 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!spreadsheetId) throw new Error("MAIN_SPREADSHEET_ID missing");
 
+    invalidateTabCache(activeRound);
     const roundRows = await readCourseSheet(spreadsheetId, `'${activeRound}'!A:ZZ`);
     if (roundRows.length === 0) {
       return { success: false, error: `Round "${activeRound}" is empty` };
@@ -518,7 +550,7 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     // (Bonus/Project/Quiz) are never touched.
     const headers = roundRows[0].map(h => String(h || "").toLowerCase().trim());
     const dayIndices = headers
-      .map((h, i) => (h.includes("day ") || h.includes("attendance day")) ? i : -1)
+      .map((h, i) => (h.startsWith("day ") || h.includes("attendance day")) ? i : -1)
       .filter(i => i !== -1);
     const taskIndices = headers
       .map((h, i) => (!h.includes("source") && (h.includes("task ") || (h.includes("task") && /\d/.test(h)))) ? i : -1)
@@ -558,6 +590,9 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     });
 
     invalidateTabCache(activeRound);
+    await syncSheetTabToDb(activeRound).catch((e) =>
+      console.error("Failed to mirror round to DB after disqualify:", e),
+    );
     revalidatePath("/classroom");
     revalidatePath("/grades");
     return { success: true };
@@ -707,6 +742,9 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
         grade,
       }));
 
+    await syncSheetTabToDb(activeRound).catch((e) =>
+      console.error("Failed to mirror round to DB after project sync:", e),
+    );
     return {
       success: true,
       synced: updates.length,
@@ -989,6 +1027,9 @@ export async function generateStructureAction(roundName: string, targetDays: num
     invalidateTabsCache();
     revalidateTag("tabs", { expire: 0 });
     invalidateTabCache(roundName);
+    await syncSheetTabToDb(roundName).catch((e) =>
+      console.error("Failed to mirror round to DB after generate structure:", e),
+    );
     return { success: true, addedDays: addDays, addedTasks: addTasks };
   } catch (error: unknown) {
     console.error("Generate structure error:", error);
@@ -1010,10 +1051,9 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
 
     const spreadsheetId = getSettingsSpreadsheetId();
 
-    const { getSystemUsers } = await import("@/lib/users");
-    const users = await getSystemUsers();
-    const targetUser = users.find(u => u.email === email.toLowerCase().trim());
-
+    const { findLiveSystemUserRow, getSystemUsers, upsertSystemUserInDb } = await import("@/lib/users");
+    const dbUsers = await getSystemUsers();
+    const targetUser = dbUsers.find((u) => u.email === email.toLowerCase().trim());
     if (!targetUser) throw new Error("Staff member not found");
 
     let currentRounds = [...(targetUser.assignedRounds || [])];
@@ -1026,21 +1066,32 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
       currentRounds = currentRounds.filter(r => r !== roundName);
     }
 
-    const newRoundsStr = currentRounds.join(", ");
-    
-    const sheets = await getAuthClient();
-    await sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId,
-      requestBody: {
-        valueInputOption: "USER_ENTERED",
-        data: [
-          {
-            range: `'SystemUsers'!D${targetUser.rowIndex + 1}`,
-            values: [[newRoundsStr]],
-          }
-        ]
-      },
-    });
+    // DB first (primary), Sheets backup best-effort.
+    await upsertSystemUserInDb({ ...targetUser, assignedRounds: currentRounds });
+    invalidateUsersCache();
+
+    try {
+      const liveRow = await findLiveSystemUserRow(email).catch(() => null);
+      const sheetRow = liveRow?.sheetRow ?? (targetUser.rowIndex >= 1 ? targetUser.rowIndex + 1 : -1);
+      if (sheetRow >= 2) {
+        const newRoundsStr = asSheetText(currentRounds.join(", "));
+        const sheets = await getAuthClient();
+        await sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            valueInputOption: "RAW",
+            data: [
+              {
+                range: `'SystemUsers'!D${sheetRow}`,
+                values: [[newRoundsStr]],
+              }
+            ]
+          },
+        });
+      }
+    } catch (error: unknown) {
+      console.error("Failed to back up staff assignment to Sheets (saved in DB):", error);
+    }
 
     revalidatePath("/classroom");
     invalidateUsersCache();

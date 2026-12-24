@@ -16,7 +16,7 @@ import {
   validateCourseQuiz,
   type CourseQuiz,
 } from "@/lib/courseQuiz";
-import { getCollection, upsertCourseQuizInDb } from "@/lib/db";
+import { getCollection, upsertCourseQuizInDb, saveDb } from "@/lib/db";
 
 const cacheTtlMs = 5 * 60_000;
 let cacheBox: { data: Map<string, CourseQuiz>; ts: number } | null = null;
@@ -142,16 +142,39 @@ export async function getAllCourseQuizzesFromDb(): Promise<Map<string, CourseQui
 
 async function getCourseQuizzesCached(): Promise<Map<string, CourseQuiz>> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
-  // Sheets is authoritative (dual-written on every upsert); fall back to DB only if Sheets is empty.
-  const data = await fetchCourseQuizzes();
-  if (data.size > 0) {
-    cacheBox = { data, ts: Date.now() };
-    return data;
-  }
+  // DB-primary (dual-written on every upsert); fall back to Sheets only when
+  // the DB is empty, then populate the DB from what Sheets returned.
   const fromDb = await getAllCourseQuizzesFromDb();
   if (fromDb.size > 0) {
     cacheBox = { data: fromDb, ts: Date.now() };
     return fromDb;
+  }
+  const data = await fetchCourseQuizzes();
+  if (data.size > 0) {
+    void (async () => {
+      try {
+        for (const quiz of data.values()) {
+          await upsertCourseQuizInDb(
+            {
+              course: quiz.course,
+              quizId: quiz.quizId,
+              questionIds: quiz.questionIds,
+              categoryWeights: quiz.categoryWeights,
+              passMarkOverride: quiz.passMarkOverride,
+              durationOverride: quiz.durationOverride,
+              active: quiz.active,
+              createdAt: quiz.createdAt,
+              updatedAt: quiz.updatedAt,
+            },
+            false,
+          );
+        }
+        await saveDb();
+      } catch (e) {
+        console.error("Failed to populate course quizzes DB from Sheets:", e);
+      }
+    })();
+    cacheBox = { data, ts: Date.now() };
   }
   return data;
 }
@@ -181,60 +204,10 @@ export async function upsertCourseQuiz(input: {
   const validation = validateCourseQuiz(input);
   if (!validation.valid) return { ok: false, error: validation.error };
 
-  const spreadsheetId = getSettingsSpreadsheetId();
-  const sheets = await getAuthClient();
-  let response;
-  try {
-    response = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `'${COURSE_QUIZZES_TAB}'!A:A`,
-    });
-  } catch (error) {
-    if (isParseRangeError(error)) {
-      await ensureTab(spreadsheetId);
-      response = await sheets.spreadsheets.values.get({
-        spreadsheetId,
-        range: `'${COURSE_QUIZZES_TAB}'!A:A`,
-      });
-    } else {
-      throw error;
-    }
-  }
-
   const now = new Date().toISOString();
   const existing = (await getCourseQuizzesCached()).get(validation.binding.course);
-  const payload: (string | number | boolean)[] = [
-    validation.binding.course,
-    validation.binding.quizId,
-    JSON.stringify(validation.binding.questionIds.map((id) => ({ questionId: id }))),
-    validation.binding.categoryWeights
-      ? JSON.stringify(validation.binding.categoryWeights)
-      : "",
-    validation.binding.passMarkOverride ?? "",
-    validation.binding.durationOverride ?? "",
-    String(validation.binding.active),
-    existing?.createdAt || now,
-    now,
-  ];
 
-  const rows = response.data.values || [];
-  const rowIndex = rows.findIndex(
-    (row) => String(row[0] || "").trim() === validation.binding.course,
-  );
-  if (rowIndex !== -1) {
-    const sheetRow = rowIndex + 1;
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'${COURSE_QUIZZES_TAB}'!A${sheetRow}:I${sheetRow}`,
-      valueInputOption: "USER_ENTERED",
-      requestBody: { values: [payload] },
-    });
-  } else {
-    await addSheetRow(COURSE_QUIZZES_TAB, payload, spreadsheetId);
-  }
-  invalidateCourseQuizCache();
-
-  // Also write to DB (source of truth).
+  // DB first (primary), Sheets backup best-effort.
   await upsertCourseQuizInDb({
     course: validation.binding.course,
     quizId: validation.binding.quizId,
@@ -246,6 +219,61 @@ export async function upsertCourseQuiz(input: {
     createdAt: existing?.createdAt || now,
     updatedAt: now,
   });
+  invalidateCourseQuizCache();
+
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const sheets = await getAuthClient();
+    let response;
+    try {
+      response = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'${COURSE_QUIZZES_TAB}'!A:A`,
+      });
+    } catch (error) {
+      if (isParseRangeError(error)) {
+        await ensureTab(spreadsheetId);
+        response = await sheets.spreadsheets.values.get({
+          spreadsheetId,
+          range: `'${COURSE_QUIZZES_TAB}'!A:A`,
+        });
+      } else {
+        throw error;
+      }
+    }
+
+    const payload: (string | number | boolean)[] = [
+      validation.binding.course,
+      validation.binding.quizId,
+      JSON.stringify(validation.binding.questionIds.map((id) => ({ questionId: id }))),
+      validation.binding.categoryWeights
+        ? JSON.stringify(validation.binding.categoryWeights)
+        : "",
+      validation.binding.passMarkOverride ?? "",
+      validation.binding.durationOverride ?? "",
+      String(validation.binding.active),
+      existing?.createdAt || now,
+      now,
+    ];
+
+    const rows = response.data.values || [];
+    const dataRowIdx = rows.slice(1).findIndex(
+      (row) => String(row[0] || "").trim() === validation.binding.course,
+    );
+    if (dataRowIdx !== -1) {
+      const sheetRow = dataRowIdx + 2;
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `'${COURSE_QUIZZES_TAB}'!A${sheetRow}:I${sheetRow}`,
+        valueInputOption: "RAW",
+        requestBody: { values: [payload] },
+      });
+    } else {
+      await addSheetRow(COURSE_QUIZZES_TAB, payload, spreadsheetId);
+    }
+  } catch (error: unknown) {
+    console.error("Failed to back up course quiz binding to Sheets (saved in DB):", error);
+  }
 
   return {
     ok: true,

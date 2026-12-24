@@ -31,10 +31,10 @@ export type NotificationDispatchResult = {
 };
 
 function emailTransport() {
-  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER || process.env.SMTP_EMAIL;
+  const pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD;
+  const host = process.env.SMTP_HOST || (process.env.SMTP_EMAIL ? "smtp.gmail.com" : undefined);
   const port = Number(process.env.SMTP_PORT || 587);
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
   if (!host || !user || !pass) return null;
   return createTransport({ host, port, secure: port === 465, auth: { user, pass } });
 }

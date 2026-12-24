@@ -6,7 +6,7 @@ import {
   invalidateTabsCache,
 } from "@/lib/googleSheets";
 import { cache } from "react";
-import { getCollection, upsertActivityLogInDb } from "@/lib/db";
+import { getCollection, saveDb, upsertActivityLogInDb } from "@/lib/db";
 import {
   ACTIVITY_HEADERS,
   ACTIVITY_LOG_TAB,
@@ -115,16 +115,27 @@ export const getRecentActivity = cache(
     if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) {
       return cacheBox.data.slice(0, limit);
     }
-    // Sheets is authoritative (dual-written on logActivity); fall back to DB if Sheets is empty.
-    const data = await fetchActivity();
-    if (data.length > 0) {
-      cacheBox = { data, ts: Date.now() };
-      return data.slice(0, limit);
-    }
+    // DB-primary (dual-written on logActivity); fall back to Sheets only when
+    // the DB is empty, then populate the DB from what Sheets returned.
     const fromDb = await getAllActivityFromDb();
     if (fromDb.length > 0) {
       cacheBox = { data: fromDb, ts: Date.now() };
       return fromDb.slice(0, limit);
+    }
+    const data = await fetchActivity();
+    if (data.length > 0) {
+      void (async () => {
+        try {
+          for (const entry of data) {
+            await upsertActivityLogInDb(entry as unknown as Record<string, unknown>, false);
+          }
+          await saveDb();
+        } catch (e) {
+          console.error("Failed to populate activity log DB from Sheets:", e);
+        }
+      })();
+      cacheBox = { data, ts: Date.now() };
+      return data.slice(0, limit);
     }
     return data.slice(0, limit);
   },

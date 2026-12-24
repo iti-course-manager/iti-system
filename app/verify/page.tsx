@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getCertificateByVerificationCode } from "@/lib/certificateStore";
-import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import {
   toCertificateVerification,
   type CertificateVerification,
@@ -39,7 +39,7 @@ export default async function VerifyCertificatePage({
   if (searched) {
     const reqHeaders = await headers();
     const ip = getClientIpFromHeaders(reqHeaders);
-    const limit = checkRateLimit(`verify-cert:${ip}`, 20, 15 * 60_000);
+    const limit = checkRateLimit(`verify-cert:${ip}`, effectiveIpLimit(ip, 20), 15 * 60_000);
     if (!limit.allowed) {
       rateLimited = true;
     } else {

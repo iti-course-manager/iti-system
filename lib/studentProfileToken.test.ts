@@ -39,7 +39,7 @@ describe("studentProfileToken (AES-256-GCM)", () => {
     });
   });
 
-  it("enforces viewerEmail binding when present", () => {
+  it("enforces viewerEmail binding when present and rejects unbound tokens when expected", () => {
     const token = signStudentProfileToken(
       { nationalId: "30501210300159", phone: "01012345678", viewerEmail: "alice@iti.org" },
       60_000,
@@ -51,6 +51,13 @@ describe("studentProfileToken (AES-256-GCM)", () => {
       nationalId: "30501210300159",
       phone: "01012345678",
     });
+
+    const unbound = signStudentProfileToken(
+      { nationalId: "30501210300159", phone: "01012345678" },
+      60_000,
+      SECRET,
+    );
+    expect(verifyStudentProfileToken(unbound, SECRET, "alice@iti.org")).toBeNull();
   });
 
   it("supports phone-only and nationalId-only lookups", () => {

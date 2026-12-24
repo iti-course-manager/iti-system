@@ -4,6 +4,7 @@ import { homePathForRole } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getQuizDefinitions, getQuizQuestions, getQuizSections, getQuizVariants } from "@/lib/quizBankStore";
 import { getCourseQuizzes } from "@/lib/courseQuizStore";
+import { getAllCourseConfigs } from "@/lib/courseConfigStore";
 import { QuizListClient } from "./quiz-list-client";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -14,13 +15,21 @@ export default async function QuizzesPage() {
     redirect(homePathForRole(session.user.role));
   }
 
-  const [definitions, questions, sections, variants, bindings] = await Promise.all([
+  const [definitions, questions, sections, variants, bindings, courseConfigs] = await Promise.all([
     getQuizDefinitions(),
     getQuizQuestions(),
     getQuizSections(),
     getQuizVariants(),
     getCourseQuizzes(),
+    getAllCourseConfigs(),
   ]);
+  const courseOptions = Array.from(
+    new Set([
+      ...courseConfigs.filter((c) => c.active && c.course).map((c) => c.course),
+      ...bindings.map((b) => b.course).filter(Boolean),
+      ...questions.map((q) => q.courseId).filter(Boolean),
+    ]),
+  ).sort((a, b) => a.localeCompare(b));
 
   const summaries = definitions
     .map((quiz) => {
@@ -82,7 +91,7 @@ export default async function QuizzesPage() {
           </div>
         </div>
 
-        <QuizListClient quizzes={summaries} />
+        <QuizListClient quizzes={summaries} courseOptions={courseOptions} />
       </div>
     </DashboardShell>
   );

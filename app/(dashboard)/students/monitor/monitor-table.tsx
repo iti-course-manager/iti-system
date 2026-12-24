@@ -135,25 +135,29 @@ export function MonitorTable({
   const handleExport = async () => {
     setMessage(null);
     startTransition(async () => {
-      const result = await exportStudentsToExcelAction(filteredCareers);
-      if (!result.success) {
-        setMessage({ text: result.error || "Export failed.", type: "error" });
-        return;
+      try {
+        const result = await exportStudentsToExcelAction(filteredCareers);
+        if (!result.success) {
+          setMessage({ text: result.error || "Export failed.", type: "error" });
+          return;
+        }
+        if (!result.xml || !result.filename) {
+          setMessage({ text: "Export returned no data.", type: "error" });
+          return;
+        }
+        const blob = new Blob([result.xml], { type: "application/vnd.ms-excel;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = result.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setMessage({ text: `Exported ${filteredCareers.length} students to ${result.filename}.`, type: "success" });
+      } catch {
+        setMessage({ text: "Export failed. Please try again.", type: "error" });
       }
-      if (!result.xml || !result.filename) {
-        setMessage({ text: "Export returned no data.", type: "error" });
-        return;
-      }
-      const blob = new Blob([result.xml], { type: "application/vnd.ms-excel;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = result.filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      setMessage({ text: `Exported ${filteredCareers.length} students to ${result.filename}.`, type: "success" });
     });
   };
 

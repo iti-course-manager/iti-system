@@ -34,26 +34,25 @@ export function QuizEditorClient(props: QuizEditorProps) {
   const [tab, setTab] = useState<TabKey>("definition");
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link href="/quizzes" className="btn-ghost-dark h-9 px-3 text-xs">
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
-          <div>
-            <h1 className="text-lg font-semibold text-zinc-100">{props.quiz.title}</h1>
-            <p className="text-xs text-zinc-500">
-              {props.quiz.quizId} · v{props.quiz.version} · {props.quiz.status}
-            </p>
-          </div>
+          <p className="text-xs text-zinc-500">
+            {props.quiz.quizId} · v{props.quiz.version} · {props.quiz.status}
+          </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+      <div role="tablist" aria-label="Quiz editor sections" className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
         {TABS.map((item) => (
           <button
             key={item.key}
             type="button"
+            role="tab"
+            aria-selected={tab === item.key}
             onClick={() => setTab(item.key)}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               tab === item.key
@@ -66,9 +65,18 @@ export function QuizEditorClient(props: QuizEditorProps) {
         ))}
       </div>
 
-      {tab === "definition" ? <DefinitionTab quiz={props.quiz} /> : null}
+      {tab === "definition" ? (
+        <DefinitionTab
+          key={`${props.quiz.quizId}:${props.quiz.status}:${props.quiz.updatedAt}`}
+          quiz={props.quiz}
+        />
+      ) : null}
       {tab === "sections" ? (
-        <SectionsTab quiz={props.quiz} sections={props.sections} />
+        <SectionsTab
+          key={props.sections.map((s) => `${s.sectionId}:${s.order}:${s.weight}:${s.questionCount}`).join("|")}
+          quiz={props.quiz}
+          sections={props.sections}
+        />
       ) : null}
       {tab === "questions" ? (
         <QuestionsTab
@@ -76,6 +84,7 @@ export function QuizEditorClient(props: QuizEditorProps) {
           sections={props.sections}
           questions={props.questions}
           courses={props.courses}
+          boundCourses={props.bindings.filter((b) => b.active).map((b) => b.course)}
         />
       ) : null}
       {tab === "variants" ? (

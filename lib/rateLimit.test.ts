@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 
 describe("checkRateLimit", () => {
   it("allows up to max requests in the window and blocks thereafter", () => {
@@ -21,10 +21,13 @@ describe("checkRateLimit", () => {
 
 describe("getClientIpFromHeaders", () => {
   const prevTrustProxy = process.env.TRUST_PROXY;
+  const prevTrustHeader = process.env.TRUST_PROXY_HEADER;
 
   afterEach(() => {
     if (prevTrustProxy === undefined) delete process.env.TRUST_PROXY;
     else process.env.TRUST_PROXY = prevTrustProxy;
+    if (prevTrustHeader === undefined) delete process.env.TRUST_PROXY_HEADER;
+    else process.env.TRUST_PROXY_HEADER = prevTrustHeader;
   });
 
   it("ignores spoofed X-Forwarded-For when TRUST_PROXY is not true", () => {
@@ -33,9 +36,19 @@ describe("getClientIpFromHeaders", () => {
     expect(getClientIpFromHeaders(h)).toBe("direct");
   });
 
-  it("uses rightmost X-Forwarded-For hop when TRUST_PROXY=true", () => {
+  it("uses rightmost X-Forwarded-For hop when TRUST_PROXY=true and ignores cf-connecting-ip unless configured", () => {
     process.env.TRUST_PROXY = "true";
-    const h = new Headers({ "x-forwarded-for": "spoofed.ip, 203.0.113.10" });
+    delete process.env.TRUST_PROXY_HEADER;
+    const h = new Headers({ "cf-connecting-ip": "9.9.9.9", "x-forwarded-for": "spoofed.ip, 203.0.113.10" });
     expect(getClientIpFromHeaders(h)).toBe("203.0.113.10");
+  });
+
+  it("reads cf-connecting-ip when TRUST_PROXY_HEADER=cf-connecting-ip and scales direct limits", () => {
+    process.env.TRUST_PROXY = "true";
+    process.env.TRUST_PROXY_HEADER = "cf-connecting-ip";
+    const h = new Headers({ "cf-connecting-ip": "198.51.100.4", "x-forwarded-for": "203.0.113.10" });
+    expect(getClientIpFromHeaders(h)).toBe("198.51.100.4");
+    expect(effectiveIpLimit("direct", 10)).toBe(100);
+    expect(effectiveIpLimit("198.51.100.4", 10)).toBe(10);
   });
 });

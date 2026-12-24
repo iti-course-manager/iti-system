@@ -9,6 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, deleteSheetRow, invalidateTabsCache } from "@/lib/googleSheets";
+import { getCollection, saveDb } from "@/lib/db";
 import { asSheetText } from "@/lib/validators";
 import { cache } from "react";
 import {
@@ -45,9 +46,12 @@ type QuizBankData = {
 };
 
 let cacheBox: { data: QuizBankData; ts: number } | null = null;
+/** Set by every mutation (via invalidateQuizBankCache): DB copy is stale until next Sheets load repopulates it. */
+let quizBankDirty = false;
 
 export function invalidateQuizBankCache(): void {
   cacheBox = null;
+  quizBankDirty = true;
 }
 
 const TAB_HEADERS: Record<string, string[]> = {
@@ -148,11 +152,73 @@ async function loadQuizBank(): Promise<QuizBankData> {
   }
 }
 
+async function loadQuizBankFromDb(): Promise<QuizBankData | null> {
+  try {
+    const [defs, secs, qs, vars] = await Promise.all([
+      getCollection("quiz_definitions"),
+      getCollection("quiz_sections"),
+      getCollection("quiz_questions"),
+      getCollection("quiz_variants"),
+    ]);
+    const definitions = defs.find() as unknown as QuizDefinition[];
+    const questions = qs.find() as unknown as QuizQuestion[];
+    if (definitions.length === 0 && questions.length === 0) return null;
+    const tabSheetIds: Record<string, number> = {};
+    try {
+      const tabs = await getSettingsTabsWithIds();
+      for (const tab of tabs) tabSheetIds[tab.title] = tab.sheetId;
+    } catch {
+      /* sheet targeting unavailable; DB reads still work */
+    }
+    return {
+      definitions,
+      sections: secs.find() as unknown as QuizSection[],
+      questions,
+      variants: vars.find() as unknown as QuizVariant[],
+      tabSheetIds,
+    };
+  } catch (error) {
+    console.error("Error loading quiz bank from DB:", error);
+    return null;
+  }
+}
+
+async function populateQuizBankDb(data: QuizBankData): Promise<void> {
+  const putAll = async (
+    collection: string,
+    keyField: string,
+    docs: Record<string, unknown>[],
+  ) => {
+    const col = await getCollection(collection);
+    for (const d of col.find() as Record<string, unknown>[]) {
+      col.findAndRemove({ [keyField]: d[keyField] } as never);
+    }
+    for (const doc of docs) col.insert(doc as never);
+  };
+  await putAll("quiz_definitions", "quizId", data.definitions as unknown as Record<string, unknown>[]);
+  await putAll("quiz_sections", "sectionId", data.sections as unknown as Record<string, unknown>[]);
+  await putAll("quiz_questions", "questionId", data.questions as unknown as Record<string, unknown>[]);
+  await putAll("quiz_variants", "variantId", data.variants as unknown as Record<string, unknown>[]);
+  await saveDb();
+}
+
 async function getQuizBankCached(): Promise<QuizBankData> {
   if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  // DB-primary when populated and not dirtied by a mutation since last load.
+  if (!quizBankDirty) {
+    const fromDb = await loadQuizBankFromDb();
+    if (fromDb) {
+      cacheBox = { data: fromDb, ts: Date.now() };
+      return fromDb;
+    }
+  }
   try {
     const data = await loadQuizBank();
     cacheBox = { data, ts: Date.now() };
+    quizBankDirty = false;
+    void populateQuizBankDb(data).catch((e) =>
+      console.error("Failed to populate quiz bank DB from Sheets:", e),
+    );
     return data;
   } catch {
     return { definitions: [], sections: [], questions: [], variants: [], tabSheetIds: {} };

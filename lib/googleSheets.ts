@@ -1,5 +1,14 @@
 import { google, sheets_v4, Auth } from "googleapis";
 import { cache } from "react";
+import { asSheetText } from "@/lib/validators";
+import {
+  getDbRegistration,
+  getDbRound,
+  listDbRounds,
+  saveDbRegistration,
+  saveDbRegistrationHeaders,
+  saveDbRound,
+} from "@/lib/db";
 
 let cachedSheetsClient: sheets_v4.Sheets | null = null;
 let cachedAuth: Auth.GoogleAuth | null = null;
@@ -103,8 +112,21 @@ const tabRowCache = new Map<string, { data: string[][]; ts: number }>();
 export function parseTabTitle(range: string): string {
   const trimmed = range.trim();
   if (trimmed.startsWith("'")) {
-    const end = trimmed.indexOf("'", 1);
-    return end === -1 ? trimmed : trimmed.slice(1, end);
+    let i = 1;
+    let out = "";
+    while (i < trimmed.length) {
+      if (trimmed[i] === "'") {
+        if (trimmed[i + 1] === "'") {
+          out += "'";
+          i += 2;
+          continue;
+        }
+        return out;
+      }
+      out += trimmed[i];
+      i += 1;
+    }
+    return trimmed;
   }
   const bang = trimmed.indexOf("!");
   return bang === -1 ? trimmed : trimmed.slice(0, bang);
@@ -211,6 +233,44 @@ export function getSettingsSpreadsheetId(): string {
  * @param spreadsheetId The ID of the Google Spreadsheet
  * @returns 2D array of strings representing the rows
  */
+/**
+ * Direct (uncached, DB-bypassing) sheet fetch used by DB sync/refresh paths.
+ * Strips the leading text-marker apostrophe exactly like the cached readers.
+ */
+export async function fetchSheetRowsDirect(spreadsheetId: string, range: string): Promise<string[][]> {
+  const sheets = await getAuthClient();
+  const response = await withSheetsRetry(() =>
+    sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range,
+      valueRenderOption: "FORMATTED_VALUE",
+    }),
+  );
+  const rows = (response.data.values as string[][]) || [];
+  return rows.map((row) =>
+    row.map((cell) => (typeof cell === "string" && cell.startsWith("'") ? cell.substring(1) : cell)),
+  );
+}
+
+/**
+ * Refresh one MAIN-spreadsheet tab's DB copy from Sheets (best-effort):
+ * Form_Responses_1 → applicants, round tabs → enrollments. Settings tabs are
+ * owned by their stores and skipped here.
+ */
+export async function syncSheetTabToDb(tabTitle: string): Promise<void> {
+  const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+  if (!spreadsheetId) return;
+  if (normalizeTabKey(tabTitle) === "formresponses1") {
+    const headers = (await fetchSheetRowsDirect(spreadsheetId, `'Form_Responses_1'!A1:ZZ1`))[0] ?? [];
+    const rows = await fetchSheetRowsDirect(spreadsheetId, `'Form_Responses_1'!A2:ZZ`);
+    await saveDbRegistration(headers, rows);
+    return;
+  }
+  if (isSystemTab(tabTitle)) return;
+  const rows = await fetchSheetRowsDirect(spreadsheetId, `'${tabTitle}'!A:ZZ`);
+  if (rows.length > 0) await saveDbRound(tabTitle, rows);
+}
+
 export const readMainRegistrationSheet = cache(
   async (spreadsheetId: string): Promise<string[][]> => {
     const tabTitle = "Form_Responses_1"; // Hardcoded to avoid extra metadata API call
@@ -218,6 +278,17 @@ export const readMainRegistrationSheet = cache(
 
     const cached = getTabCache(tabTitle, key, spreadsheetId);
     if (cached) return cached;
+
+    // DB-primary: serve the synced applicants copy when populated.
+    try {
+      const dbReg = await getDbRegistration();
+      if (dbReg && dbReg.rows.length > 0) {
+        setTabCache(tabTitle, key, dbReg.rows, spreadsheetId);
+        return dbReg.rows;
+      }
+    } catch {
+      /* DB unavailable — fall through to Sheets */
+    }
 
     try {
       const sheets = await getAuthClient();
@@ -242,6 +313,12 @@ export const readMainRegistrationSheet = cache(
       );
 
       setTabCache(tabTitle, key, stripped, spreadsheetId);
+      // Populate-through: keep the DB copy current on every Sheets read.
+      if (stripped.length > 0) {
+        void saveDbRegistration(null, stripped).catch((e) =>
+          console.error("Failed to mirror registration rows to DB:", e),
+        );
+      }
       return stripped;
     } catch (error: unknown) {
       console.error("Sheets Fetch Error:", error);
@@ -269,6 +346,19 @@ export const readRegistrationHeaders = cache(
     const fresh = headersCache.get(key);
     if (fresh && Date.now() - fresh.ts < headersCacheTtlMs) return fresh.data;
 
+    // DB-primary (registration tab only).
+    if (normalizeTabKey(tabTitle) === "formresponses1") {
+      try {
+        const dbReg = await getDbRegistration();
+        if (dbReg && dbReg.headers.length > 0) {
+          headersCache.set(key, { data: dbReg.headers, ts: Date.now() });
+          return dbReg.headers;
+        }
+      } catch {
+        /* DB unavailable — fall through to Sheets */
+      }
+    }
+
     try {
       const sheets = await getAuthClient();
 
@@ -281,6 +371,11 @@ export const readRegistrationHeaders = cache(
       );
       const headers = (response.data.values?.[0] as string[] | undefined) || [];
       headersCache.set(key, { data: headers, ts: Date.now() });
+      if (normalizeTabKey(tabTitle) === "formresponses1" && headers.length > 0) {
+        void saveDbRegistrationHeaders(headers).catch((e) =>
+          console.error("Failed to mirror registration headers to DB:", e),
+        );
+      }
       return headers;
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
@@ -306,6 +401,27 @@ export const readCourseSheet = cache(async (spreadsheetId: string, range: string
   const cached = getTabCache(tabTitle, range, spreadsheetId);
   if (cached) return cached;
 
+  // DB-primary for round tabs in the MAIN spreadsheet: serve the synced
+  // enrollments copy, sliced to the requested row window.
+  const isMainSheet = spreadsheetId === process.env.MAIN_SPREADSHEET_ID;
+  if (isMainSheet && !isSystemTab(tabTitle) && normalizeTabKey(tabTitle) !== "formresponses1") {
+    try {
+      const dbRound = await getDbRound(tabTitle);
+      if (dbRound && dbRound.headers.length > 0) {
+        const all = [dbRound.headers, ...dbRound.rows];
+        const afterBang = range.slice(range.indexOf("!") + 1);
+        const rowNums = afterBang.match(/\d+/g)?.map(Number) ?? [];
+        const startRow = rowNums[0] && rowNums[0] >= 1 ? rowNums[0] : 1;
+        const endRow = rowNums[1] && rowNums[1] >= startRow ? rowNums[1] : undefined;
+        const sliced = all.slice(startRow - 1, endRow);
+        setTabCache(tabTitle, range, sliced, spreadsheetId);
+        return sliced;
+      }
+    } catch {
+      /* DB unavailable — fall through to Sheets */
+    }
+  }
+
   try {
     const sheets = await getAuthClient();
     const response = await sheets.spreadsheets.values.get({
@@ -327,6 +443,20 @@ export const readCourseSheet = cache(async (spreadsheetId: string, range: string
     );
 
     setTabCache(tabTitle, range, stripped, spreadsheetId);
+    // Populate-through for round tabs (full-tab reads starting at row 1 only,
+    // so data-only slices are never mistaken for header+rows).
+    const rangeStartRow = Number(range.slice(range.indexOf("!") + 1).match(/\d+/)?.[0] ?? 1);
+    if (
+      isMainSheet &&
+      !isSystemTab(tabTitle) &&
+      normalizeTabKey(tabTitle) !== "formresponses1" &&
+      stripped.length > 0 &&
+      rangeStartRow === 1
+    ) {
+      void saveDbRound(tabTitle, stripped).catch((e) =>
+        console.error("Failed to mirror round rows to DB:", e),
+      );
+    }
     return stripped;
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
@@ -489,6 +619,10 @@ export async function allocateToRound(roundName: string, studentData: (string | 
       requestBody: { values: rowsToAppend },
     });
 
+    // Keep the DB enrollment copy current (best-effort).
+    await syncSheetTabToDb(roundName).catch((e) =>
+      console.error("Failed to mirror allocated round rows to DB:", e),
+    );
     return { success: true };
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : String(error);
@@ -521,6 +655,15 @@ export const getMainSheetTabs = cache(
       const result = tabs
         .map(tab => tab.properties?.title || "")
         .filter(title => title && normalizeTabKey(title) !== "formresponses1");
+
+      // DB-primary: rounds known to the DB stay listed even if their backup
+      // tab has not been pushed to Sheets yet.
+      try {
+        const dbRounds = await listDbRounds();
+        for (const r of dbRounds) if (!result.includes(r)) result.push(r);
+      } catch {
+        /* DB unavailable — Sheets list only */
+      }
 
       tabsCache = { data: result, ts: Date.now() };
       return result;
@@ -639,6 +782,12 @@ export async function updateSheetRow(tabName: string, rowNumber: number, rowData
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [processedRowData] },
   });
+  // Keep the DB copy current (MAIN sheet tabs only; best-effort).
+  if (targetId === process.env.MAIN_SPREADSHEET_ID) {
+    await syncSheetTabToDb(tabName).catch((e) =>
+      console.error("Failed to mirror sheet row to DB:", e),
+    );
+  }
   return { success: true };
 }
 
@@ -684,6 +833,12 @@ export async function addSheetRow(tabName: string, rowData: (string|number|boole
     insertDataOption: "INSERT_ROWS",
     requestBody: { values: [processedRowData] },
   });
+  // Keep the DB copy current (MAIN sheet tabs only; best-effort).
+  if (targetId === process.env.MAIN_SPREADSHEET_ID) {
+    await syncSheetTabToDb(tabName).catch((e) =>
+      console.error("Failed to mirror appended sheet row to DB:", e),
+    );
+  }
   return { success: true };
 }
 export async function updateRoundStatuses(roundName: string, payload: { rowNumber: number }[]) {
@@ -715,20 +870,25 @@ export async function updateRoundStatuses(roundName: string, payload: { rowNumbe
 
   const colLetter = getColumnLetter(colIndex);
 
+  const safeRoundName = asSheetText(roundName);
   const data = payload.map(p => ({
     range: `'${tabTitle}'!${colLetter}${p.rowNumber}`,
-    values: [[roundName]]
+    values: [[safeRoundName]]
   }));
 
   if (data.length > 0) {
     await sheets.spreadsheets.values.batchUpdate({
       spreadsheetId,
       requestBody: {
-        valueInputOption: "USER_ENTERED",
+        valueInputOption: "RAW",
         data
       }
     });
   }
+  // Keep the DB registration copy current (best-effort).
+  await syncSheetTabToDb(tabTitle).catch((e) =>
+    console.error("Failed to mirror round statuses to DB:", e),
+  );
 }
 
 export function getColumnLetter(colIndex: number) {

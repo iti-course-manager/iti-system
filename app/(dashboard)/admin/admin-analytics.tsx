@@ -62,7 +62,14 @@ function useAccentHex(): string {
   return hex;
 }
 
-export function AdminAnalytics({ data }: { data: string[][] }) {
+export type AnalyticsApplicantSummary = {
+  timestamp: string;
+  university: string;
+  faculty: string;
+  course: string;
+};
+
+export function AdminAnalytics({ data }: { data: AnalyticsApplicantSummary[] }) {
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -71,12 +78,12 @@ export function AdminAnalytics({ data }: { data: string[][] }) {
 
   const applicants = useMemo(() => {
     return data.reduce((acc, row) => {
-      const course = normalizeCourseName(row[9] || "");
+      const course = normalizeCourseName(row.course || "");
       if (course) {
         acc.push({
-          timestamp: row[0] || "",
-          university: normalizeUniversity(row[6]),
-          faculty: normalizeFaculty(row[7]),
+          timestamp: row.timestamp || "",
+          university: normalizeUniversity(row.university),
+          faculty: normalizeFaculty(row.faculty),
           course
         });
       }

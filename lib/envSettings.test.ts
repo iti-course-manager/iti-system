@@ -26,6 +26,12 @@ describe("parseEnvContent", () => {
     expect(parsed.get("KEY")).toBe("line1\nline2");
     expect(parsed.get("OTHER")).toBe("1");
   });
+
+  it("parses CRLF line endings cleanly", () => {
+    const parsed = parseEnvContent("A=1\r\nB=\"two\"\r\n");
+    expect(parsed.get("A")).toBe("1");
+    expect(parsed.get("B")).toBe("two");
+  });
 });
 
 describe("serializeEnvUpdate", () => {

@@ -2,7 +2,7 @@ import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/student-portal", "/verify", "/api/cron/sync"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/student-portal", "/verify", "/exam-kiosk", "/api/cron/sync"];
 
 function matchesPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

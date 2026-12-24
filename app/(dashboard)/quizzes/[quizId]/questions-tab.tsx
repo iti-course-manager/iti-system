@@ -80,11 +80,13 @@ export function QuestionsTab({
   sections,
   questions,
   courses,
+  boundCourses = [],
 }: {
   quiz: QuizDefinition;
   sections: QuizSection[];
   questions: QuizQuestion[];
   courses: string[];
+  boundCourses?: string[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -102,14 +104,20 @@ export function QuestionsTab({
   const [importShortages, setImportShortages] = useState("");
   const [importIssues, setImportIssues] = useState<{ rowNumber: number; messages: string[] }[]>([]);
 
-  const bankWarnings = useMemo(
-    () =>
-      getCourseBankWarnings(
-        questions.map((q) => ({ category: q.category, active: q.active })),
-        quiz.categories,
-      ),
-    [questions, quiz.categories],
-  );
+  const bankWarnings = useMemo(() => {
+    const scopeCourses = boundCourses.length > 0
+      ? new Set(boundCourses.map((c) => c.trim().toLowerCase()))
+      : courseFilter
+        ? new Set([courseFilter.trim().toLowerCase()])
+        : null;
+    const scopedQuestions = scopeCourses
+      ? questions.filter((q) => scopeCourses.has(q.courseId.trim().toLowerCase()))
+      : questions;
+    return getCourseBankWarnings(
+      scopedQuestions.map((q) => ({ category: q.category, active: q.active })),
+      quiz.categories,
+    );
+  }, [questions, quiz.categories, boundCourses, courseFilter]);
 
   const courseOptions = useMemo(() => {
     const merged = new Set(courses);
@@ -143,27 +151,31 @@ export function QuestionsTab({
     setSaved(false);
 
     startTransition(async () => {
-      const result = await saveQuizQuestionAction({
-        questionId: draft.questionId || undefined,
-        courseId: draft.courseId,
-        sectionId: draft.sectionId,
-        type: draft.type,
-        category: draft.category,
-        text: draft.text,
-        options: draft.type === "mcq_single" ? draft.options : [],
-        blanks: draft.type === "code_completion" ? draft.blanks : [],
-        correctOptionIndex: draft.type === "mcq_single" ? draft.correctOptionIndex : -1,
-        expectedAnswer: draft.expectedAnswer,
-        points: draft.points,
-        active: draft.active,
-      });
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await saveQuizQuestionAction({
+          questionId: draft.questionId || undefined,
+          courseId: draft.courseId,
+          sectionId: draft.sectionId,
+          type: draft.type,
+          category: draft.category,
+          text: draft.text,
+          options: draft.type === "mcq_single" ? draft.options : [],
+          blanks: draft.type === "code_completion" ? draft.blanks : [],
+          correctOptionIndex: draft.type === "mcq_single" ? draft.correctOptionIndex : -1,
+          expectedAnswer: draft.expectedAnswer,
+          points: draft.points,
+          active: draft.active,
+        });
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setSaved(true);
+        setDraft(null);
+        router.refresh();
+      } catch {
+        setError("Failed to save question.");
       }
-      setSaved(true);
-      setDraft(null);
-      router.refresh();
     });
   };
 
@@ -186,32 +198,42 @@ export function QuestionsTab({
 
     const reader = new FileReader();
     reader.onload = () => {
-      const bytes = new Uint8Array(reader.result as ArrayBuffer);
-      let binary = "";
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      }
-      const fileBase64 = btoa(binary);
-      startTransition(async () => {
-        const result = await importQuizQuestionsAction({
-          quizId: quiz.quizId,
-          courseId: importCourseId,
-          sectionId: importSectionId,
-          fileName: file.name,
-          fileBase64,
-        });
-        if (!result.success) {
-          setError(result.error);
-          setImportIssues(result.rowIssues ?? []);
-        } else {
-          setImportedCount(result.imported);
-          setImportIssues(result.rowIssues);
-          setImportShortages(result.shortageSummary);
-          if (fileInputRef.current) fileInputRef.current.value = "";
-          router.refresh();
+      try {
+        const bytes = new Uint8Array(reader.result as ArrayBuffer);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         }
+        const fileBase64 = btoa(binary);
+        startTransition(async () => {
+          try {
+            const result = await importQuizQuestionsAction({
+              quizId: quiz.quizId,
+              courseId: importCourseId,
+              sectionId: importSectionId,
+              fileName: file.name,
+              fileBase64,
+            });
+            if (!result.success) {
+              setError(result.error);
+              setImportIssues(result.rowIssues ?? []);
+            } else {
+              setImportedCount(result.imported);
+              setImportIssues(result.rowIssues);
+              setImportShortages(result.shortageSummary);
+              if (fileInputRef.current) fileInputRef.current.value = "";
+              router.refresh();
+            }
+          } catch {
+            setError("Failed to import questions.");
+          } finally {
+            setImporting(false);
+          }
+        });
+      } catch {
+        setError("Failed to read import file.");
         setImporting(false);
-      });
+      }
     };
     reader.onerror = () => {
       setError("Could not read the file.");
@@ -224,12 +246,16 @@ export function QuestionsTab({
     if (!window.confirm("Archive this question?")) return;
     setError(null);
     startTransition(async () => {
-      const result = await archiveQuestionAction(questionId);
-      if (!result.success) {
-        setError(result.error);
-        return;
+      try {
+        const result = await archiveQuestionAction(questionId);
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        router.refresh();
+      } catch {
+        setError("Failed to archive question.");
       }
-      router.refresh();
     });
   };
 
@@ -525,12 +551,14 @@ export function QuestionsTab({
                     className="btn-ghost-dark h-9 px-2"
                     onClick={() => {
                       const next = draft.options.filter((_, i) => i !== index);
+                      const finalOptions = next.length >= 2 ? next : [...next, ""];
+                      const nextCorrect =
+                        index < draft.correctOptionIndex
+                          ? draft.correctOptionIndex - 1
+                          : Math.min(draft.correctOptionIndex, Math.max(0, finalOptions.length - 1));
                       update({
-                        options: next.length >= 2 ? next : [...next, ""],
-                        correctOptionIndex: Math.min(
-                          draft.correctOptionIndex,
-                          Math.max(0, next.length - 1),
-                        ),
+                        options: finalOptions,
+                        correctOptionIndex: Math.max(0, nextCorrect),
                       });
                     }}
                     disabled={draft.options.length <= 2}

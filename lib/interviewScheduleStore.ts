@@ -4,6 +4,7 @@
  */
 
 import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow } from "@/lib/googleSheets";
+import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import type { InterviewSlot } from "@/lib/interviewSchedule";
 
@@ -180,7 +181,7 @@ export async function upsertInterviewSlot(input: {
 
     const existing = await fetchSlotsWithRows();
     const now = new Date().toISOString();
-    const id = input.slot.id || `islot-${Date.now().toString(36)}`;
+    const id = input.slot.id || `islot-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
     const createdAt = existing.find((s) => s.id === id)?.createdAt || now;
 
     const row: (string | number | boolean)[] = [
