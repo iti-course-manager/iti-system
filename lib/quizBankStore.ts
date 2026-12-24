@@ -221,6 +221,13 @@ async function getQuizBankCached(): Promise<QuizBankData> {
     );
     return data;
   } catch {
+    // Sheets unavailable: fall back to the DB copy (DB-primary design).
+    const fromDb = await loadQuizBankFromDb();
+    if (fromDb) {
+      cacheBox = { data: fromDb, ts: Date.now() };
+      quizBankDirty = false;
+      return fromDb;
+    }
     return { definitions: [], sections: [], questions: [], variants: [], tabSheetIds: {} };
   }
 }

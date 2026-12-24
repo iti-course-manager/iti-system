@@ -4,6 +4,13 @@
 > one-line file list. Keep it factual; link the section of
 > `.ai-sync/ARCHITECTURE.md` if the change alters architecture.
 
+## Code review fixes (2026-12-24)
+- `lib/db.ts`: module header now states the DB is primary and Sheets the backup; `course_configs` added to the collections list; dead `loadDb()` removed (no callers).
+- `lib/users.ts`: new exported `SYSTEM_USERS_HEADERS` (canonical SystemUsers tab headers; D/E/F blank) used by the SystemUsers bootstrap; `dbUserToSystemUser` now maps `rowIndex` from the DB doc so migrated users resolve their sheet row for best-effort backups.
+- `lib/db/migrate.ts`: SystemUsers push uses `SYSTEM_USERS_HEADERS`; Push no longer skips known rounds/registration with zero data rows (stale backup rows are cleared); ActivityLog push preserves the newest-first order.
+- `lib/quizBankStore.ts`: when the Sheets quiz-bank read fails after a mutation, fall back to the DB copy instead of returning an empty bank.
+- Verification: `npm test`: 72 suites / 649 tests; `npx tsc --noEmit`: 0 errors; eslint clean on touched files.
+
 ## DB-primary flip: Sheets becomes the backup (2026-12-24)
 - `lib/db.ts`: added `course_configs` collection + registration/round storage (`saveDbRegistration`/`getDbRegistration`, `saveDbRound`/`getDbRound`/`listDbRounds`/`deleteDbRound`, headers in `sync_metadata`).
 - `lib/googleSheets.ts`: DB-first reads for registration rows/headers and round tabs (populate-through on Sheets fallback), DB round union in tab list, `fetchSheetRowsDirect` + `syncSheetTabToDb` refresh helpers, DB refresh hooks in `allocateToRound`/`updateSheetRow`/`addSheetRow`/`updateRoundStatuses`.

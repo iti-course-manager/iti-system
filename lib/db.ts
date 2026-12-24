@@ -6,9 +6,10 @@
  * JSON file on disk (`./data/iti.db.json` by default), backed up with
  * deployments.
  *
- * Local read/sync mirror of Google Sheets, which remains the live source of
- * truth for all mutations. The mirror is refreshed from Sheets via the admin
- * sync page or the 2:00 AM cron job; bulk DB→Sheets pushes are disabled.
+ * The embedded DB is the live source of truth; Google Sheets is the backup.
+ * Reads are DB-first (populate-through from Sheets on first read). Push DB→Sheets
+ * overwrites backup tabs (syncAllFromDbToSheets via the admin sync page)
+ * Pull Sheets→DB restores.
  *
  * Server-only: imports `lokijs` + Node `fs`. Never import from client
  * components.
@@ -19,7 +20,7 @@
  *   users, applicants, enrollments, interview_assignments,
  *   round_settings, finalized_rounds, activity_log,
  *   quiz_definitions, quiz_sections, quiz_questions, quiz_variants,
- *   course_quizzes, exam_attempts, certificates, sync_metadata
+ *   course_quizzes, exam_attempts, certificates, course_configs, sync_metadata
  */
 
 import Loki from "lokijs";
@@ -159,25 +160,6 @@ export async function saveDb(dbPath?: string): Promise<void> {
     });
   globalForSave.__itiDbSaveChain = next.catch(() => undefined);
   return next;
-}
-
-/**
- * Load a previously saved database file into memory. Idempotent: if the file
- * doesn't exist yet, starts with an empty database.
- */
-export async function loadDb(dbPath?: string): Promise<void> {
-  const path = resolveDbPath(dbPath);
-  ensureDir(path);
-  if (!existsSync(path)) return;
-  const serialized = readFileSync(path, "utf-8");
-  const db = new Loki(path, { autoload: false, autosave: false });
-  db.loadJSON(serialized);
-  for (const [name, unique] of Object.entries(COLLECTIONS)) {
-    if (!db.getCollection(name)) {
-      db.addCollection(name, { unique });
-    }
-  }
-  setLokiRef(db, path);
 }
 
 /**

@@ -9,7 +9,7 @@
  * These are used by the admin sync page and the 2:00 AM cron job.
  */
 
-import { migrateUsersFromSheetsToDb, getSystemUsersFromDb } from "@/lib/users";
+import { migrateUsersFromSheetsToDb, getSystemUsersFromDb, SYSTEM_USERS_HEADERS } from "@/lib/users";
 import { getInterviewAssignmentsFromSheets, getInterviewAssignmentsFromDb } from "@/lib/interviewAssignments";
 import { fetchAllRoundSettings } from "@/lib/roundSettingsStore";
 import { fetchCourseQuizzes, getAllCourseQuizzesFromDb } from "@/lib/courseQuizStore";
@@ -494,7 +494,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
       sheets,
       settingsId,
       "SystemUsers",
-      ["Email", "Password", "Role", "AssignedRounds", "ResetToken", "TokenExpiry", "Name", "Phone", "NationalId", "Avatar", "Theme", "AnimationsEnabled", "AccentColor"],
+      SYSTEM_USERS_HEADERS,
       users.map((u) => [
         u.email,
         u.passwordHash,
@@ -638,13 +638,12 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
   await section("activity_log", async () => {
     const entries = await getAllActivityFromDb();
     if (entries.length === 0) return 0;
-    const chronological = [...entries].reverse();
     return overwriteSheetTab(
       sheets,
       settingsId,
       "ActivityLog",
       ACTIVITY_HEADERS,
-      chronological.map((e) => serializeActivityEntry(e)),
+      entries.map((e) => serializeActivityEntry(e)),
     );
   });
 
@@ -742,7 +741,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
   if (mainId) {
     await section("applicants", async () => {
       const reg = await getDbRegistration();
-      if (!reg || reg.rows.length === 0) return 0;
+      if (!reg) return 0;
       return overwriteSheetTab(sheets, mainId, "Form_Responses_1", reg.headers, reg.rows);
     });
 
@@ -751,7 +750,8 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
       let total = 0;
       for (const round of rounds) {
         const data = await getDbRound(round);
-        if (!data || data.rows.length === 0) continue;
+        // Overwrite even with zero rows so stale backup rows are cleared.
+        if (!data) continue;
         total += await overwriteSheetTab(sheets, mainId, round, data.headers, data.rows);
       }
       return total;

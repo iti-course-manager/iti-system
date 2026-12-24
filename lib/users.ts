@@ -11,6 +11,26 @@ import type { SystemUser } from "@/lib/userProfile";
 export type { SystemUser };
 
 /**
+ * Canonical SystemUsers tab headers. D/E/F hold data (AssignedRounds,
+ * ResetToken, TokenExpiry) but their header cells are blank.
+ */
+export const SYSTEM_USERS_HEADERS: string[] = [
+  "Email",
+  "PasswordHash",
+  "Role",
+  "",
+  "",
+  "",
+  "Name",
+  "Phone",
+  "NationalId",
+  "Avatar",
+  "Theme",
+  "AnimationsEnabled",
+  "AccentColor",
+];
+
+/**
  * In-memory cache for the SystemUsers tab. unstable_cache is bypassed during
  * dev rendering; this module-level cache survives across requests. Every user
  * mutation calls invalidateUsersCache() to keep it fresh (TTL is a backstop).
@@ -116,7 +136,7 @@ async function fetchSystemUsers(throwOnError = false): Promise<SystemUser[]> {
           valueInputOption: "USER_ENTERED",
           requestBody: {
             values: [
-              ["Email", "PasswordHash", "Role", "AssignedRounds", "ResetToken", "TokenExpiry", "Name", "Phone", "NationalId", "Avatar", "Theme", "AnimationsEnabled", "AccentColor"],
+              SYSTEM_USERS_HEADERS,
               [defaultAdminEmail, defaultAdminPass, "admin", "", "", "", "Administrator", "", "", "", "dark", "TRUE", "#E30613"]
             ]
           }
@@ -216,8 +236,8 @@ function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
     theme: String(doc.theme || "dark"),
     animationsEnabled: Boolean(doc.animationsEnabled !== undefined ? doc.animationsEnabled : true),
     accentColor: String(doc.accentColor || "#E30613"),
-    // DB users have no sheet row; -1 signals "not from a sheet".
-    rowIndex: -1,
+    // Migrated users carry their sheet rowIndex; DB-created users have -1.
+    rowIndex: Number(doc.rowIndex ?? -1),
   };
 }
 
