@@ -1,6 +1,7 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 import { getRequiredSession } from "@/lib/session";
 import { upsertManualTask, deleteManualTask } from "@/lib/manualTaskStore";
 import { normalizeManualTaskStatus } from "@/lib/manualTasks";

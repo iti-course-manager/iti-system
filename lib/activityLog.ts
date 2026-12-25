@@ -25,7 +25,8 @@ export type ActivityAction =
   | "download"
   // Admin/staff profile + chat group actions:
   | "avatar-change"
-  | "chat-group-archive";
+  | "chat-group-archive"
+  | "system-change";
 
 export type ActivityEntry = {
   /** ISO timestamp. */
@@ -51,6 +52,7 @@ const VALID_ACTIONS = new Set<string>([
   "download",
   "avatar-change",
   "chat-group-archive",
+  "system-change",
 ]);
 
 export function isActivityAction(value: string): value is ActivityAction {
@@ -73,6 +75,7 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   download: "Downloaded",
   "avatar-change": "Profile photo",
   "chat-group-archive": "Chat group archived",
+  "system-change": "System change",
 };
 
 /** Server-grouped filter for the Activity Logs page. */
@@ -139,6 +142,8 @@ export function describeActivity(entry: ActivityEntry): string {
       return `${actor} updated a profile photo${entry.detail ? ` — ${entry.detail}` : ""}`;
     case "chat-group-archive":
       return `${actor} archived a chat group${entry.detail ? ` — ${entry.detail}` : ""}`;
+    case "system-change":
+      return `${actor} made a system change${entry.detail ? ` — ${entry.detail}` : ""}`;
   }
 }
 

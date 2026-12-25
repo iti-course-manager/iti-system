@@ -14,6 +14,7 @@ import {
 import { encryptNationalId, nationalIdsEqual } from "@/lib/nationalIdSecurity";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 
 /**
  * Self-service profile edit. Identity fields (email, role, rounds) are
@@ -120,6 +121,7 @@ export async function updateOwnProfileAction(input: {
 
     invalidateUsersCache();
     revalidatePath("/profile");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: "Updated own profile" }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     console.error("Failed to update profile:", error);

@@ -1,6 +1,7 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 import { getRequiredSession } from "@/lib/session";
 import { createAnnouncement, archiveAnnouncement, markAnnouncementRead, getVisibleAnnouncementsForUser } from "@/lib/announcementStore";
 import { normalizeEmails, normalizeRoles } from "@/lib/announcements";

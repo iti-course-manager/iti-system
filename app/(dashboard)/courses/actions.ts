@@ -2,6 +2,7 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 import { getRequiredSession } from "@/lib/session";
 import {
   COURSE_PROFILE_LIMITS,

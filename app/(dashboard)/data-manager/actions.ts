@@ -22,6 +22,7 @@ import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { isRoundFinalized } from "@/lib/finalized";
 import { asSheetText } from "@/lib/validators";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 
 async function requireSystemAdmin(): Promise<{ success: true; email: string } | { success: false; error: string }> {
   const session = await getServerSession(authOptions);
@@ -77,6 +78,7 @@ export async function updateRowAction(tabName: string, rowNumber: number, rowDat
     await updateSheetRow(tabName, rowNumber, rowData, tab.spreadsheetId);
     invalidateTabCache(tabName);
     revalidatePath("/(dashboard)/data-manager", "page");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: tabName, detail: `Updated row ${rowNumber} in ${tabName}` }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed";
@@ -104,6 +106,7 @@ export async function deleteRowAction(tabName: string, _sheetId: number, startIn
       );
     }
     revalidatePath("/(dashboard)/data-manager", "page");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: tabName, detail: `Deleted row ${startIndex + 1} from ${tabName}` }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed";
@@ -121,6 +124,7 @@ export async function addRowAction(tabName: string, rowData: string[]) {
     await addSheetRow(tabName, rowData, tab.spreadsheetId);
     invalidateTabCache(tabName);
     revalidatePath("/(dashboard)/data-manager", "page");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: tabName, detail: `Added row to ${tabName}` }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed";
@@ -169,6 +173,7 @@ export async function bulkUpdateRowsAction(
     });
     invalidateTabCache(tabName);
     revalidatePath("/(dashboard)/data-manager", "page");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: tabName, detail: `Bulk updated ${valid.length} rows in ${tabName}` }); } catch {}
     return { success: true, jobId, total };
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed";
@@ -214,6 +219,7 @@ export async function bulkDeleteRowsAction(
       );
     }
     revalidatePath("/(dashboard)/data-manager", "page");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: tabName, detail: `Bulk deleted ${idxs.length} rows from ${tabName}` }); } catch {}
     return { success: true, deleted: idxs.length };
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed";
