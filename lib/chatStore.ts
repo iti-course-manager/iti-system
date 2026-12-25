@@ -20,12 +20,14 @@ import {
 } from "@/lib/chat";
 
 type SafeUser = { email: string; name: string; role: UserRole; assignedRounds: string[]; avatar: string };
+type ChatReaction = { id: string; channelId: string; messageId: string; email: string; emoji: string; createdAt: string };
 
 const ttl = 20_000;
 let channelCache: { data: ChatChannel[]; ts: number } | null = null;
 let msgCache: { data: ChatMessage[]; ts: number } | null = null;
 let readCache: { data: ChatRead[]; ts: number } | null = null;
-function invalidate() { channelCache = null; msgCache = null; readCache = null; }
+let reactionCache: { data: ChatReaction[]; ts: number } | null = null;
+function invalidate() { channelCache = null; msgCache = null; readCache = null; reactionCache = null; }
 export function invalidateChatCache() { invalidate(); }
 
 function docToChannel(d: Record<string, unknown>): ChatChannel | null {
@@ -100,6 +102,26 @@ export const getAllChatReads = cache(async (): Promise<ChatRead[]> => {
   if (readCache && Date.now() - readCache.ts < ttl) return readCache.data;
   const db = await getReadsFromDb();
   readCache = { data: db, ts: Date.now() };
+  return db;
+});
+
+async function getReactionsFromDb(): Promise<ChatReaction[]> {
+  try {
+    const col = await getCollection("chat_reactions");
+    return (col.find() as Record<string, unknown>[]).map((d) => ({
+      id: String(d.id || ""),
+      channelId: String(d.channelId || ""),
+      messageId: String(d.messageId || ""),
+      email: normEmail(d.email),
+      emoji: String(d.emoji || "").trim(),
+      createdAt: String(d.createdAt || ""),
+    })).filter((r) => r.id && r.channelId && r.messageId && r.email && r.emoji);
+  } catch { return []; }
+}
+export const getAllReactions = cache(async (): Promise<ChatReaction[]> => {
+  if (reactionCache && Date.now() - reactionCache.ts < ttl) return reactionCache.data;
+  const db = await getReactionsFromDb();
+  reactionCache = { data: db, ts: Date.now() };
   return db;
 });
 
@@ -294,8 +316,11 @@ export async function getChannelForUser(channelId: string, user: { email: string
 export async function getChannelMessagesForUser(channelId: string, user: { email: string; role: UserRole; assignedRounds?: string[] }) {
   const access = await getChannelForUser(channelId, user);
   if ("error" in access) return access;
-  const messages = (await getAllMessages()).filter((m) => m.channelId === channelId && !m.deletedAt).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
-  return { channel: access.channel, messages };
+  try { await markChannelDelivered(channelId, user.email); } catch {}
+  const [allMessages, allReactions] = await Promise.all([getAllMessages(), getAllReactions()]);
+  const messages = allMessages.filter((m) => m.channelId === channelId && !m.deletedAt).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+  const reactions = allReactions.filter((r) => r.channelId === channelId);
+  return { channel: access.channel, messages, reactions };
 }
 
 export async function toggleChatReaction(input: { channelId: string; messageId: string; emoji: string; email: string; role: UserRole; assignedRounds?: string[] }) {

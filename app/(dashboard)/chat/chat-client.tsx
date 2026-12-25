@@ -76,6 +76,13 @@ export function ChatClient({
   const showInfo = showInfoChannelId === selectedChannelId;
 
   useEffect(() => {
+    if (!reactMsgId) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setReactMsgId(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [reactMsgId]);
+
+  useEffect(() => {
     if (!selectedChannelId) return;
     let cancelled = false;
     void (async () => {
@@ -465,24 +472,53 @@ export function ChatClient({
                   return (
                     <div key={m.id} className={`group flex max-w-[85%] items-start gap-2 ${mine ? "ml-auto flex-row-reverse" : ""}`}>
                       <UserAvatar src={avatarSrc} name={senderName} email={m.senderEmail} size="sm" className="mt-0.5" />
-                      <div
-                        className={`relative rounded-2xl px-3 py-2 ${mine ? "bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}
-                        onContextMenu={(e) => { e.preventDefault(); setReactMsgId((v) => v === m.id ? null : m.id); }}
-                      >
-                        <button
-                          type="button"
-                          title="React"
-                          onClick={() => setReactMsgId((v) => v === m.id ? null : m.id)}
-                          className={`absolute -top-2 ${mine ? "left-2" : "right-2"} hidden rounded-full border border-[var(--border-subtle)] bg-[var(--panel-solid)] px-2 py-0.5 text-[10px] text-[var(--muted)] shadow-sm group-hover:inline-flex hover:text-[var(--text)]`}
+                      <div className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
+                        <div
+                          className={`relative rounded-2xl px-3 py-2 ${mine ? "bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}
+                          onContextMenu={(e) => { e.preventDefault(); setReactMsgId((v) => v === m.id ? null : m.id); }}
                         >
-                          😊
-                        </button>
-                        <div className={`flex items-baseline gap-2 ${mine ? "justify-end" : ""}`}>
-                          <span className="text-[11px] font-semibold text-[var(--text)]">{senderName}</span>
-                          <button type="button" onClick={() => setReceiptMsgId(m.id)} className="text-[10px] text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline" title="Message info">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</button>
-                          {tick && <button type="button" onClick={() => setReceiptMsgId(m.id)} className={`text-[11px] font-semibold ${tick.cls}`} title={tick.title} aria-label={tick.title}>{tick.text}</button>}
+                          <button
+                            type="button"
+                            title="React"
+                            onClick={() => setReactMsgId((v) => v === m.id ? null : m.id)}
+                            className={`absolute -top-3 ${mine ? "-left-2" : "-right-2"} inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--panel-solid)] text-[13px] text-[var(--muted)] shadow-sm opacity-70 sm:opacity-0 transition-opacity group-hover:opacity-100 hover:text-[var(--text)] focus:opacity-100`}
+                          >
+                            +
+                          </button>
+                          <div className={`flex items-baseline gap-2 ${mine ? "justify-end" : ""}`}>
+                            <span className="text-[11px] font-semibold text-[var(--text)]">{senderName}</span>
+                            <button type="button" onClick={() => setReceiptMsgId(m.id)} className="text-[10px] text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline" title="Message info">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</button>
+                            {tick && <button type="button" onClick={() => setReceiptMsgId(m.id)} className={`text-[11px] font-semibold ${tick.cls}`} title={tick.title} aria-label={tick.title}>{tick.text}</button>}
+                          </div>
+                          <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]/90">{m.body}</p>
                         </div>
-                        <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]/90">{m.body}</p>
+
+                        {reactMsgId === m.id && selectedChannel && (
+                          <div className={`mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--panel-solid)] px-2 py-1 shadow-xl ${mine ? "self-end" : "self-start"}`}>
+                            {QUICK_EMOJIS.map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                title={emoji}
+                                disabled={isPending}
+                                onClick={() => {
+                                  const channelId = selectedChannel.id;
+                                  startTransition(async () => {
+                                    const res = await toggleChatReactionAction({ channelId, messageId: m.id, emoji });
+                                    if (!res.success) { setMsg(res.error || "Failed to react."); return; }
+                                    setMsg(null);
+                                    setReactMsgId(null);
+                                    router.refresh();
+                                  });
+                                }}
+                                className="rounded-full px-1.5 py-1 text-lg leading-none transition-transform hover:scale-125 hover:bg-white/[0.06] disabled:opacity-60"
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
                         {(() => {
                           const msgReactions = reactions.filter((r) => r.messageId === m.id);
                           const grouped = [...new Set(msgReactions.map((r)=>r.emoji))].map((emoji) => ({
@@ -490,39 +526,29 @@ export function ChatClient({
                             count: msgReactions.filter((r)=>r.emoji===emoji).length,
                             mine: msgReactions.some((r)=>r.emoji===emoji && r.email.toLowerCase()===currentEmail.toLowerCase()),
                           }));
+                          if (grouped.length === 0) return null;
                           return (
-                            <div className="mt-1 space-y-1">
-                              {grouped.length > 0 && (
-                                <div className={`flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
-                                  {grouped.map((g) => (
-                                    <button key={g.emoji} type="button" onClick={() => {
-                                      if (!selectedChannel) return;
-                                      startTransition(async () => {
-                                        const res = await toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji: g.emoji });
-                                        if (!res.success) { setMsg(res.error || "Failed to react."); return; }
-                                        router.refresh();
-                                      });
-                                    }} className={`rounded-full border px-2 py-0.5 text-[11px] ${g.mine ? "border-itiAccent/40 bg-itiAccent/15" : "border-[var(--border-subtle)] bg-white/[0.03]"}`}>
-                                      {g.emoji} {g.count}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                              {reactMsgId === m.id && selectedChannel && (
-                                <div className={`mt-2 flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
-                                  {QUICK_EMOJIS.map((emoji) => (
-                                    <button key={emoji} type="button" onClick={() => {
-                                      const channelId = selectedChannel.id;
-                                      setReactMsgId(null);
-                                      startTransition(async () => {
-                                        const res = await toggleChatReactionAction({ channelId, messageId: m.id, emoji });
-                                        if (!res.success) { setMsg(res.error || "Failed to react."); return; }
-                                        router.refresh();
-                                      });
-                                    }} className="rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2 py-1 text-sm hover:bg-white/[0.08]">{emoji}</button>
-                                  ))}
-                                </div>
-                              )}
+                            <div className={`mt-1 flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
+                              {grouped.map((g) => (
+                                <button
+                                  key={g.emoji}
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() => {
+                                    if (!selectedChannel) return;
+                                    startTransition(async () => {
+                                      const res = await toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji: g.emoji });
+                                      if (!res.success) { setMsg(res.error || "Failed to react."); return; }
+                                      setMsg(null);
+                                      router.refresh();
+                                    });
+                                  }}
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] shadow-sm transition-colors ${g.mine ? "border-itiAccent/40 bg-itiAccent/15 text-[var(--text)]" : "border-[var(--border-subtle)] bg-[var(--panel-solid)] text-[var(--text)] hover:bg-white/[0.06]"}`}
+                                >
+                                  <span>{g.emoji}</span>
+                                  {g.count > 1 ? <span className="text-[10px] text-[var(--muted)]">{g.count}</span> : null}
+                                </button>
+                              ))}
                             </div>
                           );
                         })()}
