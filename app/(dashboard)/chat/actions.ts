@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
-import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser, updateCustomGroupMembers, archiveChatChannel, toggleChatReaction, getChannelMembersForDisplay } from "@/lib/chatStore";
+import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser, updateCustomGroupMembers, archiveChatChannel, deleteDmChannel, toggleChatReaction, getChannelMembersForDisplay } from "@/lib/chatStore";
 import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
 import { logActivity } from "@/lib/activityLogStore";
 import { getSystemUsers } from "@/lib/users";
@@ -96,6 +96,17 @@ export async function archiveCustomGroupAction(input: { channelId: string }) {
   return res;
 }
 export const archiveDmAction = archiveCustomGroupAction;
+
+export async function deleteDmAction(input: { channelId: string }) {
+  const session = await getRequiredSession();
+  if (session.user.role !== "admin" && session.user.role !== "system_admin") return { success: false, error: "Unauthorized" };
+  const res = await deleteDmChannel({ channelId: input.channelId, actorEmail: session.user.email || "", actorRole: session.user.role });
+  if (res.success) {
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Deleted DM: ${res.channel.title}` }); } catch {}
+    revalidatePath("/chat");
+  }
+  return res;
+}
 
 export async function updateCustomGroupMembersAction(input: { channelId: string; memberEmails: string[]; memberRoles: string[] }) {
   const session = await getRequiredSession();

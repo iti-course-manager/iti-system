@@ -405,6 +405,30 @@ export async function archiveChatChannel(input: { channelId: string; actorEmail:
 }
 export const archiveCustomGroup = archiveChatChannel;
 
+export async function deleteDmChannel(input: { channelId: string; actorEmail: string; actorRole: UserRole }) {
+  const channels = await ensureDerivedChannels();
+  const channel = channels.find((c) => c.id === input.channelId);
+  if (!channel) return { success: false as const, error: "Channel not found." };
+  if (channel.type !== "dm") return { success: false as const, error: "Only DMs can be deleted." };
+  if (input.actorRole !== "admin" && input.actorRole !== "system_admin") return { success: false as const, error: "Unauthorized." };
+
+  const chCol = await getCollection("chat_channels");
+  const chDoc = (chCol.find() as Record<string, unknown>[]).find((d) => String(d.id || "") === channel.id);
+  if (chDoc) chCol.remove(chDoc);
+
+  for (const name of ["chat_messages", "chat_reads", "chat_reactions"]) {
+    try {
+      const col = await getCollection(name);
+      const rows = (col.find() as Record<string, unknown>[]).filter((d) => String(d.channelId || "") === channel.id);
+      for (const row of rows) col.remove(row);
+    } catch {}
+  }
+
+  await saveDb();
+  invalidate();
+  return { success: true as const, channel };
+}
+
 export async function updateCustomGroupMembers(input: { channelId: string; memberEmails: string[]; memberRoles: UserRole[]; actorEmail: string; actorRole: UserRole }) {
   const channels = await ensureDerivedChannels();
   const channel = channels.find((c) => c.id === input.channelId);

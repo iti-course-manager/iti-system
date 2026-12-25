@@ -6,7 +6,7 @@ import { Archive, Download, Lock, MessageCircle, Plus, Send } from "lucide-react
 import { Button } from "@/components/ui/button";
 import type { ChatChannel, ChatMessage } from "@/lib/chat";
 import { computeReadReceipt } from "@/lib/chat";
-import { archiveCustomGroupAction, createCustomGroupAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, toggleChatReactionAction, updateCustomGroupMembersAction } from "./actions";
+import { archiveCustomGroupAction, createCustomGroupAction, deleteDmAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, toggleChatReactionAction, updateCustomGroupMembersAction } from "./actions";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { avatarUrlFor } from "@/lib/userProfile";
 
@@ -267,17 +267,31 @@ export function ChatClient({
                     </button>
                     {selectedChannel.status === "hidden" && <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">Archived / hidden</span>}
                   </div>
-                  {isAdmin && selectedChannel.type === "dm" && selectedChannel.status !== "hidden" && (
-                    <Button type="button" variant="ghost" className="text-rose-300 hover:text-rose-200 shrink-0" disabled={isPending} onClick={() => {
-                      if (!window.confirm("Close this DM? It will be archived (history kept).")) return;
-                      startTransition(async () => {
-                        const res = await archiveCustomGroupAction({ channelId: selectedChannel.id });
-                        if (!res.success) { setMsg(res.error || "Failed to close DM."); return; }
-                        setMsg("DM closed.");
-                        router.push("/chat");
-                        router.refresh();
-                      });
-                    }}>Close DM</Button>
+                  {isAdmin && selectedChannel.type === "dm" && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      {selectedChannel.status !== "hidden" && (
+                        <Button type="button" variant="ghost" className="text-amber-300 hover:text-amber-200" disabled={isPending} onClick={() => {
+                          if (!window.confirm("Close this DM? It will be archived (history kept).")) return;
+                          startTransition(async () => {
+                            const res = await archiveCustomGroupAction({ channelId: selectedChannel.id });
+                            if (!res.success) { setMsg(res.error || "Failed to close DM."); return; }
+                            setMsg("DM closed.");
+                            router.push("/chat");
+                            router.refresh();
+                          });
+                        }}>Close DM</Button>
+                      )}
+                      <Button type="button" variant="ghost" className="text-rose-300 hover:text-rose-200" disabled={isPending} onClick={() => {
+                        if (!window.confirm("Delete this DM permanently? Messages will be removed.")) return;
+                        startTransition(async () => {
+                          const res = await deleteDmAction({ channelId: selectedChannel.id });
+                          if (!res.success) { setMsg(res.error || "Failed to delete DM."); return; }
+                          setMsg("DM deleted.");
+                          router.push("/chat");
+                          router.refresh();
+                        });
+                      }}>Delete DM</Button>
+                    </div>
                   )}
                 </div>
                 <p className="text-[11px] text-[var(--muted)]">
@@ -421,7 +435,10 @@ export function ChatClient({
                   return (
                     <div key={m.id} className={`flex max-w-[85%] items-start gap-2 ${mine ? "ml-auto flex-row-reverse" : ""}`}>
                       <UserAvatar src={avatarSrc} name={senderName} email={m.senderEmail} size="sm" className="mt-0.5" />
-                      <div className={`rounded-2xl px-3 py-2 ${mine ? "bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}>
+                      <div
+                        className={`relative rounded-2xl px-3 py-2 ${mine ? "bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}
+                        onContextMenu={(e) => { e.preventDefault(); setReactMsgId((v) => v === m.id ? null : m.id); }}
+                      >
                         <div className={`flex items-baseline gap-2 ${mine ? "justify-end" : ""}`}>
                           <span className="text-[11px] font-semibold text-[var(--text)]">{senderName}</span>
                           <button type="button" onClick={() => setReceiptMsgId(m.id)} className="text-[10px] text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline" title="Message info">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</button>
@@ -436,19 +453,35 @@ export function ChatClient({
                             mine: msgReactions.some((r)=>r.emoji===emoji && r.email.toLowerCase()===currentEmail.toLowerCase()),
                           }));
                           return (
-                            <div className="mt-2 space-y-1">
-                              <div className={`flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
-                                {grouped.map((g) => (
-                                  <button key={g.emoji} type="button" onClick={() => { if (selectedChannel) void toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji: g.emoji }).then(()=>router.refresh()); }} className={`rounded-full border px-2 py-0.5 text-[11px] ${g.mine ? "border-itiAccent/40 bg-itiAccent/15" : "border-[var(--border-subtle)] bg-white/[0.03]"}`}>
-                                    {g.emoji} {g.count}
-                                  </button>
-                                ))}
-                                <button type="button" onClick={() => setReactMsgId((v)=> v===m.id ? null : m.id)} className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--muted)] hover:text-[var(--text)]">{grouped.length ? "+" : "+ react"}</button>
-                              </div>
-                              {reactMsgId === m.id && selectedChannel && (
+                            <div className="mt-1 space-y-1">
+                              {grouped.length > 0 && (
                                 <div className={`flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
+                                  {grouped.map((g) => (
+                                    <button key={g.emoji} type="button" onClick={() => {
+                                      if (!selectedChannel) return;
+                                      startTransition(async () => {
+                                        const res = await toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji: g.emoji });
+                                        if (!res.success) { setMsg(res.error || "Failed to react."); return; }
+                                        router.refresh();
+                                      });
+                                    }} className={`rounded-full border px-2 py-0.5 text-[11px] ${g.mine ? "border-itiAccent/40 bg-itiAccent/15" : "border-[var(--border-subtle)] bg-white/[0.03]"}`}>
+                                      {g.emoji} {g.count}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              {reactMsgId === m.id && selectedChannel && (
+                                <div className={`mt-2 flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
                                   {QUICK_EMOJIS.map((emoji) => (
-                                    <button key={emoji} type="button" onClick={() => { setReactMsgId(null); void toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji }).then(()=>router.refresh()); }} className="rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2 py-1 text-sm hover:bg-white/[0.08]">{emoji}</button>
+                                    <button key={emoji} type="button" onClick={() => {
+                                      const channelId = selectedChannel.id;
+                                      setReactMsgId(null);
+                                      startTransition(async () => {
+                                        const res = await toggleChatReactionAction({ channelId, messageId: m.id, emoji });
+                                        if (!res.success) { setMsg(res.error || "Failed to react."); return; }
+                                        router.refresh();
+                                      });
+                                    }} className="rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2 py-1 text-sm hover:bg-white/[0.08]">{emoji}</button>
                                   ))}
                                 </div>
                               )}
