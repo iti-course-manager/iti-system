@@ -6,7 +6,7 @@ import { Archive, Download, Lock, MessageCircle, Plus, Send } from "lucide-react
 import { Button } from "@/components/ui/button";
 import type { ChatChannel, ChatMessage } from "@/lib/chat";
 import { computeReadReceipt } from "@/lib/chat";
-import { archiveCustomGroupAction, createCustomGroupAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, updateCustomGroupMembersAction } from "./actions";
+import { archiveCustomGroupAction, createCustomGroupAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, toggleChatReactionAction, updateCustomGroupMembersAction } from "./actions";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { avatarUrlFor } from "@/lib/userProfile";
 
@@ -27,6 +27,7 @@ export function ChatClient({
   selectedChannelId,
   selectedChannel,
   messages,
+  reactions,
   users,
   currentEmail,
   currentRole,
@@ -41,6 +42,7 @@ export function ChatClient({
   selectedChannelId: string;
   selectedChannel: ChatChannel | null;
   messages: ChatMessage[];
+  reactions: Array<{ id: string; channelId: string; messageId: string; email: string; emoji: string; createdAt: string }>;
   users: SimpleUser[];
   currentEmail: string;
   currentRole: string;
@@ -63,6 +65,8 @@ export function ChatClient({
   const [editMembers, setEditMembers] = useState<string[]>([]);
   const [editRoles, setEditRoles] = useState<string[]>([]);
   const [receiptMsgId, setReceiptMsgId] = useState<string | null>(null);
+  const [reactMsgId, setReactMsgId] = useState<string | null>(null);
+  const QUICK_EMOJIS = ["👍","❤️","😂","😮","😢","🔥"];
   void readMapEntries;
   const isAdmin = currentRole === "admin" || currentRole === "system_admin";
   const isSysAdmin = currentRole === "system_admin";
@@ -423,6 +427,33 @@ export function ChatClient({
                           {tick && <button type="button" onClick={() => setReceiptMsgId(m.id)} className={`text-[11px] font-semibold ${tick.cls}`} title={tick.title} aria-label={tick.title}>{tick.text}</button>}
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]/90">{m.body}</p>
+                        {(() => {
+                          const msgReactions = reactions.filter((r) => r.messageId === m.id);
+                          const grouped = [...new Set(msgReactions.map((r)=>r.emoji))].map((emoji) => ({
+                            emoji,
+                            count: msgReactions.filter((r)=>r.emoji===emoji).length,
+                            mine: msgReactions.some((r)=>r.emoji===emoji && r.email.toLowerCase()===currentEmail.toLowerCase()),
+                          }));
+                          return (
+                            <div className="mt-2 space-y-1">
+                              <div className={`flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
+                                {grouped.map((g) => (
+                                  <button key={g.emoji} type="button" onClick={() => { if (selectedChannel) void toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji: g.emoji }).then(()=>router.refresh()); }} className={`rounded-full border px-2 py-0.5 text-[11px] ${g.mine ? "border-itiAccent/40 bg-itiAccent/15" : "border-[var(--border-subtle)] bg-white/[0.03]"}`}>
+                                    {g.emoji} {g.count}
+                                  </button>
+                                ))}
+                                <button type="button" onClick={() => setReactMsgId((v)=> v===m.id ? null : m.id)} className="rounded-full border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--muted)] hover:text-[var(--text)]">{grouped.length ? "+" : "+ react"}</button>
+                              </div>
+                              {reactMsgId === m.id && selectedChannel && (
+                                <div className={`flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
+                                  {QUICK_EMOJIS.map((emoji) => (
+                                    <button key={emoji} type="button" onClick={() => { setReactMsgId(null); void toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji }).then(()=>router.refresh()); }} className="rounded-lg border border-[var(--border-subtle)] bg-white/[0.04] px-2 py-1 text-sm hover:bg-white/[0.08]">{emoji}</button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   );

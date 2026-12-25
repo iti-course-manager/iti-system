@@ -52,6 +52,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
         selectedChannelId={selectedId}
         selectedChannel={selectedChannel}
         messages={selected && "messages" in selected ? (selected.messages ?? []) : []}
+        reactions={selected && "reactions" in selected ? ((selected as { reactions?: Array<{ id:string; channelId:string; messageId:string; email:string; emoji:string; createdAt:string }> }).reactions ?? []) : []}
         users={safeUsers}
         currentEmail={email}
         currentRole={role}

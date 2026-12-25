@@ -6,6 +6,7 @@ import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { createInterviewAssignment, deleteInterviewAssignment, getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/interviewAssignments";
+import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
 import { buildQuizMap, extractQuizSheetId } from "@/lib/quizGradeSync";
 import { normalizeSyncPhone } from "@/lib/projectGradeSync";
 import { asSheetText } from "@/lib/validators";
@@ -980,6 +981,17 @@ export async function createInterviewAssignmentAction(input: {
       createdBy: session.user.email || "",
     });
     if (!result.success) return { success: false, error: result.error };
+
+    try {
+      await createNotificationsForUsers({
+        userEmails: instructors,
+        kind: "course_assigned",
+        title: `Course assigned: ${course}`,
+        body: [university.join(", "), faculty.join(", "), `${startDate} - ${endDate}`].filter(Boolean).join(" • ").slice(0, 220),
+        href: "/interviews",
+        meta: { course, startDate, endDate },
+      });
+    } catch (e) { console.error("course assignment notification failed:", e); }
 
     revalidatePath("/(dashboard)/interviews", "page");
     return { success: true };

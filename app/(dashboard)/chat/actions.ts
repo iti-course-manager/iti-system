@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
-import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser, updateCustomGroupMembers, archiveChatChannel } from "@/lib/chatStore";
+import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser, updateCustomGroupMembers, archiveChatChannel, toggleChatReaction, getChannelMembersForDisplay } from "@/lib/chatStore";
+import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
 import { logActivity } from "@/lib/activityLogStore";
 import { getSystemUsers } from "@/lib/users";
 import { normalizeEmails, normalizeRoles } from "@/lib/announcements";
@@ -21,7 +22,25 @@ export async function sendChatMessageAction(input: { channelId: string; body: st
     senderName: session.user.name || session.user.email || "User",
     senderRole: session.user.role,
   });
-  if (res.success) revalidatePath("/chat");
+  if (res.success) {
+    revalidatePath("/chat");
+    try {
+      const access = await getChannelForUser(input.channelId, { email: session.user.email || "", role: session.user.role, assignedRounds: session.user.assignedRounds || [] });
+      if (!("error" in access)) {
+        const membersRes = await getChannelMembersForDisplay(access.channel);
+        const sender = (session.user.email || "").toLowerCase().trim();
+        const targets = membersRes.members.map((m) => m.email).filter((e) => e && e !== sender);
+        await createNotificationsForUsers({
+          userEmails: targets,
+          kind: "chat_message",
+          title: `New message from ${session.user.name || session.user.email || "User"}`,
+          body: String(input.body || "").trim().slice(0, 180),
+          href: `/chat?channel=${encodeURIComponent(input.channelId)}`,
+          meta: { channelId: input.channelId, channelTitle: access.channel.title },
+        });
+      }
+    } catch (e) { console.error("chat message notification failed:", e); }
+  }
   return res;
 }
 
@@ -97,4 +116,21 @@ export async function exportChatArchiveAction() {
   if (session.user.role !== "system_admin") return { success: false, error: "Unauthorized" };
   const data = await getAllChatDataForExport();
   return { success: true, data };
+}
+
+
+export async function toggleChatReactionAction(input: { channelId: string; messageId: string; emoji: string }) {
+  const session = await getRequiredSession();
+  const rl = checkRateLimit(`chat-react:${session.user.email || "anon"}`, 60, 60_000);
+  if (!rl.allowed) return { success: false, error: "Too many requests. Please wait a moment." };
+  const res = await toggleChatReaction({
+    channelId: input.channelId,
+    messageId: input.messageId,
+    emoji: input.emoji,
+    email: session.user.email || "",
+    role: session.user.role,
+    assignedRounds: session.user.assignedRounds || [],
+  });
+  if (res.success) revalidatePath("/chat");
+  return res;
 }

@@ -298,6 +298,25 @@ export async function getChannelMessagesForUser(channelId: string, user: { email
   return { channel: access.channel, messages };
 }
 
+export async function toggleChatReaction(input: { channelId: string; messageId: string; emoji: string; email: string; role: UserRole; assignedRounds?: string[] }) {
+  const access = await getChannelForUser(input.channelId, { email: input.email, role: input.role, assignedRounds: input.assignedRounds || [] });
+  if ("error" in access) return { success: false as const, error: access.error };
+  const emoji = String(input.emoji || "").trim().slice(0, 16);
+  if (!emoji) return { success: false as const, error: "Emoji is required." };
+  const col = await getCollection("chat_reactions");
+  const existing = (col.find() as Record<string, unknown>[]).find((d) =>
+    String(d.channelId || "") === input.channelId && String(d.messageId || "") === input.messageId && normEmail(d.email) === normEmail(input.email) && String(d.emoji || "") === emoji
+  );
+  if (existing) {
+    col.remove(existing);
+  } else {
+    col.insert({ id: randomUUID(), channelId: input.channelId, messageId: input.messageId, email: normEmail(input.email), emoji, createdAt: new Date().toISOString() } as unknown as Record<string, unknown>);
+  }
+  await saveDb();
+  invalidate();
+  return { success: true as const };
+}
+
 export async function sendChatMessage(input: { channelId: string; body: string; senderEmail: string; senderName: string; senderRole: UserRole }) {
   const body = String(input.body || "").trim();
   if (!body) return { success: false as const, error: "Message is required." };

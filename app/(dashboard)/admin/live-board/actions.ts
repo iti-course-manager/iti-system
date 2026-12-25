@@ -5,6 +5,7 @@ import { logActivity } from "@/lib/activityLogStore";
 import { getRequiredSession } from "@/lib/session";
 import { upsertManualTask, deleteManualTask } from "@/lib/manualTaskStore";
 import { normalizeManualTaskStatus } from "@/lib/manualTasks";
+import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
 
 function canManage(role: string) { return role === "admin" || role === "system_admin"; }
 
@@ -34,6 +35,19 @@ export async function saveManualTaskAction(input: {
   if (result.success) {
     revalidatePath("/admin/live-board");
     revalidatePath("/admin/operations");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: input.round || "", detail: `${input.id ? "Updated" : "Created"} manual task: ${String(input.title || "").trim()}` }); } catch {}
+    try {
+      const assignees = (input.assignees || []).map((e) => String(e).toLowerCase().trim()).filter(Boolean);
+      const actor = (session.user.email || "").toLowerCase().trim();
+      await createNotificationsForUsers({
+        userEmails: assignees.filter((e) => e !== actor),
+        kind: "task_assigned",
+        title: `Task assigned: ${String(input.title || "").trim().slice(0, 100)}`,
+        body: [input.course, input.round, input.when ? new Date(input.when).toLocaleString() : ""].filter(Boolean).join(" • ").slice(0, 220) || "You have a new assigned task.",
+        href: "/admin/live-board",
+        meta: { taskId: result.task?.id || input.id || "", round: input.round || "", course: input.course || "" },
+      });
+    } catch (e) { console.error("task notification failed:", e); }
   }
   return result;
 }

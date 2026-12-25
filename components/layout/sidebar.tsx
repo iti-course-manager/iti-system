@@ -24,6 +24,7 @@ import {
   LayoutDashboard,
   Megaphone,
   MessageCircle,
+  Bell,
   Presentation,
   ShieldCheck,
   SlidersHorizontal,
@@ -60,6 +61,7 @@ export const adminNavGroups: readonly NavGroup[] = [
     items: [
       { href: "/announcements", label: "Announcements", icon: Megaphone },
       { href: "/chat", label: "Chat", icon: MessageCircle },
+      { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
   {
@@ -115,6 +117,7 @@ export const instructorNavGroups: readonly NavGroup[] = [
     items: [
       { href: "/announcements", label: "Announcements", icon: Megaphone },
       { href: "/chat", label: "Chat", icon: MessageCircle },
+      { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
   {
@@ -138,6 +141,7 @@ export const coordinatorNavGroups: readonly NavGroup[] = [
     items: [
       { href: "/announcements", label: "Announcements", icon: Megaphone },
       { href: "/chat", label: "Chat", icon: MessageCircle },
+      { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
   {
@@ -213,7 +217,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
   const navRef = useRef<HTMLElement | null>(null);
-  const [unread, setUnread] = useState<{ announcements: number; chat: number }>({ announcements: 0, chat: 0 });
+  const [unread, setUnread] = useState<{ announcements: number; chat: number; notifications: number }>({ announcements: 0, chat: 0, notifications: 0 });
 
   useEffect(() => {
     let alive = true;
@@ -221,8 +225,8 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
       try {
         const res = await fetch("/api/unread-counts", { cache: "no-store" });
         if (!res.ok || !alive) return;
-        const data = (await res.json()) as { announcements?: number; chat?: number };
-        if (alive) setUnread({ announcements: Number(data.announcements || 0), chat: Number(data.chat || 0) });
+        const data = (await res.json()) as { announcements?: number; chat?: number; notifications?: number };
+        if (alive) setUnread({ announcements: Number(data.announcements || 0), chat: Number(data.chat || 0), notifications: Number(data.notifications || 0) });
       } catch {
         // ignore badge failures
       }
@@ -364,7 +368,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
                         }`}
                       />
                       {collapsed && (() => {
-                        const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : 0;
+                        const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : link.href === "/notifications" ? unread.notifications : 0;
                         return count > 0 ? <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-itiAccent ring-2 ring-[var(--panel)]" /> : null;
                       })()}
                     </span>
@@ -372,7 +376,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
                       <>
                         <span className="min-w-0 flex-1 truncate">{link.label}</span>
                         {(() => {
-                          const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : 0;
+                          const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : link.href === "/notifications" ? unread.notifications : 0;
                           if (link.badge) {
                             return (
                               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-400">

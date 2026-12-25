@@ -38,13 +38,24 @@ export type ChatMessage = {
 
 export type ChatRead = { channelId: string; email: string; lastReadAt: string; lastDeliveredAt?: string };
 
+export type ChatReaction = {
+  id: string;
+  channelId: string;
+  messageId: string;
+  email: string;
+  emoji: string;
+  createdAt: string;
+};
+
 export const CHAT_CHANNELS_TAB = "ChatChannels";
 export const CHAT_MESSAGES_TAB = "ChatMessages";
 export const CHAT_READS_TAB = "ChatReads";
+export const CHAT_REACTIONS_TAB = "ChatReactions";
 
 export const CHAT_CHANNEL_HEADERS = ["Id","Key","Type","Title","Status","CreatedBy","CreatedAt","UpdatedAt","Course","Round","TaskId","MemberEmailsJSON","MemberRolesJSON"] as const;
 export const CHAT_MESSAGE_HEADERS = ["Id","ChannelId","SenderEmail","SenderName","SenderRole","Body","CreatedAt","EditedAt","DeletedAt"] as const;
 export const CHAT_READ_HEADERS = ["ChannelId","Email","LastReadAt","LastDeliveredAt"] as const;
+export const CHAT_REACTION_HEADERS = ["Id","ChannelId","MessageId","Email","Emoji","CreatedAt"] as const;
 
 export function normEmail(v: unknown): string { return String(v || "").trim().toLowerCase(); }
 export function normRoles(v: unknown): UserRole[] {
@@ -152,4 +163,15 @@ export function computeReadReceipt(input: {
   if (readCount >= others.length) return { text: "✓✓", tone: "read", title: "Read" };
   if (readCount > 0) return { text: "✓✓", tone: "muted", title: `Read by ${readCount}` };
   return { text: "✓", tone: "muted", title: "Sent" };
+}
+
+
+export function parseChatReactionRow(row: string[]): ChatReaction | null {
+  const id = String(row[0]||"").trim();
+  const channelId = String(row[1]||"").trim();
+  const messageId = String(row[2]||"").trim();
+  const email = normEmail(row[3]);
+  const emoji = String(row[4]||"").trim();
+  if (!id || !channelId || !messageId || !email || !emoji) return null;
+  return { id, channelId, messageId, email, emoji, createdAt: String(row[5]||"") };
 }
