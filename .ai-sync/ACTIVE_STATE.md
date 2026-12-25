@@ -344,3 +344,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Added audit logging for certificate issue/revoke and admin user reorder.
 - Updated AGENTS home-route docs to match code (/instructor).
 - Validation: npm run lint, npx tsc --noEmit, npm test (75 files, 665 tests) passing.
+
+- Follow-up: new certificate IDs are random/non-guessable (existing certs unchanged); fixed certificate action logging type error.

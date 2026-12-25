@@ -139,7 +139,7 @@ export async function issueCertificateAction(input: {
   });
   if (result.success) {
     emitDashboardUpdate("certificate");
-    try { await logActivity({ actor: session.user.email || "", action: "system-change", round, detail: `Issued certificate for ${studentName || studentRowId} (${course})` }); } catch {}
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round, detail: `Issued certificate for ${studentName || nationalId.slice(-4)} (${course})` }); } catch {}
   }
   return result;
 }
