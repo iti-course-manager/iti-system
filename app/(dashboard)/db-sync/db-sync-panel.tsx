@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, type ButtonStatus } from "@/components/ui/button";
 import {
+  exportDbBackupAction,
   migrateFromSheetsAction,
   pullFromSheetsAction,
   pushToSheetsAction,
@@ -145,10 +146,33 @@ export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string
           >
             {runningKind === "migrate" ? "Migrating…" : resultKind?.kind === "migrate" ? (resultKind.status === "success" ? "Migration done" : "Migration failed") : "One-time Sheets → DB Migration"}
           </Button>
-          <p className="text-[11px] text-zinc-500">
-            One-time import of all existing Sheets data into the DB (initial seeding or full
-            restore from backup). Safe to re-run (idempotent upserts).
-          </p>
+          <div className="space-y-2">
+            <Button
+              variant="ghost"
+              disabled={isRunning}
+              onClick={() => {
+                void (async () => {
+                  setStatus(null);
+                  const res = await exportDbBackupAction();
+                  if (!res.success || !res.data) { setStatus({ ok: false, message: res.error || "DB backup export failed." }); return; }
+                  const blob = new Blob([JSON.stringify({ exportedAt: res.exportedAt, collections: res.data }, null, 2)], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `iti-db-backup-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  setStatus({ ok: true, message: "DB backup JSON downloaded." });
+                })();
+              }}
+              className="w-full"
+            >
+              Download DB backup (JSON)
+            </Button>
+            <p className="text-[11px] text-zinc-500">
+              One-time import from Sheets (left) or download a full DB JSON backup (system admin only).
+            </p>
+          </div>
         </div>
 
         {status && (

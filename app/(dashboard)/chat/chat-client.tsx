@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { Archive, Download, Lock, MessageCircle, Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ChatChannel, ChatMessage } from "@/lib/chat";
-import { createCustomGroupAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction } from "./actions";
+import { computeReadReceipt } from "@/lib/chat";
+import { createCustomGroupAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, updateCustomGroupMembersAction } from "./actions";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { avatarUrlFor } from "@/lib/userProfile";
 
-type SimpleUser = { email: string; name: string; role: string };
+type SimpleUser = { email: string; name: string; role: string; avatar: string };
 
 const GROUP_LABELS: Record<string, string> = {
   role_group: "Role groups",
@@ -29,6 +32,9 @@ export function ChatClient({
   currentRole,
   readMapEntries,
   viewArchive,
+  channelMembers,
+  channelMembersNote,
+  channelReadEntries,
 }: {
   channels: ChatChannel[];
   archivedChannels: ChatChannel[];
@@ -40,6 +46,9 @@ export function ChatClient({
   currentRole: string;
   readMapEntries: [string, string][];
   viewArchive: boolean;
+  channelMembers: Array<{ email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access" }>;
+  channelMembersNote?: string;
+  channelReadEntries: [string, string][];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -50,14 +59,26 @@ export function ChatClient({
   const [groupTitle, setGroupTitle] = useState("");
   const [groupMembers, setGroupMembers] = useState<string[]>([]);
   const [groupRoles, setGroupRoles] = useState<string[]>([]);
+  const [showInfoChannelId, setShowInfoChannelId] = useState<string | null>(null);
+  const [editMembers, setEditMembers] = useState<string[]>([]);
+  const [editRoles, setEditRoles] = useState<string[]>([]);
   void readMapEntries;
   const isAdmin = currentRole === "admin" || currentRole === "system_admin";
   const isSysAdmin = currentRole === "system_admin";
+  const userByEmail = new Map(users.map((u) => [u.email.toLowerCase().trim(), u]));
+  const showInfo = showInfoChannelId === selectedChannelId;
 
   useEffect(() => {
     if (!selectedChannelId) return;
-    void markChatReadAction(selectedChannelId);
-  }, [selectedChannelId]);
+    let cancelled = false;
+    void (async () => {
+      await markChatReadAction(selectedChannelId);
+      if (!cancelled) router.refresh();
+    })();
+    return () => { cancelled = true; };
+  }, [selectedChannelId, router]);
+
+
 
   const visibleList = viewArchive ? archivedChannels : channels;
   const grouped = useMemo(() => {
@@ -218,22 +239,117 @@ export function ChatClient({
             <>
               <div className="border-b border-[var(--border-subtle)] px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-[var(--text)]">{selectedChannel.title}</h3>
+                  <button type="button" onClick={() => { setEditMembers(selectedChannel.memberEmails || []); setEditRoles(selectedChannel.memberRoles || []); setShowInfoChannelId(selectedChannelId); }} className="text-left hover:underline decoration-[var(--theme-accent)]/40 underline-offset-4">
+                    <h3 className="text-sm font-bold text-[var(--text)]">{selectedChannel.title}</h3>
+                  </button>
                   {selectedChannel.status === "hidden" && <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">Archived / hidden</span>}
                 </div>
-                <p className="text-[11px] text-[var(--muted)]">{selectedChannel.type}{selectedChannel.course ? ` · ${selectedChannel.course}` : ""}{selectedChannel.round ? ` · ${selectedChannel.round}` : ""}</p>
+                <p className="text-[11px] text-[var(--muted)]">
+                  <button type="button" onClick={() => { setEditMembers(selectedChannel.memberEmails || []); setEditRoles(selectedChannel.memberRoles || []); setShowInfoChannelId(selectedChannelId); }} className="hover:text-[var(--text)]">
+                    {selectedChannel.type}{selectedChannel.course ? ` · ${selectedChannel.course}` : ""}{selectedChannel.round ? ` · ${selectedChannel.round}` : ""} · {channelMembers.length} member{channelMembers.length === 1 ? "" : "s"}
+                  </button>
+                </p>
               </div>
+
+              {showInfo && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Channel details" onClick={() => setShowInfoChannelId(null)}>
+                  <div className="glass-panel hud-brackets w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Channel details</p>
+                        <h3 className="mt-1 text-lg font-bold text-[var(--text)]">{selectedChannel.title}</h3>
+                        <p className="mt-1 text-xs text-[var(--muted)]">{selectedChannel.type}{selectedChannel.course ? ` · ${selectedChannel.course}` : ""}{selectedChannel.round ? ` · ${selectedChannel.round}` : ""}{selectedChannel.status === "hidden" ? " · archived" : ""}</p>
+                      </div>
+                      <button type="button" onClick={() => setShowInfoChannelId(null)} className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]">Close</button>
+                    </div>
+                    {channelMembersNote && <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-[var(--muted)]">{channelMembersNote}</p>}
+                    <div className="mt-4">
+                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Members ({channelMembers.length})</p>
+                      <div className="max-h-48 sm:max-h-64 space-y-2 overflow-auto pr-1">
+                        {channelMembers.length === 0 ? <p className="text-sm text-[var(--muted)]">No members to show.</p> : channelMembers.map((m) => (
+                          <div key={m.email} className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-white/[0.02] px-3 py-2">
+                            <UserAvatar src={avatarUrlFor(m.avatar)} name={m.name} email={m.email} size="sm" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium text-[var(--text)]">{m.name}</p>
+                              <p className="truncate text-[11px] text-[var(--muted)]">{m.email}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{m.role || "member"}</p>
+                              {m.kind !== "member" && <p className="text-[10px] text-[var(--muted)]">{m.kind === "admin_access" ? "admin access" : "role access"}</p>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {isAdmin && selectedChannel.type === "custom" && (
+                      <div className="mt-5 border-t border-[var(--border-subtle)] pt-4 space-y-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Manage members</p>
+                        <div>
+                          <p className="mb-2 text-[11px] text-[var(--muted)]">Role access</p>
+                          <div className="flex flex-wrap gap-2">
+                            {["system_admin","admin","instructor","coordinator"].map((r) => (
+                              <button key={r} type="button" onClick={() => setEditRoles((prev) => prev.includes(r) ? prev.filter(x=>x!==r) : [...prev,r])} className={`rounded-full border px-3 py-1.5 text-xs ${editRoles.includes(r) ? "border-itiAccent/40 bg-itiAccent/15 text-[var(--theme-accent)]" : "border-[var(--border-subtle)] text-[var(--muted)]"}`}>{r}</button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="mb-2 text-[11px] text-[var(--muted)]">People</p>
+                          <div className="max-h-40 sm:max-h-52 overflow-auto rounded-xl border border-[var(--border-subtle)] p-2 space-y-1">
+                            {users.map((u) => {
+                              const email = u.email.toLowerCase();
+                              const checked = editMembers.includes(email);
+                              return (
+                                <label key={u.email} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-[var(--text)] hover:bg-white/[0.03]">
+                                  <input type="checkbox" checked={checked} onChange={() => setEditMembers((prev)=> checked ? prev.filter(x=>x!==email) : [...prev,email])} />
+                                  <span className="truncate">{u.name}</span>
+                                  <span className="ml-auto text-[10px] text-[var(--muted)]">{u.role}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div className="flex justify-end">
+                          <Button type="button" disabled={isPending} onClick={() => {
+                            startTransition(async () => {
+                              const res = await updateCustomGroupMembersAction({ channelId: selectedChannel.id, memberEmails: editMembers, memberRoles: editRoles });
+                              if (!res.success) { setMsg(res.error || "Failed to update members."); return; }
+                              setMsg("Members updated.");
+                              router.refresh();
+                            });
+                          }}>Save members</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="flex-1 space-y-3 overflow-auto p-4">
                 {messages.length === 0 ? <p className="text-sm text-[var(--muted)]">No messages yet.</p> : messages.map((m) => {
                   const mine = m.senderEmail.toLowerCase() === currentEmail.toLowerCase();
+                  const sender = userByEmail.get((m.senderEmail || "").toLowerCase().trim());
+                  const avatarSrc = avatarUrlFor(sender?.avatar);
+                  const senderName = m.senderName || sender?.name || m.senderEmail;
+                  const receipt = computeReadReceipt({
+                    mine,
+                    messageCreatedAt: m.createdAt,
+                    senderEmail: m.senderEmail,
+                    otherMemberEmails: channelMembers.map((mem) => mem.email),
+                    readByEmail: Object.fromEntries(channelReadEntries),
+                  });
+                  const tick = receipt ? { text: receipt.text, cls: receipt.tone === "read" ? "text-sky-400" : "text-[var(--muted)]", title: receipt.title } : null;
                   return (
-                    <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 ${mine ? "ml-auto bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[11px] font-semibold text-[var(--text)]">{m.senderName || m.senderEmail}</span>
-                        <span className="text-[10px] text-[var(--muted)]">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</span>
+                    <div key={m.id} className={`flex max-w-[85%] items-start gap-2 ${mine ? "ml-auto flex-row-reverse" : ""}`}>
+                      <UserAvatar src={avatarSrc} name={senderName} email={m.senderEmail} size="sm" className="mt-0.5" />
+                      <div className={`rounded-2xl px-3 py-2 ${mine ? "bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}>
+                        <div className={`flex items-baseline gap-2 ${mine ? "justify-end" : ""}`}>
+                          <span className="text-[11px] font-semibold text-[var(--text)]">{senderName}</span>
+                          <span className="text-[10px] text-[var(--muted)]">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</span>
+                          {tick && <span className={`text-[11px] font-semibold ${tick.cls}`} title={tick.title} aria-label={tick.title}>{tick.text}</span>}
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]/90">{m.body}</p>
                       </div>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]/90">{m.body}</p>
                     </div>
                   );
                 })}

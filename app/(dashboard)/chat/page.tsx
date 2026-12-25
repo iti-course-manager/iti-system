@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { getAllChatReads, getChannelMessagesForUser, listArchivedChannelsForSystemAdmin, listChannelsForUser } from "@/lib/chatStore";
+import { getAllChatReads, getChannelMembersForDisplay, getChannelMessagesForUser, getChannelReads, listArchivedChannelsForSystemAdmin, listChannelsForUser } from "@/lib/chatStore";
 import { getSystemUsers } from "@/lib/users";
 import { toSafeUser } from "@/lib/userProfile";
 import { normalizeEmail } from "@/lib/announcements";
@@ -23,10 +23,17 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
     getAllChatReads().catch(() => []),
   ]);
 
-  const safeUsers = users.map(toSafeUser).map((u) => ({ email: u.email, name: u.name || u.email, role: u.role }));
+  const safeUsers = users.map(toSafeUser).map((u) => ({ email: u.email, name: u.name || u.email, role: u.role, avatar: u.avatar || "" }));
   const activeList = viewArchive ? archived : channels;
   const selectedId = params.c && activeList.some((c) => c.id === params.c) ? params.c : (activeList[0]?.id || "");
   const selected = selectedId ? await getChannelMessagesForUser(selectedId, { email, role, assignedRounds: session.user.assignedRounds || [] }).catch(() => ({ error: "Failed" as const })) : null;
+  const selectedChannel = selected && "channel" in selected ? (selected.channel ?? null) : null;
+  const [channelMembers, channelReads] = selectedChannel
+    ? await Promise.all([
+        getChannelMembersForDisplay(selectedChannel).catch(() => ({ members: [], note: undefined })),
+        getChannelReads(selectedChannel.id).catch(() => []),
+      ])
+    : [{ members: [], note: undefined }, [] as Array<{ channelId: string; email: string; lastReadAt: string }>];
 
   const myEmail = normalizeEmail(email);
   const readMap = new Map(reads.filter((r) => r.email === myEmail).map((r) => [r.channelId, r.lastReadAt]));
@@ -42,13 +49,16 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
         channels={channels}
         archivedChannels={archived}
         selectedChannelId={selectedId}
-        selectedChannel={selected && "channel" in selected ? (selected.channel ?? null) : null}
+        selectedChannel={selectedChannel}
         messages={selected && "messages" in selected ? (selected.messages ?? []) : []}
         users={safeUsers}
         currentEmail={email}
         currentRole={role}
         readMapEntries={[...readMap.entries()]}
         viewArchive={viewArchive}
+        channelMembers={channelMembers.members}
+        channelMembersNote={channelMembers.note}
+        channelReadEntries={channelReads.map((r) => [r.email, r.lastReadAt] as [string, string])}
       />
     </DashboardShell>
   );

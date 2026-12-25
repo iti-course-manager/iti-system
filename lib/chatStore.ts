@@ -19,7 +19,7 @@ import {
   type ChatChannel, type ChatMessage, type ChatRead,
 } from "@/lib/chat";
 
-type SafeUser = { email: string; name: string; role: UserRole; assignedRounds: string[] };
+type SafeUser = { email: string; name: string; role: UserRole; assignedRounds: string[]; avatar: string };
 
 const ttl = 20_000;
 let channelCache: { data: ChatChannel[]; ts: number } | null = null;
@@ -118,7 +118,7 @@ async function upsertMessage(m: ChatMessage) {
 
 async function getSafeUsers(): Promise<SafeUser[]> {
   const users = await getSystemUsers().catch(() => []);
-  return users.map(toSafeUser).map((u) => ({ email: normEmail(u.email), name: u.name || u.email, role: u.role as UserRole, assignedRounds: u.assignedRounds || [] }));
+  return users.map(toSafeUser).map((u) => ({ email: normEmail(u.email), name: u.name || u.email, role: u.role as UserRole, assignedRounds: u.assignedRounds || [], avatar: u.avatar || "" }));
 }
 
 function uniqueChannels(channels: ChatChannel[]): ChatChannel[] {
@@ -359,6 +359,23 @@ export async function createCustomGroup(input: { title: string; memberEmails: st
   return { success: true as const, channel };
 }
 
+export async function updateCustomGroupMembers(input: { channelId: string; memberEmails: string[]; memberRoles: UserRole[]; actorEmail: string; actorRole: UserRole }) {
+  const channels = await ensureDerivedChannels();
+  const channel = channels.find((c) => c.id === input.channelId);
+  if (!channel) return { success: false as const, error: "Channel not found." };
+  if (channel.type !== "custom") return { success: false as const, error: "Only custom groups can be edited." };
+  if (input.actorRole !== "admin" && input.actorRole !== "system_admin") return { success: false as const, error: "Unauthorized." };
+  const updated: ChatChannel = {
+    ...channel,
+    memberEmails: normEmails(input.memberEmails),
+    memberRoles: normRoles(input.memberRoles),
+    updatedAt: new Date().toISOString(),
+  };
+  await upsertChannel(updated);
+  invalidate();
+  return { success: true as const, channel: updated };
+}
+
 export async function startOrGetDm(input: { userA: { email: string; name: string }; userB: { email: string; name: string }; createdBy: string }) {
   const a = normEmail(input.userA.email); const b = normEmail(input.userB.email);
   if (!a || !b || a === b) return { success: false as const, error: "Invalid DM target." };
@@ -387,6 +404,56 @@ export async function getAllChatChannelsFromDb(): Promise<ChatChannel[]> { retur
 export async function getAllChatMessagesFromDb(): Promise<ChatMessage[]> { return getMessagesFromDb(); }
 export async function getAllChatReadsFromDb(): Promise<ChatRead[]> { return getReadsFromDb(); }
 
+
+export async function getChannelReads(channelId: string): Promise<ChatRead[]> {
+  const reads = await getAllChatReads();
+  return reads.filter((r) => r.channelId === channelId);
+}
+
+export type ChannelMemberInfo = { email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access" };
+
+export async function getChannelMembersForDisplay(channel: ChatChannel): Promise<{ members: ChannelMemberInfo[]; note?: string }> {
+  const users = await getSafeUsers();
+  const byEmail = new Map(users.map((u) => [normEmail(u.email), u]));
+  const toInfo = (email: string, kind: ChannelMemberInfo["kind"] = "member"): ChannelMemberInfo | null => {
+    const u = byEmail.get(normEmail(email));
+    if (!u) return email ? { email: normEmail(email), name: email, role: "", avatar: "", kind } : null;
+    return { email: u.email, name: u.name || u.email, role: u.role, avatar: u.avatar, kind };
+  };
+
+  if (channel.type === "dm" || channel.type === "custom" || channel.type === "task") {
+    const roleUsers = users.filter((u) => channel.memberRoles.includes(u.role)).map((u) => toInfo(u.email, "role_access")).filter(Boolean) as ChannelMemberInfo[];
+    const emailMembers = normEmails(channel.memberEmails).map((e) => toInfo(e, "member")).filter(Boolean) as ChannelMemberInfo[];
+    const merged = new Map<string, ChannelMemberInfo>();
+    for (const m of [...emailMembers, ...roleUsers]) merged.set(normEmail(m.email), m);
+    return { members: [...merged.values()].sort((a,b)=>a.name.localeCompare(b.name)), note: channel.type === "custom" && channel.memberRoles.length ? "Includes role-based members." : undefined };
+  }
+
+  if (channel.type === "role_group") {
+    const roles = roleGroupMembersForKey(channel.key);
+    const members = users.filter((u) => roles.includes(u.role)).map((u) => toInfo(u.email, "role_access")).filter(Boolean) as ChannelMemberInfo[];
+    return { members: members.sort((a,b)=>a.name.localeCompare(b.name)), note: "Dynamic: all users with the group role(s)." };
+  }
+
+  if (channel.type === "round") {
+    const round = channel.round || channel.title;
+    const assigned = users.filter((u) => (u.assignedRounds || []).includes(round)).map((u) => toInfo(u.email, "member")).filter(Boolean) as ChannelMemberInfo[];
+    const admins = users.filter((u) => u.role === "admin" && !(u.assignedRounds || []).includes(round)).map((u) => toInfo(u.email, "admin_access")).filter(Boolean) as ChannelMemberInfo[];
+    return { members: [...assigned, ...admins].sort((a,b)=>a.name.localeCompare(b.name)), note: "Assigned staff + admins have access." };
+  }
+
+  if (channel.type === "course") {
+    const [tabs, finalized] = await Promise.all([getMainSheetTabs().catch(() => [] as string[]), getFinalizedRounds().catch(() => [])]);
+    const finalizedSet = new Set(finalized.map((f) => f.round));
+    const activeRounds = filterRoundTabs(tabs).filter((r) => !finalizedSet.has(r));
+    const courseActiveRounds = activeRounds.filter((r) => (normalizeCourseName(roundMatchesCourseName(r)) || "") === (normalizeCourseName(channel.course || channel.title) || ""));
+    const assigned = users.filter((u) => (u.assignedRounds || []).some((r) => courseActiveRounds.includes(r))).map((u) => toInfo(u.email, "member")).filter(Boolean) as ChannelMemberInfo[];
+    const admins = users.filter((u) => u.role === "admin" && !(u.assignedRounds || []).some((r) => courseActiveRounds.includes(r))).map((u) => toInfo(u.email, "admin_access")).filter(Boolean) as ChannelMemberInfo[];
+    return { members: [...assigned, ...admins].sort((a,b)=>a.name.localeCompare(b.name)), note: "Staff assigned to active rounds of this course + admins." };
+  }
+
+  return { members: [] };
+}
 
 export async function getUnreadChatCount(user: { email: string; role: UserRole; assignedRounds?: string[] }): Promise<number> {
   const email = normEmail(user.email);

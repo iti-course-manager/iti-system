@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
-import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser } from "@/lib/chatStore";
+import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser, updateCustomGroupMembers } from "@/lib/chatStore";
 import { getSystemUsers } from "@/lib/users";
 import { normalizeEmails, normalizeRoles } from "@/lib/announcements";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -58,6 +58,22 @@ export async function startDmAction(input: { targetEmail: string; targetName: st
     userA: { email: session.user.email || "", name: session.user.name || session.user.email || "" },
     userB: { email: target.email, name: target.name || target.email },
     createdBy: session.user.email || "",
+  });
+  if (res.success) revalidatePath("/chat");
+  return res;
+}
+
+export async function updateCustomGroupMembersAction(input: { channelId: string; memberEmails: string[]; memberRoles: string[] }) {
+  const session = await getRequiredSession();
+  if (session.user.role !== "admin" && session.user.role !== "system_admin") return { success: false, error: "Unauthorized" };
+  const rl = checkRateLimit(`chat-group-edit:${session.user.email || "anon"}`, 30, 60_000);
+  if (!rl.allowed) return { success: false, error: "Too many requests. Please wait a moment." };
+  const res = await updateCustomGroupMembers({
+    channelId: input.channelId,
+    memberEmails: normalizeEmails(input.memberEmails),
+    memberRoles: normalizeRoles(input.memberRoles),
+    actorEmail: session.user.email || "",
+    actorRole: session.user.role,
   });
   if (res.success) revalidatePath("/chat");
   return res;

@@ -133,3 +133,23 @@ export function parseChatReadRow(row: string[]): ChatRead | null {
   if (!channelId || !email) return null;
   return { channelId, email, lastReadAt: String(row[2]||"") };
 }
+
+
+export function computeReadReceipt(input: {
+  mine: boolean;
+  messageCreatedAt: string;
+  senderEmail: string;
+  otherMemberEmails: string[];
+  readByEmail: Record<string, string | undefined>;
+}): { text: string; tone: "muted" | "read"; title: string } | null {
+  if (!input.mine) return null;
+  const others = [...new Set(input.otherMemberEmails.map(normEmail).filter((e) => e && e !== normEmail(input.senderEmail)))];
+  if (others.length === 0) return { text: "✓", tone: "muted", title: "Sent" };
+  const readCount = others.filter((e) => {
+    const at = String(input.readByEmail[e] || "");
+    return Boolean(at && input.messageCreatedAt && at >= input.messageCreatedAt);
+  }).length;
+  if (readCount >= others.length) return { text: "✓✓", tone: "read", title: "Read" };
+  if (readCount > 0) return { text: "✓✓", tone: "muted", title: `Read by ${readCount}` };
+  return { text: "✓", tone: "muted", title: "Sent" };
+}

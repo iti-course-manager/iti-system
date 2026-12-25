@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { migrateAllFromSheetsToDb, syncAllFromDbToSheets } from "@/lib/db/migrate";
 import { revalidatePath } from "next/cache";
+import { getCollection } from "@/lib/db";
 
 export type SyncStatus = {
   ok: boolean;
@@ -165,5 +166,48 @@ export async function migrateFromSheetsAction(): Promise<{
       success: false,
       error: error instanceof Error ? error.message : "Failed to migrate from Sheets.",
     };
+  }
+}
+
+
+/**
+ * Download a JSON backup of all DB collections. System admin only.
+ */
+export async function exportDbBackupAction(): Promise<{
+  success: boolean;
+  error?: string;
+  data?: Record<string, unknown[]>;
+  exportedAt?: string;
+}> {
+  const session = await getServerSession(authOptions);
+  if (!session || session.user.role !== "system_admin") {
+    return { success: false, error: "Unauthorized" };
+  }
+  const collections = [
+    "users","applicants","enrollments","interview_assignments","round_settings",
+    "finalized_rounds","activity_log","quiz_definitions","quiz_sections","quiz_questions",
+    "quiz_variants","course_quizzes","exam_attempts","certificates","course_configs",
+    "manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads","sync_metadata"
+  ];
+  const data: Record<string, unknown[]> = {};
+  try {
+    for (const name of collections) {
+      try {
+        const col = await getCollection(name);
+        const rows = (col.find() as Record<string, unknown>[]).map((row) => {
+          const clean = { ...row } as Record<string, unknown>;
+          delete clean.$loki;
+          delete clean.meta;
+          return clean;
+        });
+        data[name] = rows;
+      } catch {
+        data[name] = [];
+      }
+    }
+    return { success: true, data, exportedAt: new Date().toISOString() };
+  } catch (error: unknown) {
+    console.error("Failed to export DB backup:", error);
+    return { success: false, error: error instanceof Error ? error.message : "Failed to export DB backup." };
   }
 }
