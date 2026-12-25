@@ -1,12 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password", "/student-portal", "/verify", "/exam-kiosk", "/api/cron/sync"];
-
-function matchesPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-}
+import { homeForRole, isRestrictedForCoordinatorOrInstructor, matchesPublicPath } from "@/lib/routePolicy";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -24,22 +19,11 @@ export async function proxy(request: NextRequest) {
   }
 
   if (token && !token.revoked && pathname === "/login") {
-    const dest = ['admin', 'system_admin'].includes(token.role as string) ? "/admin" : (token.role === "instructor" ? "/instructor" : "/coordinator");
-    return NextResponse.redirect(new URL(dest, request.url));
+    return NextResponse.redirect(new URL(homeForRole(token.role as string | undefined), request.url));
   }
 
-  if (
-    (token?.role === "coordinator" || token?.role === "instructor") &&
-    (pathname.startsWith("/admin") ||
-      pathname.startsWith("/db-sync") ||
-      pathname.startsWith("/students/monitor") ||
-      pathname.startsWith("/reports") ||
-      pathname.startsWith("/quizzes") ||
-      pathname.startsWith("/interviews/exam") ||
-      pathname.startsWith("/interviews/schedule") ||
-      pathname.startsWith("/data-manager"))
-  ) {
-    return NextResponse.redirect(new URL(token?.role === "instructor" ? "/instructor" : "/coordinator", request.url));
+  if ((token?.role === "coordinator" || token?.role === "instructor") && isRestrictedForCoordinatorOrInstructor(pathname)) {
+    return NextResponse.redirect(new URL(homeForRole(token.role as string | undefined), request.url));
   }
 
   return NextResponse.next();
@@ -47,6 +31,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|_next/static|_next/image|favicon.ico|[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?|ttf|eot|txt|xml|json)$).*)",
+    "/((?!api/auth|_next/static|_next/image|favicon.ico|[^/]+\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?|ttf|eot|txt|xml|json)$).*)",
   ],
 };

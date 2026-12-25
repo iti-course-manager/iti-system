@@ -15,6 +15,14 @@ export type NotificationFeedItem = {
   meta?: Record<string, string>;
 };
 
+export type NotificationPrefs = {
+  userEmail: string;
+  mutedKinds: NotificationKind[];
+  updatedAt: string;
+};
+
+export const NOTIFICATION_KINDS: NotificationKind[] = ["announcement", "chat_message", "task_assigned", "course_assigned"];
+
 export function notificationKindLabel(kind: NotificationKind): string {
   switch (kind) {
     case "announcement": return "Announcement";

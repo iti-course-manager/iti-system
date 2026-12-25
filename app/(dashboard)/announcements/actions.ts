@@ -34,7 +34,27 @@ export async function createAnnouncementAction(input: {
     pinned: Boolean(input.pinned),
     expiresAt: input.expiresAt,
   });
-  if (result.success) revalidatePath("/announcements");
+  if (result.success) {
+    revalidatePath("/announcements");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Created announcement: ${String(input.title || "").trim()}` }); } catch {}
+    try {
+      const users = await getSystemUsers();
+      const targetRoles = normalizeRoles(input.roles);
+      const targetEmails = normalizeEmails(input.emails);
+      const targets = users
+        .filter((u) => Boolean(input.audienceAll) || targetRoles.some((r) => r === (u.role as string)) || targetEmails.includes(u.email.toLowerCase().trim()))
+        .map((u) => u.email)
+        .filter((e) => e.toLowerCase().trim() !== (session.user.email || "").toLowerCase().trim());
+      await createNotificationsForUsers({
+        userEmails: targets,
+        kind: "announcement",
+        title: `New announcement: ${String(input.title || "").trim().slice(0, 100)}`,
+        body: String(input.body || "").trim().slice(0, 220),
+        href: "/announcements",
+        meta: { announcementId: result.announcement?.id || "" },
+      });
+    } catch (e) { console.error("announcement notification failed:", e); }
+  }
   return result.success ? { success: true } : { success: false, error: result.error };
 }
 

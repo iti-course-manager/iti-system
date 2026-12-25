@@ -4,7 +4,6 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { migrateAllFromSheetsToDb, syncAllFromDbToSheets } from "@/lib/db/migrate";
 import { revalidatePath } from "next/cache";
-import { logActivity } from "@/lib/activityLogStore";
 import { getCollection } from "@/lib/db";
 
 export type SyncStatus = {

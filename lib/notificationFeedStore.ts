@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { getCollection, saveDb } from "@/lib/db";
-import type { NotificationFeedItem, NotificationKind } from "@/lib/notificationFeed";
+import type { NotificationFeedItem, NotificationKind, NotificationPrefs } from "@/lib/notificationFeed";
+import { NOTIFICATION_KINDS } from "@/lib/notificationFeed";
 
 function normEmail(v: unknown) { return String(v || "").toLowerCase().trim(); }
+const RETENTION_DAYS = 30;
+const MAX_PER_USER = 200;
 
 function fromDb(d: Record<string, unknown>): NotificationFeedItem {
   return {
@@ -18,6 +21,49 @@ function fromDb(d: Record<string, unknown>): NotificationFeedItem {
   };
 }
 
+function normalizeKinds(kinds: unknown): NotificationKind[] {
+  const arr = Array.isArray(kinds) ? kinds : [];
+  const set = new Set<NotificationKind>();
+  for (const k of arr) {
+    const v = String(k || "") as NotificationKind;
+    if ((NOTIFICATION_KINDS as string[]).includes(v)) set.add(v);
+  }
+  return [...set];
+}
+
+export async function getNotificationPrefsForUser(email: string): Promise<NotificationPrefs> {
+  const e = normEmail(email);
+  const col = await getCollection("notification_prefs");
+  const doc = (col.find({ userEmail: e } as object) as Record<string, unknown>[])[0];
+  if (!doc) return { userEmail: e, mutedKinds: [], updatedAt: "" };
+  return { userEmail: e, mutedKinds: normalizeKinds(doc.mutedKinds), updatedAt: String(doc.updatedAt || "") };
+}
+
+export async function setNotificationPrefsForUser(email: string, mutedKinds: unknown): Promise<NotificationPrefs> {
+  const e = normEmail(email);
+  const col = await getCollection("notification_prefs");
+  const existing = (col.find({ userEmail: e } as object) as Record<string, unknown>[])[0];
+  const prefs: NotificationPrefs = { userEmail: e, mutedKinds: normalizeKinds(mutedKinds), updatedAt: new Date().toISOString() };
+  if (existing) Object.assign(existing, prefs); else col.insert(prefs as unknown as Record<string, unknown>);
+  await saveDb();
+  return prefs;
+}
+
+async function pruneForUser(email: string) {
+  const e = normEmail(email);
+  const col = await getCollection("notifications");
+  const rows = (col.find({ userEmail: e } as object) as Record<string, unknown>[]).map(fromDb).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  const keep = new Set(rows.filter((r, idx) => idx < MAX_PER_USER && new Date(r.createdAt || 0).getTime() >= cutoff).map((r)=>r.id));
+  const toRemove = rows.filter((r) => !keep.has(r.id));
+  if (toRemove.length === 0) return;
+  for (const r of toRemove) {
+    const doc = (col.find({ id: r.id } as object) as Record<string, unknown>[])[0];
+    if (doc) col.remove(doc);
+  }
+  await saveDb();
+}
+
 export async function createNotificationsForUsers(input: {
   userEmails: string[];
   kind: NotificationKind;
@@ -31,14 +77,18 @@ export async function createNotificationsForUsers(input: {
   const emails = [...new Set(input.userEmails.map(normEmail).filter(Boolean))];
   if (emails.length === 0) return { created: 0 };
   const col = await getCollection("notifications");
+  const prefsCol = await getCollection("notification_prefs");
   const now = new Date().toISOString();
   const nowMs = Date.now();
   const windowMs = Math.max(0, Number(input.dedupeWindowMs || 0));
   let created = 0;
   for (const email of emails) {
+    const prefDoc = (prefsCol.find({ userEmail: email } as object) as Record<string, unknown>[])[0];
+    const muted = normalizeKinds(prefDoc?.mutedKinds);
+    if (muted.includes(input.kind)) continue;
+
     if (windowMs > 0 && input.dedupeKey) {
-      const existing = (col.find() as Record<string, unknown>[]).find((d) =>
-        normEmail(d.userEmail) === email &&
+      const existing = (col.find({ userEmail: email } as object) as Record<string, unknown>[]).find((d) =>
         !Boolean(d.isRead) &&
         String((d.meta as Record<string, unknown> | undefined)?.dedupeKey || "") === input.dedupeKey &&
         (nowMs - new Date(String(d.createdAt || 0)).getTime()) <= windowMs
@@ -68,12 +118,15 @@ export async function createNotificationsForUsers(input: {
     created++;
   }
   await saveDb();
+  // best-effort retention for recipients
+  for (const email of emails) { try { await pruneForUser(email); } catch {} }
   return { created };
 }
 
 export async function listNotificationsForUser(email: string, limit = 60): Promise<NotificationFeedItem[]> {
   const e = normEmail(email);
   if (!e) return [];
+  try { await pruneForUser(e); } catch {}
   const col = await getCollection("notifications");
   return (col.find({ userEmail: e } as object) as Record<string, unknown>[])
     .map(fromDb)

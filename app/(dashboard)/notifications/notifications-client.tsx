@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, Megaphone, MessageCircle, ClipboardList, BookOpen } from "lucide-react";
+import { Bell, CheckCheck, Megaphone, MessageCircle, ClipboardList, BookOpen, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { NotificationFeedItem } from "@/lib/notificationFeed";
-import { notificationKindLabel } from "@/lib/notificationFeed";
-import { markAllNotificationsReadAction, markNotificationReadAction } from "./actions";
+import type { NotificationFeedItem, NotificationKind, NotificationPrefs } from "@/lib/notificationFeed";
+import { NOTIFICATION_KINDS, notificationKindLabel } from "@/lib/notificationFeed";
+import { markAllNotificationsReadAction, markNotificationReadAction, saveNotificationPrefsAction } from "./actions";
 
 function iconFor(kind: NotificationFeedItem["kind"]) {
   switch (kind) {
@@ -19,10 +19,17 @@ function iconFor(kind: NotificationFeedItem["kind"]) {
   }
 }
 
-export default function NotificationsClient({ initialItems }: { initialItems: NotificationFeedItem[] }) {
+export default function NotificationsClient({ initialItems, initialPrefs }: { initialItems: NotificationFeedItem[]; initialPrefs: NotificationPrefs }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [muted, setMuted] = useState<NotificationKind[]>(initialPrefs.mutedKinds || []);
   const unread = initialItems.filter((n) => !n.isRead).length;
+
+  function toggleKind(kind: NotificationKind) {
+    const next = muted.includes(kind) ? muted.filter((k) => k !== kind) : [...muted, kind];
+    setMuted(next);
+    startTransition(async () => { await saveNotificationPrefsAction(next); router.refresh(); });
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -43,6 +50,31 @@ export default function NotificationsClient({ initialItems }: { initialItems: No
             <CheckCheck className="h-4 w-4" /> Mark all read
           </Button>
         </div>
+      </div>
+
+      <div className="glass-panel p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Settings2 className="h-4 w-4 text-[var(--muted)]" />
+          <h2 className="text-sm font-semibold text-[var(--text)]">Notification controls</h2>
+          <span className="text-[11px] text-[var(--muted)]">(muted kinds won’t create new notifications)</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {NOTIFICATION_KINDS.map((kind) => {
+            const isMuted = muted.includes(kind);
+            return (
+              <button
+                key={kind}
+                type="button"
+                disabled={isPending}
+                onClick={() => toggleKind(kind)}
+                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${isMuted ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-[var(--border-subtle)] bg-white/[0.03] text-[var(--text)] hover:bg-white/[0.06]"}`}
+              >
+                {isMuted ? "Muted: " : "On: "}{notificationKindLabel(kind)}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[11px] text-[var(--muted)]">Retention: keeps latest 200 notifications per user and auto-prunes items older than 30 days.</p>
       </div>
 
       <div className="glass-panel p-3 sm:p-4">
