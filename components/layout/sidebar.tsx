@@ -24,7 +24,6 @@ import {
   LayoutDashboard,
   Megaphone,
   MessageCircle,
-  Bell,
   Presentation,
   ShieldCheck,
   SlidersHorizontal,
@@ -61,7 +60,6 @@ export const adminNavGroups: readonly NavGroup[] = [
     items: [
       { href: "/announcements", label: "Announcements", icon: Megaphone },
       { href: "/chat", label: "Chat", icon: MessageCircle },
-      { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
   {
@@ -117,7 +115,6 @@ export const instructorNavGroups: readonly NavGroup[] = [
     items: [
       { href: "/announcements", label: "Announcements", icon: Megaphone },
       { href: "/chat", label: "Chat", icon: MessageCircle },
-      { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
   {
@@ -141,7 +138,6 @@ export const coordinatorNavGroups: readonly NavGroup[] = [
     items: [
       { href: "/announcements", label: "Announcements", icon: Megaphone },
       { href: "/chat", label: "Chat", icon: MessageCircle },
-      { href: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
   {
@@ -368,7 +364,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
                         }`}
                       />
                       {collapsed && (() => {
-                        const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : link.href === "/notifications" ? unread.notifications : 0;
+                        const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : 0;
                         return count > 0 ? <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-itiAccent ring-2 ring-[var(--panel)]" /> : null;
                       })()}
                     </span>
@@ -376,7 +372,7 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
                       <>
                         <span className="min-w-0 flex-1 truncate">{link.label}</span>
                         {(() => {
-                          const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : link.href === "/notifications" ? unread.notifications : 0;
+                          const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : 0;
                           if (link.badge) {
                             return (
                               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-400">

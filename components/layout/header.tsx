@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { roleLabel } from "@/components/layout/sidebar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import type { UserRole } from "@/lib/types";
@@ -70,6 +71,7 @@ export function Header({
           <GlobalSearch />
         </div>
         <CommandPalette role={role as UserRole} />
+        <NotificationsBell />
         <ThemeToggle />
 
         <div className="relative" ref={menuRef}>

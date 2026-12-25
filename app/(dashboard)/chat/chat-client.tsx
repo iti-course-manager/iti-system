@@ -37,8 +37,8 @@ export function ChatClient({
   channelMembersNote,
   channelReadEntries,
 }: {
-  channels: ChatChannel[];
-  archivedChannels: ChatChannel[];
+  channels: (ChatChannel & { unreadCount?: number })[];
+  archivedChannels: (ChatChannel & { unreadCount?: number })[];
   selectedChannelId: string;
   selectedChannel: ChatChannel | null;
   messages: ChatMessage[];
@@ -66,6 +66,8 @@ export function ChatClient({
   const [editRoles, setEditRoles] = useState<string[]>([]);
   const [receiptMsgId, setReceiptMsgId] = useState<string | null>(null);
   const [reactMsgId, setReactMsgId] = useState<string | null>(null);
+  const [chatQuery, setChatQuery] = useState("");
+  const [chatTypeFilter, setChatTypeFilter] = useState<"all" | "unread" | "dm" | "custom" | "round" | "course" | "task" | "role_group">("all");
   const QUICK_EMOJIS = ["👍","❤️","😂","😮","😢","🔥"];
   void readMapEntries;
   const isAdmin = currentRole === "admin" || currentRole === "system_admin";
@@ -100,7 +102,16 @@ export function ChatClient({
 
 
 
-  const visibleList = viewArchive ? archivedChannels : channels;
+  const visibleList = (viewArchive ? archivedChannels : channels).filter((c) => {
+    const q = chatQuery.toLowerCase().trim();
+    if (q) {
+      const hay = `${c.title} ${c.type} ${c.course || ""} ${c.round || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (chatTypeFilter === "unread") return (c.unreadCount || 0) > 0;
+    if (chatTypeFilter !== "all") return c.type === chatTypeFilter;
+    return true;
+  });
   const grouped = useMemo(() => {
     const order = ["role_group", "course", "round", "task", "custom", "dm"];
     return order.map((type) => ({ type, items: visibleList.filter((c) => c.type === type) })).filter((g) => g.items.length > 0);
@@ -232,6 +243,25 @@ export function ChatClient({
           <div className="flex items-center justify-between px-1">
             <h2 className="text-sm font-bold text-[var(--text)]">{viewArchive ? "Archived channels" : "Channels"}</h2>
             <span className="text-[11px] text-[var(--muted)]">{visibleList.length}</span>
+          </div>
+          <div className="space-y-2 px-1">
+            <input className="field-dark w-full" placeholder="Search chats..." value={chatQuery} onChange={(e) => setChatQuery(e.target.value)} />
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                ["all","All"],
+                ["unread","Unread"],
+                ["dm","DMs"],
+                ["custom","Groups"],
+                ["round","Rounds"],
+                ["course","Courses"],
+                ["task","Tasks"],
+                ["role_group","Roles"],
+              ] as const).map(([key, label]) => (
+                <button key={key} type="button" onClick={() => setChatTypeFilter(key)} className={`rounded-full border px-2.5 py-1 text-[10px] ${chatTypeFilter === key ? "border-itiAccent/40 bg-itiAccent/15 text-[var(--theme-accent)]" : "border-[var(--border-subtle)] text-[var(--muted)] hover:text-[var(--text)]"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           {grouped.length === 0 ? <p className="px-2 py-6 text-sm text-[var(--muted)]">No channels.</p> : grouped.map((g) => (
             <div key={g.type}>
