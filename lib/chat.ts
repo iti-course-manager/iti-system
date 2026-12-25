@@ -36,7 +36,7 @@ export type ChatMessage = {
   deletedAt: string;
 };
 
-export type ChatRead = { channelId: string; email: string; lastReadAt: string };
+export type ChatRead = { channelId: string; email: string; lastReadAt: string; lastDeliveredAt?: string };
 
 export const CHAT_CHANNELS_TAB = "ChatChannels";
 export const CHAT_MESSAGES_TAB = "ChatMessages";
@@ -44,7 +44,7 @@ export const CHAT_READS_TAB = "ChatReads";
 
 export const CHAT_CHANNEL_HEADERS = ["Id","Key","Type","Title","Status","CreatedBy","CreatedAt","UpdatedAt","Course","Round","TaskId","MemberEmailsJSON","MemberRolesJSON"] as const;
 export const CHAT_MESSAGE_HEADERS = ["Id","ChannelId","SenderEmail","SenderName","SenderRole","Body","CreatedAt","EditedAt","DeletedAt"] as const;
-export const CHAT_READ_HEADERS = ["ChannelId","Email","LastReadAt"] as const;
+export const CHAT_READ_HEADERS = ["ChannelId","Email","LastReadAt","LastDeliveredAt"] as const;
 
 export function normEmail(v: unknown): string { return String(v || "").trim().toLowerCase(); }
 export function normRoles(v: unknown): UserRole[] {
@@ -131,7 +131,7 @@ export function parseChatReadRow(row: string[]): ChatRead | null {
   const channelId = String(row[0]||"").trim();
   const email = normEmail(row[1]);
   if (!channelId || !email) return null;
-  return { channelId, email, lastReadAt: String(row[2]||"") };
+  return { channelId, email, lastReadAt: String(row[2]||""), lastDeliveredAt: String(row[3]||"") };
 }
 
 

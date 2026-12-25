@@ -46,9 +46,9 @@ export function ChatClient({
   currentRole: string;
   readMapEntries: [string, string][];
   viewArchive: boolean;
-  channelMembers: Array<{ email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access"; lastReadAt?: string }>;
+  channelMembers: Array<{ email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access"; lastReadAt?: string; lastDeliveredAt?: string }>;
   channelMembersNote?: string;
-  channelReadEntries: [string, string][];
+  channelReadEntries: [string, string, string][];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -62,6 +62,7 @@ export function ChatClient({
   const [showInfoChannelId, setShowInfoChannelId] = useState<string | null>(null);
   const [editMembers, setEditMembers] = useState<string[]>([]);
   const [editRoles, setEditRoles] = useState<string[]>([]);
+  const [receiptMsgId, setReceiptMsgId] = useState<string | null>(null);
   void readMapEntries;
   const isAdmin = currentRole === "admin" || currentRole === "system_admin";
   const isSysAdmin = currentRole === "system_admin";
@@ -352,6 +353,36 @@ export function ChatClient({
                 </div>
               )}
 
+              {receiptMsgId && (() => {
+                const msg = messages.find((x) => x.id === receiptMsgId);
+                if (!msg) return null;
+                const others = channelMembers.filter((mem) => mem.email.toLowerCase().trim() !== (msg.senderEmail || "").toLowerCase().trim());
+                const read = others.filter((mem) => { const at = String((channelReadEntries.find(([e]) => e.toLowerCase().trim() === mem.email.toLowerCase().trim()) || [])[1] || ""); return at && msg.createdAt && at >= msg.createdAt; });
+                const delivered = others.filter((mem) => { const at = String((channelReadEntries.find(([e]) => e.toLowerCase().trim() === mem.email.toLowerCase().trim()) || [])[2] || ""); return at && msg.createdAt && at >= msg.createdAt && !read.some((r)=>r.email===mem.email); });
+                const pending = others.filter((mem) => !read.some((r)=>r.email===mem.email) && !delivered.some((r)=>r.email===mem.email));
+                const Row = ({ m }: { m: typeof others[number] }) => (
+                  <div key={m.email} className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] px-2.5 py-2">
+                    <UserAvatar src={avatarUrlFor(m.avatar)} name={m.name} email={m.email} size="sm" />
+                    <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium text-[var(--text)]">{m.name}</p><p className="truncate text-[10px] text-[var(--muted)]">{m.email}</p></div>
+                  </div>
+                );
+                return (
+                  <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Message info" onClick={() => setReceiptMsgId(null)}>
+                    <div className="glass-panel hud-brackets w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-5" onClick={(e)=>e.stopPropagation()}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div><p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Message info</p><p className="mt-1 text-xs text-[var(--muted)]">{msg.createdAt ? new Date(msg.createdAt).toLocaleString() : ""}</p></div>
+                        <button type="button" onClick={() => setReceiptMsgId(null)} className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]">Close</button>
+                      </div>
+                      <div className="mt-4 space-y-4">
+                        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Read by ({read.length})</p><div className="space-y-2">{read.length ? read.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">No one yet.</p>}</div></div>
+                        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-sky-300">Received / delivered ({delivered.length})</p><div className="space-y-2">{delivered.length ? delivered.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">No one yet.</p>}</div></div>
+                        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Not received yet ({pending.length})</p><div className="space-y-2">{pending.length ? pending.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">Everyone has received it.</p>}</div></div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="flex-1 space-y-3 overflow-auto p-4">
                 {messages.length === 0 ? <p className="text-sm text-[var(--muted)]">No messages yet.</p> : messages.map((m) => {
                   const mine = m.senderEmail.toLowerCase() === currentEmail.toLowerCase();
@@ -363,7 +394,7 @@ export function ChatClient({
                     messageCreatedAt: m.createdAt,
                     senderEmail: m.senderEmail,
                     otherMemberEmails: channelMembers.map((mem) => mem.email),
-                    readByEmail: Object.fromEntries(channelReadEntries),
+                    readByEmail: Object.fromEntries(channelReadEntries.map(([e, r]) => [e, r])),
                   });
                   const tick = receipt ? { text: receipt.text, cls: receipt.tone === "read" ? "text-sky-400" : "text-[var(--muted)]", title: receipt.title } : null;
                   return (
@@ -372,8 +403,8 @@ export function ChatClient({
                       <div className={`rounded-2xl px-3 py-2 ${mine ? "bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}>
                         <div className={`flex items-baseline gap-2 ${mine ? "justify-end" : ""}`}>
                           <span className="text-[11px] font-semibold text-[var(--text)]">{senderName}</span>
-                          <span className="text-[10px] text-[var(--muted)]">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</span>
-                          {tick && <span className={`text-[11px] font-semibold ${tick.cls}`} title={tick.title} aria-label={tick.title}>{tick.text}</span>}
+                          <button type="button" onClick={() => setReceiptMsgId(m.id)} className="text-[10px] text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline" title="Message info">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</button>
+                          {tick && <button type="button" onClick={() => setReceiptMsgId(m.id)} className={`text-[11px] font-semibold ${tick.cls}`} title={tick.title} aria-label={tick.title}>{tick.text}</button>}
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]/90">{m.body}</p>
                       </div>

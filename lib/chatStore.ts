@@ -327,6 +327,17 @@ export async function sendChatMessage(input: { channelId: string; body: string; 
   return { success: true as const, message: msg };
 }
 
+export async function markChannelDelivered(channelId: string, email: string) {
+  const e = normEmail(email);
+  if (!channelId || !e) return;
+  const col = await getCollection("chat_reads");
+  const existing = (col.find() as Record<string, unknown>[]).find((d) => d.channelId === channelId && normEmail(d.email) === e);
+  const now = new Date().toISOString();
+  if (existing) Object.assign(existing, { lastDeliveredAt: now }); else col.insert({ channelId, email: e, lastReadAt: "", lastDeliveredAt: now } as unknown as Record<string, unknown>);
+  await saveDb();
+  invalidate();
+}
+
 export async function markChannelRead(channelId: string, email: string) {
   const e = normEmail(email);
   if (!channelId || !e) return;
@@ -422,16 +433,18 @@ export async function getChannelReads(channelId: string): Promise<ChatRead[]> {
   return reads.filter((r) => r.channelId === channelId);
 }
 
-export type ChannelMemberInfo = { email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access"; lastReadAt?: string };
+export type ChannelMemberInfo = { email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access"; lastReadAt?: string; lastDeliveredAt?: string };
 
 export async function getChannelMembersForDisplay(channel: ChatChannel): Promise<{ members: ChannelMemberInfo[]; note?: string }> {
   const [users, reads] = await Promise.all([getSafeUsers(), getChannelReads(channel.id).catch(() => [] as ChatRead[])]);
   const readMap = new Map(reads.map((r) => [normEmail(r.email), r.lastReadAt]));
+  const deliveredMap = new Map(reads.map((r) => [normEmail(r.email), r.lastDeliveredAt || ""]));
   const byEmail = new Map(users.map((u) => [normEmail(u.email), u]));
   const toInfo = (email: string, kind: ChannelMemberInfo["kind"] = "member"): ChannelMemberInfo | null => {
     const u = byEmail.get(normEmail(email));
-    if (!u) return email ? { email: normEmail(email), name: email, role: "", avatar: "", kind, lastReadAt: readMap.get(normEmail(email)) || "" } : null;
-    return { email: u.email, name: u.name || u.email, role: u.role, avatar: u.avatar, kind, lastReadAt: readMap.get(normEmail(u.email)) || "" };
+    const e = normEmail(email || u?.email);
+    if (!u) return email ? { email: normEmail(email), name: email, role: "", avatar: "", kind, lastReadAt: readMap.get(e) || "", lastDeliveredAt: deliveredMap.get(e) || "" } : null;
+    return { email: u.email, name: u.name || u.email, role: u.role, avatar: u.avatar, kind, lastReadAt: readMap.get(e) || "", lastDeliveredAt: deliveredMap.get(e) || "" };
   };
 
   if (channel.type === "dm" || channel.type === "custom" || channel.type === "task") {
