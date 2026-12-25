@@ -172,9 +172,11 @@ export function ChatClient({
             <Download className="h-4 w-4" /> Download archive (JSON)
           </Button>
         )}
-        <Button type="button" variant="outline" onClick={() => setShowNew(showNew === "dm" ? null : "dm")}>
-          <MessageCircle className="h-4 w-4" /> New DM
-        </Button>
+        {isAdmin && (
+          <Button type="button" variant="outline" onClick={() => setShowNew(showNew === "dm" ? null : "dm")}>
+            <MessageCircle className="h-4 w-4" /> New DM
+          </Button>
+        )}
         {isAdmin && (
           <Button type="button" variant="outline" onClick={() => setShowNew(showNew === "group" ? null : "group")}>
             <Plus className="h-4 w-4" /> New group
@@ -182,7 +184,7 @@ export function ChatClient({
         )}
       </div>
 
-      {showNew === "dm" && (
+      {showNew === "dm" && isAdmin && (
         <div className="glass-panel p-4 flex flex-wrap items-end gap-3">
           <label className="block min-w-[260px] flex-1">
             <span className="mb-1 block text-[11px] text-[var(--muted)]">Start DM with</span>
@@ -254,11 +256,25 @@ export function ChatClient({
           ) : (
             <>
               <div className="border-b border-[var(--border-subtle)] px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => { setEditMembers(selectedChannel.memberEmails || []); setEditRoles(selectedChannel.memberRoles || []); setShowInfoChannelId(selectedChannelId); }} className="text-left hover:underline decoration-[var(--theme-accent)]/40 underline-offset-4">
-                    <h3 className="text-sm font-bold text-[var(--text)]">{selectedChannel.title}</h3>
-                  </button>
-                  {selectedChannel.status === "hidden" && <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">Archived / hidden</span>}
+                <div className="flex items-center gap-2 justify-between">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <button type="button" onClick={() => { setEditMembers(selectedChannel.memberEmails || []); setEditRoles(selectedChannel.memberRoles || []); setShowInfoChannelId(selectedChannelId); }} className="text-left hover:underline decoration-[var(--theme-accent)]/40 underline-offset-4 min-w-0">
+                      <h3 className="text-sm font-bold text-[var(--text)] truncate">{selectedChannel.title}</h3>
+                    </button>
+                    {selectedChannel.status === "hidden" && <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">Archived / hidden</span>}
+                  </div>
+                  {isAdmin && selectedChannel.type === "dm" && selectedChannel.status !== "hidden" && (
+                    <Button type="button" variant="ghost" className="text-rose-300 hover:text-rose-200 shrink-0" disabled={isPending} onClick={() => {
+                      if (!window.confirm("Close this DM? It will be archived (history kept).")) return;
+                      startTransition(async () => {
+                        const res = await archiveCustomGroupAction({ channelId: selectedChannel.id });
+                        if (!res.success) { setMsg(res.error || "Failed to close DM."); return; }
+                        setMsg("DM closed.");
+                        router.push("/chat");
+                        router.refresh();
+                      });
+                    }}>Close DM</Button>
+                  )}
                 </div>
                 <p className="text-[11px] text-[var(--muted)]">
                   <button type="button" onClick={() => { setEditMembers(selectedChannel.memberEmails || []); setEditRoles(selectedChannel.memberRoles || []); setShowInfoChannelId(selectedChannelId); }} className="hover:text-[var(--text)]">
