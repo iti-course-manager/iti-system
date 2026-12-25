@@ -37,25 +37,25 @@ const ROLE_ROWS = [
     role: "System admin",
     home: "/admin",
     scope:
-      "Full platform control: users, environment settings, DB <-> Sheets sync, Data Manager, interview allocation, question bank, Exam Kiosk, Live Operations, Course Profiles, 360° Student Profiles, and Entity Reports.",
+      "Full platform control: users, environment settings, DB <-> Sheets sync, Data Manager, interview allocation, question bank, Exam Kiosk, Live Operations, Live Board, Course Profiles, 360° Student Profiles, Entity Reports, announcements, and chat archive/export.",
   },
   {
     role: "Admin",
     home: "/admin",
     scope:
-      "Runs daily operations: Live Operations Hub, interviews & slot scheduling, Exam Kiosk, question bank, classrooms, grades/finalization, editable Course Profiles + file uploads, Student Monitor & 360° Student Profiles, and Reports Hub. Cannot manage system users, environment settings, or raw Data Manager.",
+      "Runs daily operations: Live Operations Hub, Live Board/manual tasks, interviews & slot scheduling, Exam Kiosk, question bank, classrooms, grades/finalization, editable Course Profiles + file uploads, Student Monitor & 360° Student Profiles, Reports Hub, announcements, and chat/group creation. Cannot manage system users, environment settings, or raw Data Manager.",
   },
   {
     role: "Instructor",
     home: "/instructor",
     scope:
-      "Scoped to assigned rounds and interview assignments: attendance/grading in /classroom, finalized read-only /grades, scoped /interviews, read-only /courses & /courses/[slug] (no internal notes, applicant counts, or uploader emails), and scoped /students/[id] (contact PII redacted). Blocked from /admin/*, /quizzes, /interviews/exam, /interviews/schedule, /students/monitor, /reports, /db-sync, and /data-manager.",
+      "Scoped to assigned rounds and interview assignments: attendance/grading in /classroom, finalized read-only /grades, scoped /interviews, read-only /courses & /courses/[slug] (no internal notes, applicant counts, or uploader emails), scoped /students/[id] (contact PII redacted), plus announcements and scoped chats. Blocked from /admin/*, /quizzes, /interviews/exam, /interviews/schedule, /students/monitor, /reports, /db-sync, and /data-manager.",
   },
   {
     role: "Coordinator",
     home: "/coordinator",
     scope:
-      "Scoped read-oriented operational view across assigned rounds (/coordinator, /classroom, /interviews, /profile, /guide); sensitive writes and admin, assessment, or course-management routes remain blocked.",
+      "Scoped read-oriented operational view across assigned rounds (/coordinator, /classroom, /interviews, /profile, /guide), plus announcements and scoped chats; sensitive writes and admin/assessment/course-management routes remain blocked.",
   },
 ] as const;
 
@@ -198,8 +198,7 @@ export default async function GuidePage() {
             Your current role: <span className="font-semibold text-[var(--text)]">{role}</span>. Your home:{" "}
             <Link href={home} className="font-semibold text-[var(--telemetry)] underline-offset-2 hover:underline">
               {home}
-            </Link>
-            .
+            </Link>.
           </p>
         </>
       ),
@@ -211,20 +210,13 @@ export default async function GuidePage() {
       icon: Command,
       body: (
         <>
-          <p>
-            The dashboard shell provides unified keyboard-first navigation across Light and Dark modes without duplicating access beyond your role.
-          </p>
+          <p>The dashboard shell provides unified keyboard-first navigation across Light and Dark modes without duplicating access beyond your role.</p>
           <BulletList
             items={[
-              <>
-                <span className="font-semibold text-[var(--text)]">Command Palette (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">Ctrl+K</code>)</span> — jump straight to permitted routes, search actions, or switch context quickly from anywhere inside the shell.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Global Search &amp; Role Sidebar</span> — the top bar search queries role-allowed records, while the collapsible sidebar and mobile drawer show only routes valid for your account.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Theme &amp; Accessibility</span> — switch between Dark and Light modes anytime from the header toggle; preferences persist on your staff profile alongside full focus rings and ARIA tablists.
-              </>,
+              <><span className="font-semibold text-[var(--text)]">Command Palette (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">Ctrl+K</code>)</span> — jump to permitted routes/actions quickly.</>,
+              <><span className="font-semibold text-[var(--text)]">Global Search & Role Sidebar</span> — top-bar search queries role-allowed records; sidebar/mobile drawer show only routes valid for your account.</>,
+              <><span className="font-semibold text-[var(--text)]">Unread badges</span> — sidebar shows unread counts for Announcements and Chat (polls/refreshes on navigation/focus).</>,
+              <><span className="font-semibold text-[var(--text)]">Theme & Accessibility</span> — Dark/Light toggle persists to profile; focus rings, ARIA tabs, and reduced-motion-safe interactions are supported.</>,
             ]}
           />
         </>
@@ -233,29 +225,21 @@ export default async function GuidePage() {
     {
       id: "data-sources",
       eyebrow: "Hybrid source of truth",
-      title: "Embedded DB, Google Sheets mirror & file stores",
+      title: "DB-primary, Sheets backup & file stores",
       icon: Database,
       body: (
         <>
           <p>
-            The platform runs on a fast embedded <span className="font-semibold text-[var(--text)]">LokiJS database</span> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">data/iti.db.json</code>, gitignored) paired with a synchronized <span className="font-semibold text-[var(--text)]">Google Sheets mirror</span> (manual sync under <span className="font-semibold text-[var(--text)]">/admin/settings</span> and scheduled 2:00 AM <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/cron/sync</code>), plus dedicated local stores for course profiles and uploads.
+            The platform is <span className="font-semibold text-[var(--text)]">DB-primary</span>: live reads/writes use the embedded <span className="font-semibold text-[var(--text)]">LokiJS database</span> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">data/iti.db.json</code>, gitignored). Google Sheets is the synchronized backup/mirror (manual DB Sync and scheduled 2:00 AM <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/cron/sync</code>).
           </p>
           <BulletList
             items={[
-              <>
-                <span className="font-semibold text-[var(--text)]">Main Spreadsheet</span> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">Form_Responses_1</code> &amp; Round tabs) — applicant master rows (with computed Interview / Round / Final Status columns) and one tab per classroom round. Round tab titles act as foreign keys and must never be renamed live.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Settings Spreadsheet</span> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">SystemUsers</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">InterviewAssignments</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">RoundSettings</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">FinalizedRounds</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">ActivityLog</code>, plus quiz, exam, slot, and certificate tabs) — read strictly via <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">SETTINGS_SPREADSHEET_ID</code>.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Local Profile &amp; Upload Stores</span> — staff profile photos under <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">./uploads/</code> (served via <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/avatar</code>) and Course Profiles metadata in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">data/course-profiles.json</code> with syllabus attachments in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">./uploads/course-files/</code> (served via <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/course-files</code> with magic-byte validation).
-              </>,
+              <><span className="font-semibold text-[var(--text)]">Main Spreadsheet</span> — <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">Form_Responses_1</code> and one tab per classroom round. Round tab titles are foreign keys and must never be renamed live.</>,
+              <><span className="font-semibold text-[var(--text)]">Settings Spreadsheet</span> — SystemUsers, InterviewAssignments, RoundSettings, FinalizedRounds, ActivityLog, ManualTasks, Announcements/AnnouncementReads, quiz/exam/certificate tabs (resolved via <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">SETTINGS_SPREADSHEET_ID</code>).</>,
+              <><span className="font-semibold text-[var(--text)]">DB-only (not Sheets-backed)</span> — Chat channels/messages/reads are kept in DB only (no hard deletes; system_admin can preview/export archive). This avoids Sheets volume limits.</>,
+              <><span className="font-semibold text-[var(--text)]">Local file stores</span> — profile photos in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">./uploads/</code> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/avatar</code>) and course files in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">./uploads/course-files/</code> (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/course-files</code>, magic-byte validated).</>,
             ]}
           />
-          <p className="text-sm text-[var(--muted)]">
-            High-volume Sheets mutations route through the FIFO write queue to respect Google API rate limits, while staff authentication always verifies live against <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">SystemUsers</code>.
-          </p>
         </>
       ),
     },
@@ -266,25 +250,13 @@ export default async function GuidePage() {
       icon: Users,
       body: (
         <>
-          <p>
-            Interviews is the applicant triage surface over registration rows, backed by scheduled interview slots managed by admins under <span className="font-semibold text-[var(--text)]">/interviews/schedule</span>.
-          </p>
-          <BulletList
-            items={[
-              <>
-                Verdicts: <span className="font-semibold text-[var(--text)]">Pass</span>, <span className="font-semibold text-[var(--text)]">Waitlist</span>, <span className="font-semibold text-[var(--text)]">Reject</span> (empty = pending).
-              </>,
-              <>
-                Interview Pass authorizes course enrollment only; there is <span className="font-semibold text-[var(--text)]">no auto-pass</span> anywhere in classroom or grading workflows.
-              </>,
-              <>
-                Admins schedule slots, capacity, and fill-rate targets under <span className="font-semibold text-[var(--text)]">/interviews/schedule</span>; instructors and coordinators see only interviews inside their assigned scopes.
-              </>,
-              <>
-                Filters (course, university, faculty aliases, DD/MM/YYYY dates) share the unified server filter engine so preview and bulk operations stay consistent.
-              </>,
-            ]}
-          />
+          <p>Interviews is the applicant triage surface over registration rows, backed by scheduled interview slots managed by admins under <span className="font-semibold text-[var(--text)]">/interviews/schedule</span>.</p>
+          <BulletList items={[
+            <>Verdicts: <span className="font-semibold text-[var(--text)]">Pass</span>, <span className="font-semibold text-[var(--text)]">Waitlist</span>, <span className="font-semibold text-[var(--text)]">Reject</span> (empty = pending).</>,
+            <>Interview Pass authorizes course enrollment only; there is <span className="font-semibold text-[var(--text)]">no auto-pass</span> anywhere in classroom or grading workflows.</>,
+            <>Admins schedule slots/capacity/fill-rate targets; instructors/coordinators see only interviews inside assigned scopes.</>,
+            <>Filters (course, university, faculty aliases, DD/MM/YYYY dates) share the unified server filter engine so preview and bulk operations stay consistent.</>,
+          ]} />
         </>
       ),
     },
@@ -295,25 +267,13 @@ export default async function GuidePage() {
       icon: Route,
       body: (
         <>
-          <p>
-            Allocation moves interview-passed applicants out of triage into an active classroom round tab.
-          </p>
-          <BulletList
-            items={[
-              <>
-                Only <span className="font-semibold text-[var(--text)]">system_admin</span> users can allocate rounds (strictly enforced in server actions).
-              </>,
-              <>
-                The server re-reads every selected row and allocates only candidates who remain Interview Pass and are not yet assigned to a round.
-              </>,
-              <>
-                Allocation writes the Round column, copies normalized applicant details into the target round tab, records an audit log entry, and emits a live SSE update.
-              </>,
-              <>
-                Bulk actions and allocation target the entire filtered dataset, not just the first 50 preview rows rendered on screen.
-              </>,
-            ]}
-          />
+          <p>Allocation moves interview-passed applicants out of triage into an active classroom round tab.</p>
+          <BulletList items={[
+            <>Only <span className="font-semibold text-[var(--text)]">system_admin</span> can allocate rounds (server-enforced).</>,
+            <>Server re-reads selected rows and allocates only candidates who remain Interview Pass and are not yet assigned to a round.</>,
+            <>Allocation writes Round, copies normalized applicant details into the target round tab, records an audit log entry, and emits live SSE updates.</>,
+            <>Bulk actions target the full filtered dataset, not just the visible preview rows.</>,
+          ]} />
         </>
       ),
     },
@@ -324,25 +284,13 @@ export default async function GuidePage() {
       icon: CalendarCheck,
       body: (
         <>
-          <p>
-            Each round tab powers a live classroom grid where staff record attendance, tasks, project, quiz, and bonus scores. The shared classroom status engine computes status live using per-round <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">RoundSettings</code>.
-          </p>
-          <BulletList
-            items={[
-              <>
-                Attendance values are <span className="font-semibold text-[var(--text)]">Present / Excused / Not Present</span> (Excused absences do not count toward disqualification).
-              </>,
-              <>
-                Numbered task columns count toward missed-task limits when empty or <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">0</code>. Project, Quiz, and Bonus are graded separately and never count as missed tasks.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Disqualification &amp; Pass gates</span> — defaults disqualify at 2+ absences or 3+ missed tasks, or when graded Quiz/Project falls below enabled minimums. Pass requires staying under limits with Quiz above threshold.
-              </>,
-              <>
-                Writes resolve target headers dynamically to avoid clobbering columns, and finalized rounds automatically leave Classrooms to become read-only in Grades.
-              </>,
-            ]}
-          />
+          <p>Each round tab powers a live classroom grid for attendance, tasks, project, quiz, and bonus. The shared status engine computes status live using per-round <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">RoundSettings</code>.</p>
+          <BulletList items={[
+            <>Attendance: <span className="font-semibold text-[var(--text)]">Present / Excused / Not Present</span> (Excused does not count toward disqualification).</>,
+            <>Numbered task columns count toward missed-task limits when empty or <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">0</code>. Project/Quiz/Bonus are graded separately and never count as missed tasks.</>,
+            <><span className="font-semibold text-[var(--text)]">Disqualification & Pass gates</span> — defaults disqualify at 2+ absences or 3+ missed tasks, or when graded Quiz/Project/Total falls below enabled minimums. Pass requires staying under limits with Quiz above threshold.</>,
+            <>Writes resolve target headers dynamically; finalized rounds leave Classrooms and become read-only in Grades.</>,
+          ]} />
         </>
       ),
     },
@@ -353,25 +301,13 @@ export default async function GuidePage() {
       icon: BookOpen,
       body: (
         <>
-          <p>
-            Administrators author course-owned assessments in the Question Bank (<span className="font-semibold text-[var(--text)]">/quizzes</span>) and bind them to courses for delivery through the supervised Exam Kiosk (<span className="font-semibold text-[var(--text)]">/interviews/exam</span>).
-          </p>
-          <BulletList
-            items={[
-              <>
-                Question types include MCQ, code completion, output trace, essay, and practical prompts organized across quiz sections and variants.
-              </>,
-              <>
-                Correct answers never leave the server; client exam payloads only receive sanitized questions and signed attempt tokens.
-              </>,
-              <>
-                The Exam Kiosk tracks screen/tab focus changes, enforces time/token integrity, auto-grades deterministic items server-side, and queues subjective submissions for admin review on <span className="font-semibold text-[var(--text)]">Live Operations</span>.
-              </>,
-              <>
-                Quiz management, bindings, and the Exam Kiosk are admin/system_admin tools; instructors and coordinators are blocked by <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">proxy.ts</code> and server checks.
-              </>,
-            ]}
-          />
+          <p>Admins author course-owned assessments in the Question Bank (<span className="font-semibold text-[var(--text)]">/quizzes</span>) and bind them to courses for delivery through the supervised Exam Kiosk (<span className="font-semibold text-[var(--text)]">/interviews/exam</span>).</p>
+          <BulletList items={[
+            <>Question types include MCQ, code completion, output trace, essay, and practical prompts organized across sections/variants.</>,
+            <>Correct answers never leave the server; client exam payloads receive sanitized questions and signed attempt tokens.</>,
+            <>Exam Kiosk tracks screen/tab focus changes, enforces time/token integrity, auto-grades deterministic items server-side, and queues subjective submissions for admin review.</>,
+            <>Quiz management, bindings, and the Exam Kiosk are admin/system_admin tools.</>,
+          ]} />
         </>
       ),
     },
@@ -382,22 +318,12 @@ export default async function GuidePage() {
       icon: GraduationCap,
       body: (
         <>
-          <p>
-            Finalization locks a completed round and publishes official weighted totals and statuses in <span className="font-semibold text-[var(--text)]">/grades</span>.
-          </p>
-          <BulletList
-            items={[
-              <>
-                Admins confirm percentage weights; the server runs <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">computeWeightedTotal</code>, writes totals and Final Status in a batched update, and sorts the round descending by score.
-              </>,
-              <>
-                Finalized rounds vanish from Classrooms, store weights in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">FinalizedRounds</code> so UI and sheet math always match, and display read-only to instructors and admins in Grades.
-              </>,
-              <>
-                Unfinalizing clears status outputs and finalization tracking for corrections while keeping staff assignment revocation intact by design.
-              </>,
-            ]}
-          />
+          <p>Finalization locks a completed round and publishes official weighted totals and statuses in <span className="font-semibold text-[var(--text)]">/grades</span>.</p>
+          <BulletList items={[
+            <>Admins confirm weights; server computes totals, writes totals and Final Status in a batched update, and sorts the round descending by score.</>,
+            <>Finalized rounds vanish from Classrooms, store weights in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">FinalizedRounds</code>, and display read-only in Grades.</>,
+            <>Unfinalizing clears status outputs and finalization tracking for corrections while keeping staff assignment revocation intact by design.</>,
+          ]} />
         </>
       ),
     },
@@ -408,22 +334,47 @@ export default async function GuidePage() {
       icon: Activity,
       body: (
         <>
-          <p>
-            Beyond daily round grading, command dashboards unify operational telemetry, reusable course knowledge bases, and portable entity reports.
-          </p>
-          <BulletList
-            items={[
-              <>
-                <span className="font-semibold text-[var(--text)]">Live Operations Hub (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/admin/operations</code>)</span> — for admin and system_admin: tracks active rounds, upcoming interview slot capacity &amp; fill rates, pending exam reviews needing grading, and the live activity audit feed.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Courses Directory &amp; Profiles (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/courses</code>, <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/courses/[slug]</code>)</span> — admins edit course overview, syllabus, internal notes, external links, and upload syllabus files (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/api/course-files</code> with size + magic-byte checks), plus view every round run for that course. Instructors see only their assigned courses with applicant counts, internal notes, and uploader emails scrubbed.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Entity PDF &amp; CSV Reports (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">EntityReportMenu</code> &amp; <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/reports</code>)</span> — available directly on Student Profiles, Staff Profiles, Course Profiles, Classrooms, and Grades, plus the central Reports Hub. Wide tables auto-switch to landscape PDF, CSV outputs neutralize formula injection, and instructor exports automatically exclude student phone numbers.
-              </>,
-            ]}
-          />
+          <p>Command dashboards unify operational telemetry, reusable course knowledge bases, and portable entity reports.</p>
+          <BulletList items={[
+            <><span className="font-semibold text-[var(--text)]">Live Operations Hub (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/admin/operations</code>)</span> — active rounds, interview slot capacity/fill rates, pending exam reviews, and live activity audit feed.</>,
+            <><span className="font-semibold text-[var(--text)]">Courses Directory & Profiles</span> — admins edit course overview/syllabus/notes/links and upload syllabus files; instructors see only assigned courses with sensitive fields scrubbed.</>,
+            <><span className="font-semibold text-[var(--text)]">Entity PDF & CSV Reports</span> — available on Student/Staff/Course Profiles, Classrooms, Grades, Users, and Reports Hub. Wide tables auto-switch to landscape PDF; CSV outputs neutralize formula injection; instructor exports exclude student phone numbers.</>,
+            <><span className="font-semibold text-[var(--text)]">Activity Logs (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/admin/logs</code>)</span> — admin/system_admin audit feed for sign-ins, failures, downloads, and key actions (filterable).</>,
+          ]} />
+        </>
+      ),
+    },
+    {
+      id: "live-board",
+      eyebrow: "Operations",
+      title: "Live Board & manual task manager",
+      icon: Activity,
+      body: (
+        <>
+          <p><span className="font-semibold text-[var(--text)]">/admin/live-board</span> (admin/system_admin) is the real-time operations board for ongoing work.</p>
+          <BulletList items={[
+            <><span className="font-semibold text-[var(--text)]">Ongoing course cards</span> — active/non-finalized rounds with course, round, schedule time, hall, instructors, and coordinators.</>,
+            <><span className="font-semibold text-[var(--text)]">People cards</span> — staff photo/name/role, assigned rounds (with time/hall), manual tasks (with due time/status), and student-enrollment badges (matched by email/phone/national ID). Search and hide-test-accounts filter available (URL-persisted).</>,
+            <><span className="font-semibold text-[var(--text)]">Manual task manager</span> — admin/system_admin can create/assign/update/delete manual tasks (e.g. help in exam, update content). Tasks are DB-primary and Sheets-backed.</>,
+            <><span className="font-semibold text-[var(--text)]">Report/print</span> — Print report and Export CSV. Tab selection persists in URL (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">?tab=</code>).</>,
+          ]} />
+        </>
+      ),
+    },
+    {
+      id: "communication",
+      eyebrow: "Communication",
+      title: "Announcements & Chat",
+      icon: Users,
+      body: (
+        <>
+          <p>Built-in communication keeps updates and coordination inside the system (all roles can access their allowed channels).</p>
+          <BulletList items={[
+            <><span className="font-semibold text-[var(--text)]">Announcements (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/announcements</code>)</span> — admin/system_admin can create/archive announcements targeted to everyone, specific roles, and/or specific people. Users see visible announcements, unread/all filter, and mark read. DB-primary + Sheets-backed.</>,
+            <><span className="font-semibold text-[var(--text)]">Chat (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/chat</code>)</span> — role groups (Coordination=everyone, Instruction=admins+system_admin+instructors, Admins=admins+system_admin), course-level and round-level groups, task groups, DMs, and admin/system_admin-created custom groups.</>,
+            <><span className="font-semibold text-[var(--text)]">Membership/lifecycle</span> — server-side membership enforced. Round/course/task groups auto-hide when finalized/unassigned/removed, but chats are never hard-deleted.</>,
+            <><span className="font-semibold text-[var(--text)]">Archive/export</span> — system_admin can preview archived chats and download JSON export. Chat history is DB-only (not Sheets-backed).</>,
+          ]} />
         </>
       ),
     },
@@ -434,54 +385,30 @@ export default async function GuidePage() {
       icon: UserRound,
       body: (
         <>
-          <p>
-            Student identity resolves primarily by National ID (with unambiguous phone backfill for legacy records) across both internal staff profiles and the student-facing portal.
-          </p>
-          <BulletList
-            items={[
-              <>
-                <span className="font-semibold text-[var(--text)]">360° Student Profiles (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/students/[id]</code>)</span> — combines registration history, classroom attendance/grades, server-matched exam attempts, and certificates into a full profile with PDF/CSV export. Accessible to admins and scoped instructors (phone, email, and National ID redacted for instructors).
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Student Monitor (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/students/monitor</code>)</span> — admin directory for searching across cohorts, inspecting identity conflicts, and exporting Excel workbooks.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Student Self-Service Portal (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/student-portal</code>)</span> — students authenticate using their registered National ID + phone number via an HMAC-signed httpOnly session cookie (bilingual Arabic RTL / English UI) to view their application status, interview schedule, round grades, and issued certificates.
-              </>,
-              <>
-                <span className="font-semibold text-[var(--text)]">Certificates &amp; Public Verification (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/verify</code>)</span> — issued strictly for finalized Pass enrollments with a valid 14-digit National ID (one active cert per student/course/round; revocation preserves audit history). Anyone can confirm authenticity on <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/verify</code>.
-              </>,
-            ]}
-          />
+          <p>Student identity resolves primarily by National ID (with unambiguous phone backfill for legacy records) across internal staff profiles and the student-facing portal.</p>
+          <BulletList items={[
+            <><span className="font-semibold text-[var(--text)]">360° Student Profiles (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/students/[id]</code>)</span> — combines registration history, classroom attendance/grades, matched exam attempts, and certificates with PDF/CSV export.</>,
+            <><span className="font-semibold text-[var(--text)]">Student Monitor (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/students/monitor</code>)</span> — admin directory for cohort search, identity conflicts, and Excel export.</>,
+            <><span className="font-semibold text-[var(--text)]">Student Self-Service Portal (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/student-portal</code>)</span> — National ID + phone login (HMAC httpOnly session) to view status/schedule/grades/certificates (Arabic/English).</>,
+            <><span className="font-semibold text-[var(--text)]">Certificates & Public Verification (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">/verify</code>)</span> — issued for finalized Pass enrollments with valid 14-digit National ID; revocation preserves audit history.</>,
+          ]} />
         </>
       ),
     },
     {
       id: "data-manager-safety",
       eyebrow: "Safety",
-      title: "Data Manager safety",
+      title: "Data Manager & DB Sync safety",
       icon: Lock,
       body: (
         <>
-          <p>
-            Data Manager is a raw spreadsheet editor designed only for exceptional recovery or bulk maintenance tasks.
-          </p>
-          <BulletList
-            items={[
-              <>
-                Access is strictly limited to <span className="font-semibold text-[var(--text)]">system_admin</span> in both middleware (<code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">proxy.ts</code>) and server actions.
-              </>,
-              <>
-                Raw cell writes bypass classroom, status, and finalization guardrails — always prefer <span className="font-semibold text-[var(--text)]">Interviews, Classroom, Grades, Courses, Users,</span> and <span className="font-semibold text-[var(--text)]">Settings</span> for normal operations.
-              </>,
-              <>
-                Confirm target tab, row index, and column headers before saving, and never rename system tabs or live round titles.
-              </>,
-              <>
-                Treat sheet data as confidential PII; keep credentials in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">.env.local</code> and never commit database snapshots or student records.
-              </>,
-            ]}
-          />
+          <p>Data Manager and DB Sync are powerful maintenance tools for exceptional cases.</p>
+          <BulletList items={[
+            <>Data Manager access is limited to <span className="font-semibold text-[var(--text)]">system_admin</span> (middleware + server actions).</>,
+            <>Raw cell writes bypass normal guardrails — prefer Interviews/Classroom/Grades/Courses/Users/Settings for normal operations.</>,
+            <>DB Sync (Settings/DB Sync) pushes/pulls DB↔Sheets backup. Chat is DB-only; other core collections are backed up to Sheets.</>,
+            <>Never rename system tabs or live round titles. Keep credentials in <code className="rounded bg-[var(--panel-2)] px-1 py-0.5 text-xs">.env.local</code> and never commit PII/snapshots.</>,
+          ]} />
         </>
       ),
     },
@@ -497,28 +424,18 @@ export default async function GuidePage() {
             {WORKFLOW.map((item) => {
               const targetHref = item.hrefFor(role);
               return (
-                <div
-                  key={item.step}
-                  className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-2)] p-4"
-                >
+                <div key={item.step} className="flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-2)] p-4">
                   <div>
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">
-                      Step {item.step}
-                    </p>
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Step {item.step}</p>
                     <p className="mt-2 text-sm font-semibold text-[var(--text)]">{item.title}</p>
                     <p className="mt-2 text-xs leading-6 text-[var(--muted)]">{item.detail}</p>
                   </div>
                   {targetHref ? (
-                    <Link
-                      href={targetHref}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--telemetry)] underline-offset-2 hover:underline"
-                    >
+                    <Link href={targetHref} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--telemetry)] underline-offset-2 hover:underline">
                       Open <ArrowRight className="h-3 w-3" />
                     </Link>
                   ) : (
-                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--muted)]">
-                      Admin / Scoped access
-                    </span>
+                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--muted)]">Admin / Scoped access</span>
                   )}
                 </div>
               );
@@ -526,9 +443,7 @@ export default async function GuidePage() {
           </div>
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px] text-[var(--text)]">
             <p className="font-semibold text-amber-700 dark:text-amber-300">Operational rule of thumb</p>
-            <p className="mt-1 text-[var(--muted)]">
-              Always use the purpose-built module for the workflow step. Use Data Manager only for controlled exceptions with system-admin review.
-            </p>
+            <p className="mt-1 text-[var(--muted)]">Use the purpose-built module for the workflow step. Use Data Manager/DB Sync only for controlled exceptions with system-admin review.</p>
           </div>
         </>
       ),
@@ -569,7 +484,7 @@ export default async function GuidePage() {
                   Operations guide
                 </h1>
                 <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--muted)]">
-                  A complete reference for the ITI Course Manager platform: hybrid LokiJS + Google Sheets architecture, role permissions, end-to-end interview &amp; classroom workflows, Exam Kiosk, Live Operations, Course Profiles, 360° Student Profiles, Student Portal, and PDF/CSV Entity Reports.
+                  A complete reference for ITI Course Manager: DB-primary (LokiJS) + Sheets backup architecture, role permissions, interviews/classrooms/finalization, Exam Kiosk, Live Operations, Live Board/manual tasks, Announcements/Chat, Course Profiles, 360° Student Profiles, Student Portal, and PDF/CSV reports.
                 </p>
               </div>
               <Link

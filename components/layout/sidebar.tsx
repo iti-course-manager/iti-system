@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -22,6 +22,9 @@ import {
   HelpCircle,
   History,
   LayoutDashboard,
+  Megaphone,
+  MessageCircle,
+  Presentation,
   ShieldCheck,
   SlidersHorizontal,
   UserRound,
@@ -49,6 +52,14 @@ export const adminNavGroups: readonly NavGroup[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/operations", label: "Live Operations", icon: Activity, badge: "Live" },
+      { href: "/admin/live-board", label: "Live Board", icon: Presentation },
+    ],
+  },
+  {
+    label: "Communication",
+    items: [
+      { href: "/announcements", label: "Announcements", icon: Megaphone },
+      { href: "/chat", label: "Chat", icon: MessageCircle },
     ],
   },
   {
@@ -100,6 +111,13 @@ export const instructorNavGroups: readonly NavGroup[] = [
     ],
   },
   {
+    label: "Communication",
+    items: [
+      { href: "/announcements", label: "Announcements", icon: Megaphone },
+      { href: "/chat", label: "Chat", icon: MessageCircle },
+    ],
+  },
+  {
     label: "Account",
     items: [
       { href: "/guide", label: "System Guide", icon: HelpCircle },
@@ -113,6 +131,13 @@ export const coordinatorNavGroups: readonly NavGroup[] = [
     label: "Workspace",
     items: [
       { href: "/coordinator", label: "Coordinator Dashboard", icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: "Communication",
+    items: [
+      { href: "/announcements", label: "Announcements", icon: Megaphone },
+      { href: "/chat", label: "Chat", icon: MessageCircle },
     ],
   },
   {
@@ -188,6 +213,26 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
   const pathname = usePathname();
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
   const navRef = useRef<HTMLElement | null>(null);
+  const [unread, setUnread] = useState<{ announcements: number; chat: number }>({ announcements: 0, chat: 0 });
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/unread-counts", { cache: "no-store" });
+        if (!res.ok || !alive) return;
+        const data = (await res.json()) as { announcements?: number; chat?: number };
+        if (alive) setUnread({ announcements: Number(data.announcements || 0), chat: Number(data.chat || 0) });
+      } catch {
+        // ignore badge failures
+      }
+    };
+    void load();
+    const t = setInterval(load, 45000);
+    const onFocus = () => { void load(); };
+    window.addEventListener("focus", onFocus);
+    return () => { alive = false; clearInterval(t); window.removeEventListener("focus", onFocus); };
+  }, [pathname]);
 
   // The sidebar remounts on every navigation (DashboardShell is per-page, not
   // in the layout), which reset its scroll. Persist scrollTop and restore it
@@ -312,20 +357,39 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
                         />
                       </>
                     )}
-                    <Icon
-                      className={`h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105 ${
-                        active ? "text-[var(--theme-accent)]" : ""
-                      }`}
-                    />
+                    <span className="relative shrink-0">
+                      <Icon
+                        className={`h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                          active ? "text-[var(--theme-accent)]" : ""
+                        }`}
+                      />
+                      {collapsed && (() => {
+                        const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : 0;
+                        return count > 0 ? <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-itiAccent ring-2 ring-[var(--panel)]" /> : null;
+                      })()}
+                    </span>
                     {!collapsed && (
                       <>
                         <span className="min-w-0 flex-1 truncate">{link.label}</span>
-                        {link.badge && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-400">
-                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                            {link.badge}
-                          </span>
-                        )}
+                        {(() => {
+                          const count = link.href === "/announcements" ? unread.announcements : link.href === "/chat" ? unread.chat : 0;
+                          if (link.badge) {
+                            return (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-400">
+                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                                {link.badge}
+                              </span>
+                            );
+                          }
+                          if (count > 0) {
+                            return (
+                              <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-itiAccent px-1.5 py-0.5 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(220,38,38,0.35)]">
+                                {count > 99 ? "99+" : count}
+                              </span>
+                            );
+                          }
+                          return null;
+                        })()}
                       </>
                     )}
                   </Link>

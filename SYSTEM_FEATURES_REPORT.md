@@ -47,7 +47,7 @@
 ### Dashboard (staff)
 - `/admin` — admin control panel/dashboard analytics (funnel, round health/risk, admissions/staff, exams/certs, demographics, recent activity, export snapshot, live refresh).
 - `/admin/operations` — live operations hub (active rounds, interview slots, pending exam reviews, assignments, activity feed; refresh/filter).
-- `/admin/users` — system-admin user management (create/edit/delete/reorder users).
+- `/admin/users` — system-admin user management (create/edit/delete/reorder users) with search/role filter, **Hide test accounts** toggle (URL-persisted `?hideTest=1`), and **Users Report** (PDF/CSV, respects filters).
 - `/admin/users/[email]` — unified staff/student profile (dual-identity view/report).
 - `/admin/logs` — activity logs (action/date/text filters, show more, refresh).
 - `/admin/settings` — system settings/env editor + DB↔Sheets sync panel.
@@ -301,7 +301,7 @@
 ### Risks / follow-ups to be aware of
 - Unwired/partially wired modules still in tree: `lib/appeal.ts`, `lib/noShowStatus.ts`, `lib/quizCategoryPlanner.ts`, `lib/quizImport.ts`, `lib/quizGradeSync.ts`, `lib/ambassadorEmails.ts`.
 - WhatsApp notification delivery is template/dispatch-shim level (depends on configured webhook/provider behavior).
-- Historical git blob purge (`0136c9ea:data/iti.db.json`) remains deferred pending explicit confirmation.
+- Historical git blob purge (`0136c9ea:data/iti.db.json`) executed with explicit confirmation (history rewritten; collaborators must re-clone/reset).
 - Some non-primary tablists still use static active styling (pill-glide pattern is established but not applied everywhere).
 - `motion`/micro-interactions were added with reduced-motion guards; visual browser snapshot confirmation was limited by browser frame errors during smoke.
 
@@ -317,3 +317,40 @@
 - **WhatsApp delivery:** `lib/notifications/dispatch.ts` now supports explicit providers via env (`WHATSAPP_PROVIDER=meta|twilio|webhook|dry-run`) with real Meta Cloud API / Twilio / webhook modes and explicit dry-run logging; email path unchanged.
 - **Secondary tablists:** data-manager view toggle now uses animated pill glide (same pattern) and reduced-motion guard; quiz editor tabs also use pill glide. Other main tablists (admin cockpit, operations, course profile, student profile, user profile) already used pill glide.
 - **Historical git blob purge (`0136c9ea:data/iti.db.json`): NOT executed.** This requires history rewrite (force-push) and must be done only with explicit confirmation. Safe command (after confirmation, on a clean coordinated window): `git filter-repo --path data/iti.db.json --invert-paths` then force-push all branches/tags and have every collaborator re-clone; alternatively BFG. Do not run without confirmation.
+
+
+## 15. Communication + Live Board (2026-12-25)
+
+### Announcements
+- Route: `/announcements` (`page.tsx`, `actions.ts`, `announcements-client.tsx`).
+- Roles: all roles can read their visible announcements and mark read; **admin/system_admin** can create/archive.
+- Targeting: everyone, specific roles, and/or specific people (emails). Pinned + optional expiry supported.
+- Data: DB-primary `announcements`, `announcement_reads` (`lib/announcements.ts`, `lib/announcementStore.ts`), **backed up to Sheets** via `lib/db/migrate.ts` (Announcements / AnnouncementReads tabs). SSE: `announcement:new/update`.
+
+### Chat
+- Route: `/chat` (`page.tsx`, `actions.ts`, `chat-client.tsx`).
+- Channels: role groups (`coordination`=everyone, `instruction`=admins+system_admin+instructors, `admins`=admins+system_admin), course-level groups, round-level groups, task groups, DMs, and admin/system_admin-created custom groups.
+- Membership/visibility: enforced server-side (`canAccessChannel`); admins can access role/course/round/task/custom as designed, system_admin can also preview archived/hidden channels.
+- Lifecycle: derived channels auto-hide when round is finalized / no assigned staff / task has no assignees (task unassign removes access). **Chats are never hard-deleted**; system_admin has archive view + JSON download.
+- Data: DB-primary `chat_channels`, `chat_messages`, `chat_reads` (`lib/chat.ts`, `lib/chatStore.ts`). **Chat is intentionally NOT backed up to Google Sheets** (DB is source of truth; avoids Sheets volume limits). SSE: `chat:message`.
+- Unread badges: `/api/unread-counts` powers sidebar announcement/chat unread counts.
+
+### Live Board
+- Route: `/admin/live-board` (admin/system_admin).
+- Shows ongoing (non-finalized) rounds as cards (course/round, time, hall, instructors, coordinators) and system-user cards (photo, name, role, assigned rounds, manual tasks with due time/status, student-enrollment badges matched by email/phone/nationalId).
+- People tab: search + **Hide test accounts** filter (URL-persisted `?hideTest=1`), person/profile links to `/admin/users/[email]`.
+- Manual task manager (admin/system_admin): create/assign/update/delete manual tasks (DB-first `manual_tasks`, Sheets-backed ManualTasks tab) with chat task-group invalidation on changes.
+- Report: Print report + Export CSV; tab/filter state persisted in URL (`?tab=`, `?hideTest=1`).
+
+## 16. Verification status (2026-12-25)
+- `npm test`: 72 suites / 650 tests passed.
+- `npx tsc --noEmit`: clean.
+- eslint: clean on touched files.
+- `NODE_OPTIONS='--max-old-space-size=4096' npx next build --webpack`: **passed** (Next.js 16.3.5 webpack; compiled successfully; TS check passed). Existing CSS warning only (`has-text` pseudo-class).
+
+### 2026-12-25 follow-up (this pass)
+- `/admin/users`: added search/role filter, URL-persisted Hide test accounts (`?hideTest=1`), and Users Report (PDF/CSV, respects filters); drag reorder disabled while filtered/sorted.
+- `/admin/live-board` People tab: added URL-persisted Hide test accounts filter + count.
+- Bug fix: admin editing another user — avatar reset/upload no longer lost on Save (Save preserves latest DB avatar; empty avatar preserved on reset).
+- Bug fix: Live Board profile links encode dots / disable prefetch to avoid `.local` path download misroute.
+- Verification: tsc clean, eslint clean (touched), `npm test` 72/650 green.

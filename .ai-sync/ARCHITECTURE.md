@@ -295,3 +295,8 @@ Fix bugs in the canonical module; never fork the logic into a copy.
 When your change touches: routes, tabs, columns, roles, theme tokens, business
 rules, or gotchas → update the matching section above in the same task, then
 log the edit in `.ai-sync/CHANGELOG.md` and `.ai-sync/ACTIVE_STATE.md`.
+
+## 11. Communication (added 2026-12-25)
+- Announcements: DB collections `announcements`, `announcement_reads`; Sheets backup tabs Announcements/AnnouncementReads. Admin/system_admin create/archive; role/person targeting.
+- Chat: DB collections `chat_channels`, `chat_messages`, `chat_reads`; **no Sheets backup**. Derived groups (role/course/round/task) auto-hidden when inactive/finalized/unassigned; messages never hard-deleted. System_admin can preview/export archive.
+- SSE: `announcement:new/update`, `chat:message`. Sidebar unread counts via `/api/unread-counts`.

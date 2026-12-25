@@ -1,6 +1,7 @@
 ﻿import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { UsersClient } from "./users-client";
 import { getSystemUsers } from "@/lib/users";
 import { toSafeUser } from "@/lib/userProfile";
@@ -71,7 +72,9 @@ export default async function AdminUsersPage() {
           </div>
         </div>
 
-        <UsersClient initialUsers={users} availableRounds={rounds} currentUserRole={session.user.role} />
+        <Suspense fallback={<div className="glass-panel p-6 text-sm text-[var(--muted)]">Loading users...</div>}>
+          <UsersClient initialUsers={users} availableRounds={rounds} currentUserRole={session.user.role} />
+        </Suspense>
       </div>
     </DashboardShell>
   );

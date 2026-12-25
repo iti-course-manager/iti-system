@@ -25,6 +25,10 @@ export type RoundSettings = {
   projectMin: number;
   /** Weighted total below this disqualifies; 0 disables the gate. */
   minTotal: number;
+  /** Optional schedule label/time shown on live board cards. */
+  scheduleTime: string;
+  /** Optional hall/room shown on live board cards. */
+  hall: string;
 };
 
 /** Preserves the legacy hardcoded classroom behavior exactly. */
@@ -38,6 +42,8 @@ export const DEFAULT_ROUND_SETTINGS: RoundSettings = {
   projectMax: 100,
   projectMin: 0,
   minTotal: 0,
+  scheduleTime: "",
+  hall: "",
 };
 
 export type RoundSettingsValidation =
@@ -73,7 +79,9 @@ export function validateRoundSettings(input: unknown): RoundSettingsValidation {
   if (Object.values(nums).some((v) => v === null)) {
     return { valid: false, error: "Numeric settings must be whole numbers" };
   }
-  const settings: RoundSettings = { taskMode, ...(nums as Record<keyof typeof nums, number>) };
+  const scheduleTime = String(raw.scheduleTime ?? DEFAULT_ROUND_SETTINGS.scheduleTime).trim().slice(0, 120);
+  const hall = String(raw.hall ?? DEFAULT_ROUND_SETTINGS.hall).trim().slice(0, 120);
+  const settings: RoundSettings = { taskMode, ...(nums as Record<keyof typeof nums, number>), scheduleTime, hall };
   if (settings.taskMax < 1) return { valid: false, error: "Task maximum must be at least 1" };
   if (settings.maxAbsences < 1) return { valid: false, error: "Max absences must be at least 1" };
   if (settings.maxMissedTasks < 1) return { valid: false, error: "Max missed tasks must be at least 1" };

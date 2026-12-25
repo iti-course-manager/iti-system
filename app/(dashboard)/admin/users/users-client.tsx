@@ -1,6 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Search, SlidersHorizontal } from "lucide-react";
+import { EntityReportMenu } from "@/components/ui/entity-report-menu";
+import type { EntityReportSpec } from "@/lib/entityReportPdf";
 import { Dialog } from "@/components/ui/dialog";
 import Link from "next/link";
 import { addUserAction, reorderUsersAction, updateUserAction, deleteUserAction } from "./actions";
@@ -38,7 +42,18 @@ function SortHeaderIcon({ active, dir }: { active: boolean; dir: "asc" | "desc" 
 }
 
 export function UsersClient({ initialUsers, availableRounds, currentUserRole }: { initialUsers: SafeSystemUser[], availableRounds: string[], currentUserRole: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [users, setUsers] = useState<SafeSystemUser[]>(initialUsers);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const hideTestAccounts = searchParams.get("hideTest") === "1";
+  const setHideTestAccounts = (next: boolean) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next) params.set("hideTest", "1"); else params.delete("hideTest");
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   const columns = useMemo<ColumnDef[]>(() => {
     const cols: ColumnDef[] = [
@@ -210,9 +225,20 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
     });
   };
 
+  const filteredUsers = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return users.filter((u) => {
+      if (hideTestAccounts && isTestAccount(u.email)) return false;
+      if (roleFilter !== "all" && u.role !== roleFilter) return false;
+      if (!q) return true;
+      const hay = [displayNameOf(u), u.email, u.phone, u.nationalId, u.role, (u.assignedRounds || []).join(" ")].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }, [users, query, roleFilter, hideTestAccounts]);
+
   const displayedUsers = useMemo(() => {
-    if (!sort.key) return users;
-    const sorted = [...users];
+    if (!sort.key) return filteredUsers;
+    const sorted = [...filteredUsers];
     const dir = sort.dir === "asc" ? 1 : -1;
     sorted.sort((a, b) => {
       if (sort.key === "role") {
@@ -228,7 +254,9 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
       return 0;
     });
     return sorted;
-  }, [users, sort]);
+  }, [filteredUsers, sort]);
+
+  const filtersActive = query.trim() !== "" || roleFilter !== "all" || hideTestAccounts || sort.key !== null;
 
   const handleDrop = async (targetEmail: string) => {
     if (!dragEmail || dragEmail === targetEmail || isReordering) return;
@@ -262,17 +290,76 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
 
 
 
+  const buildReportSpec = (): EntityReportSpec => ({
+    filename: "system-users-report",
+    category: "Admin / Users",
+    title: "System Users Report",
+    subtitle: filtersActive ? "Filtered users view" : "All users",
+    generatedBy: "System Admin",
+    metadata: [
+      { label: "Scope", value: filtersActive ? "Filtered" : "All users" },
+      { label: "Search", value: query.trim() || "—" },
+      { label: "Role filter", value: roleFilter === "all" ? "All roles" : roleFilter },
+      { label: "Hide test accounts", value: hideTestAccounts ? "Yes" : "No" },
+    ],
+    kpis: [
+      { label: "Shown users", value: String(displayedUsers.length) },
+      { label: "Total users", value: String(users.length) },
+      { label: "Admins", value: String(users.filter((u) => u.role === "admin" || u.role === "system_admin").length) },
+      { label: "Instructors", value: String(users.filter((u) => u.role === "instructor").length) },
+      { label: "Coordinators", value: String(users.filter((u) => u.role === "coordinator").length) },
+    ],
+    tables: [
+      {
+        title: "Users",
+        headers: ["Name", "Email", "Role", "Phone", "National ID", "Assigned Rounds", "Test Account"],
+        rows: displayedUsers.map((u) => [
+          displayNameOf(u),
+          u.email,
+          u.role,
+          u.phone || "—",
+          u.nationalId || "—",
+          (u.assignedRounds || []).join(", ") || "—",
+          isTestAccount(u.email) ? "Yes" : "No",
+        ]),
+      },
+    ],
+  });
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <ResetColumnWidthsButton show={hasCustomWidths} onReset={resetAll} />
-        <button
-          onClick={openAddModal}
-          className="btn-blood h-10 px-4"
-        >
-          <UserPlus className="h-4 w-4" />
-          Add User
-        </button>
+      <div className="glass-panel p-4 space-y-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+          <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_220px_auto]">
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]"><Search className="h-3.5 w-3.5" /> Search users</span>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, email, phone, ID, round..." className="field-dark focus:field-dark-focus py-2.5 placeholder:text-zinc-600" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]"><SlidersHorizontal className="h-3.5 w-3.5" /> Role</span>
+              <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="field-dark focus:field-dark-focus py-2.5">
+                <option value="all">All roles</option>
+                <option value="system_admin">System Admin</option>
+                <option value="admin">Admin</option>
+                <option value="instructor">Instructor</option>
+                <option value="coordinator">Coordinator</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 self-end rounded-xl border border-[var(--border-subtle)] bg-[var(--panel-2)] px-3 py-2.5 text-sm text-[var(--text)]">
+              <input type="checkbox" checked={hideTestAccounts} onChange={(e) => setHideTestAccounts(e.target.checked)} className="h-4 w-4 accent-[var(--theme-accent)]" />
+              Hide test accounts
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <EntityReportMenu label="Users Report" buildSpec={buildReportSpec} />
+            <ResetColumnWidthsButton show={hasCustomWidths} onReset={resetAll} />
+            <button onClick={openAddModal} className="btn-blood h-10 px-4">
+              <UserPlus className="h-4 w-4" />
+              Add User
+            </button>
+          </div>
+        </div>
+        <p className="text-[11px] text-[var(--muted)]">Showing <span className="font-semibold text-[var(--text)]">{displayedUsers.length}</span> of {users.length} users{hideTestAccounts ? " (test accounts hidden)" : ""}{filtersActive ? " · drag reorder disabled while filtered/sorted" : ""}.</p>
       </div>
 
       <div className="glass-panel animate-rise overflow-hidden">
@@ -343,8 +430,9 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
             {displayedUsers.map(user => (
               <tr
                 key={user.email}
-                draggable
+                draggable={!filtersActive}
                 onDragStart={(e) => {
+                  if (filtersActive) return;
                   e.dataTransfer.effectAllowed = "move";
                   setDragEmail(user.email);
                 }}
@@ -359,7 +447,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                 onDrop={(e) => {
                   e.preventDefault();
                   setOverEmail(null);
-                  handleDrop(user.email);
+                  if (!filtersActive) handleDrop(user.email);
                 }}
                 onDragEnd={() => {
                   setDragEmail(null);
@@ -371,7 +459,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
               >
                 <td className="sticky left-0 z-10 overflow-hidden border-r border-white/[0.08] bg-[var(--panel-solid)] px-4 py-3 font-medium text-zinc-100">
                   <span className="flex items-center gap-2.5">
-                    <span title="Drag to reorder" className="hidden shrink-0 cursor-grab text-zinc-600 transition-colors hover:text-zinc-300 active:cursor-grabbing sm:block">
+                    <span title={filtersActive ? "Clear filters/sort to reorder" : "Drag to reorder"} className={`hidden shrink-0 sm:block ${filtersActive ? "cursor-not-allowed text-zinc-700" : "cursor-grab text-zinc-600 transition-colors hover:text-zinc-300 active:cursor-grabbing"}`}>
                       <GripVertical className="h-4 w-4" />
                     </span>
                     <UserAvatar src={avatarUrlFor(user.avatar)} name={displayNameOf(user)} email={user.email} size="xs" />
@@ -428,10 +516,10 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                 </td>
               </tr>
             ))}
-            {users.length === 0 && (
+            {displayedUsers.length === 0 && (
               <tr>
                 <td colSpan={currentUserRole === "system_admin" ? 7 : 6}>
-                  <EmptyState icon={Users} title="No users found in the SystemUsers sheet." />
+                  <EmptyState icon={Users} title={users.length === 0 ? "No users found in the SystemUsers sheet." : "No users match the current filters."} />
                 </td>
               </tr>
             )}
@@ -571,6 +659,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                               const data = await res.json();
                               if (data.success) {
                                 setAvatarUrl(data.url);
+                                setUsers((prev) => prev.map((u) => u.email === activeUser.email ? { ...u, avatar: data.token || u.avatar } : u));
                               } else {
                                 setAvatarMsg(data.error || "Failed to upload photo.");
                               }
@@ -596,6 +685,7 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                             const data = await res.json();
                             if (data.success) {
                               setAvatarUrl(null);
+                              setUsers((prev) => prev.map((u) => u.email === activeUser.email ? { ...u, avatar: "" } : u));
                             } else {
                               setAvatarMsg(data.error || "Failed to remove photo.");
                             }

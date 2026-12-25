@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { findLiveSystemUserRow, getSystemUsers, invalidateUsersCache, upsertSystemUserInDb } from "@/lib/users";
 
 // Server-only: uses node fs. Never import from client components.
@@ -60,6 +61,10 @@ async function writeAvatarCell(email: string, token: string): Promise<boolean> {
     return false;
   }
   invalidateUsersCache();
+  revalidatePath("/admin/users");
+  revalidatePath("/profile");
+  revalidatePath("/admin/live-board");
+  revalidateTag("users", { expire: 0 });
 
   // Sheets backup (target the live sheet row; failures never fail the save).
   try {

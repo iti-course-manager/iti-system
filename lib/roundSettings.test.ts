@@ -17,6 +17,8 @@ describe("DEFAULT_ROUND_SETTINGS", () => {
       projectMax: 100,
       projectMin: 0,
       minTotal: 0,
+      scheduleTime: "",
+      hall: "",
     });
   });
 });

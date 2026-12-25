@@ -967,6 +967,14 @@ export function ClassroomTable({
                   <span className="mb-1 block text-xs text-zinc-500">Min total to pass (0 = off)</span>
                   <input type="number" min="0" value={settingsDraft.minTotal ?? 0} onChange={(e) => setDraftField("minTotal", Math.max(0, Number(e.target.value) || 0))} className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
                 </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Schedule / time (Live Board)</span>
+                  <input type="text" value={settingsDraft.scheduleTime ?? ''} onChange={(e) => setDraftField('scheduleTime', e.target.value)} placeholder="e.g. Sat/Tue 10:00 AM" className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs text-zinc-500">Hall / room (Live Board)</span>
+                  <input type="text" value={settingsDraft.hall ?? ''} onChange={(e) => setDraftField('hall', e.target.value)} placeholder="e.g. Hall A" className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-zinc-100 outline-none transition-colors focus:border-itiAccent" />
+                </label>
               </div>
             </section>
 
@@ -1275,5 +1283,6 @@ export function ClassroomTable({
     </div>
   );
 }
+
 
 

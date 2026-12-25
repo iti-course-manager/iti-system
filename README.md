@@ -1,9 +1,6 @@
 # ITI Course Manager
 
-Next.js 16 course-management dashboard. **Google Sheets is the database**
-(via service account, `googleapis`) — no ORM, no SQL. Login via next-auth
-credentials with four roles: `system_admin` > `admin` > `instructor` >
-`coordinator`.
+Next.js 16 course-management dashboard. **DB-primary** (local LokiJS at `data/iti.db.json`, gitignored) with **Google Sheets backup/sync** via service account (`googleapis`). Login via next-auth credentials with four roles: `system_admin` > `admin` > `instructor` > `coordinator`.
 
 ## Quick start
 
@@ -60,6 +57,9 @@ to all signed-in roles) and `ARCHITECTURE.md`.
   weights in the modal → Totals written + sheet sorted → round locks and leaves
   Classrooms. **Unfinalize** unlocks it again.
 - **Data Manager** — raw spreadsheet editor (all tabs, all cells).
+- **Live Board** (admins) — ongoing course/round cards, staff cards (tasks/assignments), manual task manager, print/CSV report.
+- **Announcements** — admin/system_admin post targeted announcements (everyone/roles/people); all roles read/mark read.
+- **Chat** — role/course/round/task/DM/custom group chats with server-side membership, SSE updates, system_admin archive+JSON export (DB-kept, not hard-deleted).
 - **Profile** (`/profile`, all roles) — edit name/phone/ID/photo, change
   password, view assigned rounds.
 
@@ -104,5 +104,5 @@ npm run build    # use `npx next build --webpack` — Turbopack panics here;
 ```
 
 Uploaded profile photos live in `./uploads/` (gitignored) — back it up with
-deployments. Never commit `.env.local`, service-account keys, or real
+deployments. Chat history is DB-only (not backed up to Sheets); other core data is backed up via DB Sync / migrate. Never commit `.env.local`, service-account keys, or real
 personal data; see `AGENTS.md` for contributor/agent conventions.

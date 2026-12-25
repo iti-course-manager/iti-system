@@ -1,4 +1,4 @@
-/**
+﻿/**
  * lib/db/migrate.ts — One-time and on-demand migration between Google Sheets
  * and the embedded DB.
  *
@@ -18,6 +18,10 @@ import { fetchAllCertificates, getAllCertificatesFromDb } from "@/lib/certificat
 import { fetchActivity, getAllActivityFromDb } from "@/lib/activityLogStore";
 import { fetchFinalizedRounds } from "@/lib/finalizedRounds";
 import { fetchAllCourseConfigs } from "@/lib/courseConfigStore";
+import { getAllManualTasksFromDb } from "@/lib/manualTaskStore";
+import { getAllAnnouncementsFromDb, getAllAnnouncementReadsFromDb } from "@/lib/announcementStore";
+import { ANNOUNCEMENT_HEADERS, ANNOUNCEMENT_READ_HEADERS, ANNOUNCEMENT_READS_TAB, ANNOUNCEMENTS_TAB, serializeAnnouncement } from "@/lib/announcements";
+import { MANUAL_TASK_HEADERS, MANUAL_TASKS_TAB, serializeManualTask } from "@/lib/manualTasks";
 import {
   getQuizDefinitions,
   getQuizQuestions,
@@ -349,6 +353,28 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     };
   }
 
+  // Manual tasks (admin task manager).
+  try {
+    const { fetchManualTasksFromSheets } = await import("@/lib/manualTaskStore");
+    const tasks = await fetchManualTasksFromSheets();
+    const col = await getCollection("manual_tasks");
+    const keep = new Set(tasks.map((t) => t.id));
+    for (const t of tasks) {
+      const existing = col.findOne({ id: t.id } as object) as Record<string, unknown> | null;
+      if (existing) Object.assign(existing, t);
+      else col.insert(t as unknown as Record<string, unknown>);
+    }
+    for (const d of col.find() as { id?: string }[]) {
+      if (d.id && !keep.has(d.id)) col.findAndRemove({ id: d.id } as never);
+    }
+    summary.manual_tasks = { migrated: tasks.length };
+  } catch (error: unknown) {
+    summary.manual_tasks = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
   // Quiz bank — force a Sheets load through the store (which populates DB).
   try {
     invalidateQuizBankCache();
@@ -648,6 +674,30 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
     );
   });
 
+  await section("manual_tasks", async () => {
+    const tasks = await getAllManualTasksFromDb();
+    if (tasks.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      MANUAL_TASKS_TAB,
+      [...MANUAL_TASK_HEADERS],
+      tasks.map((t) => serializeManualTask(t)),
+    );
+  });
+
+  await section("announcements", async () => {
+    const all = await getAllAnnouncementsFromDb();
+    if (all.length === 0) return 0;
+    return overwriteSheetTab(sheets, settingsId, ANNOUNCEMENTS_TAB, [...ANNOUNCEMENT_HEADERS], all.map((a) => serializeAnnouncement(a)));
+  });
+
+  await section("announcement_reads", async () => {
+    const all = await getAllAnnouncementReadsFromDb();
+    if (all.length === 0) return 0;
+    return overwriteSheetTab(sheets, settingsId, ANNOUNCEMENT_READS_TAB, [...ANNOUNCEMENT_READ_HEADERS], all.map((r) => [r.announcementId, r.email, r.readAt]));
+  });
+
   await section("quiz_definitions", async () => {
     const defs = await getQuizDefinitions();
     if (defs.length === 0) return 0;
@@ -761,3 +811,4 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
 
   return summary;
 }
+

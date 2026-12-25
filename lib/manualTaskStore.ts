@@ -1,0 +1,210 @@
+﻿/**
+ * Server-only manual tasks IO (DB-first, Sheets backup).
+ */
+
+import { cache } from "react";
+import { randomUUID } from "node:crypto";
+import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow, deleteSheetRow } from "@/lib/googleSheets";
+import { getCollection, saveDb } from "@/lib/db";
+async function refreshChat() { try { const { invalidateChatCache } = await import("@/lib/chatStore"); invalidateChatCache(); } catch {} }
+import {
+  MANUAL_TASK_HEADERS,
+  MANUAL_TASKS_TAB,
+  normalizeManualTaskStatus,
+  parseManualTaskRow,
+  serializeManualTask,
+  type ManualTask,
+} from "@/lib/manualTasks";
+
+const cacheTtlMs = 30_000;
+let cacheBox: { data: ManualTask[]; ts: number } | null = null;
+function invalidate() { cacheBox = null; }
+
+async function ensureTab(spreadsheetId: string): Promise<void> {
+  const sheets = await getAuthClient();
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: { requests: [{ addSheet: { properties: { title: MANUAL_TASKS_TAB, gridProperties: { frozenRowCount: 1 } } } }] },
+  });
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${MANUAL_TASKS_TAB}'!A1`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [MANUAL_TASK_HEADERS as unknown as string[]] },
+  });
+  invalidateTabsCache();
+}
+
+export async function fetchManualTasksFromSheets(): Promise<ManualTask[]> {
+  let spreadsheetId = "";
+  try { spreadsheetId = getSettingsSpreadsheetId(); } catch { return []; }
+  const sheets = await getAuthClient();
+  let response;
+  try {
+    response = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${MANUAL_TASKS_TAB}'!A:K` });
+  } catch (error: unknown) {
+    const err = error as { code?: number; message?: string };
+    if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
+      await ensureTab(spreadsheetId);
+      return [];
+    }
+    throw error;
+  }
+  const rows = response.data.values || [];
+  return rows.slice(1).map((r) => parseManualTaskRow(r as string[])).filter((t): t is ManualTask => Boolean(t));
+}
+
+async function fetchRowsWithRefs(): Promise<Array<ManualTask & { rowNumber: number; sheetId: number }>> {
+  let spreadsheetId = "";
+  try { spreadsheetId = getSettingsSpreadsheetId(); } catch { return []; }
+  const tabs = await getSettingsTabsWithIds();
+  const tab = tabs.find((t) => t.title === MANUAL_TASKS_TAB);
+  if (!tab) return [];
+  const sheets = await getAuthClient();
+  let response;
+  try {
+    response = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${MANUAL_TASKS_TAB}'!A:K` });
+  } catch { return []; }
+  const rows = response.data.values || [];
+  return rows.slice(1).map((row, index) => {
+    const task = parseManualTaskRow(row as string[]);
+    if (!task) return null;
+    return { ...task, rowNumber: index + 2, sheetId: tab.sheetId };
+  }).filter((t): t is ManualTask & { rowNumber: number; sheetId: number } => Boolean(t));
+}
+
+async function getFromDb(): Promise<ManualTask[]> {
+  try {
+    const col = await getCollection("manual_tasks");
+    return (col.find() as Record<string, unknown>[]).map((d) => ({
+      id: String(d.id || ""),
+      title: String(d.title || ""),
+      details: String(d.details || ""),
+      course: String(d.course || ""),
+      round: String(d.round || ""),
+      when: String(d.when || ""),
+      assignees: Array.isArray(d.assignees) ? d.assignees.map((x) => String(x).toLowerCase()) : String(d.assignees || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
+      status: normalizeManualTaskStatus(d.status),
+      createdBy: String(d.createdBy || ""),
+      createdAt: String(d.createdAt || ""),
+      updatedAt: String(d.updatedAt || ""),
+    })).filter((t) => t.id && t.title);
+  } catch { return []; }
+}
+
+export const getManualTasks = cache(async (): Promise<ManualTask[]> => {
+  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  const fromDb = await getFromDb();
+  if (fromDb.length > 0) {
+    cacheBox = { data: fromDb, ts: Date.now() };
+    return fromDb;
+  }
+  try {
+    const fromSheets = await fetchManualTasksFromSheets();
+    cacheBox = { data: fromSheets, ts: Date.now() };
+    if (fromSheets.length > 0) {
+      void (async () => {
+        try {
+          const col = await getCollection("manual_tasks");
+          for (const t of fromSheets) {
+            const existing = col.findOne({ id: t.id } as object);
+            if (existing) Object.assign(existing, t);
+            else col.insert(t as unknown as Record<string, unknown>);
+          }
+          await saveDb();
+        } catch (e) { console.error("Failed to populate manual tasks DB:", e); }
+      })();
+    }
+    return fromSheets;
+  } catch {
+    return [];
+  }
+});
+
+function upsertDb(task: ManualTask) {
+  return getCollection("manual_tasks").then(async (col) => {
+    const existing = col.findOne({ id: task.id } as object) as Record<string, unknown> | null;
+    if (existing) Object.assign(existing, task);
+    else col.insert(task as unknown as Record<string, unknown>);
+    await saveDb();
+  });
+}
+
+export async function upsertManualTask(input: {
+  id?: string;
+  title: string;
+  details?: string;
+  course?: string;
+  round?: string;
+  when?: string;
+  assignees?: string[];
+  status?: ManualTask["status"];
+  createdBy: string;
+}): Promise<{ success: boolean; task?: ManualTask; error?: string }> {
+  try {
+    const title = String(input.title || "").trim();
+    if (!title) return { success: false, error: "Task title is required." };
+    const now = new Date().toISOString();
+    const existing = (await getManualTasks()).find((t) => t.id === input.id);
+    const task: ManualTask = {
+      id: input.id || `task-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`,
+      title,
+      details: String(input.details || "").trim(),
+      course: String(input.course || "").trim(),
+      round: String(input.round || "").trim(),
+      when: String(input.when || "").trim(),
+      assignees: (input.assignees || []).map((e) => e.trim().toLowerCase()).filter(Boolean),
+      status: normalizeManualTaskStatus(input.status ?? existing?.status ?? "open"),
+      createdBy: existing?.createdBy || input.createdBy,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+
+    await upsertDb(task);
+    invalidate();
+    void refreshChat();
+
+    // Sheets backup best-effort
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const tabs = await getSettingsTabsWithIds();
+      if (!tabs.some((t) => t.title === MANUAL_TASKS_TAB)) await ensureTab(spreadsheetId);
+      const rows = await fetchRowsWithRefs();
+      const existingRow = rows.find((r) => r.id === task.id);
+      if (existingRow) await updateSheetRow(MANUAL_TASKS_TAB, existingRow.rowNumber, serializeManualTask(task), spreadsheetId);
+      else await addSheetRow(MANUAL_TASKS_TAB, serializeManualTask(task), spreadsheetId);
+    } catch (e) { console.error("Failed to back up manual task to Sheets:", e); }
+
+    return { success: true, task };
+  } catch (error) {
+    console.error("Failed to save manual task:", error);
+    return { success: false, error: "Failed to save task." };
+  }
+}
+
+export async function deleteManualTask(taskId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const col = await getCollection("manual_tasks");
+    const existing = col.findOne({ id: taskId } as object);
+    if (existing) { col.remove(existing); await saveDb(); }
+    invalidate();
+    void refreshChat();
+
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const rows = await fetchRowsWithRefs();
+      const target = rows.find((r) => r.id === taskId);
+      if (target) await deleteSheetRow(target.sheetId, target.rowNumber - 1, spreadsheetId);
+    } catch (e) { console.error("Failed to delete manual task from Sheets:", e); }
+
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete manual task:", error);
+    return { success: false, error: "Failed to delete task." };
+  }
+}
+
+export async function getAllManualTasksFromDb(): Promise<ManualTask[]> {
+  return getFromDb();
+}
+

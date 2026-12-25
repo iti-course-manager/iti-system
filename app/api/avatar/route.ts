@@ -65,5 +65,5 @@ export async function POST(req: Request) {
   if (!result.success) {
     return NextResponse.json({ success: false, error: result.error }, { status: 400 });
   }
-  return NextResponse.json({ success: true, url: `/api/avatar/${result.token}` });
+  return NextResponse.json({ success: true, url: `/api/avatar/${result.token}`, token: result.token });
 }

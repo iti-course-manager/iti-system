@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+﻿import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { emitter } from "@/lib/emitter";
@@ -53,22 +53,40 @@ export async function GET(request: NextRequest) {
         safeEnqueue(`data: ${JSON.stringify({ dashboard: true, ...data })}\n\n`);
       };
 
+      const onAnnouncement = (data: { id: string }) => {
+        safeEnqueue(`data: ${JSON.stringify({ type: "announcement", ...data })}\n\n`);
+      };
+
+      const onChatMessage = (data: { channelId: string; messageId: string; at: string }) => {
+        safeEnqueue(`data: ${JSON.stringify({ type: "chat-message", ...data })}\n\n`);
+      };
+
+      emitter.on("sync-update", onSyncUpdate);
+      emitter.on("dashboard-update", onDashboardUpdate);
+      emitter.on("announcement:new", onAnnouncement);
+      emitter.on("announcement:update", onAnnouncement);
+      emitter.on("chat:message", onChatMessage);
+
+      const onClose = () => {
+        cleanup?.();
+      };
+      request.signal.addEventListener("abort", onClose);
+
       cleanup = () => {
         if (closed) return;
         closed = true;
         clearInterval(keepAlive);
         emitter.off("sync-update", onSyncUpdate);
         emitter.off("dashboard-update", onDashboardUpdate);
+        emitter.off("announcement:new", onAnnouncement);
+        emitter.off("announcement:update", onAnnouncement);
+        emitter.off("chat:message", onChatMessage);
         try {
           controller.close();
         } catch {
           // Already closed
         }
       };
-
-      emitter.on("sync-update", onSyncUpdate);
-      emitter.on("dashboard-update", onDashboardUpdate);
-      request.signal.addEventListener("abort", () => cleanup?.());
     },
     cancel() {
       cleanup?.();

@@ -20,7 +20,9 @@
  *   users, applicants, enrollments, interview_assignments,
  *   round_settings, finalized_rounds, activity_log,
  *   quiz_definitions, quiz_sections, quiz_questions, quiz_variants,
- *   course_quizzes, exam_attempts, certificates, course_configs, sync_metadata
+ *   course_quizzes, exam_attempts, certificates, course_configs, manual_tasks,
+ *   announcements, announcement_reads, chat_channels, chat_channel_members,
+ *   chat_messages, chat_reads, sync_metadata
  */
 
 import Loki from "lokijs";
@@ -46,6 +48,13 @@ const COLLECTIONS: Record<string, string[]> = {
   exam_attempts: ["attemptId"],
   certificates: ["certificateId"],
   course_configs: ["course"],
+  manual_tasks: ["id"],
+  announcements: ["id"],
+  announcement_reads: [],
+  chat_channels: ["id", "key"],
+  chat_channel_members: [],
+  chat_messages: ["id"],
+  chat_reads: [],
   sync_metadata: ["key"],
 };
 

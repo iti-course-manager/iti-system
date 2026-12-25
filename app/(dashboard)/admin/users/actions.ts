@@ -2,7 +2,7 @@
 
 import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
-import { getSystemUsers, invalidateUsersCache, upsertSystemUserInDb, deleteSystemUserFromDb, reorderSystemUsersInDb, findLiveSystemUserRow, type SystemUser } from "@/lib/users";
+import { getSystemUsers, getSystemUserFromDb, invalidateUsersCache, upsertSystemUserInDb, deleteSystemUserFromDb, reorderSystemUsersInDb, findLiveSystemUserRow, type SystemUser } from "@/lib/users";
 import { appearanceCells, DEFAULT_APPEARANCE } from "@/lib/appearance";
 import { isTestAccount } from "@/lib/userProfile";
 import { asSheetText, isValidEmail, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
@@ -230,6 +230,15 @@ export async function updateUserAction(
   // (DB rowIndex may be -1 for DB-created users).
   const liveRow = await findLiveSystemUserRow(user.email).catch(() => null);
   const sheetRow = liveRow?.sheetRow ?? (rowIndex >= 1 ? rowIndex + 1 : -1);
+  // Preserve latest avatar (owned by /api/avatar; may have been uploaded/reset just before this save).
+  // Use DB value when the user exists (including explicit empty = removed).
+  let latestAvatar = user.avatar;
+  try {
+    const fresh = await getSystemUserFromDb(user.email);
+    if (fresh) latestAvatar = fresh.avatar || "";
+  } catch {
+    // fall back to cached avatar
+  }
   try {
     if (normalizedNewEmail !== user.email) {
       await deleteSystemUserFromDb(user.email);
@@ -245,6 +254,7 @@ export async function updateUserAction(
       name,
       phone,
       nationalId,
+      avatar: latestAvatar,
     });
   } catch (error: unknown) {
     console.error("Failed to save user to DB:", error);

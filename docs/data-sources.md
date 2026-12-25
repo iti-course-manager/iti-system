@@ -9,7 +9,7 @@
 | Env var | Purpose | Money tabs |
 |---------|---------|------------|
 | `MAIN_SPREADSHEET_ID` | Applicant master + round (classroom) data. Written by the Google Form. | `Form_Responses_1`, one tab per round |
-| `SETTINGS_SPREADSHEET_ID` | Operational metadata and accounts. Written by the app only. | `SystemUsers`, `Settings`, `InterviewAssignments`, `FinalizedRounds`, `RoundSettings`, plus the new spec tabs (`Courses`, `QuizDefinitions`, `QuizQuestions`, `CourseQuizzes`, `ExamAttempts`, `Certificates`) |
+| `SETTINGS_SPREADSHEET_ID` | Operational metadata and accounts. Written by the app only. | `SystemUsers`, `InterviewAssignments`, `FinalizedRounds`, `RoundSettings`, `ManualTasks`, `Announcements`, `AnnouncementReads`, plus spec tabs (`Courses`, `QuizDefinitions`, `QuizQuestions`, `CourseQuizzes`, `ExamAttempts`, `Certificates`). Chat (`chat_channels/messages/reads`) is DB-only (not Sheets-backed). |
 
 Resolved via `getSettingsSpreadsheetId()` (never falls back to MAIN) and the
 main-sheet helpers in `lib/googleSheets.ts`.
