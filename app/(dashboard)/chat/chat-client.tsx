@@ -46,7 +46,7 @@ export function ChatClient({
   currentRole: string;
   readMapEntries: [string, string][];
   viewArchive: boolean;
-  channelMembers: Array<{ email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access" }>;
+  channelMembers: Array<{ email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access"; lastReadAt?: string }>;
   channelMembersNote?: string;
   channelReadEntries: [string, string][];
 }) {
@@ -291,6 +291,7 @@ export function ChatClient({
                             <div className="text-right">
                               <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{m.role || "member"}</p>
                               {m.kind !== "member" && <p className="text-[10px] text-[var(--muted)]">{m.kind === "admin_access" ? "admin access" : "role access"}</p>}
+                              {m.lastReadAt && <p className="text-[10px] text-emerald-300/80" title={m.lastReadAt}>seen {new Date(m.lastReadAt).toLocaleString()}</p>}
                             </div>
                           </div>
                         ))}

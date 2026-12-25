@@ -74,11 +74,22 @@ export async function GET(req: Request): Promise<NextResponse> {
       await fs.mkdir(dir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       localBackupFile = path.join(dir, `iti-db-backup-${stamp}.json`);
-      await fs.writeFile(localBackupFile, JSON.stringify({ exportedAt: new Date().toISOString(), collections: data }, null, 2), "utf8");
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), collections: data }, null, 2);
+      await fs.writeFile(localBackupFile, payload, "utf8");
       // Keep only the newest 14 local backup snapshots.
       const files = (await fs.readdir(dir)).filter((f) => f.startsWith("iti-db-backup-") && f.endsWith(".json")).sort();
       const excess = files.slice(0, Math.max(0, files.length - 14));
       await Promise.all(excess.map((f) => fs.unlink(path.join(dir, f)).catch(() => undefined)));
+
+      // Optional off-host backup upload (configure DB_BACKUP_WEBHOOK_URL / DB_BACKUP_WEBHOOK_TOKEN).
+      const webhook = (process.env.DB_BACKUP_WEBHOOK_URL || "").trim();
+      if (webhook) {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        const token = (process.env.DB_BACKUP_WEBHOOK_TOKEN || "").trim();
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(webhook, { method: "POST", headers, body: payload });
+        if (!res.ok) throw new Error(`Off-host backup upload failed: HTTP ${res.status}`);
+      }
     } catch (e) {
       localBackupError = e instanceof Error ? e.message : "Local backup failed";
       console.error("Cron local DB backup failed:", e);

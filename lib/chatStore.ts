@@ -410,15 +410,16 @@ export async function getChannelReads(channelId: string): Promise<ChatRead[]> {
   return reads.filter((r) => r.channelId === channelId);
 }
 
-export type ChannelMemberInfo = { email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access" };
+export type ChannelMemberInfo = { email: string; name: string; role: string; avatar: string; kind: "member" | "role_access" | "admin_access"; lastReadAt?: string };
 
 export async function getChannelMembersForDisplay(channel: ChatChannel): Promise<{ members: ChannelMemberInfo[]; note?: string }> {
-  const users = await getSafeUsers();
+  const [users, reads] = await Promise.all([getSafeUsers(), getChannelReads(channel.id).catch(() => [] as ChatRead[])]);
+  const readMap = new Map(reads.map((r) => [normEmail(r.email), r.lastReadAt]));
   const byEmail = new Map(users.map((u) => [normEmail(u.email), u]));
   const toInfo = (email: string, kind: ChannelMemberInfo["kind"] = "member"): ChannelMemberInfo | null => {
     const u = byEmail.get(normEmail(email));
-    if (!u) return email ? { email: normEmail(email), name: email, role: "", avatar: "", kind } : null;
-    return { email: u.email, name: u.name || u.email, role: u.role, avatar: u.avatar, kind };
+    if (!u) return email ? { email: normEmail(email), name: email, role: "", avatar: "", kind, lastReadAt: readMap.get(normEmail(email)) || "" } : null;
+    return { email: u.email, name: u.name || u.email, role: u.role, avatar: u.avatar, kind, lastReadAt: readMap.get(normEmail(u.email)) || "" };
   };
 
   if (channel.type === "dm" || channel.type === "custom" || channel.type === "task") {
