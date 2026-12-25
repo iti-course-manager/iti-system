@@ -59,7 +59,7 @@ function InterviewTableRow({ student, isParentPending, canViewContact, rowIndex,
     
     startTransition(async () => {
       try {
-        const res = await updateInterviewStatusAction(student.rowNumber, newStatus);
+        const res = await updateInterviewStatusAction(student.rowNumber, newStatus, { phone: (student as { phone?: string }).phone || "", name: (student as { name?: string }).name || "" });
         if (!res.success) {
           console.error(res.error);
           setLocalStatus(oldStatus); // Revert

@@ -223,7 +223,7 @@ async function instructorCanTouchRow(
   );
 }
 
-export async function updateInterviewStatusAction(rowNumber: number, status: string) {
+export async function updateInterviewStatusAction(rowNumber: number, status: string, expected?: { phone?: string; name?: string }) {
   try {
     const normalizedStatus = normalizeNoShowStatus(status);
     const session = await getServerSession(authOptions);
@@ -278,7 +278,22 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       }
     }
 
-    const statusColIndex = await resolveInterviewColumn(spreadsheetId, sheets);
+    if (expected && (expected.phone || expected.name)) {
+      const row = (await sheets.spreadsheets.values.get({ spreadsheetId, range: `'Form_Responses_1'!A${rowNumber}:ZZ${rowNumber}`, valueRenderOption: "FORMATTED_VALUE" }).then(r => (r.data.values || [])[0] || []).catch(() => [])) as string[];
+      const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
+      const normName = (v: unknown) => String(v || "").toLowerCase().trim();
+      const rowPhone = norm(row[5]);
+      const rowName = normName(row[3] || row[2]);
+      const expPhone = norm(expected.phone);
+      const expName = normName(expected.name);
+      const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
+      const nameOk = !expName || !rowName || rowName === expName;
+      if (!phoneOk || !nameOk) {
+        return { success: false, error: "Row changed (different applicant). Refresh and try again." };
+      }
+    }
+
+        const statusColIndex = await resolveInterviewColumn(spreadsheetId, sheets);
     const colLetter = getColumnLetter(statusColIndex);
 
     // Write directly to the target cell — no full-sheet scan required.

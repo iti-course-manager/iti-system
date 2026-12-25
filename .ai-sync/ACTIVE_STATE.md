@@ -352,3 +352,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Hardened: classroom syncStudentRowAction stale-row identity guard (phone/name) added; student portal requires both National ID+phone by default (STUDENT_PORTAL_ALLOW_LEGACY=true for legacy); exam tokens encrypted (AES-256-GCM, legacy decrypt fallback) to prevent readable PII in links; cron backs up uploads/ zip + scripts/restore-db-backup.mjs added.
 
 - Follow-up: setTaskIntegrityFlagAction now also enforces stale-row identity guard (phone/name) before row update.
+
+- Follow-up: updateInterviewStatusAction has stale-row identity guard (phone/name) and client passes expected identity.
