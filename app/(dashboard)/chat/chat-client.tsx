@@ -78,6 +78,21 @@ export function ChatClient({
     return () => { cancelled = true; };
   }, [selectedChannelId, router]);
 
+  useEffect(() => {
+    const es = new EventSource("/api/stream");
+    let t: ReturnType<typeof setTimeout> | null = null;
+    es.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data?.type !== "chat-message") return;
+        if (selectedChannelId && data.channelId && data.channelId !== selectedChannelId) return;
+        if (t) clearTimeout(t);
+        t = setTimeout(() => router.refresh(), 250);
+      } catch {}
+    };
+    return () => { if (t) clearTimeout(t); es.close(); };
+  }, [router, selectedChannelId]);
+
 
 
   const visibleList = viewArchive ? archivedChannels : channels;

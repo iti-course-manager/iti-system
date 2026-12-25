@@ -1,6 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { syncAllFromDbToSheets } from "@/lib/db/migrate";
+import { getCollection } from "@/lib/db";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 export const dynamic = "force-dynamic";
 
@@ -46,10 +49,43 @@ export async function GET(req: Request): Promise<NextResponse> {
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
 
+    // Local JSON snapshot backup (includes chat, which is DB-only).
+    let localBackupFile: string | null = null;
+    let localBackupError: string | null = null;
+    try {
+      const collections = [
+        "users","applicants","enrollments","interview_assignments","round_settings","finalized_rounds","activity_log",
+        "quiz_definitions","quiz_sections","quiz_questions","quiz_variants","course_quizzes","exam_attempts","certificates",
+        "course_configs","manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads","sync_metadata"
+      ];
+      const data: Record<string, unknown[]> = {};
+      for (const name of collections) {
+        try {
+          const col = await getCollection(name);
+          data[name] = (col.find() as Record<string, unknown>[]).map((row) => {
+            const clean = { ...row } as Record<string, unknown>;
+            delete clean.$loki;
+            delete clean.meta;
+            return clean;
+          });
+        } catch { data[name] = []; }
+      }
+      const dir = path.join(process.cwd(), "data", "backups");
+      await fs.mkdir(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      localBackupFile = path.join(dir, `iti-db-backup-${stamp}.json`);
+      await fs.writeFile(localBackupFile, JSON.stringify({ exportedAt: new Date().toISOString(), collections: data }, null, 2), "utf8");
+    } catch (e) {
+      localBackupError = e instanceof Error ? e.message : "Local backup failed";
+      console.error("Cron local DB backup failed:", e);
+    }
+
     return NextResponse.json({
-      success: pushErrors.length === 0,
+      success: pushErrors.length === 0 && !localBackupError,
       pushed: pushTotal,
       errors: pushErrors || null,
+      localBackupFile,
+      localBackupError,
       ranAt: new Date().toISOString(),
     });
   } catch (error: unknown) {
