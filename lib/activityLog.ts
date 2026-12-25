@@ -22,7 +22,10 @@ export type ActivityAction =
   | "login"
   | "logout"
   | "login-failed"
-  | "download";
+  | "download"
+  // Admin/staff profile + chat group actions:
+  | "avatar-change"
+  | "chat-group-archive";
 
 export type ActivityEntry = {
   /** ISO timestamp. */
@@ -46,6 +49,8 @@ const VALID_ACTIONS = new Set<string>([
   "logout",
   "login-failed",
   "download",
+  "avatar-change",
+  "chat-group-archive",
 ]);
 
 export function isActivityAction(value: string): value is ActivityAction {
@@ -66,6 +71,8 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   logout: "Signed out",
   "login-failed": "Failed sign-in",
   download: "Downloaded",
+  "avatar-change": "Profile photo",
+  "chat-group-archive": "Chat group archived",
 };
 
 /** Server-grouped filter for the Activity Logs page. */
@@ -128,6 +135,10 @@ export function describeActivity(entry: ActivityEntry): string {
       return `${actor} failed to sign in`;
     case "download":
       return `${actor} downloaded ${entry.detail || "a report"}`;
+    case "avatar-change":
+      return `${actor} updated a profile photo${entry.detail ? ` — ${entry.detail}` : ""}`;
+    case "chat-group-archive":
+      return `${actor} archived a chat group${entry.detail ? ` — ${entry.detail}` : ""}`;
   }
 }
 

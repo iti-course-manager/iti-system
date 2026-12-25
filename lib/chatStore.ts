@@ -359,6 +359,18 @@ export async function createCustomGroup(input: { title: string; memberEmails: st
   return { success: true as const, channel };
 }
 
+export async function archiveCustomGroup(input: { channelId: string; actorEmail: string; actorRole: UserRole }) {
+  const channels = await ensureDerivedChannels();
+  const channel = channels.find((c) => c.id === input.channelId);
+  if (!channel) return { success: false as const, error: "Channel not found." };
+  if (channel.type !== "custom") return { success: false as const, error: "Only custom groups can be deleted/archived." };
+  if (input.actorRole !== "admin" && input.actorRole !== "system_admin") return { success: false as const, error: "Unauthorized." };
+  const updated: ChatChannel = { ...channel, status: "hidden", updatedAt: new Date().toISOString() };
+  await upsertChannel(updated);
+  invalidate();
+  return { success: true as const, channel: updated };
+}
+
 export async function updateCustomGroupMembers(input: { channelId: string; memberEmails: string[]; memberRoles: UserRole[]; actorEmail: string; actorRole: UserRole }) {
   const channels = await ensureDerivedChannels();
   const channel = channels.find((c) => c.id === input.channelId);

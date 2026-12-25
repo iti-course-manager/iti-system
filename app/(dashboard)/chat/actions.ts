@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
-import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser, updateCustomGroupMembers } from "@/lib/chatStore";
+import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser, updateCustomGroupMembers, archiveCustomGroup } from "@/lib/chatStore";
+import { logActivity } from "@/lib/activityLogStore";
 import { getSystemUsers } from "@/lib/users";
 import { normalizeEmails, normalizeRoles } from "@/lib/announcements";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -60,6 +61,17 @@ export async function startDmAction(input: { targetEmail: string; targetName: st
     createdBy: session.user.email || "",
   });
   if (res.success) revalidatePath("/chat");
+  return res;
+}
+
+export async function archiveCustomGroupAction(input: { channelId: string }) {
+  const session = await getRequiredSession();
+  if (session.user.role !== "admin" && session.user.role !== "system_admin") return { success: false, error: "Unauthorized" };
+  const res = await archiveCustomGroup({ channelId: input.channelId, actorEmail: session.user.email || "", actorRole: session.user.role });
+  if (res.success) {
+    try { await logActivity({ actor: session.user.email || "", action: "chat-group-archive", round: "", detail: `Archived custom group: ${res.channel.title}` }); } catch {}
+    revalidatePath("/chat");
+  }
   return res;
 }
 

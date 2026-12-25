@@ -6,7 +6,7 @@ import { Archive, Download, Lock, MessageCircle, Plus, Send } from "lucide-react
 import { Button } from "@/components/ui/button";
 import type { ChatChannel, ChatMessage } from "@/lib/chat";
 import { computeReadReceipt } from "@/lib/chat";
-import { createCustomGroupAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, updateCustomGroupMembersAction } from "./actions";
+import { archiveCustomGroupAction, createCustomGroupAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, updateCustomGroupMembersAction } from "./actions";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { avatarUrlFor } from "@/lib/userProfile";
 
@@ -325,7 +325,18 @@ export function ChatClient({
                             })}
                           </div>
                         </div>
-                        <div className="flex justify-end">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Button type="button" variant="ghost" disabled={isPending} className="text-rose-300 hover:text-rose-200" onClick={() => {
+                            if (!window.confirm("Delete this custom group? It will be archived (chat history kept).")) return;
+                            startTransition(async () => {
+                              const res = await archiveCustomGroupAction({ channelId: selectedChannel.id });
+                              if (!res.success) { setMsg(res.error || "Failed to delete group."); return; }
+                              setShowInfoChannelId(null);
+                              setMsg("Group archived.");
+                              router.push("/chat");
+                              router.refresh();
+                            });
+                          }}>Delete group</Button>
                           <Button type="button" disabled={isPending} onClick={() => {
                             startTransition(async () => {
                               const res = await updateCustomGroupMembersAction({ channelId: selectedChannel.id, memberEmails: editMembers, memberRoles: editRoles });

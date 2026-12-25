@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getSystemUsers } from "@/lib/users";
 import { AVATAR_MAX_BYTES, removeAvatar, saveAvatarUpload } from "@/lib/avatars";
+import { logActivity } from "@/lib/activityLogStore";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -46,6 +47,14 @@ export async function POST(req: Request) {
     if (!result.success) {
       return NextResponse.json({ success: false, error: result.error }, { status: 400 });
     }
+    try {
+      await logActivity({
+        actor: session.user.email || "",
+        action: "avatar-change",
+        round: "",
+        detail: `${isSelf ? "Removed own profile photo" : `Removed profile photo for ${targetEmail}`}`,
+      });
+    } catch (e) { console.error("avatar log failed:", e); }
     return NextResponse.json({ success: true });
   }
 
@@ -65,5 +74,13 @@ export async function POST(req: Request) {
   if (!result.success) {
     return NextResponse.json({ success: false, error: result.error }, { status: 400 });
   }
+  try {
+    await logActivity({
+      actor: session.user.email || "",
+      action: "avatar-change",
+      round: "",
+      detail: `${isSelf ? "Updated own profile photo" : `Updated profile photo for ${targetEmail}`}`,
+    });
+  } catch (e) { console.error("avatar log failed:", e); }
   return NextResponse.json({ success: true, url: `/api/avatar/${result.token}`, token: result.token });
 }

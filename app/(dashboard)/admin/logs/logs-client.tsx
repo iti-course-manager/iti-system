@@ -24,6 +24,8 @@ const ACTION_BADGE: Record<ActivityAction, string> = {
   "member-add": "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
   "member-remove": "border-rose-500/30 bg-rose-500/10 text-rose-300",
   "member-transfer": "border-cyan-500/30 bg-cyan-500/10 text-cyan-300",
+  "avatar-change": "border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300",
+  "chat-group-archive": "border-zinc-500/30 bg-zinc-500/10 text-zinc-300",
 };
 
 function formatAt(raw: string): string {
