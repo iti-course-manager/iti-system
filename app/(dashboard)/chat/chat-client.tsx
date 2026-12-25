@@ -521,33 +521,51 @@ export function ChatClient({
 
                         {(() => {
                           const msgReactions = reactions.filter((r) => r.messageId === m.id);
-                          const grouped = [...new Set(msgReactions.map((r)=>r.emoji))].map((emoji) => ({
-                            emoji,
-                            count: msgReactions.filter((r)=>r.emoji===emoji).length,
-                            mine: msgReactions.some((r)=>r.emoji===emoji && r.email.toLowerCase()===currentEmail.toLowerCase()),
-                          }));
+                          const grouped = [...new Set(msgReactions.map((r)=>r.emoji))].map((emoji) => {
+                            const reactors = msgReactions.filter((r)=>r.emoji===emoji);
+                            const names = reactors.map((r) => {
+                              const em = r.email.toLowerCase();
+                              if (em === currentEmail.toLowerCase()) return "You";
+                              return userByEmail.get(em)?.name || r.email;
+                            });
+                            return {
+                              emoji,
+                              count: reactors.length,
+                              mine: reactors.some((r)=>r.email.toLowerCase()===currentEmail.toLowerCase()),
+                              names,
+                              title: names.join(", "),
+                            };
+                          });
                           if (grouped.length === 0) return null;
                           return (
                             <div className={`mt-1 flex flex-wrap gap-1 ${mine ? "justify-end" : "justify-start"}`}>
                               {grouped.map((g) => (
-                                <button
-                                  key={g.emoji}
-                                  type="button"
-                                  disabled={isPending}
-                                  onClick={() => {
-                                    if (!selectedChannel) return;
-                                    startTransition(async () => {
-                                      const res = await toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji: g.emoji });
-                                      if (!res.success) { setMsg(res.error || "Failed to react."); return; }
-                                      setMsg(null);
-                                      router.refresh();
-                                    });
-                                  }}
-                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] shadow-sm transition-colors ${g.mine ? "border-itiAccent/40 bg-itiAccent/15 text-[var(--text)]" : "border-[var(--border-subtle)] bg-[var(--panel-solid)] text-[var(--text)] hover:bg-white/[0.06]"}`}
-                                >
-                                  <span>{g.emoji}</span>
-                                  {g.count > 1 ? <span className="text-[10px] text-[var(--muted)]">{g.count}</span> : null}
-                                </button>
+                                <div key={g.emoji} className="group/react relative">
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    title={g.title}
+                                    onClick={() => {
+                                      if (!selectedChannel) return;
+                                      startTransition(async () => {
+                                        const res = await toggleChatReactionAction({ channelId: selectedChannel.id, messageId: m.id, emoji: g.emoji });
+                                        if (!res.success) { setMsg(res.error || "Failed to react."); return; }
+                                        setMsg(null);
+                                        router.refresh();
+                                      });
+                                    }}
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] shadow-sm transition-colors ${g.mine ? "border-itiAccent/40 bg-itiAccent/15 text-[var(--text)]" : "border-[var(--border-subtle)] bg-[var(--panel-solid)] text-[var(--text)] hover:bg-white/[0.06]"}`}
+                                  >
+                                    <span>{g.emoji}</span>
+                                    {g.count > 1 ? <span className="text-[10px] text-[var(--muted)]">{g.count}</span> : null}
+                                  </button>
+                                  <div className={`pointer-events-none absolute top-full z-30 mt-2 hidden min-w-[140px] max-w-[220px] rounded-lg border border-[var(--border-subtle)] bg-[var(--panel-solid)] px-2.5 py-2 text-[11px] text-[var(--text)] shadow-xl group-hover/react:block ${mine ? "right-0" : "left-0"}`}>
+                                    <p className="mb-1 font-semibold">{g.emoji} {g.count}</p>
+                                    <div className="space-y-0.5 text-[var(--muted)]">
+                                      {g.names.map((name, i) => <p key={name + i} className="truncate">{name}</p>)}
+                                    </div>
+                                  </div>
+                                </div>
                               ))}
                             </div>
                           );
