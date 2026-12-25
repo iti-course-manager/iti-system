@@ -127,6 +127,14 @@ describe("signExamToken / verifyExamToken", () => {
       reason: "malformed",
     });
   });
+
+  it("does not expose plaintext PII in the token", () => {
+    const token = signExamToken(payload(), secret);
+    const decoded = Buffer.from(token.split(".")[0], "base64url").toString("utf8");
+    expect(decoded).not.toContain("30001011234567");
+    expect(decoded).not.toContain("01012345678");
+    expect(decoded).not.toContain("Student One");
+  });
 });
 
 describe("resolveExamTokenSecret", () => {
