@@ -433,12 +433,20 @@ export function ChatClient({
                   });
                   const tick = receipt ? { text: receipt.text, cls: receipt.tone === "read" ? "text-sky-400" : "text-[var(--muted)]", title: receipt.title } : null;
                   return (
-                    <div key={m.id} className={`flex max-w-[85%] items-start gap-2 ${mine ? "ml-auto flex-row-reverse" : ""}`}>
+                    <div key={m.id} className={`group flex max-w-[85%] items-start gap-2 ${mine ? "ml-auto flex-row-reverse" : ""}`}>
                       <UserAvatar src={avatarSrc} name={senderName} email={m.senderEmail} size="sm" className="mt-0.5" />
                       <div
                         className={`relative rounded-2xl px-3 py-2 ${mine ? "bg-itiAccent/15 ring-1 ring-itiAccent/25" : "bg-white/[0.04] ring-1 ring-white/10"}`}
                         onContextMenu={(e) => { e.preventDefault(); setReactMsgId((v) => v === m.id ? null : m.id); }}
                       >
+                        <button
+                          type="button"
+                          title="React"
+                          onClick={() => setReactMsgId((v) => v === m.id ? null : m.id)}
+                          className={`absolute -top-2 ${mine ? "left-2" : "right-2"} hidden rounded-full border border-[var(--border-subtle)] bg-[var(--panel-solid)] px-2 py-0.5 text-[10px] text-[var(--muted)] shadow-sm group-hover:inline-flex hover:text-[var(--text)]`}
+                        >
+                          😊
+                        </button>
                         <div className={`flex items-baseline gap-2 ${mine ? "justify-end" : ""}`}>
                           <span className="text-[11px] font-semibold text-[var(--text)]">{senderName}</span>
                           <button type="button" onClick={() => setReceiptMsgId(m.id)} className="text-[10px] text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline" title="Message info">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</button>
