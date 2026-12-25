@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Exam attempt: pure types, row parse/build, and verdict mapping.
  * Import-clean so the kiosk UI can render results without server modules.
  *
@@ -151,4 +151,26 @@ export function isDuplicateAttempt(
   attemptId: string,
 ): boolean {
   return Boolean(existing && existing.attemptId === attemptId);
+}
+
+import { canAppeal, type AppealRequest, type AppealPolicy, DEFAULT_APPEAL_POLICY } from "@/lib/appeal";
+
+/** Evaluate whether a failed exam attempt can be appealed (wires appeal policy). */
+export function canAppealExamAttempt(input: {
+  attempt: Pick<ExamAttempt, "attemptId" | "course" | "applicantName" | "submittedAt" | "passed">;
+  previousAppeals?: number;
+  now?: number;
+  policy?: AppealPolicy;
+}): { allowed: boolean; reason?: string } {
+  if (input.attempt.passed) return { allowed: false, reason: "already_passed" };
+  const nowMs = input.now ?? Date.now();
+  const policy = input.policy ?? DEFAULT_APPEAL_POLICY;
+  const request: Pick<AppealRequest, "createdAt" | "reason" | "status" | "previousAppeals" | "attempts"> = {
+    createdAt: input.attempt.submittedAt || new Date(nowMs).toISOString(),
+    reason: "grading_dispute",
+    status: "pending",
+    previousAppeals: input.previousAppeals ?? 0,
+  };
+  const result = canAppeal(request, nowMs, policy);
+  return { allowed: result.allowed, reason: result.reason };
 }

@@ -1,15 +1,13 @@
-/**
+﻿/**
  * Quiz bulk-import planning (P8) — pure. Wraps lib/quizBankImport.ts (owned
  * by the logic stream; imported, never edited) with the extra checks the UI
  * needs: missing category, duplicate question text (within the file or the
  * existing bank), and per-category shortages after the import.
  */
 
-import {
-  parseQuestionBankImportRows,
-  summarizeQuestionBankShortage,
-  type QuizQuestionDraft,
-} from "@/lib/quizBankImport";
+import { parseQuestionBankImportRows, type QuizQuestionDraft } from "@/lib/quizBankImport";
+import { planCategories } from "@/lib/quizCategoryPlanner";
+import { detectDuplicates } from "@/lib/quizImport";
 
 export type ExistingQuestion = { text: string; category: string; active: boolean };
 export type QuizCategoryNeed = { name: string; questionCount: number };
@@ -33,91 +31,92 @@ export type QuizImportPlan = {
   shortageSummary: string;
 };
 
-const norm = (value: unknown): string => String(value ?? "").trim().toLowerCase();
+const norm = (v: unknown): string => String(v ?? "").trim().toLowerCase();
+const key = (text: string, category: string): string => `${norm(text)}\u0000${norm(category)}`;
 
 export function planQuizImport(input: {
   rawRows: unknown[][];
   existing: ExistingQuestion[];
   categories: QuizCategoryNeed[];
 }): QuizImportPlan {
-  const rawRows = Array.isArray(input.rawRows) ? input.rawRows : [];
-  const existing = Array.isArray(input.existing) ? input.existing : [];
-  const categories = Array.isArray(input.categories) ? input.categories : [];
-
-  const parsed = parseQuestionBankImportRows(rawRows);
+  const parsed = parseQuestionBankImportRows(input.rawRows);
   const issues = new Map<number, string[]>();
-  const addIssue = (rowNumber: number, message: string) => {
-    const list = issues.get(rowNumber) ?? [];
-    list.push(message);
-    issues.set(rowNumber, list);
-  };
 
-  // Errors from the shared parser look like "Row N: msg, msg".
-  for (const error of parsed.errors) {
-    const match = error.match(/^Row (\d+): (.*)$/);
-    if (match) addIssue(Number(match[1]), match[2]);
-    else addIssue(0, error);
+  for (const err of parsed.errors) {
+    const m = err.match(/^Row\s+(\d+):\s*(.*)$/i);
+    if (m) {
+      const row = Number(m[1]);
+      issues.set(row, [...(issues.get(row) ?? []), m[2] || err]);
+    } else {
+      issues.set(-1, [...(issues.get(-1) ?? []), err]);
+    }
   }
 
-  const existingPrompts = new Set(existing.map((q) => norm(q.text)).filter(Boolean));
-  const seenPrompts = new Set<string>();
-  const rows: { rowNumber: number; question: QuizQuestionDraft }[] = [];
-
-  for (const parsedRow of parsed.questions) {
-    const raw = rawRows[parsedRow.rowNumber - 1] ?? [];
-    const categoryRaw = norm(raw[6]);
-    const promptKey = norm(parsedRow.question.prompt);
-
-    if (!categoryRaw) addIssue(parsedRow.rowNumber, "category is required");
-    if (promptKey && existingPrompts.has(promptKey)) addIssue(parsedRow.rowNumber, "question already exists in the bank");
-    if (promptKey && seenPrompts.has(promptKey)) addIssue(parsedRow.rowNumber, "duplicate question text in this file");
-    if (promptKey) seenPrompts.add(promptKey);
-
-    if ((issues.get(parsedRow.rowNumber) ?? []).length === 0) rows.push(parsedRow);
-  }
-
-  // Available active questions per category = bank + valid imported rows.
-  const available = new Map<string, number>();
-  for (const q of existing) {
-    if (!q.active) continue;
-    available.set(norm(q.category), (available.get(norm(q.category)) ?? 0) + 1);
-  }
-  for (const r of rows) {
-    if (!r.question.isActive) continue;
-    available.set(norm(r.question.category), (available.get(norm(r.question.category)) ?? 0) + 1);
-  }
-
-  const shortages: CategoryShortage[] = categories
-    .filter((c) => norm(c.name) !== "")
-    .map((c) => ({
-      category: c.name,
-      requested: Math.max(0, Number(c.questionCount) || 0),
-      available: available.get(norm(c.name)) ?? 0,
-    }))
-    .filter((s) => s.available < s.requested);
-
-  const summaryDrafts: QuizQuestionDraft[] = [
-    ...existing.map((q) => ({
-      prompt: q.text,
-      options: [],
-      correctOptionIndex: 0,
-      category: q.category,
-      points: 1,
-      isActive: q.active,
-    })),
-    ...rows.map((r) => r.question),
-  ];
-  const shortageSummary = summarizeQuestionBankShortage(
-    summaryDrafts,
-    Object.fromEntries(categories.map((c) => [c.name, Math.max(0, Number(c.questionCount) || 0)])),
+  const existingKeys = new Set((input.existing ?? []).map((q) => key(q.text, q.category)));
+  const seenKeys = new Set<string>();
+  const kept: { rowNumber: number; question: QuizQuestionDraft }[] = [];
+  const duplicateRows = new Set(
+    detectDuplicates(parsed.questions, input.existing ?? []).map((d) => d.rowNumber),
   );
 
-  return {
-    rows,
-    rowIssues: [...issues.entries()]
-      .map(([rowNumber, messages]) => ({ rowNumber, messages }))
-      .sort((a, b) => a.rowNumber - b.rowNumber),
-    shortages,
-    shortageSummary,
-  };
+  for (const item of parsed.questions) {
+    const msgs = issues.get(item.rowNumber) ?? [];
+    const k = key(item.question.prompt, item.question.category);
+    const rawCategory = norm((input.rawRows[item.rowNumber - 1] || [])[6]);
+    if (!rawCategory) msgs.push("category is required");
+    if (seenKeys.has(k)) msgs.push("duplicate question text in this file");
+    if (existingKeys.has(k) || duplicateRows.has(item.rowNumber)) {
+      if (!msgs.includes("question already exists in the question bank")) {
+        msgs.push("question already exists in the question bank");
+      }
+    }
+    seenKeys.add(k);
+    if (msgs.length > 0) {
+      issues.set(item.rowNumber, msgs);
+    } else {
+      kept.push(item);
+    }
+  }
+
+  // Shortage: current active + rows the import would add (active only).
+  const allActive: QuizQuestionDraft[] = [
+    ...(input.existing ?? [])
+      .filter((q) => q.active)
+      .map((q) => ({
+        prompt: q.text,
+        options: [],
+        correctOptionIndex: 0,
+        category: q.category,
+        points: 1,
+        isActive: true,
+      })),
+    ...kept.filter((r) => r.question.isActive).map((r) => r.question),
+  ];
+
+  const available = new Map<string, number>();
+  for (const q of allActive) available.set(norm(q.category), (available.get(norm(q.category)) ?? 0) + 1);
+
+  const planned = planCategories(
+    (input.categories ?? []).map((c) => ({ name: c.name, questionCount: Math.max(0, Number(c.questionCount) || 0) })),
+    Object.fromEntries((input.categories ?? []).map((c) => [c.name, available.get(norm(c.name)) ?? 0])),
+  );
+  const shortages: CategoryShortage[] = planned
+    .filter((p) => p.questionCount > 0 && p.short > 0)
+    .map((p) => ({ category: p.name, requested: p.questionCount, available: p.activeHave }));
+
+  const shortageSummary =
+    shortages.length === 0
+      ? ""
+      : `Insufficient questions: ${shortages.map((s) => `${s.category} (need ${s.requested}, have ${s.available})`).join("; ")}`;
+
+  const rowIssues: ImportRowIssue[] = [...issues.entries()]
+    .filter(([row]) => row !== -1)
+    .sort((a, b) => a[0] - b[0])
+    .map(([rowNumber, messages]) => ({ rowNumber, messages: [...new Set(messages)] }));
+
+  const global = issues.get(-1);
+  if (global?.length) rowIssues.unshift({ rowNumber: 0, messages: global });
+
+  return { rows: kept, rowIssues, shortages, shortageSummary };
 }
+

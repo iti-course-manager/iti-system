@@ -1,14 +1,18 @@
-import {
+﻿import {
   buildQuizMap as buildScoreMap,
   evaluateQuiz,
   parseQuizScore,
   type QuizResult,
 } from "@/lib/quizScore";
 
+export { extractQuizSheetId } from "@/lib/quizScore";
+
 /**
- * Alternate quiz-sync API shape (flat `{ score, max, passed }` verdicts).
- * Thin adapter over lib/quizScore.ts — the parsing, normalization, and
- * dedup semantics live there exactly once; this module only reshapes.
+ * Quiz grade sync helpers.
+ *
+ * Canonical map-building/parsing lives in lib/quizScore.ts (single source).
+ * This module is the import surface used by interview quiz-sync flows and also
+ * exposes a flat verdict shape for consumers that need `{score,max,passed}`.
  */
 
 export type QuizVerdict = { score: number; max: number; passed: boolean };
@@ -23,7 +27,8 @@ export function evaluateQuizScore(result: QuizResult): boolean {
   return evaluateQuiz(result) === "Pass";
 }
 
-export function buildQuizMap(
+/** Flat-verdict map (adapter over quizScore). */
+export function buildQuizVerdictMap(
   externalRows: (string | number | boolean | null | undefined)[][],
 ): {
   map: Map<string, QuizVerdict>;
@@ -50,3 +55,6 @@ export function buildQuizMap(
     skipped,
   };
 }
+
+/** Compatible alias used by interview sync (same shape as quizScore.buildQuizMap). */
+export const buildQuizMap = buildScoreMap;

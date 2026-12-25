@@ -7,6 +7,7 @@ import { addUserAction, reorderUsersAction, updateUserAction, deleteUserAction }
 import type { SafeSystemUser } from "@/lib/userProfile";
 import { avatarUrlFor, displayNameOf, isTestAccount } from "@/lib/userProfile";
 import { formatBirthdate, validateEgyptianMobile, validateEgyptianNationalId } from "@/lib/validators";
+import { ambassadorEmailFor } from "@/lib/ambassadorEmails";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -452,7 +453,18 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
             <form onSubmit={handleSubmit} className="space-y-4">
               <fieldset disabled={loading} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-zinc-300">Email</label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="block text-[13px] font-medium text-zinc-300">Email</label>
+                  {profileName.trim() && modalMode === "add" && (
+                    <button
+                      type="button"
+                      onClick={() => setEmail(ambassadorEmailFor(profileName))}
+                      className="text-[11px] font-medium text-itiAccent hover:underline"
+                    >
+                      Generate from name
+                    </button>
+                  )}
+                </div>
                 <input
                   type="email"
                   required

@@ -1,4 +1,4 @@
-# ACTIVE_STATE.md — it works / it's broken / what's next
+﻿# ACTIVE_STATE.md — it works / it's broken / what's next
 
 > **Protocol:** Read this before starting work. Update it when you finish.
 > This file is the live pulse of the repository. If reality and this file
@@ -65,6 +65,10 @@ Verified `npm test`: **72 suites / 632 tests green**, `npx tsc --noEmit`: **0 er
 **Manual end-to-end smoke (2026-12-24, dev server `next dev` on :3000):** unauthenticated `/` redirected to `/login?callbackUrl=%2F`; login as `admin@iti.local` (admin) landed on `/admin` and login as `system@iti.local` (system_admin) landed on `/admin` (role homes confirmed). DB-first reads confirmed: dashboard showed "INTERVIEW VERDICTS · 1583 APPLICANTS" (matches DB `applicants` count 1583 populated via populate-through) and `/interviews` loaded registration data (courses/university filters + applicant table). `/classroom` loaded cleanly ("No active rounds" — DB has no round tabs/enrollments, so no round-tab rows to render). DB Sync panel (`/db-sync`, system_admin-only) showed all 4 buttons (Push DB→Sheets, Pull Sheets→DB, Run Full Sync Job, One-time Sheets→DB Migration); Push and Pull each raised a native confirm dialog (Pull dismissed). Push DB→Sheets executed against real Sheets and completed with "Push DB → Sheets completed (1623 records backed up)." Browser console: only favicon 404s; server logs: no app errors (only pre-existing CSS `has-text` warning). Temporary local system@iti.local password reset used for login was restored after the test; no tracked files changed.
 
 **UI micro-interactions (2026-12-24):** added shared motion primitives — Button status morph (progress/success/error, used by DB Sync), tap-pill glide on admin/operations/quiz tabs, origin-aware menus (header account + entity report), search expand (header global search), skeleton reveal (TableSkeleton), velocity tilt on MotionCard/StatCards, toggle-squash on ThemeToggle, Magnetic wrapper + Button `magnetic` opt-in. `npx tsc --noEmit` clean; `npm test` 72/649 green; eslint clean on touched files. Visual smoke was limited because the browser snapshot tool hit frame errors against the running dev server, but the dev server was up and changes compile-clean.
+
+**Follow-up risk fixes (2026-12-24):** wired previously-unwired modules into real flows (quizCategoryPlanner/quizImport/quizGradeSync/noShowStatus/appeal/ambassadorEmails). WhatsApp dispatch supports explicit provider modes (meta/twilio/webhook/dry-run). Data-manager view toggle got pill-glide+reduced-motion. Tests/tsc/eslint green (
+pm test 72/649, 
+px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) intentionally NOT executed (needs explicit confirmation; history rewrite/force-push).
 
 **v10 Full Review Remediation — Batches 1–4 COMPLETE (2026-12-24):**
 - **Batch 1 (Exam Kiosk, Quiz Editor & Notifications):** Moved applicant exam taking/submission to isolated public route `app/exam-kiosk/page.tsx` (`proxy.ts` `PUBLIC_PATHS`), authenticated solely by signed `examToken` (with optional `randomize?: boolean` pinned in token); wired `selectQuestions` + `computeQuestionMarks` on both start and submit plus payload caps and leave-only debounced screen-change tracking (1 event per tab switch); added course `<datalist>` + isolated kiosk launch card; fixed `QuestionsTab.removeOption`, bound-course bank warnings, `SectionsTab`/`DefinitionTab` re-sync keys + `try/catch`; stopped false `Waitlist`/`Scheduled` notifications and added `SMTP_EMAIL`/`SMTP_PASSWORD` fallback in `lib/notifications/dispatch.ts`.
@@ -313,4 +317,5 @@ Verified `npm test`: **72 suites / 632 tests green**, `npx tsc --noEmit`: **0 er
 - 2026-12-17: Fixed DB sync buttons — replaced raw `<button>` elements using undefined `btn-blood`/`btn-ghost` classes with the shared `Button` component, adding hover/active states. (`app/(dashboard)/db-sync/db-sync-panel.tsx`)
 
 ---
+
 

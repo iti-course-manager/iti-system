@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import { useState, useMemo, useEffect, useRef, useTransition } from "react";
 import { updateRowAction, deleteRowAction, addRowAction } from "./actions";
 import { Database, Filter, X } from "lucide-react";
@@ -389,6 +390,7 @@ export function DataManagerClient({
   initialData: TabDataset[],
   selectedTab: string,
 }) {
+  const reduceMotion = useReducedMotion();
   // Single in-memory store for every tab, normalized once from the server
   // payload. Tab switches, filters, and analysis all read this — the sheet
   // is never re-read after page entry.
@@ -785,19 +787,29 @@ export function DataManagerClient({
               aria-label="Search rows in this tab"
               className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-sm text-zinc-200 outline-none transition-all duration-150 placeholder:text-zinc-600 hover:border-white/15 focus:border-white/20 focus:bg-white/[0.07] sm:max-w-xs"
             />
-            <div className="flex shrink-0 items-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]" role="tablist" aria-label="Data Manager view">
-              {(["table", "analyze"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => setMode(m)}
-                  className={`px-3 py-2 text-xs font-semibold transition-colors ${mode === m ? "bg-itiAccent/25 text-white shadow-[inset_0_0_12px_-4px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]" : "text-zinc-400 hover:text-zinc-200"}`}
-                >
-                  {m === "table" ? "Table" : "Analyze"}
-                </button>
-              ))}
+            <div className="isolate flex shrink-0 items-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]" role="tablist" aria-label="Data Manager view">
+              {(["table", "analyze"] as const).map((m) => {
+                const active = mode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setMode(m)}
+                    className={`relative px-3 py-2 text-xs font-semibold transition-colors ${active ? "text-white" : "text-zinc-400 hover:text-zinc-200"}`}
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="data-manager-view-pill"
+                        className="absolute inset-0 -z-10 bg-itiAccent/25 shadow-[inset_0_0_12px_-4px_color-mix(in_srgb,var(--theme-accent)_60%,transparent)]"
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                      />
+                    ) : null}
+                    {m === "table" ? "Table" : "Analyze"}
+                  </button>
+                );
+              })}
             </div>
             {!isAnalyze && !readOnly && (
               <button
@@ -1046,4 +1058,6 @@ export function DataManagerClient({
     </div>
   );
 }
+
+
 

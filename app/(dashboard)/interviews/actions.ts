@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { allocateToRound, readRegistrationHeaders, readMainRegistrationSheet, getAuthClient, getColumnLetter, invalidateTabCache, invalidateTabsCache, invalidateRegistrationHeadersCache, isSystemTab, syncSheetTabToDb } from "@/lib/googleSheets";
 import { enqueueBatchJob } from "@/lib/sheetsWriteQueue";
@@ -6,7 +6,7 @@ import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { parseSheetDate } from "@/lib/dates";
 import { matchesInterviewFilters } from "@/lib/interviewFilter";
 import { createInterviewAssignment, deleteInterviewAssignment, getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/interviewAssignments";
-import { buildQuizMap, extractQuizSheetId } from "@/lib/quizScore";
+import { buildQuizMap, extractQuizSheetId } from "@/lib/quizGradeSync";
 import { normalizeSyncPhone } from "@/lib/projectGradeSync";
 import { asSheetText } from "@/lib/validators";
 import { checkAllocatable, findRegistrationColumns, type AllocationReport } from "@/lib/roundMembership";
@@ -19,6 +19,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 import { logActivity } from "@/lib/activityLogStore";
+import { normalizeNoShowStatus } from "@/lib/noShowStatus";
 
 const PYTHON_LVL1_NAME = "Introduction to Programming Using Python (Level 1)";
 
@@ -223,6 +224,7 @@ async function instructorCanTouchRow(
 
 export async function updateInterviewStatusAction(rowNumber: number, status: string) {
   try {
+    const normalizedStatus = normalizeNoShowStatus(status);
     const session = await getServerSession(authOptions);
     if (!session) return { success: false, error: "Unauthorized" };
 
@@ -231,7 +233,7 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
 
     if (!isAdmin) {
       if (role !== "instructor") return { success: false, error: "Unauthorized" };
-      if (!INTERVIEW_STATUSES.includes(status as (typeof INTERVIEW_STATUSES)[number])) {
+      if (!INTERVIEW_STATUSES.includes(normalizedStatus as (typeof INTERVIEW_STATUSES)[number])) {
         return { success: false, error: "Invalid status" };
       }
     }
@@ -252,7 +254,7 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
     // Advisory eligibility check: never silently flip an explicit Pass to Reject/Waitlist.
     let eligibilityWarning: string | undefined;
     let applicantLocale = "en";
-    const targetApproves = status === "Pass" || status === "Approved";
+    const targetApproves = normalizedStatus === "Pass" || normalizedStatus === "Approved";
     if (targetApproves) {
       try {
         const fields = await readApplicantEligibilityFields(sheets, spreadsheetId, rowNumber);
@@ -670,7 +672,8 @@ export async function bulkUpdateInterviewStatusAction(
       return { success: false, error: "Unauthorized" };
     }
 
-    if (!INTERVIEW_STATUSES.includes(status as (typeof INTERVIEW_STATUSES)[number])) {
+    const normalizedStatus = normalizeNoShowStatus(status);
+    if (!INTERVIEW_STATUSES.includes(normalizedStatus as (typeof INTERVIEW_STATUSES)[number])) {
       return { success: false, error: "Invalid status" };
     }
 
@@ -701,7 +704,7 @@ export async function bulkUpdateInterviewStatusAction(
       spreadsheetId,
       entries: targets.map((rowNumber) => ({
         range: `'Form_Responses_1'!${colLetter}${rowNumber}`,
-        values: [[status]],
+        values: [[normalizedStatus]],
       })),
       createdBy: session.user.email || "",
       invalidateTabs: ["Form_Responses_1"],
@@ -1008,3 +1011,7 @@ export async function deleteInterviewAssignmentAction(rowNumberOrId: number | st
     return { success: false, error: "Failed to delete assignment" };
   }
 }
+
+
+
+
