@@ -11,6 +11,16 @@ export async function GET(request: NextRequest) {
     return new Response("Unauthorized", { status: 401 });
   }
 
+  // Direct browser navigation (not EventSource) would "download" an endless
+  // text/event-stream. Return a small HTML hint instead.
+  const accept = request.headers.get("accept") || "";
+  if (!accept.includes("text/event-stream")) {
+    return new Response(
+      "<!doctype html><meta charset='utf-8'><title>SSE stream</title><body style='font-family:system-ui;padding:24px;background:#111;color:#eee'><h3>/api/stream</h3><p>This is a Server-Sent Events endpoint used by the app for live updates. Open the dashboard; do not download this URL directly.</p></body>",
+      { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
+    );
+  }
+
   const isAdmin = ["admin", "system_admin"].includes(session.user.role);
   const allowedRounds = new Set(session.user.assignedRounds ?? []);
 
