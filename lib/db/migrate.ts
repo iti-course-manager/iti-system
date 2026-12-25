@@ -61,9 +61,6 @@ import {
   upsertCertificateInDb,
   upsertActivityLogInDb,
   upsertCourseConfigInDb,
-  getDbRegistration,
-  getDbRound,
-  listDbRounds,
   saveDbRegistration,
   saveDbRound,
 } from "@/lib/db";
@@ -790,23 +787,12 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
   });
 
   if (mainId) {
-    await section("applicants", async () => {
-      const reg = await getDbRegistration();
-      if (!reg) return 0;
-      return overwriteSheetTab(sheets, mainId, "Form_Responses_1", reg.headers, reg.rows);
-    });
-
-    await section("enrollments", async () => {
-      const rounds = await listDbRounds();
-      let total = 0;
-      for (const round of rounds) {
-        const data = await getDbRound(round);
-        // Overwrite even with zero rows so stale backup rows are cleared.
-        if (!data) continue;
-        total += await overwriteSheetTab(sheets, mainId, round, data.headers, data.rows);
-      }
-      return total;
-    });
+    // Safety: never overwrite Form_Responses_1 / round tabs from DB.
+    // Google Form writes applicants directly to Form_Responses_1 and round tabs may
+    // contain rows not yet ingested into DB. Overwriting these tabs can delete real
+    // submissions. Pull Sheets -> DB is the supported ingestion path for these tabs.
+    summary.applicants = { migrated: 0, error: "Skipped: Form_Responses_1 is Sheets-source (never overwrite)" };
+    summary.enrollments = { migrated: 0, error: "Skipped: round tabs are Sheets-source (never overwrite)" };
   }
 
   return summary;

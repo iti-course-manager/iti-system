@@ -346,3 +346,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Validation: npm run lint, npx tsc --noEmit, npm test (75 files, 665 tests) passing.
 
 - Follow-up: new certificate IDs are random/non-guessable (existing certs unchanged); fixed certificate action logging type error.
+
+- CRITICAL: syncAllFromDbToSheets() no longer overwrites Form_Responses_1 or round tabs (Sheets-source). Prevents deleting new form submissions during DB->Sheets backup/cron.
