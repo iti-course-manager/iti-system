@@ -192,17 +192,46 @@ export async function ensureDerivedChannels(): Promise<ChatChannel[]> {
   const merged = uniqueChannels(desired);
   try {
     const col = await getCollection("chat_channels");
+    let changed = false;
     for (const c of merged) {
       const ex = col.findOne({ key: c.key } as object) as Record<string, unknown> | null;
-      if (ex) Object.assign(ex, c); else col.insert(c as unknown as Record<string, unknown>);
+      if (!ex) {
+        col.insert(c as unknown as Record<string, unknown>);
+        changed = true;
+        continue;
+      }
+      const exRec = ex as Record<string, unknown>;
+      const cRec = c as unknown as Record<string, unknown>;
+      const same = ["title","status","course","round","taskId","createdBy","updatedAt","type"].every((k) => String(exRec[k] || "") === String(cRec[k] || ""))
+        && JSON.stringify(normEmails(exRec.memberEmails)) === JSON.stringify(normEmails(c.memberEmails))
+        && JSON.stringify(normRoles(exRec.memberRoles)) === JSON.stringify(normRoles(c.memberRoles));
+      if (!same) {
+        Object.assign(ex, c);
+        changed = true;
+      }
     }
-    await saveDb();
-    invalidate();
+    if (changed) {
+      await saveDb();
+      invalidate();
+    }
   } catch (e) { console.error("ensureDerivedChannels save failed:", e); }
   return merged;
 }
 
-export async function canAccessChannel(channel: ChatChannel, user: { email: string; role: UserRole; assignedRounds?: string[] }): Promise<boolean> {
+type ChannelAccessCtx = { myRounds: string[]; activeRounds: string[] };
+
+async function buildChannelAccessCtx(user: { email: string; assignedRounds?: string[] }): Promise<ChannelAccessCtx> {
+  const email = normEmail(user.email);
+  const users = await getSafeUsers();
+  const me = users.find((u) => u.email === email);
+  const myRounds = me?.assignedRounds || user.assignedRounds || [];
+  const [tabs, finalized] = await Promise.all([getMainSheetTabs().catch(() => [] as string[]), getFinalizedRounds().catch(() => [])]);
+  const finalizedSet = new Set(finalized.map((f) => f.round));
+  const activeRounds = filterRoundTabs(tabs).filter((r) => !finalizedSet.has(r));
+  return { myRounds, activeRounds };
+}
+
+export async function canAccessChannel(channel: ChatChannel, user: { email: string; role: UserRole; assignedRounds?: string[] }, ctx?: ChannelAccessCtx): Promise<boolean> {
   const email = normEmail(user.email);
   const role = user.role;
   if (role === "system_admin") return true; // system admin can preview anything (incl. archive)
@@ -217,14 +246,9 @@ export async function canAccessChannel(channel: ChatChannel, user: { email: stri
   }
   if (channel.type === "course") {
     if (role === "admin") return true;
-    const users = await getSafeUsers();
-    const me = users.find((u) => u.email === email);
-    const myRounds = me?.assignedRounds || user.assignedRounds || [];
-    const [tabs, finalized] = await Promise.all([getMainSheetTabs().catch(() => [] as string[]), getFinalizedRounds().catch(() => [])]);
-    const finalizedSet = new Set(finalized.map((f) => f.round));
-    const activeRounds = filterRoundTabs(tabs).filter((r) => !finalizedSet.has(r));
-    const courseActiveRounds = activeRounds.filter((r) => (normalizeCourseName(roundMatchesCourseName(r)) || "") === (normalizeCourseName(channel.course || channel.title) || ""));
-    return myRounds.some((r) => courseActiveRounds.includes(r));
+    const cctx = ctx || await buildChannelAccessCtx(user);
+    const courseActiveRounds = cctx.activeRounds.filter((r) => (normalizeCourseName(roundMatchesCourseName(r)) || "") === (normalizeCourseName(channel.course || channel.title) || ""));
+    return cctx.myRounds.some((r) => courseActiveRounds.includes(r));
   }
   if (channel.type === "task") {
     if (role === "admin") return true;
@@ -245,9 +269,10 @@ export async function canAccessChannel(channel: ChatChannel, user: { email: stri
 
 export async function listChannelsForUser(user: { email: string; role: UserRole; assignedRounds?: string[] }) {
   const channels = await ensureDerivedChannels();
+  const ctx = await buildChannelAccessCtx(user);
   const out: ChatChannel[] = [];
   for (const c of channels) {
-    if (await canAccessChannel(c, user)) out.push(c);
+    if (await canAccessChannel(c, user, ctx)) out.push(c);
   }
   return out.sort((a,b) => a.type.localeCompare(b.type) || a.title.localeCompare(b.title));
 }
@@ -257,13 +282,20 @@ export async function listArchivedChannelsForSystemAdmin() {
   return channels.filter((c) => c.status === "hidden").sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function getChannelMessagesForUser(channelId: string, user: { email: string; role: UserRole; assignedRounds?: string[] }) {
+export async function getChannelForUser(channelId: string, user: { email: string; role: UserRole; assignedRounds?: string[] }) {
   const channels = await ensureDerivedChannels();
   const channel = channels.find((c) => c.id === channelId);
   if (!channel) return { error: "Channel not found." as const };
-  if (!(await canAccessChannel(channel, user))) return { error: "Unauthorized." as const };
+  const ctx = await buildChannelAccessCtx(user);
+  if (!(await canAccessChannel(channel, user, ctx))) return { error: "Unauthorized." as const };
+  return { channel };
+}
+
+export async function getChannelMessagesForUser(channelId: string, user: { email: string; role: UserRole; assignedRounds?: string[] }) {
+  const access = await getChannelForUser(channelId, user);
+  if ("error" in access) return access;
   const messages = (await getAllMessages()).filter((m) => m.channelId === channelId && !m.deletedAt).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
-  return { channel, messages };
+  return { channel: access.channel, messages };
 }
 
 export async function sendChatMessage(input: { channelId: string; body: string; senderEmail: string; senderName: string; senderRole: UserRole }) {
@@ -273,7 +305,8 @@ export async function sendChatMessage(input: { channelId: string; body: string; 
   const channels = await ensureDerivedChannels();
   const channel = channels.find((c) => c.id === input.channelId);
   if (!channel) return { success: false as const, error: "Channel not found." };
-  const allowed = await canAccessChannel(channel, { email: input.senderEmail, role: input.senderRole });
+  const ctx = await buildChannelAccessCtx({ email: input.senderEmail, assignedRounds: undefined });
+  const allowed = await canAccessChannel(channel, { email: input.senderEmail, role: input.senderRole }, ctx);
   if (!allowed) return { success: false as const, error: "Unauthorized." };
   if (channel.status === "hidden" && input.senderRole !== "system_admin") return { success: false as const, error: "Channel is archived." };
 

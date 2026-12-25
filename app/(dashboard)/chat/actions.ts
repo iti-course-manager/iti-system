@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
-import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport } from "@/lib/chatStore";
+import { createCustomGroup, markChannelRead, sendChatMessage, startOrGetDm, getAllChatDataForExport, getChannelForUser } from "@/lib/chatStore";
+import { getSystemUsers } from "@/lib/users";
 import { normalizeEmails, normalizeRoles } from "@/lib/announcements";
 import { checkRateLimit } from "@/lib/rateLimit";
 
@@ -25,6 +26,8 @@ export async function sendChatMessageAction(input: { channelId: string; body: st
 
 export async function markChatReadAction(channelId: string) {
   const session = await getRequiredSession();
+  const access = await getChannelForUser(channelId, { email: session.user.email || "", role: session.user.role, assignedRounds: session.user.assignedRounds || [] });
+  if ("error" in access) return { success: false, error: access.error };
   await markChannelRead(channelId, session.user.email || "");
   return { success: true };
 }
@@ -44,9 +47,16 @@ export async function createCustomGroupAction(input: { title: string; memberEmai
 
 export async function startDmAction(input: { targetEmail: string; targetName: string }) {
   const session = await getRequiredSession();
+  const rl = checkRateLimit(`dm:${session.user.email || "anon"}`, 20, 60_000);
+  if (!rl.allowed) return { success: false, error: "Too many requests. Please wait a moment." };
+  const targetEmail = String(input.targetEmail || "").toLowerCase().trim();
+  const users = await getSystemUsers();
+  const target = users.find((u) => u.email.toLowerCase().trim() === targetEmail);
+  if (!target) return { success: false, error: "Target user was not found." };
+  if (targetEmail === (session.user.email || "").toLowerCase().trim()) return { success: false, error: "You cannot start a DM with yourself." };
   const res = await startOrGetDm({
     userA: { email: session.user.email || "", name: session.user.name || session.user.email || "" },
-    userB: { email: input.targetEmail, name: input.targetName || input.targetEmail },
+    userB: { email: target.email, name: target.name || target.email },
     createdBy: session.user.email || "",
   });
   if (res.success) revalidatePath("/chat");

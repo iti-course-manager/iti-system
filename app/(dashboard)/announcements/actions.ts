@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
-import { createAnnouncement, archiveAnnouncement, markAnnouncementRead } from "@/lib/announcementStore";
+import { createAnnouncement, archiveAnnouncement, markAnnouncementRead, getVisibleAnnouncementsForUser } from "@/lib/announcementStore";
 import { normalizeEmails, normalizeRoles } from "@/lib/announcements";
 
 function canManage(role: string) {
@@ -45,6 +45,8 @@ export async function archiveAnnouncementAction(id: string) {
 
 export async function markAnnouncementReadAction(id: string) {
   const session = await getRequiredSession();
+  const visible = await getVisibleAnnouncementsForUser({ email: session.user.email || "", role: session.user.role });
+  if (!visible.some((a) => a.id === id)) return { success: false, error: "Unauthorized" };
   await markAnnouncementRead(id, session.user.email || "");
   revalidatePath("/announcements");
   return { success: true };
