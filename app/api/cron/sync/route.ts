@@ -75,6 +75,10 @@ export async function GET(req: Request): Promise<NextResponse> {
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       localBackupFile = path.join(dir, `iti-db-backup-${stamp}.json`);
       await fs.writeFile(localBackupFile, JSON.stringify({ exportedAt: new Date().toISOString(), collections: data }, null, 2), "utf8");
+      // Keep only the newest 14 local backup snapshots.
+      const files = (await fs.readdir(dir)).filter((f) => f.startsWith("iti-db-backup-") && f.endsWith(".json")).sort();
+      const excess = files.slice(0, Math.max(0, files.length - 14));
+      await Promise.all(excess.map((f) => fs.unlink(path.join(dir, f)).catch(() => undefined)));
     } catch (e) {
       localBackupError = e instanceof Error ? e.message : "Local backup failed";
       console.error("Cron local DB backup failed:", e);

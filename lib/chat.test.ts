@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { computeReadReceipt, dmKey, normEmail, normEmails, normRoles, roleGroupMembersForKey, roleGroupTitle } from "./chat";
+import { computeReadReceipt, dmKey, normEmail, normEmails, normRoles, parseChannelRow, parseMessageRow, roleGroupMembersForKey, roleGroupTitle, serializeChannel, serializeMessage } from "./chat";
 
 describe("chat helpers", () => {
   it("normalizes emails", () => {
@@ -22,8 +22,26 @@ describe("chat helpers", () => {
     expect(roleGroupMembersForKey("role:admins")).toEqual(["system_admin", "admin"]);
     expect(roleGroupTitle("role:coordination")).toContain("Coordination");
   });
-});
 
+  it("round-trips channel/message rows", () => {
+    const channel = {
+      id: "c1", key: "custom:1", type: "custom" as const, title: "T", status: "active" as const,
+      createdBy: "a@x.com", createdAt: "2026-01-01", updatedAt: "2026-01-02", course: "", round: "", taskId: "",
+      memberEmails: ["a@x.com"], memberRoles: ["admin" as const],
+    };
+    const parsed = parseChannelRow(serializeChannel(channel));
+    expect(parsed?.memberEmails).toEqual(["a@x.com"]);
+    expect(parsed?.memberRoles).toEqual(["admin"]);
+
+    const msg = {
+      id: "m1", channelId: "c1", senderEmail: "A@X.com", senderName: "A", senderRole: "admin" as const,
+      body: "hi", createdAt: "2026-01-01", editedAt: "", deletedAt: "",
+    };
+    const pm = parseMessageRow(serializeMessage(msg));
+    expect(pm?.senderEmail).toBe("a@x.com");
+    expect(pm?.body).toBe("hi");
+  });
+});
 
 describe("computeReadReceipt", () => {
   const base = {
