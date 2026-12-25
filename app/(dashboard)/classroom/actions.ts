@@ -865,6 +865,7 @@ export async function setTaskIntegrityFlagAction(
   rowNumber: number,
   taskName: string,
   flag: string,
+  expected?: { phone?: string; name?: string },
 ): Promise<{ success: boolean; error?: string; jobId?: string }> {
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) {
@@ -899,6 +900,22 @@ export async function setTaskIntegrityFlagAction(
 
     const headers = roundRows[0].map((h) => String(h || "").trim());
     const normalizedHeaders = headers.map((h) => h.toLowerCase());
+    if (expected && (expected.phone || expected.name)) {
+      const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
+      const normName = (v: unknown) => String(v || "").toLowerCase().trim();
+      const targetRow = roundRows[rowNumber - 1] || [];
+      const phoneIdx = normalizedHeaders.findIndex((h) => h.includes("phone") || h.includes("mobile"));
+      const nameIdx = normalizedHeaders.findIndex((h) => h === "name" || h.includes("student name"));
+      const rowPhone = phoneIdx >= 0 ? norm(targetRow[phoneIdx]) : "";
+      const rowName = nameIdx >= 0 ? normName(targetRow[nameIdx]) : "";
+      const expPhone = norm(expected.phone);
+      const expName = normName(expected.name);
+      const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
+      const nameOk = !expName || !rowName || rowName === expName;
+      if (!phoneOk || !nameOk) {
+        return { success: false, error: "Row changed (different student). Refresh and try again." };
+      }
+    }
     const taskIdx = normalizedHeaders.indexOf(taskName.trim().toLowerCase());
     if (taskIdx === -1 || !/^task\s+\d+$/i.test(headers[taskIdx])) {
       return { success: false, error: "Task column not found" };

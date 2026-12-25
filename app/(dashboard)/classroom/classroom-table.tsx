@@ -296,7 +296,7 @@ export function ClassroomTable({
     );
     setRowMsg(null);
     try {
-      const result = await setTaskIntegrityFlagAction(selectedRound, student.rowNumber, task, normalized);
+      const result = await setTaskIntegrityFlagAction(selectedRound, student.rowNumber, task, normalized, { phone: student.phone || "", name: student.name || "" });
       if (!result.success) {
         setStudents((prev) =>
           prev.map((s) =>
