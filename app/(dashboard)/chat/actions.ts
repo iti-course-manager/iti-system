@@ -33,10 +33,12 @@ export async function sendChatMessageAction(input: { channelId: string; body: st
         await createNotificationsForUsers({
           userEmails: targets,
           kind: "chat_message",
-          title: `New message from ${session.user.name || session.user.email || "User"}`,
-          body: String(input.body || "").trim().slice(0, 180),
+          title: `New message in ${access.channel.title}`,
+          body: `${session.user.name || session.user.email || "User"}: ${String(input.body || "").trim().slice(0, 160)}`,
           href: `/chat?channel=${encodeURIComponent(input.channelId)}`,
           meta: { channelId: input.channelId, channelTitle: access.channel.title },
+          dedupeKey: `chat:${input.channelId}`,
+          dedupeWindowMs: 2 * 60 * 1000,
         });
       }
     } catch (e) { console.error("chat message notification failed:", e); }

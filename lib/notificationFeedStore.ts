@@ -25,25 +25,58 @@ export async function createNotificationsForUsers(input: {
   body: string;
   href: string;
   meta?: Record<string, string>;
+  dedupeKey?: string;
+  dedupeWindowMs?: number;
 }) {
   const emails = [...new Set(input.userEmails.map(normEmail).filter(Boolean))];
   if (emails.length === 0) return { created: 0 };
   const col = await getCollection("notifications");
   const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const windowMs = Math.max(0, Number(input.dedupeWindowMs || 0));
+  let created = 0;
   for (const email of emails) {
-    col.insert({ id: randomUUID(), userEmail: email, kind: input.kind, title: input.title.slice(0, 160), body: input.body.slice(0, 500), href: input.href, isRead: false, createdAt: now, meta: input.meta || {} } as unknown as Record<string, unknown>);
+    if (windowMs > 0 && input.dedupeKey) {
+      const existing = (col.find() as Record<string, unknown>[]).find((d) =>
+        normEmail(d.userEmail) === email &&
+        !Boolean(d.isRead) &&
+        String((d.meta as Record<string, unknown> | undefined)?.dedupeKey || "") === input.dedupeKey &&
+        (nowMs - new Date(String(d.createdAt || 0)).getTime()) <= windowMs
+      );
+      if (existing) {
+        Object.assign(existing, {
+          title: input.title.slice(0, 160),
+          body: input.body.slice(0, 500),
+          href: input.href,
+          createdAt: now,
+          meta: { ...(existing.meta as object || {}), ...(input.meta || {}), dedupeKey: input.dedupeKey },
+        });
+        continue;
+      }
+    }
+    col.insert({
+      id: randomUUID(),
+      userEmail: email,
+      kind: input.kind,
+      title: input.title.slice(0, 160),
+      body: input.body.slice(0, 500),
+      href: input.href,
+      isRead: false,
+      createdAt: now,
+      meta: { ...(input.meta || {}), ...(input.dedupeKey ? { dedupeKey: input.dedupeKey } : {}) },
+    } as unknown as Record<string, unknown>);
+    created++;
   }
   await saveDb();
-  return { created: emails.length };
+  return { created };
 }
 
 export async function listNotificationsForUser(email: string, limit = 60): Promise<NotificationFeedItem[]> {
   const e = normEmail(email);
   if (!e) return [];
   const col = await getCollection("notifications");
-  return (col.find() as Record<string, unknown>[])
+  return (col.find({ userEmail: e } as object) as Record<string, unknown>[])
     .map(fromDb)
-    .filter((n) => n.userEmail === e)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit);
 }
@@ -52,7 +85,10 @@ export async function getUnreadNotificationCount(email: string): Promise<number>
   const e = normEmail(email);
   if (!e) return 0;
   const col = await getCollection("notifications");
-  return (col.find() as Record<string, unknown>[]).map(fromDb).filter((n) => n.userEmail === e && !n.isRead).length;
+  const rows = (col.find({ userEmail: e } as object) as Record<string, unknown>[]);
+  let n = 0;
+  for (const r of rows) if (!r.isRead) n++;
+  return n;
 }
 
 export async function markNotificationsRead(email: string, ids?: string[]) {
@@ -60,7 +96,7 @@ export async function markNotificationsRead(email: string, ids?: string[]) {
   if (!e) return;
   const col = await getCollection("notifications");
   const set = ids && ids.length > 0 ? new Set(ids) : null;
-  const docs = (col.find() as Record<string, unknown>[]).filter((d) => normEmail(d.userEmail) === e && (set ? set.has(String(d.id||"")) : true) && !d.isRead);
+  const docs = (col.find({ userEmail: e } as object) as Record<string, unknown>[]).filter((d) => (set ? set.has(String(d.id||"")) : true) && !d.isRead);
   for (const d of docs) Object.assign(d, { isRead: true });
   if (docs.length > 0) await saveDb();
 }

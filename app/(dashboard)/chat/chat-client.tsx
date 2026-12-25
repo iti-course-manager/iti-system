@@ -390,7 +390,8 @@ export function ChatClient({
                   <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Message info" onClick={() => setReceiptMsgId(null)}>
                     <div className="glass-panel hud-brackets w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-5" onClick={(e)=>e.stopPropagation()}>
                       <div className="flex items-start justify-between gap-3">
-                        <div><p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Message info</p><p className="mt-1 text-xs text-[var(--muted)]">{msg.createdAt ? new Date(msg.createdAt).toLocaleString() : ""}</p></div>
+                        <div><p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Message info</p><p className="mt-1 text-xs text-[var(--muted)]">{msg.createdAt ? new Date(msg.createdAt).toLocaleString() : ""}</p>
+                        <p className="mt-1 text-[10px] text-[var(--muted)]/80">“Received” means the channel was opened/fetched by that user (timestamp-based, not device delivery ACK).</p></div>
                         <button type="button" onClick={() => setReceiptMsgId(null)} className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]">Close</button>
                       </div>
                       <div className="mt-4 space-y-4">

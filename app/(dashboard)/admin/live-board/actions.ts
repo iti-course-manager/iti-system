@@ -44,7 +44,7 @@ export async function saveManualTaskAction(input: {
         kind: "task_assigned",
         title: `Task assigned: ${String(input.title || "").trim().slice(0, 100)}`,
         body: [input.course, input.round, input.when ? new Date(input.when).toLocaleString() : ""].filter(Boolean).join(" • ").slice(0, 220) || "You have a new assigned task.",
-        href: "/admin/live-board",
+        href: "/notifications",
         meta: { taskId: result.task?.id || input.id || "", round: input.round || "", course: input.course || "" },
       });
     } catch (e) { console.error("task notification failed:", e); }
@@ -56,6 +56,9 @@ export async function deleteManualTaskAction(taskId: string) {
   const session = await getRequiredSession();
   if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
   const result = await deleteManualTask(taskId);
-  if (result.success) revalidatePath("/admin/live-board");
+  if (result.success) {
+    revalidatePath("/admin/live-board");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Deleted manual task: ${taskId}` }); } catch {}
+  }
   return result;
 }

@@ -303,6 +303,9 @@ export async function toggleChatReaction(input: { channelId: string; messageId: 
   if ("error" in access) return { success: false as const, error: access.error };
   const emoji = String(input.emoji || "").trim().slice(0, 16);
   if (!emoji) return { success: false as const, error: "Emoji is required." };
+  const messagesCol = await getCollection("chat_messages");
+  const msg = (messagesCol.find() as Record<string, unknown>[]).find((d) => String(d.id || "") === input.messageId);
+  if (!msg || String(msg.channelId || "") !== input.channelId || msg.deletedAt) return { success: false as const, error: "Message not found." };
   const col = await getCollection("chat_reactions");
   const existing = (col.find() as Record<string, unknown>[]).find((d) =>
     String(d.channelId || "") === input.channelId && String(d.messageId || "") === input.messageId && normEmail(d.email) === normEmail(input.email) && String(d.emoji || "") === emoji
@@ -484,8 +487,8 @@ export async function getChannelMembersForDisplay(channel: ChatChannel): Promise
   if (channel.type === "round") {
     const round = channel.round || channel.title;
     const assigned = users.filter((u) => (u.assignedRounds || []).includes(round)).map((u) => toInfo(u.email, "member")).filter(Boolean) as ChannelMemberInfo[];
-    const admins = users.filter((u) => u.role === "admin" && !(u.assignedRounds || []).includes(round)).map((u) => toInfo(u.email, "admin_access")).filter(Boolean) as ChannelMemberInfo[];
-    return { members: [...assigned, ...admins].sort((a,b)=>a.name.localeCompare(b.name)), note: "Assigned staff + admins have access." };
+    const admins = users.filter((u) => (u.role === "admin" || u.role === "system_admin") && !(u.assignedRounds || []).includes(round)).map((u) => toInfo(u.email, "admin_access")).filter(Boolean) as ChannelMemberInfo[];
+    return { members: [...assigned, ...admins].sort((a,b)=>a.name.localeCompare(b.name)), note: "Assigned staff + admins/system admins have access." };
   }
 
   if (channel.type === "course") {
@@ -494,8 +497,8 @@ export async function getChannelMembersForDisplay(channel: ChatChannel): Promise
     const activeRounds = filterRoundTabs(tabs).filter((r) => !finalizedSet.has(r));
     const courseActiveRounds = activeRounds.filter((r) => (normalizeCourseName(roundMatchesCourseName(r)) || "") === (normalizeCourseName(channel.course || channel.title) || ""));
     const assigned = users.filter((u) => (u.assignedRounds || []).some((r) => courseActiveRounds.includes(r))).map((u) => toInfo(u.email, "member")).filter(Boolean) as ChannelMemberInfo[];
-    const admins = users.filter((u) => u.role === "admin" && !(u.assignedRounds || []).some((r) => courseActiveRounds.includes(r))).map((u) => toInfo(u.email, "admin_access")).filter(Boolean) as ChannelMemberInfo[];
-    return { members: [...assigned, ...admins].sort((a,b)=>a.name.localeCompare(b.name)), note: "Staff assigned to active rounds of this course + admins." };
+    const admins = users.filter((u) => (u.role === "admin" || u.role === "system_admin") && !(u.assignedRounds || []).some((r) => courseActiveRounds.includes(r))).map((u) => toInfo(u.email, "admin_access")).filter(Boolean) as ChannelMemberInfo[];
+    return { members: [...assigned, ...admins].sort((a,b)=>a.name.localeCompare(b.name)), note: "Staff assigned to active rounds of this course + admins/system admins." };
   }
 
   return { members: [] };
