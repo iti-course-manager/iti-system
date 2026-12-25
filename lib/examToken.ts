@@ -7,7 +7,7 @@
  * on the client clock. Correct answers are never in the token.
  */
 
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 export const EXAM_TOKEN_VERSION = 1;
 export const EXAM_DEADLINE_GRACE_MS = 30_000;
@@ -51,9 +51,37 @@ function sign(encodedPayload: string, secret: string): string {
   return base64url(createHmac("sha256", secret).update(encodedPayload).digest());
 }
 
+function encKey(secret: string): Buffer {
+  return createHash("sha256").update(secret).digest();
+}
+function encryptPayload(payload: ExamTokenPayload, secret: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", encKey(secret), iv);
+  const ct = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return base64url(Buffer.concat([iv, tag, ct]));
+}
+function decryptPayload(encodedPayload: string, secret: string): unknown {
+  const buf = Buffer.from(encodedPayload, "base64url");
+  if (buf.length > 28) {
+    try {
+      const iv = buf.subarray(0, 12);
+      const tag = buf.subarray(12, 28);
+      const ct = buf.subarray(28);
+      const decipher = createDecipheriv("aes-256-gcm", encKey(secret), iv);
+      decipher.setAuthTag(tag);
+      const plain = Buffer.concat([decipher.update(ct), decipher.final()]).toString("utf8");
+      return JSON.parse(plain);
+    } catch {
+      // fall through to legacy plain base64url JSON
+    }
+  }
+  return JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8"));
+}
+
 export function signExamToken(payload: ExamTokenPayload, secret: string): string {
   if (!secret) throw new Error("Exam token secret is not configured.");
-  const encodedPayload = base64url(Buffer.from(JSON.stringify(payload), "utf8"));
+  const encodedPayload = encryptPayload(payload, secret);
   return `${encodedPayload}.${sign(encodedPayload, secret)}`;
 }
 
@@ -128,7 +156,7 @@ export function verifyExamToken(
 
   let decoded: unknown;
   try {
-    decoded = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8"));
+    decoded = decryptPayload(encodedPayload, secret);
   } catch {
     return { valid: false, reason: "malformed" };
   }

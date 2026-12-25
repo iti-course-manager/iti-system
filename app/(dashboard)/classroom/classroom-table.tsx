@@ -214,7 +214,8 @@ export function ClassroomTable({
         projectGrade: student.projectGrade,
         quizGrade: student.quizGrade,
         bonusPoints: student.bonusPoints
-      }
+      },
+      { phone: student.phone || "", name: student.name || "" }
     ).then((result) => {
       // Cell saves used to swallow failures entirely — an exhausted quota
       // looked identical to success until refresh. Surface it instead.

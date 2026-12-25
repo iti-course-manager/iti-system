@@ -37,7 +37,8 @@ export async function syncStudentRowAction(
   rowNumber: number, 
   startColIndex: number,
   values: string[],
-  data: StudentSyncData // Used for SSE broadcast
+  data: StudentSyncData, // Used for SSE broadcast
+  expected?: { phone?: string; name?: string }
 ) {
   const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
   if (!spreadsheetId) {
@@ -77,6 +78,23 @@ export async function syncStudentRowAction(
     const headers = roundRows.length > 0
       ? roundRows[0].map((h) => String(h || "").toLowerCase().trim())
       : [];
+    // Stale-row guard: if client provided identity, make sure the target row still matches.
+    if (expected && (expected.phone || expected.name)) {
+      const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
+      const normName = (v: unknown) => String(v || "").toLowerCase().trim();
+      const targetRow = roundRows[rowNumber - 1] || [];
+      const phoneIdx = headers.findIndex((h) => h.includes("phone") || h.includes("mobile"));
+      const nameIdx = headers.findIndex((h) => h === "name" || h.includes("student name"));
+      const rowPhone = phoneIdx >= 0 ? norm(targetRow[phoneIdx]) : "";
+      const rowName = nameIdx >= 0 ? normName(targetRow[nameIdx]) : "";
+      const expPhone = norm(expected.phone);
+      const expName = normName(expected.name);
+      const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
+      const nameOk = !expName || !rowName || rowName === expName;
+      if (!phoneOk || !nameOk) {
+        return { success: false, error: "Row changed (different student). Refresh and try again." };
+      }
+    }
     const normalizeDayKey = (h: string) =>
       h.toLowerCase().replace(/\battendance\b/g, "").replace(/\s+/g, " ").trim();
     const findCol = (name: string): number => headers.indexOf(name.toLowerCase().trim());

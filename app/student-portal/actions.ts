@@ -54,7 +54,18 @@ export async function studentLoginAction(input: {
           : `Too many login attempts. Please try again in ${limit.retryAfterSeconds}s.`,
       };
     }
-    const idKey = String(input.nationalId || input.phone || "").replace(/\D/g, "");
+    const nationalId = String(input.nationalId || "").replace(/\D/g, "");
+    const phone = String(input.phone || "").replace(/\D/g, "");
+    const allowLegacy = process.env.STUDENT_PORTAL_ALLOW_LEGACY === "true";
+    if (allowLegacy ? (!nationalId && !phone) : (!nationalId || !phone)) {
+      return {
+        success: false,
+        error: isAr
+          ? (allowLegacy ? "أدخل الرقم القومي أو رقم الهاتف." : "الرقم القومي ورقم الهاتف مطلوبان معاً.")
+          : (allowLegacy ? "Enter your National ID or phone number." : "Both National ID and phone number are required."),
+      };
+    }
+    const idKey = nationalId || phone;
     if (idKey) {
       const idLimit = checkRateLimit(`student-login:id:${idKey}`, 10, 15 * 60_000);
       if (!idLimit.allowed) {
@@ -86,7 +97,7 @@ export async function studentLoginAction(input: {
 
     const headers = await readRegistrationHeaders(sheetId);
     const regRows = await readMainRegistrationSheet(sheetId);
-    const match = findStudentRegistration(headers, regRows, input.nationalId || "", input.phone || "");
+    const match = findStudentRegistration(headers, regRows, nationalId, phone);
     if (!match) {
       return {
         success: false,
