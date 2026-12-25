@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { getAllChatReads, getChannelMembersForDisplay, getChannelMessagesForUser, getChannelReads, listArchivedChannelsForSystemAdmin, listChannelsForUser, markChannelDelivered } from "@/lib/chatStore";
+import { getAllChatReads, getChannelMembersForDisplay, getChannelMessagesForUser, getChannelReads, listArchivedChannelsForSystemAdmin, listChannelsForUser } from "@/lib/chatStore";
 import { getSystemUsers } from "@/lib/users";
 import { toSafeUser } from "@/lib/userProfile";
 import { normalizeEmail } from "@/lib/announcements";
@@ -27,8 +27,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const activeList = viewArchive ? archived : channels;
   const selectedId = params.c && activeList.some((c) => c.id === params.c) ? params.c : (activeList[0]?.id || "");
   const selected = selectedId ? await getChannelMessagesForUser(selectedId, { email, role, assignedRounds: session.user.assignedRounds || [] }).catch(() => ({ error: "Failed" as const })) : null;
-  if (selectedId && selected && "channel" in selected) { try { await markChannelDelivered(selectedId, email); } catch {} }
-  const selectedChannel = selected && "channel" in selected ? (selected.channel ?? null) : null;
+const selectedChannel = selected && "channel" in selected ? (selected.channel ?? null) : null;
   const [channelMembers, channelReads] = selectedChannel
     ? await Promise.all([
         getChannelMembersForDisplay(selectedChannel).catch(() => ({ members: [], note: undefined })),

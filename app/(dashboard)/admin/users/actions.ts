@@ -385,6 +385,7 @@ export async function reorderUsersAction(orderedEmails: string[]) {
   revalidatePath("/admin/users");
   invalidateUsersCache();
   revalidateTag("users", { expire: 0 });
+  try { const s = await getRequiredSession(); await logActivity({ actor: s.user.email || "", action: "system-change", round: "", detail: `Reordered users list (${orderedEmails.length})` }); } catch {}
   return { success: true };
 }
 

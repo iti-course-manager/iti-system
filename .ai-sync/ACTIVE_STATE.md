@@ -334,3 +334,13 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 
 
 
+
+
+## 2026-12-25 review/fix pass (Codex)
+- Fixed proxy auth behavior: unauthenticated/revoked /api/* requests now return 401 JSON (403 for restricted instructor/coordinator API paths) instead of redirect-to-login HTML; page redirects unchanged.
+- Removed duplicate chat delivery-mark write in chat page (store already marks delivered).
+- Hardened cron backup response/webhook: returns basename only (not absolute path) and webhook fetch has 15s timeout.
+- Gated admin settings dev-server restart in production unless ALLOW_SETTINGS_RESTART=true.
+- Added audit logging for certificate issue/revoke and admin user reorder.
+- Updated AGENTS home-route docs to match code (/instructor).
+- Validation: npm run lint, npx tsc --noEmit, npm test (75 files, 665 tests) passing.

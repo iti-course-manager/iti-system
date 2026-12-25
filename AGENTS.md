@@ -91,7 +91,7 @@ no SQL. Dark red/black glassmorphism UI (Tailwind v4 + framer-motion).
 ## Auth & roles
 
 - Roles: `system_admin` > `admin` > `instructor` > `coordinator`. Homes:
-  admins → `/admin`, instructors → `/classroom`, coordinators → `/coordinator`.
+  admins → `/admin`, instructors → `/instructor`, coordinators → `/coordinator`.
 - Session carries `role`, `assignedRounds`, `name`. Profile edits refresh via
   `useSession().update()` + the JWT `trigger === "update"` branch in
   `lib/auth.ts` (re-reads the sheet) — no re-login needed.

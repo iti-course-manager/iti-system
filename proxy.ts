@@ -11,8 +11,12 @@ export async function proxy(request: NextRequest) {
   });
 
   const isPublic = matchesPublicPath(pathname);
+  const isApi = pathname.startsWith("/api/");
 
   if ((!token || token.revoked) && !isPublic) {
+    if (isApi) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
@@ -23,6 +27,9 @@ export async function proxy(request: NextRequest) {
   }
 
   if ((token?.role === "coordinator" || token?.role === "instructor") && isRestrictedForCoordinatorOrInstructor(pathname)) {
+    if (isApi) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     return NextResponse.redirect(new URL(homeForRole(token.role as string | undefined), request.url));
   }
 

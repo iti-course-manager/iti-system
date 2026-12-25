@@ -61,6 +61,9 @@ export async function saveEnvSettingsAction(input: Record<string, string>) {
 export async function restartServerAction(): Promise<{ success: boolean; error?: string }> {
   try {
     await requireSystemAdmin();
+    if (process.env.NODE_ENV === "production" && process.env.ALLOW_SETTINGS_RESTART !== "true") {
+      return { success: false, error: "Restart is disabled in production." };
+    }
     if (process.env.NODE_ENV === "production") {
       return { success: false, error: "Restart is disabled in production — redeploy instead" };
     }

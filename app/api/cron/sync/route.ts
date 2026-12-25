@@ -87,8 +87,14 @@ export async function GET(req: Request): Promise<NextResponse> {
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         const token = (process.env.DB_BACKUP_WEBHOOK_TOKEN || "").trim();
         if (token) headers.Authorization = `Bearer ${token}`;
-        const res = await fetch(webhook, { method: "POST", headers, body: payload });
-        if (!res.ok) throw new Error(`Off-host backup upload failed: HTTP ${res.status}`);
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 15000);
+        try {
+          const res = await fetch(webhook, { method: "POST", headers, body: payload, signal: controller.signal });
+          if (!res.ok) throw new Error(`Off-host backup upload failed: HTTP ${res.status}`);
+        } finally {
+          clearTimeout(t);
+        }
       }
     } catch (e) {
       localBackupError = e instanceof Error ? e.message : "Local backup failed";
@@ -99,7 +105,7 @@ export async function GET(req: Request): Promise<NextResponse> {
       success: pushErrors.length === 0 && !localBackupError,
       pushed: pushTotal,
       errors: pushErrors || null,
-      localBackupFile,
+      localBackupFile: localBackupFile ? path.basename(localBackupFile) : null,
       localBackupError,
       ranAt: new Date().toISOString(),
     });

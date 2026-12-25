@@ -9,6 +9,7 @@ import {
 } from "@/lib/googleSheets";
 import { getFinalizedRounds } from "@/lib/finalizedRounds";
 import { getRequiredSession } from "@/lib/session";
+import { logActivity } from "@/lib/activityLogStore";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 import {
   issueCertificate,
@@ -136,7 +137,10 @@ export async function issueCertificateAction(input: {
     finalStatus,
     issuedBy: session.user.email || "",
   });
-  if (result.success) emitDashboardUpdate("certificate");
+  if (result.success) {
+    emitDashboardUpdate("certificate");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round, detail: `Issued certificate for ${studentName || studentRowId} (${course})` }); } catch {}
+  }
   return result;
 }
 
@@ -147,6 +151,9 @@ export async function revokeCertificateAction(certificateId: string): Promise<Re
     return { success: false, error: "Only administrators can revoke certificates." };
   }
   const result = await revokeCertificate(certificateId, session.user.email || "");
-  if (result.success) emitDashboardUpdate("certificate");
+  if (result.success) {
+    emitDashboardUpdate("certificate");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Revoked certificate ${certificateId}` }); } catch {}
+  }
   return result;
 }
