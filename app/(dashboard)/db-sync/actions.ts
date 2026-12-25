@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { migrateAllFromSheetsToDb, syncAllFromDbToSheets } from "@/lib/db/migrate";
 import { revalidatePath } from "next/cache";
 import { getCollection } from "@/lib/db";
+import { logActivity } from "@/lib/activityLogStore";
 
 export type SyncStatus = {
   ok: boolean;
@@ -205,6 +206,7 @@ export async function exportDbBackupAction(): Promise<{
         data[name] = [];
       }
     }
+    try { await logActivity({ actor: session.user.email || "", action: "download", round: "", detail: "Downloaded full DB JSON backup" }); } catch {}
     return { success: true, data, exportedAt: new Date().toISOString() };
   } catch (error: unknown) {
     console.error("Failed to export DB backup:", error);

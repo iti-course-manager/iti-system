@@ -1,6 +1,7 @@
 "use server";
 
 import { getRequiredSession } from "@/lib/session";
+import { logActivity } from "@/lib/activityLogStore";
 import {
   getEnvFieldStates,
   getStaleKeys,
@@ -43,6 +44,7 @@ export async function saveEnvSettingsAction(input: Record<string, string>) {
       };
     }
     const staleKeys = await getStaleKeys();
+    try { const s = await getRequiredSession(); await logActivity({ actor: s.user.email || "", action: "system-change", round: "", detail: `Updated env settings (${result.updated.length} keys)` }); } catch {}
     return { success: true as const, updated: result.updated, staleKeys };
   } catch (error: unknown) {
     console.error("Save env settings error:", error);
@@ -80,6 +82,7 @@ export async function restartServerAction(): Promise<{ success: boolean; error?:
       exited = true;
       setTimeout(() => process.exit(0), 1500);
     });
+    try { const s = await getRequiredSession(); await logActivity({ actor: s.user.email || "", action: "system-change", round: "", detail: "Restarted dev server from settings" }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     console.error("Restart server error:", error);

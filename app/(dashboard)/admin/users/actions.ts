@@ -10,6 +10,7 @@ import { encryptNationalId, nationalIdsEqual } from "@/lib/nationalIdSecurity";
 import { normalizeCareerPhone } from "@/lib/studentCareer";
 import bcrypt from "bcryptjs";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 
 export type UserProfileInput = {
   name: string;
@@ -167,6 +168,7 @@ export async function addUserAction(
   revalidatePath("/admin/users");
   invalidateUsersCache();
   revalidateTag("users", { expire: 0 });
+  try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Created user: ${email.toLowerCase().trim()} (${normalizedRole})` }); } catch {}
   return { success: true };
 }
 
@@ -304,6 +306,7 @@ export async function updateUserAction(
   revalidatePath("/admin/users");
   invalidateUsersCache();
   revalidateTag("users", { expire: 0 });
+  try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Updated user: ${normalizedNewEmail} (${normalizedNewRole})` }); } catch {}
   return { success: true };
 }
 
