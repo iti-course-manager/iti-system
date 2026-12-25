@@ -5,7 +5,7 @@
 
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
-import { COURSES_TAB, DEFAULT_COURSE_CONFIG, type CourseConfig, parseCourseConfigRow } from "@/lib/courseConfig";
+import { COURSES_TAB, DEFAULT_COURSE_CONFIG, type CourseConfig, normalizeAssessmentMode, parseCourseConfigRow } from "@/lib/courseConfig";
 import { getCollection, saveDb, upsertCourseConfigInDb } from "@/lib/db";
 
 // Server-only: googleapis access. Client components must import from
@@ -40,7 +40,7 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
     range: `'${COURSES_TAB}'!A1`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [["Course", "DisplayName", "InterviewRequired", "Active", "CreatedAt", "UpdatedAt"]],
+      values: [["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt"]],
     },
   });
   invalidateTabsCache();
@@ -60,7 +60,7 @@ export async function fetchAllCourseConfigs(): Promise<Map<string, CourseConfig>
   try {
     response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: `'${COURSES_TAB}'!A:F`,
+      range: `'${COURSES_TAB}'!A:G`,
     });
   } catch (error: unknown) {
     const err = error as { code?: number; message?: string };
@@ -91,6 +91,7 @@ async function getAllCourseConfigsFromDb(): Promise<Map<string, CourseConfig>> {
         course,
         displayName: String(doc.displayName || course),
         interviewRequired: doc.interviewRequired === true || String(doc.interviewRequired).toLowerCase() === "true",
+        assessmentMode: normalizeAssessmentMode(doc.assessmentMode),
         active: doc.active !== false && String(doc.active).toLowerCase() !== "false",
         createdAt: String(doc.createdAt || ""),
         updatedAt: String(doc.updatedAt || ""),
@@ -150,17 +151,20 @@ export async function upsertCourseConfig(data: {
   course: string;
   displayName: string;
   interviewRequired: boolean;
+  assessmentMode?: CourseConfig["assessmentMode"];
   active: boolean;
   updatedBy: string;
 }): Promise<void> {
   const now = new Date().toISOString();
   const existing = await getCourseConfig(data.course).catch(() => null);
   const createdAt = existing?.createdAt || now;
+  const assessmentMode = normalizeAssessmentMode(data.assessmentMode ?? existing?.assessmentMode);
 
   await upsertCourseConfigInDb({
     course: data.course,
     displayName: data.displayName,
     interviewRequired: data.interviewRequired,
+    assessmentMode,
     active: data.active,
     createdAt,
     updatedAt: now,
@@ -197,16 +201,16 @@ export async function upsertCourseConfig(data: {
       const sheetRow = dataRowIdx + 2;
       await sheets.spreadsheets.values.update({
         spreadsheetId,
-        range: `'${COURSES_TAB}'!A${sheetRow}:F${sheetRow}`,
+        range: `'${COURSES_TAB}'!A${sheetRow}:G${sheetRow}`,
         valueInputOption: "RAW",
         requestBody: {
-          values: [[data.course, data.displayName, String(data.interviewRequired), String(data.active), createdAt, now]],
+          values: [[data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now]],
         },
       });
     } else {
       await addSheetRow(
         COURSES_TAB,
-        [data.course, data.displayName, String(data.interviewRequired), String(data.active), createdAt, now],
+        [data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now],
         spreadsheetId,
       );
     }

@@ -15,6 +15,7 @@ describe("DEFAULT_COURSE_CONFIG", () => {
       course: "",
       displayName: "",
       interviewRequired: false,
+      assessmentMode: "manual_grading",
       active: true,
       createdAt: "",
       updatedAt: "",
@@ -57,13 +58,28 @@ describe("validateCourseConfig", () => {
 });
 
 describe("parseCourseConfigRow", () => {
-  it("parses a full row", () => {
+  it("parses a full legacy row (no assessment mode column)", () => {
     const row = ["Python L1", "Python Level 1", "TRUE", "TRUE", "2026-01-01", "2026-01-02"];
     const parsed = parseCourseConfigRow(row);
     expect(parsed).toEqual({
       course: "Python L1",
       displayName: "Python Level 1",
       interviewRequired: true,
+      assessmentMode: "manual_grading",
+      active: true,
+      createdAt: "2026-01-01",
+      updatedAt: "2026-01-02",
+    });
+  });
+
+  it("parses a row with assessment mode column", () => {
+    const row = ["Python L1", "Python Level 1", "TRUE", "exam", "TRUE", "2026-01-01", "2026-01-02"];
+    const parsed = parseCourseConfigRow(row);
+    expect(parsed).toEqual({
+      course: "Python L1",
+      displayName: "Python Level 1",
+      interviewRequired: true,
+      assessmentMode: "exam",
       active: true,
       createdAt: "2026-01-01",
       updatedAt: "2026-01-02",
@@ -80,6 +96,7 @@ describe("parseCourseConfigRow", () => {
       course: "SQL",
       displayName: "SQL Basics",
       interviewRequired: false,
+      assessmentMode: "manual_grading",
       active: true,
       createdAt: "",
       updatedAt: "",

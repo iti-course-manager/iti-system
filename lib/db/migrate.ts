@@ -623,11 +623,12 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
       sheets,
       settingsId,
       "Courses",
-      ["Course", "DisplayName", "InterviewRequired", "Active", "CreatedAt", "UpdatedAt"],
+      ["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt"],
       docs.map((d) => [
         String(d.course || ""),
         String(d.displayName || d.course || ""),
         String(d.interviewRequired === true),
+        String(d.assessmentMode || "manual_grading"),
         String(d.active !== false),
         String(d.createdAt || ""),
         String(d.updatedAt || ""),

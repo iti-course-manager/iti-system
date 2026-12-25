@@ -167,6 +167,7 @@ export async function setCourseInterviewRequiredAction(input: {
       course,
       displayName: existing.displayName || course,
       interviewRequired: Boolean(input.interviewRequired),
+      assessmentMode: existing.assessmentMode,
       active: existing.active,
       updatedBy: session.user.email || session.user.name || "admin",
     });
@@ -178,6 +179,43 @@ export async function setCourseInterviewRequiredAction(input: {
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to update interview requirement.",
+    };
+  }
+}
+
+/** Sets per-course assessment mode: manual interviewer grading or exam. */
+export async function setCourseAssessmentModeAction(input: {
+  course: string;
+  assessmentMode: "manual_grading" | "exam";
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!isAdminRole(session.user.role)) {
+    return { success: false, error: "Only admins and system admins can change assessment mode." };
+  }
+  const course = String(input.course || "").trim();
+  if (!course) return { success: false, error: "Course name is required." };
+  const assessmentMode = input.assessmentMode === "exam" ? "exam" : "manual_grading";
+
+  try {
+    const existing = await getCourseConfig(course);
+    await upsertCourseConfig({
+      course,
+      displayName: existing.displayName || course,
+      interviewRequired: existing.interviewRequired,
+      assessmentMode,
+      active: existing.active,
+      updatedBy: session.user.email || session.user.name || "admin",
+    });
+
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    revalidatePath("/interviews");
+    revalidatePath("/interviews/exam");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to update assessment mode.",
     };
   }
 }

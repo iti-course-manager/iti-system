@@ -177,6 +177,10 @@ export default async function CourseProfilePage({
         initialProfile={profile}
         rounds={rounds}
         totalApplicants={totalApplicants}
+        courseConfig={{
+          interviewRequired: config?.interviewRequired ?? true,
+          assessmentMode: config?.assessmentMode ?? "manual_grading",
+        }}
         canEdit={isAdmin}
         showApplicants={isAdmin}
         viewerName={session.user.name || session.user.email || role}

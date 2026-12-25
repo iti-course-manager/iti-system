@@ -29,6 +29,8 @@ import {
   addCourseLinkResourceAction,
   removeCourseResourceAction,
   saveCourseProfileAction,
+  setCourseAssessmentModeAction,
+  setCourseInterviewRequiredAction,
 } from "../actions";
 
 export type CourseRoundStudentRow = {
@@ -60,6 +62,7 @@ export function CourseProfileClient({
   initialProfile,
   rounds,
   totalApplicants,
+  courseConfig,
   canEdit,
   showApplicants = true,
   viewerName,
@@ -67,12 +70,14 @@ export function CourseProfileClient({
   initialProfile: CourseProfile;
   rounds: CourseRoundDetail[];
   totalApplicants: number;
+  courseConfig: { interviewRequired: boolean; assessmentMode: "manual_grading" | "exam" };
   canEdit: boolean;
   showApplicants?: boolean;
   viewerName: string;
 }) {
   const router = useRouter();
   const [profile, setProfile] = useState<CourseProfile>(initialProfile);
+  const [config, setConfig] = useState(courseConfig);
   const [tab, setTab] = useState<CourseTab>("overview");
   const [editing, setEditing] = useState(false);
 
@@ -546,25 +551,93 @@ export function CourseProfileClient({
 
       {/* Tab 1: Overview */}
       {tab === "overview" && (
-        <div className={`grid gap-4 ${canEdit || profile.notes ? "lg:grid-cols-2" : ""}`}>
-          <div className="glass-panel p-5 space-y-2">
+        <div className="space-y-4">
+          <div className="glass-panel p-5 space-y-3">
             <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
-              <BookOpen className="h-4 w-4 text-[var(--telemetry)]" /> Syllabus &amp; Curriculum
+              <CalendarCheck className="h-4 w-4 text-[var(--theme-accent)]" /> Interview &amp; Assessment
             </h2>
-            <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
-              {profile.syllabus || "No syllabus added yet."}
+            <p className="text-xs text-[var(--muted)]">
+              Choose how applicants are evaluated for this course. This can be different per course.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Interview required</span>
+                <select
+                  value={config.interviewRequired ? "yes" : "no"}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) => {
+                    const next = e.target.value === "yes";
+                    const prev = config;
+                    setConfig((c) => ({ ...c, interviewRequired: next }));
+                    startTransition(async () => {
+                      const res = await setCourseInterviewRequiredAction({ course: profile.course, interviewRequired: next });
+                      if (!res.success) {
+                        setConfig(prev);
+                        setMsg({ text: res.error, type: "error" });
+                      } else {
+                        setMsg({ text: "Interview requirement updated.", type: "success" });
+                        router.refresh();
+                      }
+                    });
+                  }}
+                  className="field-dark"
+                >
+                  <option value="yes">Yes (interview/assessment required)</option>
+                  <option value="no">No (auto-accept when no reject/waitlist)</option>
+                </select>
+              </label>
+              <label className="space-y-1.5">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Assessment type</span>
+                <select
+                  value={config.assessmentMode}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) => {
+                    const next = e.target.value === "exam" ? "exam" : "manual_grading";
+                    const prev = config;
+                    setConfig((c) => ({ ...c, assessmentMode: next }));
+                    startTransition(async () => {
+                      const res = await setCourseAssessmentModeAction({ course: profile.course, assessmentMode: next });
+                      if (!res.success) {
+                        setConfig(prev);
+                        setMsg({ text: res.error, type: "error" });
+                      } else {
+                        setMsg({ text: next === "exam" ? "Assessment set to exam." : "Assessment set to manual interviewer grading.", type: "success" });
+                        router.refresh();
+                      }
+                    });
+                  }}
+                  className="field-dark"
+                >
+                  <option value="manual_grading">Manual interviewer grading</option>
+                  <option value="exam">Exam (quiz/exam flow)</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-[11px] text-[var(--muted)]">
+              Current: {config.interviewRequired ? "Interview required" : "No interview gate"} · {config.assessmentMode === "exam" ? "Exam-based assessment" : "Manual interviewer grading"}.
             </p>
           </div>
-          {(canEdit || profile.notes) && (
+
+          <div className={`grid gap-4 ${canEdit || profile.notes ? "lg:grid-cols-2" : ""}`}>
             <div className="glass-panel p-5 space-y-2">
               <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
-                <FileText className="h-4 w-4 text-amber-400" /> Internal Notes &amp; Guidelines
+                <BookOpen className="h-4 w-4 text-[var(--telemetry)]" /> Syllabus &amp; Curriculum
               </h2>
               <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
-                {profile.notes || "No internal guidelines added yet."}
+                {profile.syllabus || "No syllabus added yet."}
               </p>
             </div>
-          )}
+            {(canEdit || profile.notes) && (
+              <div className="glass-panel p-5 space-y-2">
+                <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+                  <FileText className="h-4 w-4 text-amber-400" /> Internal Notes &amp; Guidelines
+                </h2>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                  {profile.notes || "No internal guidelines added yet."}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
