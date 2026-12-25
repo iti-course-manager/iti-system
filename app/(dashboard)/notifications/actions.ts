@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
 import { markNotificationsRead, setNotificationPrefsForUser } from "@/lib/notificationFeedStore";
+import { logActivity } from "@/lib/activityLogStore";
 import type { NotificationKind } from "@/lib/notificationFeed";
 
 export async function markAllNotificationsReadAction() {
@@ -23,5 +24,6 @@ export async function saveNotificationPrefsAction(mutedKinds: NotificationKind[]
   const session = await getRequiredSession();
   await setNotificationPrefsForUser(session.user.email || "", mutedKinds);
   revalidatePath("/notifications");
+  try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Updated notification prefs (muted: ${mutedKinds.join(", ") || "none"})` }); } catch {}
   return { success: true };
 }

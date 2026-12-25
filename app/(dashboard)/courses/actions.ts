@@ -2,6 +2,7 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 import { getRequiredSession } from "@/lib/session";
 import {
   COURSE_PROFILE_LIMITS,
@@ -54,6 +55,7 @@ export async function saveCourseProfileAction(input: {
 
     revalidatePath("/courses");
     revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Saved course profile: ${course}` }); } catch {}
     return { success: true, profile };
   } catch (err) {
     return {

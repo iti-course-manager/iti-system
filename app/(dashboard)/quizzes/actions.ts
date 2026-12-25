@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activityLogStore";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import {
@@ -80,6 +81,7 @@ export async function saveQuizDefinitionAction(
     });
     if (!result.ok) return { success: false, error: result.error };
     refreshQuizPaths(result.quiz.quizId);
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Saved quiz definition: ${result.quiz.title} (${result.quiz.quizId})` }); } catch {}
     return { success: true, quizId: result.quiz.quizId };
   } catch (error) {
     console.error("Failed to save quiz definition:", error);
@@ -96,6 +98,7 @@ export async function archiveQuizAction(
     const archived = await archiveQuizDefinition(String(quizId || "").trim());
     if (!archived) return { success: false, error: "Quiz not found." };
     refreshQuizPaths(quizId);
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Archived quiz: ${quizId}` }); } catch {}
     return { success: true };
   } catch (error) {
     console.error("Failed to archive quiz:", error);

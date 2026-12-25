@@ -461,6 +461,7 @@ export async function deleteUserAction(rowIndex: number, email: string) {
     revalidatePath("/admin/users");
     invalidateUsersCache();
     revalidateTag("users", { expire: 0 });
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Deleted user: ${targetEmail}` }); } catch {}
     return { success: true };
   } finally {
     globalForUserDelete.itiUserDeleteLock = false;
