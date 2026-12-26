@@ -20,6 +20,7 @@ import { authOptions } from "@/lib/auth";
 import { invalidateUsersCache } from "@/lib/users";
 import { NOT_PRESENT } from "@/lib/attendance";
 import { buildSyncUpdateEvent } from "@/lib/sseSync";
+import { rowIdentityMatches } from "@/lib/rowIdentity";
 import { asSheetText } from "@/lib/validators";
 import { signStudentProfileToken } from "@/lib/studentProfileToken";
 
@@ -80,18 +81,10 @@ export async function syncStudentRowAction(
       : [];
     // Stale-row guard: if client provided identity, make sure the target row still matches.
     if (expected && (expected.phone || expected.name)) {
-      const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
-      const normName = (v: unknown) => String(v || "").toLowerCase().trim();
       const targetRow = roundRows[rowNumber - 1] || [];
       const phoneIdx = headers.findIndex((h) => h.includes("phone") || h.includes("mobile"));
       const nameIdx = headers.findIndex((h) => h === "name" || h.includes("student name"));
-      const rowPhone = phoneIdx >= 0 ? norm(targetRow[phoneIdx]) : "";
-      const rowName = nameIdx >= 0 ? normName(targetRow[nameIdx]) : "";
-      const expPhone = norm(expected.phone);
-      const expName = normName(expected.name);
-      const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
-      const nameOk = !expName || !rowName || rowName === expName;
-      if (!phoneOk || !nameOk) {
+      if (!rowIdentityMatches(targetRow as unknown[], expected, { phoneIndex: phoneIdx, nameIndex: nameIdx })) {
         return { success: false, error: "Row changed (different student). Refresh and try again." };
       }
     }
@@ -901,18 +894,10 @@ export async function setTaskIntegrityFlagAction(
     const headers = roundRows[0].map((h) => String(h || "").trim());
     const normalizedHeaders = headers.map((h) => h.toLowerCase());
     if (expected && (expected.phone || expected.name)) {
-      const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
-      const normName = (v: unknown) => String(v || "").toLowerCase().trim();
       const targetRow = roundRows[rowNumber - 1] || [];
       const phoneIdx = normalizedHeaders.findIndex((h) => h.includes("phone") || h.includes("mobile"));
       const nameIdx = normalizedHeaders.findIndex((h) => h === "name" || h.includes("student name"));
-      const rowPhone = phoneIdx >= 0 ? norm(targetRow[phoneIdx]) : "";
-      const rowName = nameIdx >= 0 ? normName(targetRow[nameIdx]) : "";
-      const expPhone = norm(expected.phone);
-      const expName = normName(expected.name);
-      const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
-      const nameOk = !expName || !rowName || rowName === expName;
-      if (!phoneOk || !nameOk) {
+      if (!rowIdentityMatches(targetRow as unknown[], expected, { phoneIndex: phoneIdx, nameIndex: nameIdx })) {
         return { success: false, error: "Row changed (different student). Refresh and try again." };
       }
     }
