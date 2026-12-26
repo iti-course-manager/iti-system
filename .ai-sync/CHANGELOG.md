@@ -10,6 +10,9 @@
 
 
 
+## 2026-12-25 — Interview Assignments list height
+- `app/(dashboard)/interviews/assignment-manager.tsx`: increased Faculties/Instructors selector list height (`max-h-28` -> `max-h-60`) so ~5 instructors are visible at once.
+
 ## 2026-12-25 — Audit residuals / drill hardening
 - `package.json`/lock: added override `next-auth.nodemailer=11.3.0` so installed tree satisfies audit; `npm audit --omit=dev` reports 0 vulnerabilities. Remaining full-audit items are dev-only (localtunnel/axios, vitest/tinypool) with breaking upgrades; not production-shipped.
 - Backup drill: encrypted-envelope round trip verified locally with `scripts/drill-restore-backup.mjs` (`BACKUP DRILL OK`, encrypted payload). Host/staging restore and disk-permission/encrypted-volume controls remain deployment-environment tasks.

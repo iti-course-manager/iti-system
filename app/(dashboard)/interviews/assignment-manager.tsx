@@ -178,7 +178,7 @@ export function AssignmentManager({
           <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
             Faculties (optional{faculties.length > 0 ? ` · ${faculties.length} selected` : " · all"})
           </label>
-          <div className="max-h-28 space-y-1.5 overflow-y-auto rounded-[0.625rem] border border-white/10 bg-black/50 p-2.5">
+          <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-[0.625rem] border border-white/10 bg-black/50 p-2.5">
             {facultyOptions.length === 0 && (
               <p className="text-xs text-zinc-600">No faculties found.</p>
             )}
@@ -199,7 +199,7 @@ export function AssignmentManager({
           <label className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
             Instructors ({selectedInstructors.length} selected)
           </label>
-          <div className="max-h-28 space-y-1.5 overflow-y-auto rounded-[0.625rem] border border-white/10 bg-black/50 p-2.5">
+          <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-[0.625rem] border border-white/10 bg-black/50 p-2.5">
             {instructorOptions.length === 0 && (
               <p className="text-xs text-zinc-600">No instructor accounts found.</p>
             )}
