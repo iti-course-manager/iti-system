@@ -1052,6 +1052,7 @@ export async function generateStructureAction(roundName: string, targetDays: num
     await syncSheetTabToDb(roundName).catch((e) =>
       console.error("Failed to mirror round to DB after generate structure:", e),
     );
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: roundName, detail: `Generated structure (+${addDays} days, +${addTasks} tasks)` }); } catch {}
     return { success: true, addedDays: addDays, addedTasks: addTasks };
   } catch (error: unknown) {
     console.error("Generate structure error:", error);
@@ -1118,6 +1119,7 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
     revalidatePath("/classroom");
     invalidateUsersCache();
     revalidateTag("users", { expire: 0 });
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: roundName, detail: `${assign ? "Assigned" : "Unassigned"} staff ${email.toLowerCase().trim()}` }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     console.error("Assign staff error:", error);
