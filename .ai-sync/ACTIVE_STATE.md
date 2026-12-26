@@ -374,3 +374,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): added audit logs for classroom delete-round and disqualify actions (no PII).
 
 - Follow-up (2026-12-25): added audit logs for classroom generate-structure and staff assignment toggle actions (no PII beyond staff email already in system context).
+
+- Follow-up (2026-12-25): added docs/backup-restore-runbook.md (restore steps, webhook redaction note, drill checklist).
