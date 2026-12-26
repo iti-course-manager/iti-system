@@ -312,6 +312,14 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
     await syncSheetTabToDb("Form_Responses_1").catch((e) =>
       console.error("Failed to mirror registration to DB after status update:", e),
     );
+    try {
+      await logActivity({
+        actor: session.user.email || "",
+        action: "interview-status",
+        round: "",
+        detail: `Set interview status row ${rowNumber} -> ${normalizedStatus}`,
+      });
+    } catch {}
     return { success: true, ...(eligibilityWarning ? { warning: eligibilityWarning } : {}) };
   } catch (error: unknown) {
     console.error("Failed to update status:", error);
@@ -371,6 +379,7 @@ async function syncEmptyInterviewStatuses(spreadsheetId: string) {
       invalidateTabs: ["Form_Responses_1"],
     });
 
+    try { await logActivity({ actor: "system", action: "system-change", round: "", detail: `Interview status sync enqueued (${updates.length} rows)` }); } catch {}
     return { success: true, jobId, total };
   } catch (error: unknown) {
     console.error("Failed to sync interview statuses:", error);
@@ -957,6 +966,7 @@ export async function syncQuizGradesAction(sheetUrl: string): Promise<QuizSyncRe
       invalidateTabs: ["Form_Responses_1"],
     });
 
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Quiz grade sync enqueued (${entries.length} rows)` }); } catch {}
     return { success: true, jobId, total, passed, rejected, notFound, skipped, outOfScope };
   } catch (error: unknown) {
     console.error("Failed to sync quiz grades:", error);
@@ -1030,6 +1040,7 @@ export async function createInterviewAssignmentAction(input: {
       });
     } catch (e) { console.error("course assignment notification failed:", e); }
 
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Created interview assignment: ${course}` }); } catch {}
     revalidatePath("/(dashboard)/interviews", "page");
     return { success: true };
   } catch (error: unknown) {
@@ -1053,6 +1064,7 @@ export async function deleteInterviewAssignmentAction(rowNumberOrId: number | st
     const result = await deleteInterviewAssignment(rowNumberOrId);
     if (!result.success) return { success: false, error: result.error };
 
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Deleted interview assignment ${String(rowNumberOrId)}` }); } catch {}
     revalidatePath("/(dashboard)/interviews", "page");
     return { success: true };
   } catch (error: unknown) {

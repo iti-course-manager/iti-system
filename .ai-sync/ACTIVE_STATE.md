@@ -368,3 +368,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): new exam tokens are opaque v2 (attemptId+deadline+nonce only; no PII/question IDs). Runtime stored server-side in DB (exam_runtimes). V1 encrypted tokens still verify for compatibility. Kiosk/submit load runtime when token is v2. 76 files / 670 tests green.
 
 - Follow-up (2026-12-25): added audit log for exam attempt start (no PII) and extended routePolicy tests for public/non-public route coverage.
+
+- Follow-up (2026-12-25): added audit logs for interview status update/create/delete assignment/sync-quiz-grades/sync-interview-status actions (no PII).
