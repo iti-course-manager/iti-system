@@ -10,6 +10,11 @@
 
 
 
+## 2026-12-25 — Audit residuals / drill hardening
+- `package.json`/lock: added override `next-auth.nodemailer=11.3.0` so installed tree satisfies audit; `npm audit --omit=dev` reports 0 vulnerabilities. Remaining full-audit items are dev-only (localtunnel/axios, vitest/tinypool) with breaking upgrades; not production-shipped.
+- Backup drill: encrypted-envelope round trip verified locally with `scripts/drill-restore-backup.mjs` (`BACKUP DRILL OK`, encrypted payload). Host/staging restore and disk-permission/encrypted-volume controls remain deployment-environment tasks.
+- Secret-history check: no `.env`/`.env.local`/`data/iti.db.json` names found in git history; no purge/rotation performed (no leak evidence; rotation requires secret owner/platform access).
+
 ## 2026-12-25 — Remaining risk fixes (code/ops-hardening)
 - `app/student-portal/actions.ts`: stale-row guard for consent write (re-read/verify identity before update, fresh scan fallback) to prevent wrong-row consent writes.
 - `app/api/cron/sync/route.ts`, `scripts/restore-db-backup.mjs`, `scripts/drill-restore-backup.mjs`, `docs/backup-restore-runbook.md`, `.env.example`: optional DB backup encryption-at-rest/in-transit (`DB_BACKUP_ENCRYPTION_KEY`, AES-256-GCM envelope), restore/drill decryption support, drill script + runbook drill step. Local drill executed on sample backup (`BACKUP DRILL OK`).
