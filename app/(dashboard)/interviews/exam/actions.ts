@@ -217,6 +217,15 @@ export async function startExamForApplicantAction(input: {
 
     const kioskUrl = `/exam-kiosk?attempt=${encodeURIComponent(attemptId)}&token=${encodeURIComponent(token)}`;
 
+    try {
+      await logActivity({
+        actor: session.user.email || "",
+        action: "system-change",
+        round: "",
+        detail: `Started exam attempt (${attemptId}) for quiz ${input.quizId} / ${matchedCourse}`,
+      });
+    } catch {}
+
     return {
       success: true,
       attemptId,

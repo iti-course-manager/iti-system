@@ -6,7 +6,11 @@ describe("routePolicy", () => {
     expect(matchesPublicPath("/login")).toBe(true);
     expect(matchesPublicPath("/reset-password/token")).toBe(true);
     expect(matchesPublicPath("/api/cron/sync")).toBe(true);
+    expect(matchesPublicPath("/exam-kiosk")).toBe(true);
+    expect(matchesPublicPath("/student-portal")).toBe(true);
     expect(matchesPublicPath("/admin")).toBe(false);
+    expect(matchesPublicPath("/api/notifications")).toBe(false);
+    expect(matchesPublicPath("/db-sync")).toBe(false);
   });
 
   it("restricts coordinator/instructor from admin/data routes", () => {
