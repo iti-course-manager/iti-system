@@ -382,3 +382,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): expanded lib/apiAuthGuards.test.ts to cover sheets-jobs and unread-counts unauthenticated 401 guards.
 
 - Follow-up (2026-12-25): expanded lib/apiAuthGuards.test.ts with search/stream unauthenticated 401 guard tests.
+
+- Follow-up (2026-12-25): added cron sync unauthorized guard test in lib/apiAuthGuards.test.ts.
