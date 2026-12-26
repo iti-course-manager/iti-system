@@ -149,6 +149,7 @@ export async function saveQuizQuestionAction(
     });
     if (!result.ok) return { success: false, error: result.error };
     refreshQuizPaths();
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Saved quiz question: ${result.question.questionId} (${type})` }); } catch {}
     return { success: true, questionId: result.question.questionId };
   } catch (error) {
     console.error("Failed to save quiz question:", error);
@@ -165,6 +166,7 @@ export async function archiveQuestionAction(
     const archived = await archiveQuizQuestion(String(questionId || "").trim());
     if (!archived) return { success: false, error: "Question not found." };
     refreshQuizPaths();
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Archived quiz question: ${String(questionId || "").trim()}` }); } catch {}
     return { success: true };
   } catch (error) {
     console.error("Failed to archive question:", error);
@@ -222,6 +224,7 @@ export async function saveQuizSectionsAction(
   try {
     await replaceQuizSections(cleanQuizId, normalized);
     refreshQuizPaths(cleanQuizId);
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Saved quiz sections: ${cleanQuizId} (${normalized.length})` }); } catch {}
     return { success: true };
   } catch (error) {
     console.error("Failed to save quiz sections:", error);
@@ -252,6 +255,7 @@ export async function saveQuizVariantAction(
     });
     if (!result.ok) return { success: false, error: result.error };
     refreshQuizPaths(input.quizId);
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Saved quiz variant: ${result.variant.variantId} (${input.quizId || ""})` }); } catch {}
     return { success: true, variantId: result.variant.variantId };
   } catch (error) {
     console.error("Failed to save quiz variant:", error);
@@ -268,6 +272,7 @@ export async function archiveVariantAction(
     const archived = await archiveQuizVariant(String(variantId || "").trim());
     if (!archived) return { success: false, error: "Variant not found." };
     refreshQuizPaths();
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Archived quiz variant: ${String(variantId || "").trim()}` }); } catch {}
     return { success: true };
   } catch (error) {
     console.error("Failed to archive variant:", error);
@@ -315,6 +320,7 @@ export async function saveCourseBindingAction(
     if (!result.ok) return { success: false, error: result.error };
     invalidateCourseQuizCache();
     refreshQuizPaths(input.quizId);
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Saved course quiz binding: ${String(input.course || "")} -> ${String(input.quizId || "")}` }); } catch {}
     return { success: true };
   } catch (error) {
     console.error("Failed to save course binding:", error);
@@ -415,6 +421,7 @@ export async function importQuizQuestionsAction(input: {
     }
 
     refreshQuizPaths(quizId);
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `Imported quiz questions: ${courseId}/${quizId} (+${imported}, issues ${rowIssues.length})` }); } catch {}
     return {
       success: true,
       imported,
