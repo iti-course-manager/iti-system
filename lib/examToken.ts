@@ -39,8 +39,17 @@ export type ExamTokenPayload = {
   nonce: string;
 };
 
+export type ExamTokenPayloadV2 = {
+  v: 2;
+  attemptId: string;
+  deadlineAt: number;
+  nonce: string;
+};
+
+export type AnyExamTokenPayload = ExamTokenPayload | ExamTokenPayloadV2;
+
 export type VerifyExamTokenResult =
-  | { valid: true; payload: ExamTokenPayload }
+  | { valid: true; payload: AnyExamTokenPayload }
   | { valid: false; reason: "malformed" | "bad_signature" | "expired" };
 
 function base64url(input: Buffer): string {
@@ -54,7 +63,7 @@ function sign(encodedPayload: string, secret: string): string {
 function encKey(secret: string): Buffer {
   return createHash("sha256").update(secret).digest();
 }
-function encryptPayload(payload: ExamTokenPayload, secret: string): string {
+function encryptPayload(payload: AnyExamTokenPayload, secret: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", encKey(secret), iv);
   const ct = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
@@ -79,7 +88,7 @@ function decryptPayload(encodedPayload: string, secret: string): unknown {
   return JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8"));
 }
 
-export function signExamToken(payload: ExamTokenPayload, secret: string): string {
+export function signExamToken(payload: AnyExamTokenPayload, secret: string): string {
   if (!secret) throw new Error("Exam token secret is not configured.");
   const encodedPayload = encryptPayload(payload, secret);
   return `${encodedPayload}.${sign(encodedPayload, secret)}`;
@@ -89,9 +98,15 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function asPayload(value: unknown): ExamTokenPayload | null {
+function asPayload(value: unknown): AnyExamTokenPayload | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
+  if (raw.v === 2) {
+    if (typeof raw.attemptId !== "string" || !raw.attemptId) return null;
+    if (!isFiniteNumber(raw.deadlineAt)) return null;
+    if (typeof raw.nonce !== "string" || !raw.nonce) return null;
+    return { v: 2, attemptId: raw.attemptId, deadlineAt: raw.deadlineAt, nonce: raw.nonce };
+  }
   if (raw.v !== EXAM_TOKEN_VERSION) return null;
   if (typeof raw.attemptId !== "string" || !raw.attemptId) return null;
   if (typeof raw.quizId !== "string" || !raw.quizId) return null;

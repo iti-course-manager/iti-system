@@ -1,6 +1,7 @@
 import { ShieldAlert, Clock } from "lucide-react";
 import { verifyExamToken, resolveExamTokenSecret } from "@/lib/examToken";
 import { getExamAttempts } from "@/lib/examAttemptStore";
+import { getExamRuntime } from "@/lib/examRuntimeStore";
 import { getQuizDefinition, getQuizQuestions } from "@/lib/quizBankStore";
 import { getCourseQuiz } from "@/lib/courseQuizStore";
 import { computeQuestionMarks, type QuizQuestion } from "@/lib/quizBank";
@@ -81,6 +82,16 @@ export default async function PublicExamKioskPage({
     );
   }
 
+  const runtime = payload.v === 2 ? await getExamRuntime(payload.attemptId) : null;
+  if (payload.v === 2 && !runtime) {
+    return (
+      <KioskErrorCard
+        title="Exam session unavailable"
+        message="This exam session could not be loaded. Please ask staff to restart the exam."
+      />
+    );
+  }
+
   const attempts = await getExamAttempts();
   const found = attempts.find((a) => a.attemptId === payload.attemptId);
   if (!found) {
@@ -100,7 +111,14 @@ export default async function PublicExamKioskPage({
     );
   }
 
-  const quiz = await getQuizDefinition(payload.quizId);
+  const quizId = payload.v === 1 ? payload.quizId : runtime!.quizId;
+  const course = payload.v === 1 ? payload.course : runtime!.course;
+  const questionIds = payload.v === 1 ? payload.questionIds : runtime!.questionIds;
+  const seed = payload.v === 1 ? payload.seed : runtime!.seed;
+  const randomize = payload.v === 1 ? payload.randomize : runtime!.randomize;
+  const deadlineAt = new Date(payload.deadlineAt).toISOString();
+
+  const quiz = await getQuizDefinition(quizId);
   if (!quiz) {
     return (
       <KioskErrorCard
@@ -111,11 +129,11 @@ export default async function PublicExamKioskPage({
   }
 
   const [pool, binding] = await Promise.all([
-    getQuizQuestions(payload.course),
-    getCourseQuiz(payload.course).catch(() => null),
+    getQuizQuestions(course),
+    getCourseQuiz(course).catch(() => null),
   ]);
   const questionMap = new Map(pool.map((q) => [q.questionId, q]));
-  const orderedQuestions = payload.questionIds
+  const orderedQuestions = questionIds
     .map((id) => questionMap.get(id))
     .filter((q): q is QuizQuestion => Boolean(q));
 
@@ -129,7 +147,7 @@ export default async function PublicExamKioskPage({
   }
 
   const matchingBinding =
-    binding && binding.active && binding.quizId === payload.quizId ? binding : null;
+    binding && binding.active && binding.quizId === quizId ? binding : null;
   const effectiveCategories =
     matchingBinding?.categoryWeights?.length
       ? matchingBinding.categoryWeights
@@ -137,10 +155,10 @@ export default async function PublicExamKioskPage({
   const computed = computeQuestionMarks(orderedQuestions, effectiveCategories, quiz.totalMarks);
   const useScaled = computed.total > 0;
 
-  const shouldRandomize = payload.randomize ?? quiz.randomize !== false;
+  const shouldRandomize = randomize ?? quiz.randomize !== false;
   const displayQuestions = orderedQuestions.map((base, qi) => {
     const options = shouldRandomize
-      ? shuffleAnswers(base.options, base.correctOptionIndex, `${payload.seed}:a:${base.questionId}:${qi}`).options
+      ? shuffleAnswers(base.options, base.correctOptionIndex, `${seed}:a:${base.questionId}:${qi}`).options
       : base.options;
     const points =
       useScaled && computed.marksByQuestion[base.questionId] !== undefined
@@ -162,13 +180,13 @@ export default async function PublicExamKioskPage({
         <span className="font-mono uppercase tracking-wider text-[var(--telemetry)]">
           ITI Assessment Kiosk
         </span>
-        <span>{quiz.title} · {payload.course}</span>
+        <span>{quiz.title} · {course}</span>
       </div>
       <ExamKiosk
         attemptId={payload.attemptId}
         token={token}
         questions={displayQuestions}
-        deadlineAt={new Date(payload.deadlineAt).toISOString()}
+        deadlineAt={deadlineAt}
         standalone
       />
     </main>

@@ -23,6 +23,7 @@ import {
 } from "@/lib/quizBank";
 import { gradeExam, type SubmittedAnswer } from "@/lib/examGrading";
 import { randomizeExamQuestions, shuffleAnswers } from "@/lib/examRandomization";
+import { saveExamRuntime, getExamRuntime } from "@/lib/examRuntimeStore";
 import { buildScreenChangesPayload, type ScreenChangeRecord } from "@/lib/screenChange";
 import { revalidatePath } from "next/cache";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
@@ -190,25 +191,27 @@ export async function startExamForApplicantAction(input: {
       return { success: false, error: "Exam attempt already exists." };
     }
 
-    const token = signExamToken(
-      {
-        v: 1,
-        attemptId,
-        quizId: input.quizId,
-        quizVersion: quiz.version,
-        course: matchedCourse,
-        applicant: {
-          name: input.applicantName,
-          phone: input.phone,
-          nationalId: input.nationalId,
-        },
-        startedAt: startedAtMs,
-        deadlineAt: deadlineAtMs,
-        seed,
-        questionIds: randomized.map((q) => q.questionId),
-        randomize: shouldRandomize,
-        nonce: createNonce(),
+    const runtime = {
+      attemptId,
+      quizId: input.quizId,
+      quizVersion: quiz.version,
+      course: matchedCourse,
+      applicant: {
+        name: input.applicantName,
+        phone: input.phone,
+        nationalId: input.nationalId,
       },
+      startedAt: startedAtMs,
+      deadlineAt: deadlineAtMs,
+      seed,
+      questionIds: randomized.map((q) => q.questionId),
+      randomize: shouldRandomize,
+      nonce: createNonce(),
+    };
+    await saveExamRuntime(runtime);
+    // Opaque v2 token: no PII/question IDs in URL token.
+    const token = signExamToken(
+      { v: 2, attemptId, deadlineAt: deadlineAtMs, nonce: runtime.nonce },
       secret,
     );
 
@@ -300,6 +303,15 @@ export async function submitExamAttemptAction(input: {
     return { success: false, error: "Token does not match this attempt." };
   }
 
+  // v2 opaque token carries no PII/question data; load server-side runtime.
+  const runtime = payload.v === 2 ? await getExamRuntime(payload.attemptId) : null;
+  if (payload.v === 2 && !runtime) {
+    return { success: false, error: "Exam runtime not found. Please ask staff to restart the exam." };
+  }
+  const examSeed = payload.v === 1 ? payload.seed : runtime!.seed;
+  const examQuestionIds = payload.v === 1 ? payload.questionIds : runtime!.questionIds;
+  const examRandomize = payload.v === 1 ? payload.randomize : runtime!.randomize;
+
   const session = await getServerSession(authOptions).catch(() => null);
 
   const globalForExamSubmit = globalThis as unknown as {
@@ -335,13 +347,13 @@ export async function submitExamAttemptAction(input: {
     getCourseQuiz(found.course).catch(() => null),
   ]);
   const questionMap = new Map(pool.map((q) => [q.questionId, q]));
-  const shouldRandomize = payload.randomize ?? quiz.randomize !== false;
-  const quizQuestions = payload.questionIds
+  const shouldRandomize = examRandomize ?? quiz.randomize !== false;
+  const quizQuestions = examQuestionIds
     .map((id, qi) => {
       const base = questionMap.get(id);
       if (!base) return null;
       if (!shouldRandomize) return base;
-      const shuffled = shuffleAnswers(base.options, base.correctOptionIndex, `${payload.seed}:a:${id}:${qi}`);
+      const shuffled = shuffleAnswers(base.options, base.correctOptionIndex, `${examSeed}:a:${id}:${qi}`);
       return {
         ...base,
         options: shuffled.options,

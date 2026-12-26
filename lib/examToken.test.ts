@@ -107,8 +107,9 @@ describe("signExamToken / verifyExamToken", () => {
     });
     const badPayload = Buffer.from(JSON.stringify({ v: 1, quizId: "x" }), "utf8")
       .toString("base64url");
+    // v2-shaped but missing required fields is malformed
     const forged = signExamToken(
-      { ...payload(), v: 2 as unknown as 1 },
+      { v: 2, attemptId: "x" } as unknown as Parameters<typeof signExamToken>[0],
       secret,
     );
     expect(verifyExamToken(forged, secret)).toEqual({
@@ -134,6 +135,17 @@ describe("signExamToken / verifyExamToken", () => {
     expect(decoded).not.toContain("30001011234567");
     expect(decoded).not.toContain("01012345678");
     expect(decoded).not.toContain("Student One");
+  });
+
+  it("supports opaque v2 tokens with no PII/question data", () => {
+    const token = signExamToken({ v: 2, attemptId: "attempt-1", deadlineAt: 601_000, nonce: "nonce-1" }, secret);
+    const decoded = Buffer.from(token.split(".")[0], "base64url").toString("utf8");
+    expect(decoded).not.toContain("30001011234567");
+    expect(decoded).not.toContain("01012345678");
+    expect(decoded).not.toContain("Student One");
+    expect(decoded).not.toContain("questionIds");
+    const result = verifyExamToken(token, secret, { now: 2_000 });
+    expect(result).toEqual({ valid: true, payload: { v: 2, attemptId: "attempt-1", deadlineAt: 601_000, nonce: "nonce-1" } });
   });
 });
 

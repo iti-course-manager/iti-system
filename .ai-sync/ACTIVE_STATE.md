@@ -364,3 +364,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): added scripts/restore-uploads-backup.mjs for uploads zip restore (DB restore script already existed).
 
 - Follow-up (2026-12-25): added CI workflow (lint/tsc/test), documented EXAM_TOKEN_SECRET/STUDENT_SESSION_SECRET in .env.example, and redacted sensitive user auth/reset fields from off-host DB backup webhook payload by default (DB_BACKUP_WEBHOOK_INCLUDE_SECRETS=true to opt in for trusted restore targets). Local backup remains full for restore.
+
+- Follow-up (2026-12-25): new exam tokens are opaque v2 (attemptId+deadline+nonce only; no PII/question IDs). Runtime stored server-side in DB (exam_runtimes). V1 encrypted tokens still verify for compatibility. Kiosk/submit load runtime when token is v2. 76 files / 670 tests green.
