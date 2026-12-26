@@ -104,6 +104,7 @@ export async function addCourseLinkResourceAction(input: {
 
     revalidatePath("/courses");
     revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Added course resource link: ${course}` }); } catch {}
     return { success: true, profile };
   } catch (err) {
     return {
@@ -136,6 +137,7 @@ export async function removeCourseResourceAction(input: {
 
     revalidatePath("/courses");
     revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Removed course resource: ${course} (${resourceId})` }); } catch {}
     return { success: true, profile };
   } catch (err) {
     return {
@@ -176,6 +178,7 @@ export async function setCourseInterviewRequiredAction(input: {
 
     revalidatePath("/courses");
     revalidatePath("/interviews");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Set course interview required: ${course}=${Boolean(input.interviewRequired)}` }); } catch {}
     return { success: true };
   } catch (err) {
     return {
@@ -213,6 +216,7 @@ export async function setCourseAssessmentModeAction(input: {
     revalidatePath(`/courses/${encodeURIComponent(course)}`);
     revalidatePath("/interviews");
     revalidatePath("/interviews/exam");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Set course assessment mode: ${course}=${assessmentMode}` }); } catch {}
     return { success: true };
   } catch (err) {
     return {

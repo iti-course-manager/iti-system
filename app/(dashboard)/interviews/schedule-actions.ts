@@ -134,6 +134,7 @@ export async function setSlotBookedAction(slotId: string, bookedCount: number): 
   const result = await setSlotBooked(slotId, count);
   if (!result.success) return { success: false, error: result.error };
 
+  try { await logActivity({ actor: gate.email, action: "system-change", round: slot.roundName || "", detail: `Updated interview slot booked count: ${slotId} -> ${count}` }); } catch {}
   revalidatePath("/interviews/schedule");
   return { success: true };
 }
