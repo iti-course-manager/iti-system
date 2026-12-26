@@ -5,6 +5,25 @@ import { getCollection } from "@/lib/db";
 import fs from "node:fs/promises";
 import path from "node:path";
 
+
+function redactBackupSecrets(data: Record<string, unknown[]>): Record<string, unknown[]> {
+  const out: Record<string, unknown[]> = {};
+  for (const [name, rows] of Object.entries(data)) {
+    if (name === "users") {
+      out[name] = rows.map((row) => {
+        const r = { ...(row as Record<string, unknown>) };
+        if ("password" in r) r.password = "[REDACTED]";
+        if ("resetToken" in r) r.resetToken = "[REDACTED]";
+        if ("resetTokenExpiry" in r) r.resetTokenExpiry = "[REDACTED]";
+        return r;
+      });
+    } else {
+      out[name] = rows;
+    }
+  }
+  return out;
+}
+
 export const dynamic = "force-dynamic";
 
 let syncInFlight = false;
@@ -105,15 +124,21 @@ export async function GET(req: Request): Promise<NextResponse> {
       }
 
       // Optional off-host backup upload (configure DB_BACKUP_WEBHOOK_URL / DB_BACKUP_WEBHOOK_TOKEN).
+      // By default webhook payload redacts sensitive auth/reset fields; set
+      // DB_BACKUP_WEBHOOK_INCLUDE_SECRETS=true only for trusted restore targets.
       const webhook = (process.env.DB_BACKUP_WEBHOOK_URL || "").trim();
       if (webhook) {
+        const includeSecrets = process.env.DB_BACKUP_WEBHOOK_INCLUDE_SECRETS === "true";
+        const webhookPayload = includeSecrets
+          ? payload
+          : JSON.stringify({ exportedAt: new Date().toISOString(), collections: redactBackupSecrets(data) }, null, 2);
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         const token = (process.env.DB_BACKUP_WEBHOOK_TOKEN || "").trim();
         if (token) headers.Authorization = `Bearer ${token}`;
         const controller = new AbortController();
         const t = setTimeout(() => controller.abort(), 15000);
         try {
-          const res = await fetch(webhook, { method: "POST", headers, body: payload, signal: controller.signal });
+          const res = await fetch(webhook, { method: "POST", headers, body: webhookPayload, signal: controller.signal });
           if (!res.ok) throw new Error(`Off-host backup upload failed: HTTP ${res.status}`);
         } finally {
           clearTimeout(t);

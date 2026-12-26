@@ -362,3 +362,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): classroom actions use rowIdentity helper for stale-row guards (no behavior change). Lint/tsc/tests green.
 
 - Follow-up (2026-12-25): added scripts/restore-uploads-backup.mjs for uploads zip restore (DB restore script already existed).
+
+- Follow-up (2026-12-25): added CI workflow (lint/tsc/test), documented EXAM_TOKEN_SECRET/STUDENT_SESSION_SECRET in .env.example, and redacted sensitive user auth/reset fields from off-host DB backup webhook payload by default (DB_BACKUP_WEBHOOK_INCLUDE_SECRETS=true to opt in for trusted restore targets). Local backup remains full for restore.
