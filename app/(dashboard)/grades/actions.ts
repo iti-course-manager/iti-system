@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { buildGradeRoundData } from "@/lib/roundData";
 import { getStudentStatus } from "@/lib/classroomStatus";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
-import { getSystemUsers, invalidateUsersCache, migrateUsersFromSheetsToDb } from "@/lib/users";
+import { findLiveSystemUserRow, getSystemUsers, invalidateUsersCache, migrateUsersFromSheetsToDb } from "@/lib/users";
 import { computeWeightedTotal, validateWeights, type GradeWeights } from "@/lib/grading";
 import { asSheetText } from "@/lib/validators";
 import { getFinalizedRounds, invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
@@ -114,9 +114,12 @@ export async function finalizeCourseSync(
       if (user.role === "instructor" || user.role === "coordinator") {
         const currentRounds = user.assignedRounds || [];
         if (currentRounds.includes(activeRound)) {
+          const liveRow = await findLiveSystemUserRow(user.email);
+          const sheetRow = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
+          if (sheetRow < 2) continue;
           revokedCount += 1;
           staffEntries.push({
-            range: `'SystemUsers'!D${user.rowIndex + 1}`,
+            range: `'SystemUsers'!D${sheetRow}`,
             values: [[currentRounds.filter(r => r !== activeRound).join(',')]],
           });
         }

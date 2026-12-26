@@ -388,3 +388,4 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): added audit logs for quiz admin mutations (save/archive question, save sections, save/archive variant, save course binding, import questions) in app/(dashboard)/quizzes/actions.ts. Lint/tsc/tests green.
 - Follow-up (2026-12-25): added audit logs for DB sync mutations (push DB->Sheets, pull Sheets->DB, run sync job, migrate Sheets->DB) in app/(dashboard)/db-sync/actions.ts. Lint/tsc/tests green.
 - Follow-up (2026-12-25): added audit logs for interview slot booked-count updates (schedule-actions) and course mutations (add/remove resource, interview-required toggle, assessment-mode toggle). Lint/tsc/tests green.
+- Follow-up (2026-12-25): grades finalize now resolves live SystemUsers sheet rows by email before revoking staff access (stale-row guard). Lint/tsc/tests green.
