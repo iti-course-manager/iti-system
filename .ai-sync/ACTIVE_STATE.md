@@ -370,3 +370,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): added audit log for exam attempt start (no PII) and extended routePolicy tests for public/non-public route coverage.
 
 - Follow-up (2026-12-25): added audit logs for interview status update/create/delete assignment/sync-quiz-grades/sync-interview-status actions (no PII).
+
+- Follow-up (2026-12-25): added audit logs for classroom delete-round and disqualify actions (no PII).

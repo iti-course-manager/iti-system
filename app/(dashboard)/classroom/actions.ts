@@ -387,6 +387,7 @@ export async function deleteRoundAction(roundName: string) {
     await deleteDbRound(roundName).catch((e) =>
       console.error("Failed to delete round from DB:", e),
     );
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: roundName, detail: `Deleted round ${roundName}` }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     console.error("Delete round error:", error);
@@ -606,6 +607,7 @@ export async function disqualifyStudentInRoundAction(phone: string, activeRound:
     );
     revalidatePath("/classroom");
     revalidatePath("/grades");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: activeRound, detail: "Disqualified 1 student" }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     console.error("Disqualify student error:", error);
