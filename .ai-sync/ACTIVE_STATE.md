@@ -378,3 +378,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): added docs/backup-restore-runbook.md (restore steps, webhook redaction note, drill checklist).
 
 - Follow-up (2026-12-25): added lib/apiAuthGuards.test.ts (notifications/queue-summary API 401 auth guard regression tests).
+
+- Follow-up (2026-12-25): expanded lib/apiAuthGuards.test.ts to cover sheets-jobs and unread-counts unauthenticated 401 guards.
