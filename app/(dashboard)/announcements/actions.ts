@@ -62,7 +62,10 @@ export async function archiveAnnouncementAction(id: string) {
   const session = await getRequiredSession();
   if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
   const result = await archiveAnnouncement(id);
-  if (result.success) revalidatePath("/announcements");
+  if (result.success) {
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Archived announcement: ${id}` }); } catch {}
+    revalidatePath("/announcements");
+  }
   return result;
 }
 

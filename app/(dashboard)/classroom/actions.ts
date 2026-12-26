@@ -278,6 +278,7 @@ export async function addRoundColumnAction(roundName: string, kind: StructureKin
     await syncSheetTabToDb(roundName).catch((e) =>
       console.error("Failed to mirror round to DB:", e),
     );
+    try { await logActivity({ actor: session?.user?.email || "", action: "system-change", round: roundName, detail: `Added ${kind} column (${headerName})` }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     console.error("Add column error:", error);
@@ -338,6 +339,7 @@ export async function removeRoundColumnAction(roundName: string, kind: Structure
     await syncSheetTabToDb(roundName).catch((e) =>
       console.error("Failed to mirror round to DB:", e),
     );
+    try { await logActivity({ actor: session?.user?.email || "", action: "system-change", round: roundName, detail: `Removed ${kind} column (${expectedName || "unknown"})` }); } catch {}
     return { success: true };
   } catch (error: unknown) {
     console.error("Remove column error:", error);
@@ -758,6 +760,7 @@ export async function syncProjectGradesAction(sheetUrl: string, activeRound: str
     await syncSheetTabToDb(activeRound).catch((e) =>
       console.error("Failed to mirror round to DB after project sync:", e),
     );
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: activeRound, detail: `Synced project grades (${updates.length} updated, ${externalUnmatched.length} unmatched external)` }); } catch {}
     return {
       success: true,
       synced: updates.length,
@@ -804,6 +807,7 @@ export async function upsertRoundSettingsAction(roundName: string, input: unknow
     });
 
     revalidatePath("/classroom");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: roundName, detail: "Updated round settings" }); } catch {}
     return { success: true, settings: checked.settings };
   } catch (error: unknown) {
     console.error("Upsert round settings error:", error);
@@ -939,6 +943,7 @@ export async function setTaskIntegrityFlagAction(
     revalidatePath("/classroom");
     emitDashboardUpdate("row-sync");
     emitter.emit('sync-update', buildSyncUpdateEvent(roundName, rowNumber, { taskFlags: { [headers[taskIdx].toLowerCase().trim()]: validation.value } } as unknown as Record<string, unknown>));
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: roundName, detail: `Set task integrity flag: ${headers[taskIdx]} row ${rowNumber}=${validation.value || "clear"}` }); } catch {}
 
     return { success: true, jobId };
   } catch (error) {

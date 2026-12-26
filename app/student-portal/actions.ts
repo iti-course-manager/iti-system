@@ -158,22 +158,58 @@ async function recordDataConsent(
   try {
     const idCol = findCol(headers, (h) => h === "id" || h.includes("national"));
     const phoneCol = findCol(headers, (h) => h.includes("phone")) !== -1 ? findCol(headers, (h) => h.includes("phone")) : 5;
+    const wantedId = nationalId.replace(/\D/g, "");
+    const wantedPhone = phone.replace(/\D/g, "");
 
-    // find row: prefer National ID match; fall back phone.
+    const matchesIdentity = (row: string[]) => {
+      const rowId = idCol !== -1 ? String(row[idCol] || "").replace(/\D/g, "") : "";
+      const rowPhone = String(row[phoneCol] || "").replace(/\D/g, "");
+      return (wantedId && rowId && rowId === wantedId) || (wantedPhone && rowPhone && rowPhone === wantedPhone);
+    };
+
+    // find row in snapshot: prefer National ID match; fall back phone.
     let rowIndex = -1;
-    if (nationalId && idCol !== -1) {
-      const wanted = nationalId.replace(/\D/g, "");
-      rowIndex = regRows.findIndex((r) => String(r[idCol] || "").replace(/\D/g, "") === wanted);
+    if (wantedId && idCol !== -1) {
+      rowIndex = regRows.findIndex((r) => String(r[idCol] || "").replace(/\D/g, "") === wantedId);
     }
-    if (rowIndex === -1 && phone) {
-      const wantedPhone = phone.replace(/\D/g, "");
+    if (rowIndex === -1 && wantedPhone) {
       rowIndex = regRows.findIndex((r) => String(r[phoneCol] || "").replace(/\D/g, "") === wantedPhone);
     }
     if (rowIndex === -1) return;
 
     let consentCol = findCol(headers, (h) => h.includes("consent"));
     const sheets = await getAuthClient();
-    const sheetRow = rowIndex + 2; // readMainRegistrationSheet excludes header; row j -> sheet row j + 2
+    let sheetRow = rowIndex + 2; // readMainRegistrationSheet excludes header; row j -> sheet row j + 2
+
+    // Stale-row guard: re-read the target row and confirm identity before writing.
+    const maxCol = Math.max(idCol, phoneCol, consentCol, 0);
+    const endCol = getColumnLetter(maxCol);
+    const verify = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'Form_Responses_1'!A${sheetRow}:${endCol}${sheetRow}`,
+      valueRenderOption: "FORMATTED_VALUE",
+    });
+    const liveRow = (verify.data.values?.[0] as string[] | undefined) || [];
+    if (!matchesIdentity(liveRow)) {
+      // Fallback: scan fresh rows once to locate the correct row.
+      const fresh = await readMainRegistrationSheet(spreadsheetId);
+      let freshIndex = -1;
+      if (wantedId && idCol !== -1) {
+        freshIndex = fresh.findIndex((r) => String(r[idCol] || "").replace(/\D/g, "") === wantedId);
+      }
+      if (freshIndex === -1 && wantedPhone) {
+        freshIndex = fresh.findIndex((r) => String(r[phoneCol] || "").replace(/\D/g, "") === wantedPhone);
+      }
+      if (freshIndex === -1) return;
+      sheetRow = freshIndex + 2;
+      const verify2 = await sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'Form_Responses_1'!A${sheetRow}:${endCol}${sheetRow}`,
+        valueRenderOption: "FORMATTED_VALUE",
+      });
+      const liveRow2 = (verify2.data.values?.[0] as string[] | undefined) || [];
+      if (!matchesIdentity(liveRow2)) return;
+    }
 
     if (consentCol === -1) {
       consentCol = headers.length;

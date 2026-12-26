@@ -8,15 +8,20 @@
 ## Security notes
 - Local DB backups are **full restore backups** and may contain sensitive auth material (password hashes/reset tokens). Store/protect accordingly.
 - Off-host webhook payload **redacts** user password/reset fields by default. Set `DB_BACKUP_WEBHOOK_INCLUDE_SECRETS=true` only for a trusted restore target.
+- Optional at-rest/in-transit protection: set `DB_BACKUP_ENCRYPTION_KEY` to encrypt backup payloads (AES-256-GCM envelope). Restore/drill require the same key.
 
 ## Restore (DB)
 1. Stop the app.
 2. Copy the chosen backup JSON to a safe location.
-3. Run:
+3. (Optional drill first) Validate backup structure/decryption without writing DB:
+   ```bash
+   node scripts/drill-restore-backup.mjs <path-to-iti-db-backup.json>
+   ```
+4. Restore:
    ```bash
    node scripts/restore-db-backup.mjs <path-to-iti-db-backup.json>
    ```
-4. Start the app and verify login/data.
+5. Start the app and verify login/data.
 
 ## Restore (Uploads)
 1. Stop the app (or ensure no writes).
@@ -32,6 +37,7 @@
 
 ## Drill checklist
 - [ ] Confirm latest `iti-db-backup-*.json` exists and is readable.
+- [ ] Run `node scripts/drill-restore-backup.mjs <backup>` (with `DB_BACKUP_ENCRYPTION_KEY` if encrypted).
 - [ ] Confirm latest `iti-uploads-backup-*.zip` exists (if uploads used).
 - [ ] Restore DB backup into a staging copy and verify key pages (login, dashboard, interviews, classroom, chat).
 - [ ] Restore uploads zip into staging and verify avatar/file download.

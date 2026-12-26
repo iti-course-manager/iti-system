@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createCipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { syncAllFromDbToSheets } from "@/lib/db/migrate";
 import { getCollection } from "@/lib/db";
@@ -22,6 +22,31 @@ function redactBackupSecrets(data: Record<string, unknown[]>): Record<string, un
     }
   }
   return out;
+}
+
+function backupEncryptionKey(): Buffer | null {
+  const raw = (process.env.DB_BACKUP_ENCRYPTION_KEY || "").trim();
+  if (!raw) return null;
+  return createHash("sha256").update(raw, "utf8").digest();
+}
+
+function maybeEncryptBackupPayload(payload: string): { body: string; encrypted: boolean } {
+  const key = backupEncryptionKey();
+  if (!key) return { body: payload, encrypted: false };
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const ciphertext = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return {
+    body: JSON.stringify({
+      format: "iti-db-backup-encrypted-v1",
+      alg: "aes-256-gcm",
+      iv: iv.toString("base64"),
+      tag: tag.toString("base64"),
+      data: ciphertext.toString("base64"),
+    }),
+    encrypted: true,
+  };
 }
 
 export const dynamic = "force-dynamic";
@@ -94,7 +119,8 @@ export async function GET(req: Request): Promise<NextResponse> {
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       localBackupFile = path.join(dir, `iti-db-backup-${stamp}.json`);
       const payload = JSON.stringify({ exportedAt: new Date().toISOString(), collections: data }, null, 2);
-      await fs.writeFile(localBackupFile, payload, "utf8");
+      const local = maybeEncryptBackupPayload(payload);
+      await fs.writeFile(localBackupFile, local.body, "utf8");
       // Keep only the newest 14 local backup snapshots.
       const files = (await fs.readdir(dir)).filter((f) => f.startsWith("iti-db-backup-") && f.endsWith(".json")).sort();
       const excess = files.slice(0, Math.max(0, files.length - 14));
@@ -126,12 +152,14 @@ export async function GET(req: Request): Promise<NextResponse> {
       // Optional off-host backup upload (configure DB_BACKUP_WEBHOOK_URL / DB_BACKUP_WEBHOOK_TOKEN).
       // By default webhook payload redacts sensitive auth/reset fields; set
       // DB_BACKUP_WEBHOOK_INCLUDE_SECRETS=true only for trusted restore targets.
+      // If DB_BACKUP_ENCRYPTION_KEY is set, backup payload is AES-256-GCM encrypted at rest/in transit.
       const webhook = (process.env.DB_BACKUP_WEBHOOK_URL || "").trim();
       if (webhook) {
         const includeSecrets = process.env.DB_BACKUP_WEBHOOK_INCLUDE_SECRETS === "true";
-        const webhookPayload = includeSecrets
+        const plainWebhookPayload = includeSecrets
           ? payload
           : JSON.stringify({ exportedAt: new Date().toISOString(), collections: redactBackupSecrets(data) }, null, 2);
+        const webhookPayload = maybeEncryptBackupPayload(plainWebhookPayload).body;
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         const token = (process.env.DB_BACKUP_WEBHOOK_TOKEN || "").trim();
         if (token) headers.Authorization = `Bearer ${token}`;
