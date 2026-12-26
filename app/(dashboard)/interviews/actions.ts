@@ -420,7 +420,7 @@ export async function syncInterviewStatusesAction() {
  * batch report: allocated count + per-row failures. Writes go through the
  * serialized write queue; caches invalidated; ActivityLog + SSE emitted.
  */
-export async function allocateToRoundAction(roundName: string, payload: { originalRow?: (string | number | boolean)[], rowNumber: number }[]) {
+export async function allocateToRoundAction(roundName: string, payload: { originalRow?: (string | number | boolean)[], rowNumber: number; phone?: string; name?: string }[]) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "system_admin") {
@@ -513,6 +513,20 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       if (!regRow) {
         report.failed.push({ rowNumber: rn, error: "Row not found on Form_Responses_1" });
         continue;
+      }
+      if (item && (item.phone || item.name)) {
+        const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
+        const normName = (v: unknown) => String(v || "").toLowerCase().trim();
+        const rowPhone = norm(regRow[5]);
+        const rowName = normName(regRow[3] || regRow[2]);
+        const expPhone = norm(item.phone);
+        const expName = normName(item.name);
+        const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
+        const nameOk = !expName || !rowName || rowName === expName;
+        if (!phoneOk || !nameOk) {
+          report.failed.push({ rowNumber: rn, error: "Row changed (different applicant). Refresh and try again." });
+          continue;
+        }
       }
       const interview = cols.interviewIdx !== -1 ? regRow[cols.interviewIdx] : "";
       const roundCell = roundColIndex !== -1 ? regRow[roundColIndex] : "";
@@ -680,7 +694,7 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
 
 export async function bulkUpdateInterviewStatusAction(
   status: string,
-  rowNumbers: number[],
+  rowNumbers: Array<number | { rowNumber: number; phone?: string; name?: string }>,
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -693,9 +707,15 @@ export async function bulkUpdateInterviewStatusAction(
       return { success: false, error: "Invalid status" };
     }
 
-    const targets = [...new Set(rowNumbers)].filter(
-      (n) => Number.isInteger(n) && n > 1,
-    );
+    const normalized = rowNumbers.map((n) => typeof n === "number" ? { rowNumber: n } : n);
+    const seen = new Set<number>();
+    const targets: { rowNumber: number; phone?: string; name?: string }[] = [];
+    for (const item of normalized) {
+      const rn = Number(item.rowNumber);
+      if (!Number.isInteger(rn) || rn <= 1 || seen.has(rn)) continue;
+      seen.add(rn);
+      targets.push({ rowNumber: rn, phone: item.phone, name: item.name });
+    }
     if (targets.length === 0) {
       return { success: false, error: "No valid rows selected" };
     }
@@ -709,16 +729,42 @@ export async function bulkUpdateInterviewStatusAction(
     if (!spreadsheetId) throw new Error("Missing MAIN_SPREADSHEET_ID");
     const sheets = await getAuthClient();
 
+    // Stale-row guard when identity provided: verify before enqueueing writes.
+    const needsCheck = targets.some((t) => t.phone || t.name);
+    let mainRows: string[][] = [];
+    if (needsCheck) {
+      mainRows = await readMainRegistrationSheet(spreadsheetId);
+    }
+    const safeTargets: { rowNumber: number }[] = [];
+    for (const t of targets) {
+      if (needsCheck && (t.phone || t.name)) {
+        const row = mainRows[t.rowNumber - 2] || [];
+        const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
+        const normName = (v: unknown) => String(v || "").toLowerCase().trim();
+        const rowPhone = norm(row[5]);
+        const rowName = normName(row[3] || row[2]);
+        const expPhone = norm(t.phone);
+        const expName = normName(t.name);
+        const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
+        const nameOk = !expName || !rowName || rowName === expName;
+        if (!row.length || !phoneOk || !nameOk) continue; // skip stale row
+      }
+      safeTargets.push({ rowNumber: t.rowNumber });
+    }
+    if (safeTargets.length === 0) {
+      return { success: false, error: "No valid rows selected (rows may have changed). Refresh and retry." };
+    }
+
     const statusColIndex = await resolveInterviewColumn(spreadsheetId, sheets);
     const colLetter = getColumnLetter(statusColIndex);
 
     // Enqueue only — the worker serializes concurrent users' writes and the
     // client polls /api/sheets-jobs for progress. The worker invalidates the
     // tab cache on completion; the client refreshes then.
-    const { jobId, total } = enqueueBatchJob({
-      label: `Bulk ${status} (${targets.length} rows)`,
+    const { jobId } = enqueueBatchJob({
+      label: `Bulk ${status} (${safeTargets.length} rows)`,
       spreadsheetId,
-      entries: targets.map((rowNumber) => ({
+      entries: safeTargets.map(({ rowNumber }) => ({
         range: `'Form_Responses_1'!${colLetter}${rowNumber}`,
         values: [[normalizedStatus]],
       })),
@@ -729,10 +775,9 @@ export async function bulkUpdateInterviewStatusAction(
       actor: session.user.email || "",
       action: "interview-status",
       round: "",
-      detail: `enqueued ${targets.length} rows → ${status}`,
+      detail: `enqueued ${safeTargets.length} rows → ${status}${safeTargets.length !== targets.length ? ` (${targets.length - safeTargets.length} skipped stale)` : ""}`,
     });
-
-    return { success: true, jobId, total };
+    return { success: true, jobId, total: safeTargets.length };
   } catch (error: unknown) {
     console.error("Failed to bulk update statuses:", error);
     return { success: false, error: "Failed to update statuses" };

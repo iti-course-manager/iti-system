@@ -621,7 +621,9 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     try {
       const payload = passedStudents.map(s => ({
         originalRow: s.originalRow,
-        rowNumber: s.index + 2
+        rowNumber: s.index + 2,
+        phone: s.phone || "",
+        name: s.name || ""
       }));
 
       const result = await allocateToRoundAction(roundName, payload);
@@ -694,7 +696,7 @@ export function RoundAllocator({ data, headers, interviewStatusColIndex, roundCo
     try {
       const result = await bulkUpdateInterviewStatusAction(
         status,
-        filteredStudents.map((s) => s.rowNumber),
+        filteredStudents.map((s) => ({ rowNumber: s.rowNumber, phone: s.phone || "", name: s.name || "" })),
       ) as
         | { success: true; jobId: string; total: number }
         | { success: false; error?: string };

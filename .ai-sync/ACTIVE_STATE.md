@@ -354,3 +354,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up: setTaskIntegrityFlagAction now also enforces stale-row identity guard (phone/name) before row update.
 
 - Follow-up: updateInterviewStatusAction has stale-row identity guard (phone/name) and client passes expected identity.
+
+- Follow-up (2026-12-25): allocateToRoundAction and bulkUpdateInterviewStatusAction accept optional expected phone/name identity; server skips stale-mismatched rows before write/enqueue (backward compatible). Lint/tsc/tests green (75 files, 665 tests).
