@@ -12,12 +12,22 @@ vi.mock('@/lib/sheetsWriteQueue', () => ({
 }));
 vi.mock('@/lib/announcementStore', () => ({ getUnreadAnnouncementCount: vi.fn(async () => 0) }));
 vi.mock('@/lib/chatStore', () => ({ getUnreadChatCount: vi.fn(async () => 0) }));
+vi.mock('@/lib/googleSheets', () => ({
+  getMainSheetTabs: vi.fn(async () => []),
+  readMainRegistrationSheet: vi.fn(async () => []),
+  readRegistrationHeaders: vi.fn(async () => []),
+  filterRoundTabs: vi.fn(() => []),
+}));
+vi.mock('@/lib/finalizedRounds', () => ({ getFinalizedRounds: vi.fn(async () => []) }));
+vi.mock('@/lib/emitter', () => ({ emitter: { subscribe: vi.fn(() => () => {}) } }));
 
 import { getServerSession } from 'next-auth';
 import { GET as notificationsGet } from '@/app/api/notifications/route';
 import { GET as queueSummaryGet } from '@/app/api/queue-summary/route';
 import { GET as sheetsJobsGet } from '@/app/api/sheets-jobs/route';
 import { GET as unreadCountsGet } from '@/app/api/unread-counts/route';
+import { GET as searchGet } from '@/app/api/search/route';
+import { GET as streamGet } from '@/app/api/stream/route';
 
 describe('API auth guards', () => {
   beforeEach(() => {
@@ -56,6 +66,20 @@ describe('API auth guards', () => {
     vi.mocked(getServerSession).mockResolvedValue(null as never);
     const req = new Request('http://localhost/api/unread-counts', { headers: { accept: 'application/json' } });
     const res = await unreadCountsGet(req);
+    expect(res.status).toBe(401);
+  });
+
+  it('GET /api/search returns 401 when unauthenticated', async () => {
+    vi.mocked(getServerSession).mockResolvedValue(null as never);
+    const req = new Request('http://localhost/api/search?q=test');
+    const res = await searchGet(req as never);
+    expect(res.status).toBe(401);
+  });
+
+  it('GET /api/stream returns 401 when unauthenticated', async () => {
+    vi.mocked(getServerSession).mockResolvedValue(null as never);
+    const req = new Request('http://localhost/api/stream');
+    const res = await streamGet(req as never);
     expect(res.status).toBe(401);
   });
 });
