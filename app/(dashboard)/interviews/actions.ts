@@ -10,6 +10,7 @@ import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
 import { buildQuizMap, extractQuizSheetId } from "@/lib/quizGradeSync";
 import { normalizeSyncPhone } from "@/lib/projectGradeSync";
 import { asSheetText } from "@/lib/validators";
+import { rowIdentityMatches } from "@/lib/rowIdentity";
 import { checkAllocatable, findRegistrationColumns, type AllocationReport } from "@/lib/roundMembership";
 import { evaluateEligibility, type EligibilityPolicy } from "@/lib/eligibility";
 import { getAllCourseConfigs } from "@/lib/courseConfigStore";
@@ -279,16 +280,8 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
     }
 
     if (expected && (expected.phone || expected.name)) {
-      const row = (await sheets.spreadsheets.values.get({ spreadsheetId, range: `'Form_Responses_1'!A${rowNumber}:ZZ${rowNumber}`, valueRenderOption: "FORMATTED_VALUE" }).then(r => (r.data.values || [])[0] || []).catch(() => [])) as string[];
-      const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
-      const normName = (v: unknown) => String(v || "").toLowerCase().trim();
-      const rowPhone = norm(row[5]);
-      const rowName = normName(row[3] || row[2]);
-      const expPhone = norm(expected.phone);
-      const expName = normName(expected.name);
-      const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
-      const nameOk = !expName || !rowName || rowName === expName;
-      if (!phoneOk || !nameOk) {
+      const row = (await sheets.spreadsheets.values.get({ spreadsheetId, range: `'Form_Responses_1'!A${rowNumber}:ZZ${rowNumber}`, valueRenderOption: "FORMATTED_VALUE" }).then(r => (r.data.values || [])[0] || []).catch(() => [])) as unknown[];
+      if (!rowIdentityMatches(row, expected, { phoneIndex: 5, nameIndex: 3, altNameIndex: 2 })) {
         return { success: false, error: "Row changed (different applicant). Refresh and try again." };
       }
     }
@@ -515,15 +508,7 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
         continue;
       }
       if (item && (item.phone || item.name)) {
-        const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
-        const normName = (v: unknown) => String(v || "").toLowerCase().trim();
-        const rowPhone = norm(regRow[5]);
-        const rowName = normName(regRow[3] || regRow[2]);
-        const expPhone = norm(item.phone);
-        const expName = normName(item.name);
-        const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
-        const nameOk = !expName || !rowName || rowName === expName;
-        if (!phoneOk || !nameOk) {
+        if (!rowIdentityMatches(regRow as unknown[], item, { phoneIndex: 5, nameIndex: 3, altNameIndex: 2 })) {
           report.failed.push({ rowNumber: rn, error: "Row changed (different applicant). Refresh and try again." });
           continue;
         }
@@ -739,15 +724,7 @@ export async function bulkUpdateInterviewStatusAction(
     for (const t of targets) {
       if (needsCheck && (t.phone || t.name)) {
         const row = mainRows[t.rowNumber - 2] || [];
-        const norm = (v: unknown) => String(v || "").replace(/\D/g, "").trim();
-        const normName = (v: unknown) => String(v || "").toLowerCase().trim();
-        const rowPhone = norm(row[5]);
-        const rowName = normName(row[3] || row[2]);
-        const expPhone = norm(t.phone);
-        const expName = normName(t.name);
-        const phoneOk = !expPhone || !rowPhone || rowPhone === expPhone;
-        const nameOk = !expName || !rowName || rowName === expName;
-        if (!row.length || !phoneOk || !nameOk) continue; // skip stale row
+        if (!row.length || !rowIdentityMatches(row as unknown[], t, { phoneIndex: 5, nameIndex: 3, altNameIndex: 2 })) continue; // skip stale row
       }
       safeTargets.push({ rowNumber: t.rowNumber });
     }
