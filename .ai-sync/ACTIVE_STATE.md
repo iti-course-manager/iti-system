@@ -360,3 +360,5 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): added lib/rowIdentity.ts (+tests) as canonical stale-row identity guard helper; interviews actions now use it (behavior unchanged). 76 files / 669 tests green.
 
 - Follow-up (2026-12-25): classroom actions use rowIdentity helper for stale-row guards (no behavior change). Lint/tsc/tests green.
+
+- Follow-up (2026-12-25): added scripts/restore-uploads-backup.mjs for uploads zip restore (DB restore script already existed).
