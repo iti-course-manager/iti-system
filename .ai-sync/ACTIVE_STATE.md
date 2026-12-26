@@ -386,3 +386,4 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): added cron sync unauthorized guard test in lib/apiAuthGuards.test.ts.
 - Follow-up (2026-12-25): expanded lib/apiAuthGuards.test.ts API role-matrix regression coverage (avatar POST self/other + avatar token GET, course-files POST/DELETE role guards, course-files token GET unauth/forbidden). Lint/tsc/tests green (77 files, 689 tests).
 - Follow-up (2026-12-25): added audit logs for quiz admin mutations (save/archive question, save sections, save/archive variant, save course binding, import questions) in app/(dashboard)/quizzes/actions.ts. Lint/tsc/tests green.
+- Follow-up (2026-12-25): added audit logs for DB sync mutations (push DB->Sheets, pull Sheets->DB, run sync job, migrate Sheets->DB) in app/(dashboard)/db-sync/actions.ts. Lint/tsc/tests green.

@@ -13,12 +13,12 @@ export type SyncStatus = {
   summary?: Record<string, { migrated: number; error?: string }>;
 };
 
-async function requireAdmin(): Promise<{ ok: true } | { ok: false; error: string }> {
+async function requireAdmin(): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
   const session = await getServerSession(authOptions);
   if (!session || !["admin", "system_admin"].includes(session.user.role)) {
     return { ok: false, error: "Unauthorized" };
   }
-  return { ok: true };
+  return { ok: true, email: session.user.email || "" };
 }
 
 /**
@@ -42,6 +42,7 @@ export async function pushToSheetsAction(): Promise<{
       .join("; ");
     revalidatePath("/db-sync");
     revalidatePath("/admin/settings");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `DB sync: pushed DB->Sheets (${total} records${errors ? ", with errors" : ""})` }); } catch {}
     return {
       success: errors.length === 0,
       error: errors || undefined,
@@ -79,6 +80,7 @@ export async function pullFromSheetsAction(): Promise<{
       .join("; ");
     revalidatePath("/db-sync");
     revalidatePath("/admin/settings");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `DB sync: pulled Sheets->DB (${total} records${errors ? ", with errors" : ""})` }); } catch {}
     return {
       success: errors.length === 0,
       error: errors || undefined,
@@ -118,6 +120,7 @@ export async function runSyncJobAction(): Promise<{
 
     revalidatePath("/db-sync");
     revalidatePath("/admin/settings");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `DB sync: backup job DB->Sheets (${pushTotal} records${pushErrors ? ", with errors" : ""})` }); } catch {}
     return {
       success: pushErrors.length === 0,
       error: pushErrors || undefined,
@@ -156,6 +159,7 @@ export async function migrateFromSheetsAction(): Promise<{
       .join("; ");
     revalidatePath("/db-sync");
     revalidatePath("/admin/settings");
+    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `DB sync: migrated Sheets->DB (${total} records${errors ? ", with errors" : ""})` }); } catch {}
     return {
       success: errors.length === 0,
       error: errors || undefined,
