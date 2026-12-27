@@ -3,6 +3,11 @@ import {
   canAppeal,
   evaluateAppeal,
   isAppealWindowOpen,
+  appealAttemptPatch,
+  parseExamAppealRow,
+  type AppealAttemptLike,
+  serializeExamAppeal,
+  validateAppealOutcome,
   type AppealPolicy,
   type AppealRequest,
   DEFAULT_APPEAL_POLICY,
@@ -104,5 +109,52 @@ describe("retake/appeal policy", () => {
     expect(DEFAULT_APPEAL_POLICY.appealWindowDays).toBeGreaterThan(0);
     expect(DEFAULT_APPEAL_POLICY.maxAppealsPerRound).toBeGreaterThanOrEqual(1);
     expect(DEFAULT_APPEAL_POLICY.allowedReasons.length).toBeGreaterThan(0);
+  });
+});
+
+describe("appeal outcomes (reviewer chooses on the spot)", () => {
+  const attempt: AppealAttemptLike = {
+    status: "graded",
+    score: 4,
+    maxScore: 20,
+    passMark: 10,
+    passed: false,
+    gradedBy: "system",
+    gradedAt: "2026-12-20T00:00:00.000Z",
+    notes: "",
+  };
+  const at = "2026-12-27T00:00:00.000Z";
+
+  it("validates each outcome", () => {
+    expect(validateAppealOutcome({ outcome: "reject", attempt })).toMatchObject({ valid: true, outcome: "reject" });
+    expect(validateAppealOutcome({ outcome: "void", attempt })).toMatchObject({ valid: true, outcome: "void" });
+    expect(validateAppealOutcome({ outcome: "retake", attempt })).toMatchObject({ valid: true, outcome: "retake" });
+    expect(validateAppealOutcome({ outcome: "grade_override", overrideScore: 15, attempt })).toEqual({ valid: true, outcome: "grade_override", overrideScore: 15 });
+    expect(validateAppealOutcome({ outcome: "grade_override", overrideScore: 99, attempt }).valid).toBe(false);
+    expect(validateAppealOutcome({ outcome: "grade_override", attempt }).valid).toBe(false);
+    expect(validateAppealOutcome({ outcome: "bogus", attempt }).valid).toBe(false);
+  });
+
+  it("maps outcomes to attempt patches", () => {
+    expect(appealAttemptPatch(attempt, "reject", undefined, "admin@iti.local", at)).toEqual({});
+    expect(appealAttemptPatch(attempt, "void", undefined, "admin@iti.local", at)).toMatchObject({ status: "void", passed: false });
+    const retake = appealAttemptPatch(attempt, "retake", undefined, "admin@iti.local", at);
+    expect(retake.status).toBeUndefined();
+    expect(retake.notes).toContain("[appeal retake by admin@iti.local");
+    expect(appealAttemptPatch(attempt, "grade_override", 12, "admin@iti.local", at)).toMatchObject({
+      status: "graded", score: 12, passed: true, gradedBy: "admin@iti.local", gradedAt: at,
+    });
+    expect(appealAttemptPatch(attempt, "grade_override", 3, "admin@iti.local", at)).toMatchObject({ score: 3, passed: false });
+  });
+
+  it("round-trips appeal rows", () => {
+    const appeal = {
+      id: "appeal-1", attemptId: "att-1", course: "Python", reason: "grading_dispute",
+      note: "check q3", status: "approved" as const, outcome: "grade_override" as const,
+      overrideScore: 14, filedBy: "admin@iti.local", filedAt: at,
+      decidedBy: "system@iti.local", decidedAt: at, decisionNote: "q3 remark",
+    };
+    expect(parseExamAppealRow(serializeExamAppeal(appeal).map(String))).toEqual(appeal);
+    expect(parseExamAppealRow(["", "att-1"])).toBeNull();
   });
 });

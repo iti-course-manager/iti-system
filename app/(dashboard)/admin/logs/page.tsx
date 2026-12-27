@@ -1,6 +1,7 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
 import { getRecentActivity } from "@/lib/activityLogStore";
+import { listNotificationLogs } from "@/lib/notificationLogStore";
 import { LogsClient } from "./logs-client";
 
 export const metadata = {
@@ -22,10 +23,11 @@ export default async function ActivityLogsPage() {
   }
 
   const entries = await getRecentActivity(500).catch(() => []);
+  const notificationLogs = await listNotificationLogs(50).catch(() => []);
 
   return (
     <DashboardShell role={role} name={session.user.name} title="Activity Logs">
-      <LogsClient entries={entries} />
+      <LogsClient entries={entries} notificationLogs={notificationLogs} />
     </DashboardShell>
   );
 }

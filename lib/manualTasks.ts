@@ -20,6 +20,8 @@ export type ManualTask = {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  /** Soft-delete timestamp; set by delete (task hidden, restorable). */
+  deletedAt?: string | null;
 };
 
 export const MANUAL_TASKS_TAB = "ManualTasks";
@@ -35,6 +37,7 @@ export const MANUAL_TASK_HEADERS = [
   "CreatedBy",
   "CreatedAt",
   "UpdatedAt",
+  "DeletedAt",
 ] as const;
 
 export function normalizeManualTaskStatus(value: unknown): ManualTaskStatus {
@@ -63,6 +66,7 @@ export function parseManualTaskRow(row: string[]): ManualTask | null {
     createdBy: String(row[8] || "").trim(),
     createdAt: String(row[9] || "").trim(),
     updatedAt: String(row[10] || "").trim(),
+    deletedAt: String(row[11] || "").trim() || null,
   };
 }
 
@@ -79,6 +83,7 @@ export function serializeManualTask(task: ManualTask): string[] {
     task.createdBy,
     task.createdAt,
     task.updatedAt,
+    task.deletedAt || "",
   ];
 }
 

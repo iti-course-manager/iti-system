@@ -6,6 +6,7 @@ import {
   filterActivityEntries,
   isActivityAction,
   parseActivityRows,
+  sanitizeActivityMetadata,
   serializeActivityEntry,
   type ActivityEntry,
 } from "@/lib/activityLog";
@@ -127,5 +128,50 @@ describe("filterActivityEntries", () => {
     expect(
       filterActivityEntries(entries, { action: "login", query: "sara", from: "2026-12-20" }),
     ).toHaveLength(1);
+  });
+});
+
+describe("structured audit metadata", () => {
+  it("drops sensitive keys and non-scalars", () => {
+    expect(
+      sanitizeActivityMetadata({
+        course: "Python",
+        phone: "01001234567",
+        password: "x",
+        nested: { a: 1 },
+        count: 3,
+        ok: true,
+      }),
+    ).toEqual({ course: "Python", count: 3, ok: true });
+  });
+
+  it("round-trips object link + metadata through serialization", () => {
+    const entry: ActivityEntry = {
+      at: "2026-12-27T00:00:00.000Z",
+      actor: "admin@iti.local",
+      action: "appeal-decided",
+      round: "",
+      detail: "Appeal approved: retake granted",
+      objectType: "exam_appeal",
+      objectId: "appeal-1",
+      metadata: { outcome: "retake", attemptId: "att-1" },
+    };
+    const row = serializeActivityEntry(entry);
+    expect(row).toHaveLength(6);
+    const parsed = parseActivityRows([ACTIVITY_HEADERS, row]);
+    expect(parsed[0]).toMatchObject({
+      objectType: "exam_appeal",
+      objectId: "appeal-1",
+      metadata: { outcome: "retake", attemptId: "att-1" },
+    });
+  });
+
+  it("parses legacy 5-column rows without metadata", () => {
+    const parsed = parseActivityRows([
+      ACTIVITY_HEADERS,
+      ["2026-12-27T00:00:00.000Z", "a@b.com", "login", "", "ok"],
+    ]);
+    expect(parsed[0]?.objectType).toBeUndefined();
+    expect(parsed[0]?.metadata).toBeUndefined();
   });
 });

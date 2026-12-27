@@ -192,7 +192,7 @@ export async function exportDbBackupAction(): Promise<{
     "users","applicants","enrollments","interview_assignments","round_settings",
     "finalized_rounds","activity_log","quiz_definitions","quiz_sections","quiz_questions",
     "quiz_variants","course_quizzes","exam_attempts","certificates","course_configs",
-    "manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads","sync_metadata"
+    "manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads","sync_metadata","notification_logs","exam_appeals","sync_tab_state","exam_runtimes"
   ];
   const data: Record<string, unknown[]> = {};
   try {

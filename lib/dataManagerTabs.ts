@@ -23,6 +23,7 @@ export const SETTINGS_TABS = [
   "QuizVariants",
   "CourseQuizzes",
   "ExamAttempts",
+  "ExamAppeals",
   "Certificates",
   "InterviewSlots",
 ] as const;

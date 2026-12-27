@@ -5,6 +5,8 @@ import {
   instructorCanAccessCourse,
   isSafeHttpUrl,
   matchesMagicBytes,
+  normalizeModules,
+  normalizeOutcomes,
   roundMatchesCourse,
   sanitizeUploadDisplayName,
 } from "@/lib/courseProfile";
@@ -20,6 +22,8 @@ describe("courseProfile", () => {
       expect(p.description).toBe("");
       expect(p.syllabus).toBe("");
       expect(p.notes).toBe("");
+      expect(p.outcomes).toEqual([]);
+      expect(p.modules).toEqual([]);
       expect(p.resources).toEqual([]);
     });
 
@@ -103,5 +107,32 @@ describe("courseProfile", () => {
       expect(formatFileSize(2048)).toBe("2.0 KB");
       expect(formatFileSize(1.5 * 1024 * 1024)).toBe("1.5 MB");
     });
+  });
+});
+
+describe("curriculum normalization", () => {
+  it("normalizes outcomes (trim/dedupe/cap)", () => {
+    expect(normalizeOutcomes(["  Builds APIs ", "builds apis", "", "  ", "Tests apps"])).toEqual([
+      "Builds APIs",
+      "Tests apps",
+    ]);
+    expect(normalizeOutcomes(undefined)).toEqual([]);
+    expect(normalizeOutcomes("nope")).toEqual([]);
+  });
+
+  it("normalizes modules (ids, order, sort)", () => {
+    expect(
+      normalizeModules([
+        { title: "Second", order: 2 },
+        { id: "m-1", title: " First ", order: 1 },
+        { title: "" },
+        { id: "m-1", title: "Dupe id module" },
+      ]),
+    ).toEqual([
+      { id: "m-1", title: "First", order: 1 },
+      { id: "mod-1", title: "Second", order: 2 },
+      { id: "mod-4", title: "Dupe id module", order: 3 },
+    ]);
+    expect(normalizeModules(null)).toEqual([]);
   });
 });

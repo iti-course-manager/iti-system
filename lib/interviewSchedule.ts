@@ -16,7 +16,8 @@ export type InterviewSlot = {
   endDateTime: string;
   capacity: number;
   bookedCount: number;
-  status: "open" | "full" | "closed";
+  /** "archived" = soft-deleted (hidden from active lists, restorable). */
+  status: "open" | "full" | "closed" | "archived";
 };
 
 export type ScheduleCapacityCheck =

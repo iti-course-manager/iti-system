@@ -24,7 +24,23 @@ const KIND_LABEL: Record<SyncKind, string> = {
   migrate: "Sheets → DB Migration",
 };
 
-export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string }) {
+type SyncTabStateRow = {
+  tab: string;
+  direction: string;
+  migrated: number;
+  status: string;
+  error?: string;
+  finishedAt: string;
+  lastSuccessAt?: string;
+};
+
+export function DbSyncPanel({
+  dbPath = "./data/iti.db.json",
+  syncState = [],
+}: {
+  dbPath?: string;
+  syncState?: SyncTabStateRow[];
+}) {
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [runningKind, setRunningKind] = useState<SyncKind | null>(null);
   const [resultKind, setResultKind] = useState<{ kind: SyncKind; status: Exclude<ButtonStatus, "idle" | "loading"> } | null>(null);
@@ -188,6 +204,44 @@ export function DbSyncPanel({ dbPath = "./data/iti.db.json" }: { dbPath?: string
             {status.message}
           </div>
         )}
+
+        <div className="mt-6">
+          <h2 className="text-sm font-bold text-[var(--text)]">Last sync per tab</h2>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
+            Recorded on every push/pull run. Refresh the page after a run to see updates.
+          </p>
+          {syncState.length === 0 ? (
+            <p className="mt-3 text-sm text-[var(--muted)]">No sync runs recorded yet — run a push or pull above.</p>
+          ) : (
+            <div className="mt-3 overflow-x-auto rounded-xl border border-white/[0.06]">
+              <table className="min-w-full text-left">
+                <thead>
+                  <tr className="border-b border-white/[0.05] text-[11px] uppercase tracking-wider text-[var(--muted)]">
+                    <th className="px-3 py-2">Direction</th>
+                    <th className="px-3 py-2">Tab</th>
+                    <th className="px-3 py-2">Rows</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Finished</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {syncState.map((s) => (
+                    <tr key={`${s.direction}:${s.tab}`} className="border-b border-white/[0.04]">
+                      <td className="px-3 py-2 text-[13px] uppercase text-zinc-300">{s.direction}</td>
+                      <td className="px-3 py-2 text-[13px] text-zinc-300">{s.tab}</td>
+                      <td className="px-3 py-2 text-[13px] text-zinc-400">{s.migrated}</td>
+                      <td className="px-3 py-2 text-[13px]" title={s.error || undefined}>
+                        <span className={s.status === "ok" ? "text-emerald-300" : "text-rose-300"}>{s.status}</span>
+                        {s.error ? <span className="mt-0.5 block max-w-[280px] truncate text-[11px] text-zinc-500">{s.error}</span> : null}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-[13px] text-zinc-400">{s.finishedAt || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

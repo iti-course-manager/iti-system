@@ -7,6 +7,9 @@ import { getRequiredSession } from "@/lib/session";
 import {
   COURSE_PROFILE_LIMITS,
   isSafeHttpUrl,
+  normalizeModules,
+  normalizeOutcomes,
+  type CourseModule,
   type CourseProfile,
 } from "@/lib/courseProfile";
 import {
@@ -15,7 +18,9 @@ import {
   saveCourseProfile,
 } from "@/lib/courseProfileStore";
 import {
+  archiveCourseConfig,
   getCourseConfig,
+  restoreCourseConfig,
   upsertCourseConfig,
 } from "@/lib/courseConfigStore";
 
@@ -31,6 +36,8 @@ export async function saveCourseProfileAction(input: {
   description?: string;
   syllabus?: string;
   notes?: string;
+  outcomes?: string[];
+  modules?: CourseModule[];
 }): Promise<{ success: true; profile: CourseProfile } | { success: false; error: string }> {
   const session = await getRequiredSession();
   if (!isAdminRole(session.user.role)) {
@@ -50,6 +57,8 @@ export async function saveCourseProfileAction(input: {
       description: input.description,
       syllabus: input.syllabus,
       notes: input.notes,
+      outcomes: input.outcomes !== undefined ? normalizeOutcomes(input.outcomes) : undefined,
+      modules: input.modules !== undefined ? normalizeModules(input.modules) : undefined,
       updatedBy: session.user.email || session.user.name || "admin",
     });
 
@@ -223,5 +232,45 @@ export async function setCourseAssessmentModeAction(input: {
       success: false,
       error: err instanceof Error ? err.message : "Failed to update assessment mode.",
     };
+  }
+}
+
+/** Soft-delete (archive) a course config; profile/data are kept for restore. */
+export async function archiveCourseConfigAction(input: { course: string }): Promise<{ success: true } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!isAdminRole(session.user.role)) {
+    return { success: false, error: "Only admins and system admins can archive courses." };
+  }
+  const course = String(input.course || "").trim();
+  if (!course) return { success: false, error: "Course name is required." };
+  try {
+    const ok = await archiveCourseConfig(course);
+    if (!ok) return { success: false, error: "Course not found." };
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Archived course config: ${course}`, objectType: "course_config", objectId: course }); } catch {}
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to archive course." };
+  }
+}
+
+/** Restore a soft-deleted course config. */
+export async function restoreCourseConfigAction(input: { course: string }): Promise<{ success: true } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!isAdminRole(session.user.role)) {
+    return { success: false, error: "Only admins and system admins can restore courses." };
+  }
+  const course = String(input.course || "").trim();
+  if (!course) return { success: false, error: "Course name is required." };
+  try {
+    const ok = await restoreCourseConfig(course);
+    if (!ok) return { success: false, error: "Course not found." };
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Restored course config: ${course}`, objectType: "course_config", objectId: course }); } catch {}
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to restore course." };
   }
 }

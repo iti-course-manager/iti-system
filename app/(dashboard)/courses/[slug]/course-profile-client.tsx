@@ -88,6 +88,15 @@ export function CourseProfileClient({
   const [description, setDescription] = useState(profile.description);
   const [syllabus, setSyllabus] = useState(profile.syllabus);
   const [notes, setNotes] = useState(profile.notes);
+  const [outcomesText, setOutcomesText] = useState((profile.outcomes ?? []).join("\n"));
+  const [modules, setModules] = useState<{ id: string; title: string }[]>(
+    (profile.modules ?? []).map((m) => ({ id: m.id, title: m.title })),
+  );
+
+  const syncCurriculumFields = (p: CourseProfile) => {
+    setOutcomesText((p.outcomes ?? []).join("\n"));
+    setModules((p.modules ?? []).map((m) => ({ id: m.id, title: m.title })));
+  };
 
   const [prevInitial, setPrevInitial] = useState(initialProfile);
   if (prevInitial !== initialProfile) {
@@ -100,6 +109,7 @@ export function CourseProfileClient({
       setDescription(initialProfile.description);
       setSyllabus(initialProfile.syllabus);
       setNotes(initialProfile.notes);
+      syncCurriculumFields(initialProfile);
     }
   }
 
@@ -110,6 +120,7 @@ export function CourseProfileClient({
     setDescription(profile.description);
     setSyllabus(profile.syllabus);
     setNotes(profile.notes);
+    syncCurriculumFields(profile);
     setEditing(false);
   };
 
@@ -244,6 +255,10 @@ export function CourseProfileClient({
           description,
           syllabus,
           notes,
+          outcomes: outcomesText.split("\n").map((s) => s.trim()).filter(Boolean),
+          modules: modules
+            .map((m, i) => ({ id: m.id || `mod-${i + 1}`, title: m.title.trim(), order: i + 1 }))
+            .filter((m) => m.title),
         });
         if (!res.success) {
           setMsg({ text: res.error, type: "error" });
@@ -489,6 +504,60 @@ export function CourseProfileClient({
             />
           </div>
           <div>
+            <label htmlFor="course-outcomes" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+              Learning Outcomes (one per line)
+            </label>
+            <textarea
+              id="course-outcomes"
+              rows={3}
+              value={outcomesText}
+              onChange={(e) => setOutcomesText(e.target.value)}
+              placeholder={"e.g. Build REST APIs\nWrite SQL queries\nDeploy a web app"}
+              className="field-dark"
+            />
+          </div>
+          <div>
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+              Modules (in order)
+            </span>
+            <div className="space-y-2">
+              {modules.map((m, i) => (
+                <div key={m.id} className="flex items-center gap-2">
+                  <span className="w-6 text-center font-mono text-xs text-[var(--muted)]">{i + 1}.</span>
+                  <input
+                    aria-label={`Module ${i + 1} title`}
+                    value={m.title}
+                    onChange={(e) =>
+                      setModules((prev) => prev.map((x, xi) => (xi === i ? { ...x, title: e.target.value } : x)))
+                    }
+                    placeholder="Module title"
+                    className="field-dark flex-1"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove module ${i + 1}`}
+                    className="btn-ghost h-9 px-2 text-xs"
+                    onClick={() => setModules((prev) => prev.filter((_, xi) => xi !== i))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn-ghost h-9 px-3 text-xs"
+                onClick={() =>
+                  setModules((prev) => [
+                    ...prev,
+                    { id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `mod-${prev.length + 1}`, title: "" },
+                  ])
+                }
+              >
+                <Plus className="h-3.5 w-3.5" /> Add module
+              </button>
+            </div>
+          </div>
+          <div>
             <label htmlFor="course-notes" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
               Internal Guidelines &amp; Notes
             </label>
@@ -626,6 +695,23 @@ export function CourseProfileClient({
               <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
                 {profile.syllabus || "No syllabus added yet."}
               </p>
+              {(profile.modules?.length ?? 0) > 0 && (
+                <ol className="list-decimal space-y-1 pl-5 text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                  {(profile.modules ?? []).map((m) => (
+                    <li key={m.id}>{m.title}</li>
+                  ))}
+                </ol>
+              )}
+              {(profile.outcomes?.length ?? 0) > 0 && (
+                <div className="pt-1">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text)]">Learning outcomes</h3>
+                  <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                    {(profile.outcomes ?? []).map((o) => (
+                      <li key={o}>{o}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
             {(canEdit || profile.notes) && (
               <div className="glass-panel p-5 space-y-2">

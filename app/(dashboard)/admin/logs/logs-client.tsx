@@ -26,6 +26,8 @@ const ACTION_BADGE: Record<ActivityAction, string> = {
   "member-transfer": "border-cyan-500/30 bg-cyan-500/10 text-cyan-300",
   "avatar-change": "border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300",
   "chat-group-archive": "border-zinc-500/30 bg-zinc-500/10 text-zinc-300",
+  "appeal-filed": "border-amber-500/30 bg-amber-500/10 text-amber-300",
+  "appeal-decided": "border-violet-500/30 bg-violet-500/10 text-violet-300",
   "system-change": "border-blue-500/30 bg-blue-500/10 text-blue-300",
 };
 
@@ -38,7 +40,23 @@ function formatAt(raw: string): string {
   return `${utc.slice(0, 10)} ${utc.slice(11, 16)} UTC`;
 }
 
-export function LogsClient({ entries }: { entries: ActivityEntry[] }) {
+type NotificationLogRow = {
+  id: string;
+  channel: string;
+  kind: string;
+  recipientMasked: string;
+  status: string;
+  error?: string;
+  at: string;
+};
+
+export function LogsClient({
+  entries,
+  notificationLogs = [],
+}: {
+  entries: ActivityEntry[];
+  notificationLogs?: NotificationLogRow[];
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [action, setAction] = useState("all");
@@ -183,6 +201,12 @@ export function LogsClient({ entries }: { entries: ActivityEntry[] }) {
                   <td className="whitespace-nowrap px-4 py-3 text-[13px] text-zinc-400">{entry.round || "—"}</td>
                   <td className="px-4 py-3 text-[13px] text-zinc-400" title={entry.detail}>
                     {entry.detail || describeActivity(entry)}
+                    {entry.objectType && (
+                      <span className="mt-0.5 block font-mono text-[11px] text-zinc-500">
+                        {entry.objectType}
+                        {entry.objectId ? ` · ${entry.objectId}` : ""}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -203,6 +227,56 @@ export function LogsClient({ entries }: { entries: ActivityEntry[] }) {
             <button type="button" onClick={() => setLimit((l) => l + 100)} className="btn-ghost h-9 px-4 text-xs">
               Show more ({filtered.length - visible.length} remaining)
             </button>
+          </div>
+        )}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[var(--panel)]">
+        <div className="border-b border-white/[0.05] px-4 py-3">
+          <h2 className="text-sm font-bold text-[var(--text)]">Notification delivery log</h2>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
+            Latest dispatch attempts (recipients masked). {notificationLogs.length} shown.
+          </p>
+        </div>
+        {notificationLogs.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-[var(--muted)]">No notification deliveries recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left">
+              <thead>
+                <tr className="border-b border-white/[0.05] text-[11px] uppercase tracking-wider text-[var(--muted)]">
+                  <th className="px-4 py-3">When</th>
+                  <th className="px-4 py-3">Channel</th>
+                  <th className="px-4 py-3">Kind</th>
+                  <th className="px-4 py-3">Recipient</th>
+                  <th className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {notificationLogs.map((n) => (
+                  <tr key={n.id} className="border-b border-white/[0.04]">
+                    <td className="whitespace-nowrap px-4 py-3 text-[13px] text-zinc-400">{formatAt(n.at)}</td>
+                    <td className="px-4 py-3 text-[13px] text-zinc-300">{n.channel}</td>
+                    <td className="px-4 py-3 text-[13px] text-zinc-300">{n.kind}</td>
+                    <td className="px-4 py-3 font-mono text-[13px] text-zinc-400">{n.recipientMasked}</td>
+                    <td className="px-4 py-3 text-[13px]">
+                      <span
+                        className={
+                          n.status === "sent"
+                            ? "text-emerald-300"
+                            : n.status === "dry_run"
+                              ? "text-amber-300"
+                              : "text-rose-300"
+                        }
+                        title={n.error || undefined}
+                      >
+                        {n.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

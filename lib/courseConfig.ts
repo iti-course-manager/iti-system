@@ -20,6 +20,8 @@ export type CourseConfig = {
   active: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Soft-delete timestamp (sheet column H, optional for back-compat). */
+  deletedAt?: string | null;
 };
 
 export const DEFAULT_COURSE_CONFIG: CourseConfig = {
@@ -68,9 +70,13 @@ export function validateCourseConfig(input: unknown): CourseConfigValidation {
   const active = asBoolean(raw.active, true);
   const createdAt = String(raw.createdAt ?? "").trim();
   const updatedAt = String(raw.updatedAt ?? "").trim();
+  const deletedAt = String(raw.deletedAt ?? "").trim() || undefined;
   return {
     valid: true,
-    config: { course, displayName, interviewRequired, assessmentMode, active, createdAt, updatedAt },
+    config: {
+      course, displayName, interviewRequired, assessmentMode, active, createdAt, updatedAt,
+      ...(deletedAt ? { deletedAt } : {}),
+    },
   };
 }
 
@@ -78,9 +84,11 @@ export function validateCourseConfig(input: unknown): CourseConfigValidation {
 export function parseCourseConfigRow(row: string[]): CourseConfig | null {
   const course = String(row[0] || "").trim();
   if (!course) return null;
-  // Backward compat: old rows had no AssessmentMode column (A:F). New rows use A:G.
+  // Backward compat: old rows had no AssessmentMode column (A:F). New rows use A:G;
+  // soft-delete column H (DeletedAt) is optional.
   const hasAssessmentMode = row.length >= 7;
   const assessmentMode = normalizeAssessmentMode(hasAssessmentMode ? row[3] : undefined);
+  const deletedAt = String(row[7] || "").trim() || undefined;
   return {
     course,
     displayName: String(row[1] || course).trim(),
@@ -89,6 +97,7 @@ export function parseCourseConfigRow(row: string[]): CourseConfig | null {
     active: asBoolean(hasAssessmentMode ? row[4] : row[3], true),
     createdAt: String(hasAssessmentMode ? row[5] : row[4] || "").trim(),
     updatedAt: String(hasAssessmentMode ? row[6] : row[5] || "").trim(),
+    ...(deletedAt ? { deletedAt } : {}),
   };
 }
 

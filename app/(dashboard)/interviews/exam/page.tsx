@@ -6,6 +6,9 @@ import { getQuizDefinitions } from "@/lib/quizBankStore";
 import { getAllCourseConfigs } from "@/lib/courseConfigStore";
 import type { QuizDefinition } from "@/lib/quizBank";
 import { ExamStartForm } from "./exam-start-form";
+import { AppealsPanel } from "./appeals-panel";
+import { getExamAttempts } from "@/lib/examAttemptStore";
+import { getExamAppeals } from "@/lib/examAppealStore";
 
 export default async function ExamPage() {
   const session = await getRequiredSession();
@@ -14,9 +17,11 @@ export default async function ExamPage() {
     redirect(homePathForRole(role));
   }
 
-  const [quizzes, courseConfigs] = await Promise.all([
+  const [quizzes, courseConfigs, examAttempts, examAppeals] = await Promise.all([
     getQuizDefinitions(),
     getAllCourseConfigs(),
+    getExamAttempts().catch(() => []),
+    getExamAppeals().catch(() => []),
   ]);
   const courses = courseConfigs
     .filter((c) => c.active && c.course)
@@ -46,6 +51,25 @@ export default async function ExamPage() {
           </div>
         </div>
         <ExamStartForm quizzes={quizzes as QuizDefinition[]} courses={courses} />
+        <AppealsPanel
+          attempts={examAttempts
+            .slice()
+            .sort((a, b) => (b.submittedAt || "").localeCompare(a.submittedAt || ""))
+            .slice(0, 50)
+            .map((a) => ({
+              attemptId: a.attemptId,
+              course: a.course,
+              applicantName: a.applicantName,
+              score: a.score,
+              maxScore: a.maxScore,
+              passMark: a.passMark,
+              passed: a.passed,
+              status: a.status,
+              submittedAt: a.submittedAt,
+            }))}
+          appeals={examAppeals.slice(0, 50)}
+          canDecide={role === "admin" || role === "system_admin"}
+        />
       </div>
     </DashboardShell>
   );

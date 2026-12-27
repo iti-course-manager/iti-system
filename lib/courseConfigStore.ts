@@ -40,7 +40,7 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
     range: `'${COURSES_TAB}'!A1`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt"]],
+      values: [["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt", "DeletedAt"]],
     },
   });
   invalidateTabsCache();
@@ -60,7 +60,7 @@ export async function fetchAllCourseConfigs(): Promise<Map<string, CourseConfig>
   try {
     response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: `'${COURSES_TAB}'!A:G`,
+      range: `'${COURSES_TAB}'!A:H`,
     });
   } catch (error: unknown) {
     const err = error as { code?: number; message?: string };
@@ -80,13 +80,15 @@ export async function fetchAllCourseConfigs(): Promise<Map<string, CourseConfig>
   return out;
 }
 
-async function getAllCourseConfigsFromDb(): Promise<Map<string, CourseConfig>> {
+async function getAllCourseConfigsFromDb(includeDeleted = false): Promise<Map<string, CourseConfig>> {
   const out = new Map<string, CourseConfig>();
   try {
     const col = await getCollection("course_configs");
     for (const doc of col.find() as Record<string, unknown>[]) {
       const course = String(doc.course || "").trim();
       if (!course) continue;
+      const deletedAt = String(doc.deletedAt || "").trim() || undefined;
+      if (deletedAt && !includeDeleted) continue;
       out.set(course, {
         course,
         displayName: String(doc.displayName || course),
@@ -95,12 +97,21 @@ async function getAllCourseConfigsFromDb(): Promise<Map<string, CourseConfig>> {
         active: doc.active !== false && String(doc.active).toLowerCase() !== "false",
         createdAt: String(doc.createdAt || ""),
         updatedAt: String(doc.updatedAt || ""),
+        ...(deletedAt ? { deletedAt } : {}),
       });
     }
   } catch (error) {
     console.error("Error getting course configs from DB:", error);
   }
   return out;
+}
+
+/** All course configs including soft-deleted (admin restore views). */
+export async function getAllCourseConfigsIncludingDeleted(): Promise<CourseConfig[]> {
+  const db = await getAllCourseConfigsFromDb(true);
+  if (db.size > 0) return Array.from(db.values());
+  const sheets = await fetchAllCourseConfigs();
+  return Array.from(sheets.values());
 }
 
 async function getAllCourseConfigsCached(): Promise<Map<string, CourseConfig>> {
@@ -112,12 +123,15 @@ async function getAllCourseConfigsCached(): Promise<Map<string, CourseConfig>> {
     return fromDb;
   }
   try {
-    const data = await fetchAllCourseConfigs();
+    const fetched = await fetchAllCourseConfigs();
+    const data = new Map<string, CourseConfig>(
+      Array.from(fetched.entries()).filter(([, cfg]) => !cfg.deletedAt),
+    );
     cacheBox = { data, ts: Date.now() };
-    if (data.size > 0) {
+    if (fetched.size > 0) {
       void (async () => {
         try {
-          for (const cfg of data.values()) {
+          for (const cfg of fetched.values()) {
             await upsertCourseConfigInDb(cfg as unknown as Record<string, unknown>, false);
           }
           await saveDb();
@@ -153,12 +167,18 @@ export async function upsertCourseConfig(data: {
   interviewRequired: boolean;
   assessmentMode?: CourseConfig["assessmentMode"];
   active: boolean;
+  deletedAt?: string | null;
   updatedBy: string;
 }): Promise<void> {
   const now = new Date().toISOString();
-  const existing = await getCourseConfig(data.course).catch(() => null);
+  const existing =
+    (await getAllCourseConfigsIncludingDeleted().catch(() => [] as CourseConfig[])).find(
+      (c) => c.course === data.course,
+    ) ?? null;
   const createdAt = existing?.createdAt || now;
   const assessmentMode = normalizeAssessmentMode(data.assessmentMode ?? existing?.assessmentMode);
+  const deletedAt =
+    data.deletedAt !== undefined ? data.deletedAt : existing?.deletedAt ?? null;
 
   await upsertCourseConfigInDb({
     course: data.course,
@@ -168,6 +188,7 @@ export async function upsertCourseConfig(data: {
     active: data.active,
     createdAt,
     updatedAt: now,
+    deletedAt,
   });
   invalidateCourseConfigCache();
 
@@ -201,20 +222,54 @@ export async function upsertCourseConfig(data: {
       const sheetRow = dataRowIdx + 2;
       await sheets.spreadsheets.values.update({
         spreadsheetId,
-        range: `'${COURSES_TAB}'!A${sheetRow}:G${sheetRow}`,
+        range: `'${COURSES_TAB}'!A${sheetRow}:H${sheetRow}`,
         valueInputOption: "RAW",
         requestBody: {
-          values: [[data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now]],
+          values: [[data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now, deletedAt || ""]],
         },
       });
     } else {
       await addSheetRow(
         COURSES_TAB,
-        [data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now],
+        [data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now, deletedAt || ""],
         spreadsheetId,
       );
     }
   } catch (error) {
     console.error("Failed to back up course config to Sheets (saved in DB):", error);
   }
+}
+
+/** Soft-delete a course config (hidden from active lists, restorable). */
+export async function archiveCourseConfig(course: string): Promise<boolean> {
+  const all = await getAllCourseConfigsIncludingDeleted();
+  const existing = all.find((c) => c.course === course);
+  if (!existing) return false;
+  await upsertCourseConfig({
+    course: existing.course,
+    displayName: existing.displayName,
+    interviewRequired: existing.interviewRequired,
+    assessmentMode: existing.assessmentMode,
+    active: false,
+    deletedAt: new Date().toISOString(),
+    updatedBy: "",
+  });
+  return true;
+}
+
+/** Restore a soft-deleted course config. */
+export async function restoreCourseConfig(course: string): Promise<boolean> {
+  const all = await getAllCourseConfigsIncludingDeleted();
+  const existing = all.find((c) => c.course === course);
+  if (!existing) return false;
+  await upsertCourseConfig({
+    course: existing.course,
+    displayName: existing.displayName,
+    interviewRequired: existing.interviewRequired,
+    assessmentMode: existing.assessmentMode,
+    active: true,
+    deletedAt: null,
+    updatedBy: "",
+  });
+  return true;
 }

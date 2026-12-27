@@ -30,7 +30,7 @@ export function RoundScheduler({ slots }: { slots: InterviewSlot[] }) {
   const [startDateTime, setStartDateTime] = useState("");
   const [endDateTime, setEndDateTime] = useState("");
   const [capacity, setCapacity] = useState("30");
-  const [status, setStatus] = useState<InterviewSlot["status"]>("open");
+  const [status, setStatus] = useState<Exclude<InterviewSlot["status"], "archived">>("open");
   const [isCreating, setIsCreating] = useState(false);
 
   const handleCreate = async (e: React.FormEvent) => {

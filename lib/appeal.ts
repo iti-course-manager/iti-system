@@ -119,3 +119,140 @@ export function evaluateAppeal(
   if (evidence.hasEvidence && !evidence.verified) return "schedule_review";
   return "deny";
 }
+
+/* ── Persisted exam-appeal workflow (staff-decided, on the spot) ────────── */
+
+/** Reviewer-chosen outcome when a pending appeal is decided. */
+export type AppealOutcome = "reject" | "void" | "retake" | "grade_override";
+
+export const APPEAL_OUTCOMES: AppealOutcome[] = ["reject", "void", "retake", "grade_override"];
+
+/** A filed exam appeal against one attempt. No applicant PII beyond the attempt link. */
+export type ExamAppeal = {
+  id: string;
+  attemptId: string;
+  course: string;
+  reason: string;
+  note?: string;
+  status: AppealStatus;
+  outcome?: AppealOutcome;
+  overrideScore?: number;
+  filedBy: string;
+  filedAt: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  decisionNote?: string;
+};
+
+export const EXAM_APPEALS_TAB = "ExamAppeals";
+export const EXAM_APPEAL_HEADERS = [
+  "AppealId", "AttemptId", "Course", "Reason", "Note", "Status", "Outcome",
+  "OverrideScore", "FiledBy", "FiledAt", "DecidedBy", "DecidedAt", "DecisionNote",
+] as const;
+
+export function parseExamAppealRow(row: string[]): ExamAppeal | null {
+  const id = String(row[0] || "").trim();
+  const attemptId = String(row[1] || "").trim();
+  if (!id || !attemptId) return null;
+  const statusRaw = String(row[5] || "pending").trim().toLowerCase();
+  const status: AppealStatus = statusRaw === "approved" || statusRaw === "rejected" ? statusRaw : "pending";
+  const outcomeRaw = String(row[6] || "").trim().toLowerCase();
+  const overrideRaw = Number(row[7]);
+  return {
+    id,
+    attemptId,
+    course: String(row[2] || "").trim(),
+    reason: String(row[3] || "").trim(),
+    note: String(row[4] || "").trim() || undefined,
+    status,
+    outcome: (APPEAL_OUTCOMES as string[]).includes(outcomeRaw) ? (outcomeRaw as AppealOutcome) : undefined,
+    overrideScore: Number.isFinite(overrideRaw) && String(row[7] ?? "").trim() !== "" ? overrideRaw : undefined,
+    filedBy: String(row[8] || "").trim(),
+    filedAt: String(row[9] || "").trim(),
+    decidedBy: String(row[10] || "").trim() || undefined,
+    decidedAt: String(row[11] || "").trim() || undefined,
+    decisionNote: String(row[12] || "").trim() || undefined,
+  };
+}
+
+export function serializeExamAppeal(appeal: ExamAppeal): (string | number)[] {
+  return [
+    appeal.id, appeal.attemptId, appeal.course, appeal.reason, appeal.note || "",
+    appeal.status, appeal.outcome || "", appeal.overrideScore ?? "",
+    appeal.filedBy, appeal.filedAt, appeal.decidedBy || "", appeal.decidedAt || "", appeal.decisionNote || "",
+  ];
+}
+
+export type AppealOutcomeCheck =
+  | { valid: true; outcome: AppealOutcome; overrideScore?: number }
+  | { valid: false; error: string };
+
+/** Validate a reviewer-chosen outcome against the attempt bounds. */
+export function validateAppealOutcome(input: {
+  outcome: unknown;
+  overrideScore?: unknown;
+  attempt: { maxScore: number };
+}): AppealOutcomeCheck {
+  const outcome = String(input.outcome ?? "").trim().toLowerCase() as AppealOutcome;
+  if (!APPEAL_OUTCOMES.includes(outcome)) {
+    return { valid: false, error: "Choose an outcome: reject, void, retake, or grade override." };
+  }
+  if (outcome === "grade_override") {
+    const score = Number(input.overrideScore);
+    if (!Number.isFinite(score)) return { valid: false, error: "Grade override needs a numeric score." };
+    const max = Number(input.attempt.maxScore) || 0;
+    if (score < 0 || (max > 0 && score > max)) {
+      return { valid: false, error: `Override score must be between 0 and ${max}.` };
+    }
+    return { valid: true, outcome, overrideScore: score };
+  }
+  return { valid: true, outcome };
+}
+
+export type AppealAttemptLike = {
+  status: "in_progress" | "submitted" | "graded" | "expired" | "void";
+  score: number;
+  maxScore: number;
+  passMark: number;
+  passed: boolean;
+  gradedBy: string;
+  gradedAt: string;
+  notes: string;
+};
+
+/**
+ * Compute the attempt patch for a decided appeal (pure).
+ * - reject: no attempt change
+ * - void: status void, not passed
+ * - retake: attempt kept, decision recorded in notes (new attempt can be launched)
+ * - grade_override: score replaced, passed recomputed vs passMark, re-graded
+ */
+export function appealAttemptPatch(
+  attempt: AppealAttemptLike,
+  outcome: AppealOutcome,
+  overrideScore: number | undefined,
+  actor: string,
+  nowIso: string,
+): Partial<AppealAttemptLike> {
+  const stamp = `[appeal ${outcome} by ${actor} at ${nowIso}]`;
+  const notes = [attempt.notes, stamp].filter(Boolean).join(" ").trim();
+  switch (outcome) {
+    case "reject":
+      return {};
+    case "void":
+      return { status: "void", passed: false, gradedBy: actor, gradedAt: nowIso, notes };
+    case "retake":
+      return { notes };
+    case "grade_override": {
+      const score = Number(overrideScore) || 0;
+      return {
+        status: "graded",
+        score,
+        passed: score >= (Number(attempt.passMark) || 0),
+        gradedBy: actor,
+        gradedAt: nowIso,
+        notes,
+      };
+    }
+  }
+}

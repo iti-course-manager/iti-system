@@ -3,7 +3,7 @@
  * Client components must import pure helpers from lib/interviewSchedule.ts.
  */
 
-import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow } from "@/lib/googleSheets";
+import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow } from "@/lib/googleSheets";
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import type { InterviewSlot } from "@/lib/interviewSchedule";
@@ -160,13 +160,18 @@ async function fetchSlotsWithRows(): Promise<SlotRowRef[]> {
 export const getInterviewSlots = cache(async (): Promise<StoredInterviewSlot[]> => {
   if (slotsCache && Date.now() - slotsCache.ts < slotsCacheTtlMs) return slotsCache.data;
   try {
-    const data = await fetchSlots();
+    const data = (await fetchSlots()).filter((s) => s.status !== "archived");
     slotsCache = { data, ts: Date.now() };
     return data;
   } catch {
     return [];
   }
 });
+
+/** All slots including archived (admin restore views). */
+export async function getAllInterviewSlotsIncludingArchived(): Promise<StoredInterviewSlot[]> {
+  return fetchSlots();
+}
 
 export async function upsertInterviewSlot(input: {
   slot: Omit<InterviewSlot, "id"> & { id?: string };
@@ -220,8 +225,20 @@ export async function deleteInterviewSlot(slotId: string): Promise<{ success: bo
     const target = existing.find((s) => s.id === slotId);
     if (!target) return { success: false, error: "Slot not found" };
 
-    // deleteDimension is 0-based: sheet row N -> startIndex N - 1.
-    await deleteSheetRow(target.sheetId, target.rowNumber - 1, spreadsheetId);
+    // Soft-delete: archive in place (row kept, restorable via restoreInterviewSlot).
+    const row: (string | number | boolean)[] = [
+      target.id,
+      target.course,
+      target.roundName,
+      target.startDateTime,
+      target.endDateTime,
+      target.capacity,
+      target.bookedCount,
+      "archived",
+      target.createdBy ?? "",
+      target.createdAt ?? "",
+    ];
+    await updateSheetRow(INTERVIEW_SLOTS_TAB, target.rowNumber, row, spreadsheetId);
 
     invalidateInterviewSlotsCache();
     invalidateTabsCache();
@@ -229,6 +246,36 @@ export async function deleteInterviewSlot(slotId: string): Promise<{ success: bo
   } catch (error: unknown) {
     console.error("Failed to delete interview slot:", error);
     return { success: false, error: "Failed to delete interview slot" };
+  }
+}
+
+/** Restore an archived slot to open/full. */
+export async function restoreInterviewSlot(slotId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const spreadsheetId = getSettingsSpreadsheetId();
+    const existing = await fetchSlotsWithRows();
+    const target = existing.find((s) => s.id === slotId);
+    if (!target) return { success: false, error: "Slot not found" };
+    if (target.status !== "archived") return { success: true };
+    const row: (string | number | boolean)[] = [
+      target.id,
+      target.course,
+      target.roundName,
+      target.startDateTime,
+      target.endDateTime,
+      target.capacity,
+      target.bookedCount,
+      target.bookedCount >= target.capacity && target.capacity > 0 ? "full" : "open",
+      target.createdBy ?? "",
+      target.createdAt ?? "",
+    ];
+    await updateSheetRow(INTERVIEW_SLOTS_TAB, target.rowNumber, row, spreadsheetId);
+    invalidateInterviewSlotsCache();
+    invalidateTabsCache();
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to restore interview slot:", error);
+    return { success: false, error: "Failed to restore interview slot" };
   }
 }
 

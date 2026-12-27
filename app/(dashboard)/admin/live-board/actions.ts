@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activityLogStore";
 import { getRequiredSession } from "@/lib/session";
-import { upsertManualTask, deleteManualTask } from "@/lib/manualTaskStore";
+import { upsertManualTask, deleteManualTask, restoreManualTask } from "@/lib/manualTaskStore";
 import { normalizeManualTaskStatus } from "@/lib/manualTasks";
 import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
 
@@ -58,7 +58,18 @@ export async function deleteManualTaskAction(taskId: string) {
   const result = await deleteManualTask(taskId);
   if (result.success) {
     revalidatePath("/admin/live-board");
-    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Deleted manual task: ${taskId}` }); } catch {}
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Deleted manual task: ${taskId}`, objectType: "manual_task", objectId: taskId }); } catch {}
+  }
+  return result;
+}
+
+export async function restoreManualTaskAction(taskId: string) {
+  const session = await getRequiredSession();
+  if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
+  const result = await restoreManualTask(taskId);
+  if (result.success) {
+    revalidatePath("/admin/live-board");
+    try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Restored manual task: ${taskId}`, objectType: "manual_task", objectId: taskId }); } catch {}
   }
   return result;
 }

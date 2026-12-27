@@ -6,7 +6,7 @@
 
 export const ACTIVITY_LOG_TAB = "ActivityLog";
 
-export const ACTIVITY_HEADERS = ["At", "Actor", "Action", "Round", "Detail"];
+export const ACTIVITY_HEADERS = ["At", "Actor", "Action", "Round", "Detail", "MetadataJSON"];
 
 export type ActivityAction =
   | "finalize"
@@ -26,6 +26,8 @@ export type ActivityAction =
   // Admin/staff profile + chat group actions:
   | "avatar-change"
   | "chat-group-archive"
+  | "appeal-filed"
+  | "appeal-decided"
   | "system-change";
 
 export type ActivityEntry = {
@@ -35,7 +37,41 @@ export type ActivityEntry = {
   action: ActivityAction;
   round: string;
   detail: string;
+  /** Structured object link (e.g. entity kind + id) — never PII. */
+  objectType?: string;
+  objectId?: string;
+  /** Small allowlisted payload (strings/numbers/booleans only, redacted). */
+  metadata?: Record<string, string | number | boolean>;
 };
+
+const SENSITIVE_METADATA_KEYS = new Set([
+  "phone", "mobile", "nationalid", "national_id", "password", "passwordhash",
+  "token", "resettoken", "secret", "apikey", "api_key", "authorization", "cookie",
+]);
+
+/**
+ * Sanitize caller-supplied audit metadata: allowlisted scalar values only,
+ * sensitive keys dropped, capped size/count. Never throws.
+ */
+export function sanitizeActivityMetadata(
+  input: Record<string, unknown> | undefined | null,
+): Record<string, string | number | boolean> | undefined {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  for (const [rawKey, value] of Object.entries(input)) {
+    const key = rawKey.trim().slice(0, 40);
+    if (!key || SENSITIVE_METADATA_KEYS.has(key.toLowerCase().replace(/[^a-z0-9_]/g, ""))) continue;
+    if (typeof value === "string") out[key] = value.trim().slice(0, 200);
+    else if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
+    else if (typeof value === "boolean") out[key] = value;
+    if (Object.keys(out).length >= 12) break;
+  }
+  if (Object.keys(out).length === 0) return undefined;
+  if (JSON.stringify(out).length > 2000) {
+    return { truncated: true };
+  }
+  return out;
+}
 
 const VALID_ACTIONS = new Set<string>([
   "finalize",
@@ -52,6 +88,8 @@ const VALID_ACTIONS = new Set<string>([
   "download",
   "avatar-change",
   "chat-group-archive",
+  "appeal-filed",
+  "appeal-decided",
   "system-change",
 ]);
 
@@ -75,6 +113,8 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   download: "Downloaded",
   "avatar-change": "Profile photo",
   "chat-group-archive": "Chat group archived",
+  "appeal-filed": "Exam appeal filed",
+  "appeal-decided": "Exam appeal decided",
   "system-change": "System change",
 };
 
@@ -99,7 +139,7 @@ export function filterActivityEntries(
   return entries.filter((e) => {
     if (action && action !== "all" && e.action !== action) return false;
     if (q) {
-      const hay = `${e.actor} ${e.action} ${e.round} ${e.detail}`.toLowerCase();
+      const hay = `${e.actor} ${e.action} ${e.round} ${e.detail} ${e.objectType ?? ""} ${e.objectId ?? ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     const day = e.at.slice(0, 10);
@@ -142,8 +182,35 @@ export function describeActivity(entry: ActivityEntry): string {
       return `${actor} updated a profile photo${entry.detail ? ` — ${entry.detail}` : ""}`;
     case "chat-group-archive":
       return `${actor} archived a chat group${entry.detail ? ` — ${entry.detail}` : ""}`;
+    case "appeal-filed":
+      return `${actor} filed an exam appeal${entry.detail ? ` — ${entry.detail}` : ""}`;
+    case "appeal-decided":
+      return `${actor} decided an exam appeal${entry.detail ? ` — ${entry.detail}` : ""}`;
     case "system-change":
       return `${actor} made a system change${entry.detail ? ` — ${entry.detail}` : ""}`;
+  }
+}
+
+function parseMetadataCell(cell: string): { objectType?: string; objectId?: string; metadata?: Record<string, string | number | boolean> } {
+  const raw = String(cell ?? "").trim();
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const objectType = typeof parsed.objectType === "string" ? parsed.objectType.trim().slice(0, 60) : undefined;
+    const objectId = typeof parsed.objectId === "string" ? parsed.objectId.trim().slice(0, 120) : undefined;
+    const metadata = sanitizeActivityMetadata(
+      parsed.metadata && typeof parsed.metadata === "object" && !Array.isArray(parsed.metadata)
+        ? (parsed.metadata as Record<string, unknown>)
+        : undefined,
+    );
+    return {
+      ...(objectType ? { objectType } : {}),
+      ...(objectId ? { objectId } : {}),
+      ...(metadata ? { metadata } : {}),
+    };
+  } catch {
+    return {};
   }
 }
 
@@ -158,11 +225,22 @@ export function parseActivityRows(rows: string[][]): ActivityEntry[] {
       action: String(row[2] ?? "").trim(),
       round: String(row[3] ?? "").trim(),
       detail: String(row[4] ?? "").trim(),
+      // Column F is optional (older tabs/rows have only A:E).
+      ...parseMetadataCell(String(row[5] ?? "")),
     }))
     .filter((e) => e.at && isActivityAction(e.action))
     .map((e) => ({ ...e, action: e.action as ActivityAction }));
 }
 
 export function serializeActivityEntry(entry: ActivityEntry): string[] {
-  return [entry.at, entry.actor, entry.action, entry.round, entry.detail];
+  const metadata = sanitizeActivityMetadata(entry.metadata as Record<string, unknown> | undefined);
+  const payload =
+    entry.objectType || entry.objectId || metadata
+      ? JSON.stringify({
+          ...(entry.objectType ? { objectType: String(entry.objectType).trim().slice(0, 60) } : {}),
+          ...(entry.objectId ? { objectId: String(entry.objectId).trim().slice(0, 120) } : {}),
+          ...(metadata ? { metadata } : {}),
+        })
+      : "";
+  return [entry.at, entry.actor, entry.action, entry.round, entry.detail, payload.slice(0, 2000)];
 }

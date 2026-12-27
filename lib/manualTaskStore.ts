@@ -1,11 +1,12 @@
-﻿/**
+/**
  * Server-only manual tasks IO (DB-first, Sheets backup).
  */
 
 import { cache } from "react";
 import { randomUUID } from "node:crypto";
-import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow, deleteSheetRow } from "@/lib/googleSheets";
+import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow } from "@/lib/googleSheets";
 import { getCollection, saveDb } from "@/lib/db";
+import { activeOnly, isSoftDeleted } from "@/lib/softDelete";
 async function refreshChat() { try { const { invalidateChatCache } = await import("@/lib/chatStore"); invalidateChatCache(); } catch {} }
 import {
   MANUAL_TASK_HEADERS,
@@ -41,7 +42,7 @@ export async function fetchManualTasksFromSheets(): Promise<ManualTask[]> {
   const sheets = await getAuthClient();
   let response;
   try {
-    response = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${MANUAL_TASKS_TAB}'!A:K` });
+    response = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${MANUAL_TASKS_TAB}'!A:L` });
   } catch (error: unknown) {
     const err = error as { code?: number; message?: string };
     if (err.code === 400 || (err.message && err.message.includes("Unable to parse range"))) {
@@ -63,7 +64,7 @@ async function fetchRowsWithRefs(): Promise<Array<ManualTask & { rowNumber: numb
   const sheets = await getAuthClient();
   let response;
   try {
-    response = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${MANUAL_TASKS_TAB}'!A:K` });
+    response = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${MANUAL_TASKS_TAB}'!A:L` });
   } catch { return []; }
   const rows = response.data.values || [];
   return rows.slice(1).map((row, index) => {
@@ -88,7 +89,8 @@ async function getFromDb(): Promise<ManualTask[]> {
       createdBy: String(d.createdBy || ""),
       createdAt: String(d.createdAt || ""),
       updatedAt: String(d.updatedAt || ""),
-    })).filter((t) => t.id && t.title);
+      deletedAt: String(d.deletedAt || "").trim() || null,
+    })).filter((t) => t.id && t.title && !isSoftDeleted(t));
   } catch { return []; }
 }
 
@@ -100,7 +102,8 @@ export const getManualTasks = cache(async (): Promise<ManualTask[]> => {
     return fromDb;
   }
   try {
-    const fromSheets = await fetchManualTasksFromSheets();
+    const fromSheetsRaw = await fetchManualTasksFromSheets();
+    const fromSheets = activeOnly(fromSheetsRaw);
     cacheBox = { data: fromSheets, ts: Date.now() };
     if (fromSheets.length > 0) {
       void (async () => {
@@ -182,11 +185,19 @@ export async function upsertManualTask(input: {
   }
 }
 
+/** Soft-delete: stamps deletedAt (hidden everywhere, restorable). Sheets row kept with DeletedAt. */
 export async function deleteManualTask(taskId: string): Promise<{ success: boolean; error?: string }> {
   try {
+    const now = new Date().toISOString();
     const col = await getCollection("manual_tasks");
-    const existing = col.findOne({ id: taskId } as object);
-    if (existing) { col.remove(existing); await saveDb(); }
+    const existing = col.findOne({ id: taskId } as object) as Record<string, unknown> | null;
+    let dbTask: ManualTask | null = null;
+    if (existing) {
+      existing.deletedAt = now;
+      existing.updatedAt = now;
+      await saveDb();
+      dbTask = existing as unknown as ManualTask;
+    }
     invalidate();
     void refreshChat();
 
@@ -194,8 +205,15 @@ export async function deleteManualTask(taskId: string): Promise<{ success: boole
       const spreadsheetId = getSettingsSpreadsheetId();
       const rows = await fetchRowsWithRefs();
       const target = rows.find((r) => r.id === taskId);
-      if (target) await deleteSheetRow(target.sheetId, target.rowNumber - 1, spreadsheetId);
-    } catch (e) { console.error("Failed to delete manual task from Sheets:", e); }
+      if (target) {
+        const next: ManualTask = { ...target, deletedAt: now, updatedAt: now };
+        await updateSheetRow(MANUAL_TASKS_TAB, target.rowNumber, serializeManualTask(next), spreadsheetId);
+      } else if (dbTask) {
+        const tabs = await getSettingsTabsWithIds();
+        if (!tabs.some((t) => t.title === MANUAL_TASKS_TAB)) await ensureTab(spreadsheetId);
+        await addSheetRow(MANUAL_TASKS_TAB, serializeManualTask({ ...dbTask, deletedAt: now, updatedAt: now }), spreadsheetId);
+      }
+    } catch (e) { console.error("Failed to back up manual task soft-delete to Sheets:", e); }
 
     return { success: true };
   } catch (error) {
@@ -204,7 +222,35 @@ export async function deleteManualTask(taskId: string): Promise<{ success: boole
   }
 }
 
+/** Restore a soft-deleted manual task. */
+export async function restoreManualTask(taskId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const now = new Date().toISOString();
+    const col = await getCollection("manual_tasks");
+    const existing = col.findOne({ id: taskId } as object) as Record<string, unknown> | null;
+    if (!existing) return { success: false, error: "Task not found." };
+    existing.deletedAt = null;
+    existing.updatedAt = now;
+    await saveDb();
+    invalidate();
+    void refreshChat();
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const rows = await fetchRowsWithRefs();
+      const target = rows.find((r) => r.id === taskId);
+      const restored = { ...(existing as unknown as ManualTask), deletedAt: null, updatedAt: now };
+      if (target) await updateSheetRow(MANUAL_TASKS_TAB, target.rowNumber, serializeManualTask(restored), spreadsheetId);
+      else await addSheetRow(MANUAL_TASKS_TAB, serializeManualTask(restored), spreadsheetId);
+    } catch (e) { console.error("Failed to back up manual task restore to Sheets:", e); }
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to restore manual task:", error);
+    return { success: false, error: "Failed to restore task." };
+  }
+}
+
 export async function getAllManualTasksFromDb(): Promise<ManualTask[]> {
   return getFromDb();
 }
+
 

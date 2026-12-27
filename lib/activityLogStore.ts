@@ -12,6 +12,7 @@ import {
   ACTIVITY_LOG_TAB,
   ActivityAction,
   parseActivityRows,
+  sanitizeActivityMetadata,
   serializeActivityEntry,
   type ActivityEntry,
 } from "@/lib/activityLog";
@@ -66,7 +67,7 @@ export async function fetchActivity(throwOnError = false): Promise<ActivityEntry
     try {
       response = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${ACTIVITY_LOG_TAB}'!A:E`,
+        range: `'${ACTIVITY_LOG_TAB}'!A:F`,
       });
     } catch (error: unknown) {
       const err = error as { code?: number; message?: string };
@@ -102,6 +103,13 @@ export async function getAllActivityFromDb(): Promise<ActivityEntry[]> {
         round: String(doc.round || ""),
         course: String(doc.course || ""),
         detail: String(doc.detail || ""),
+        objectType: String(doc.objectType || "").trim() || undefined,
+        objectId: String(doc.objectId || "").trim() || undefined,
+        metadata: sanitizeActivityMetadata(
+          doc.metadata && typeof doc.metadata === "object" && !Array.isArray(doc.metadata)
+            ? (doc.metadata as Record<string, unknown>)
+            : undefined,
+        ),
       }))
       .sort((a, b) => (b.at || "").localeCompare(a.at || "")); // newest first
   } catch (error) {
@@ -152,9 +160,16 @@ export async function logActivity(entry: Omit<ActivityEntry, "at">): Promise<voi
       await ensureTab(spreadsheetId);
     }
     const now = new Date().toISOString();
+    const cleanEntry: ActivityEntry = {
+      ...entry,
+      at: now,
+      objectType: entry.objectType ? String(entry.objectType).trim().slice(0, 60) : undefined,
+      objectId: entry.objectId ? String(entry.objectId).trim().slice(0, 120) : undefined,
+      metadata: sanitizeActivityMetadata(entry.metadata as Record<string, unknown> | undefined),
+    };
     await addSheetRow(
       ACTIVITY_LOG_TAB,
-      serializeActivityEntry({ ...entry, at: now }),
+      serializeActivityEntry(cleanEntry),
       spreadsheetId,
     );
     invalidateActivityCache();
@@ -168,6 +183,9 @@ export async function logActivity(entry: Omit<ActivityEntry, "at">): Promise<voi
       round: entry.round,
       course: "",
       detail: entry.detail,
+      ...(cleanEntry.objectType ? { objectType: cleanEntry.objectType } : {}),
+      ...(cleanEntry.objectId ? { objectId: cleanEntry.objectId } : {}),
+      ...(cleanEntry.metadata ? { metadata: cleanEntry.metadata } : {}),
     });
   } catch (error) {
     console.error("Error logging activity:", error);

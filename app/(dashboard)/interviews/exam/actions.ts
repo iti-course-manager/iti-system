@@ -28,6 +28,19 @@ import { buildScreenChangesPayload, type ScreenChangeRecord } from "@/lib/screen
 import { revalidatePath } from "next/cache";
 import { emitDashboardUpdate } from "@/lib/dashboardEvents";
 import { logActivity } from "@/lib/activityLogStore";
+import { canAppealExamAttempt } from "@/lib/examAttempts";
+import {
+  DEFAULT_APPEAL_POLICY,
+  appealAttemptPatch,
+  validateAppealOutcome,
+  type AppealOutcome,
+} from "@/lib/appeal";
+import {
+  createExamAppeal,
+  decideExamAppeal,
+  getExamAppeal,
+  listAppealsForAttempt,
+} from "@/lib/examAppealStore";
 
 /**
  * Starts a new exam attempt for an applicant. Loads the active course
@@ -473,5 +486,127 @@ export async function submitExamAttemptAction(input: {
   };
   } finally {
     inFlight.delete(input.attemptId);
+  }
+}
+
+/**
+ * File an exam appeal on behalf of an applicant (staff-recorded; the student
+ * portal is not involved). Admin/system_admin/instructor. Eligibility is
+ * checked with the shared appeal policy (lib/appeal.ts) before creating.
+ */
+export async function fileExamAppealAction(input: {
+  attemptId: string;
+  reason: string;
+  note?: string;
+}): Promise<{ success: true; appealId: string } | { success: false; error: string }> {
+  const session = await getServerSession(authOptions);
+  if (!session || !["admin", "system_admin", "instructor"].includes(session.user.role)) {
+    return { success: false, error: "Unauthorized" };
+  }
+  const attemptId = String(input.attemptId || "").trim();
+  const reason = String(input.reason || "").trim().toLowerCase();
+  if (!attemptId) return { success: false, error: "Attempt is required." };
+  if (!DEFAULT_APPEAL_POLICY.allowedReasons.includes(reason)) {
+    return { success: false, error: "Choose a valid appeal reason." };
+  }
+  try {
+    const attempts = await getExamAttempts();
+    const attempt = attempts.find((a) => a.attemptId === attemptId);
+    if (!attempt) return { success: false, error: "Attempt not found." };
+    const previous = await listAppealsForAttempt(attemptId);
+    if (previous.some((a) => a.status === "pending")) {
+      return { success: false, error: "An appeal is already pending for this attempt." };
+    }
+    const eligibility = canAppealExamAttempt({
+      attempt,
+      previousAppeals: previous.length,
+    });
+    if (!eligibility.allowed) {
+      return { success: false, error: `Not appealable: ${eligibility.reason || "ineligible"}.` };
+    }
+    const appeal = await createExamAppeal({
+      attemptId,
+      course: attempt.course,
+      reason,
+      note: input.note,
+      filedBy: session.user.email || "",
+    });
+    revalidatePath("/interviews/exam");
+    await logActivity({
+      actor: session.user.email || "",
+      action: "appeal-filed",
+      round: "",
+      detail: `Exam appeal filed (${reason}) for attempt ${attemptId}`,
+      objectType: "exam_appeal",
+      objectId: appeal.id,
+      metadata: { attemptId, course: attempt.course, reason },
+    });
+    return { success: true, appealId: appeal.id };
+  } catch (error) {
+    console.error("Failed to file exam appeal:", error);
+    return { success: false, error: "Failed to file appeal." };
+  }
+}
+
+/**
+ * Decide a pending appeal on the spot. The reviewer picks the outcome:
+ * reject (attempt unchanged), void, retake (notes recorded; a fresh attempt
+ * can be launched), or grade_override (score replaced + pass recomputed).
+ * Admin/system_admin only.
+ */
+export async function decideExamAppealAction(input: {
+  appealId: string;
+  outcome: AppealOutcome | string;
+  overrideScore?: number;
+  decisionNote?: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const session = await getServerSession(authOptions);
+  if (!session || !["admin", "system_admin"].includes(session.user.role)) {
+    return { success: false, error: "Unauthorized" };
+  }
+  const appealId = String(input.appealId || "").trim();
+  if (!appealId) return { success: false, error: "Appeal is required." };
+  try {
+    const appeal = await getExamAppeal(appealId);
+    if (!appeal) return { success: false, error: "Appeal not found." };
+    if (appeal.status !== "pending") return { success: false, error: "Appeal already decided." };
+    const attempts = await getExamAttempts();
+    const attempt = attempts.find((a) => a.attemptId === appeal.attemptId);
+    if (!attempt) return { success: false, error: "Attempt not found." };
+
+    const check = validateAppealOutcome({ outcome: input.outcome, overrideScore: input.overrideScore, attempt });
+    if (!check.valid) return { success: false, error: check.error };
+
+    const actor = session.user.email || "";
+    const nowIso = new Date().toISOString();
+    const patch = appealAttemptPatch(attempt, check.outcome, check.overrideScore, actor, nowIso);
+    if (Object.keys(patch).length > 0) {
+      const updated = await updateExamAttempt(attempt.attemptId, patch);
+      if (!updated) return { success: false, error: "Failed to update attempt." };
+    }
+    const decided = await decideExamAppeal(appeal.id, {
+      status: check.outcome === "reject" ? "rejected" : "approved",
+      outcome: check.outcome,
+      overrideScore: check.overrideScore,
+      decidedBy: actor,
+      decisionNote: input.decisionNote,
+    });
+    if (!decided) return { success: false, error: "Failed to record decision." };
+
+    revalidatePath("/interviews/exam");
+    emitDashboardUpdate("allocate");
+    await logActivity({
+      actor,
+      action: "appeal-decided",
+      round: "",
+      detail: `Exam appeal ${check.outcome}${check.overrideScore !== undefined ? ` (${check.overrideScore}/${attempt.maxScore})` : ""} for attempt ${attempt.attemptId}`,
+      objectType: "exam_appeal",
+      objectId: appeal.id,
+      metadata: { attemptId: attempt.attemptId, course: attempt.course, outcome: check.outcome },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to decide exam appeal:", error);
+    return { success: false, error: "Failed to decide appeal." };
   }
 }

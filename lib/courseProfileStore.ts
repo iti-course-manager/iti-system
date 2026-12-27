@@ -6,6 +6,9 @@ import {
   COURSE_PROFILE_LIMITS,
   emptyCourseProfile,
   MAX_FILES_PER_COURSE,
+  normalizeModules,
+  normalizeOutcomes,
+  type CourseModule,
   type CourseProfile,
   type CourseResource,
 } from "@/lib/courseProfile";
@@ -102,6 +105,8 @@ export async function getCourseProfile(
     return {
       ...emptyCourseProfile(course, fallbackDisplayName),
       ...existing,
+      outcomes: normalizeOutcomes(existing.outcomes),
+      modules: normalizeModules(existing.modules),
       resources: Array.isArray(existing.resources) ? existing.resources : [],
     };
   }
@@ -131,6 +136,8 @@ export async function saveCourseProfile(input: {
   description?: string;
   syllabus?: string;
   notes?: string;
+  outcomes?: string[];
+  modules?: CourseModule[];
   updatedBy: string;
 }): Promise<CourseProfile> {
   const course = clampText(input.course, COURSE_PROFILE_LIMITS.course);
@@ -159,6 +166,8 @@ export async function saveCourseProfile(input: {
       ),
       syllabus: clampText(input.syllabus ?? prev.syllabus, COURSE_PROFILE_LIMITS.syllabus),
       notes: clampText(input.notes ?? prev.notes, COURSE_PROFILE_LIMITS.notes),
+      outcomes: input.outcomes !== undefined ? normalizeOutcomes(input.outcomes) : normalizeOutcomes(prev.outcomes),
+      modules: input.modules !== undefined ? normalizeModules(input.modules) : normalizeModules(prev.modules),
       resources: Array.isArray(prev.resources) ? prev.resources : [],
       updatedAt: new Date().toISOString(),
       updatedBy: input.updatedBy,

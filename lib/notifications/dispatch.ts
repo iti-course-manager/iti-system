@@ -175,15 +175,29 @@ export async function sendNotification(
 ): Promise<NotificationDispatchResult> {
   const { channel, to, data, kind, locale } = input;
   const message = buildNotificationMessage({ channel, kind, locale, data });
+  let result: NotificationDispatchResult;
   try {
-    if (channel === "whatsapp") {
-      return sendWhatsApp(to, message.body);
-    }
-    return sendEmail(to, message.subject, message.body);
+    result =
+      channel === "whatsapp"
+        ? await sendWhatsApp(to, message.body)
+        : await sendEmail(to, message.subject, message.body);
   } catch (error: unknown) {
-    return {
+    result = {
       success: false,
       error: error instanceof Error ? error.message : "Failed to send notification.",
     };
   }
+  // Delivery log (recipient redacted inside the store).
+  try {
+    const { recordNotificationLog } = await import("@/lib/notificationLogStore");
+    await recordNotificationLog({
+      channel,
+      kind,
+      to,
+      status: !result.success ? "failed" : result.dryRun ? "dry_run" : "sent",
+      messageId: result.messageId,
+      error: result.error,
+    });
+  } catch {}
+  return result;
 }

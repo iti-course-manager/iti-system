@@ -36,7 +36,57 @@ export const COURSE_PROFILE_LIMITS = {
   notes: 6000,
   resourceName: 140,
   resourceUrl: 1000,
+  outcome: 300,
+  maxOutcomes: 50,
+  moduleTitle: 160,
+  maxModules: 100,
 } as const;
+
+/** One structured syllabus module. Lessons/resources-per-lesson are deferred. */
+export type CourseModule = {
+  id: string;
+  title: string;
+  order: number;
+};
+
+/** Normalize outcomes: trim, drop empties/dupes (case-insensitive), cap count/length. */
+export function normalizeOutcomes(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of input) {
+    const text = String(raw ?? "").trim().slice(0, COURSE_PROFILE_LIMITS.outcome);
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+    if (out.length >= COURSE_PROFILE_LIMITS.maxOutcomes) break;
+  }
+  return out;
+}
+
+/** Normalize modules: trim titles, assign ids/orders, sort by order, cap count. */
+export function normalizeModules(input: unknown): CourseModule[] {
+  if (!Array.isArray(input)) return [];
+  const cleaned: CourseModule[] = [];
+  const seenIds = new Set<string>();
+  input.forEach((raw, index) => {
+    if (!raw || typeof raw !== "object") return;
+    const item = raw as Record<string, unknown>;
+    const title = String(item.title ?? "").trim().slice(0, COURSE_PROFILE_LIMITS.moduleTitle);
+    if (!title) return;
+    let id = String(item.id ?? "").trim().slice(0, 64);
+    if (!id || seenIds.has(id)) id = `mod-${index + 1}`;
+    seenIds.add(id);
+    const orderRaw = Number(item.order);
+    cleaned.push({ id, title, order: Number.isFinite(orderRaw) && orderRaw > 0 ? Math.trunc(orderRaw) : index + 1 });
+  });
+  cleaned.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+  return cleaned
+    .slice(0, COURSE_PROFILE_LIMITS.maxModules)
+    .map((m, i) => ({ ...m, order: i + 1 }));
+}
 
 export type CourseResource = {
   id: string;
@@ -59,6 +109,10 @@ export type CourseProfile = {
   description: string;
   syllabus: string;
   notes: string;
+  /** Structured learning outcomes (added 2026-12-27; empty for legacy profiles). */
+  outcomes: string[];
+  /** Structured syllabus modules (added 2026-12-27; empty for legacy profiles). */
+  modules: CourseModule[];
   resources: CourseResource[];
   updatedAt: string;
   updatedBy: string;
@@ -73,6 +127,8 @@ export function emptyCourseProfile(course: string, displayName?: string): Course
     description: "",
     syllabus: "",
     notes: "",
+    outcomes: [],
+    modules: [],
     resources: [],
     updatedAt: "",
     updatedBy: "",

@@ -1,6 +1,7 @@
-import { addSheetRow, deleteSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache } from "@/lib/googleSheets";
+import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow } from "@/lib/googleSheets";
 import { cache } from "react";
-import { getCollection, createInterviewAssignmentInDb, deleteInterviewAssignmentInDb, saveDb } from "@/lib/db";
+import { getCollection, createInterviewAssignmentInDb, saveDb } from "@/lib/db";
+import { activeOnly, isSoftDeleted } from "@/lib/softDelete";
 
 export const INTERVIEW_ASSIGNMENTS_TAB = "InterviewAssignments";
 
@@ -14,6 +15,7 @@ const ASSIGNMENT_HEADERS = [
   "Instructors",
   "CreatedBy",
   "CreatedAt",
+  "DeletedAt",
 ];
 
 export type InterviewAssignment = {
@@ -32,6 +34,8 @@ export type InterviewAssignment = {
   instructors: string[];
   createdBy: string;
   createdAt: string;
+  /** Soft-delete timestamp; set by delete (hidden, restorable). */
+  deletedAt?: string | null;
   /** 1-indexed sheet row (header = 1); used for deletion */
   rowNumber: number;
 };
@@ -99,7 +103,7 @@ async function fetchInterviewAssignments(throwOnError = false): Promise<Intervie
     try {
       response = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${INTERVIEW_ASSIGNMENTS_TAB}'!A:I`,
+        range: `'${INTERVIEW_ASSIGNMENTS_TAB}'!A:J`,
       });
     } catch (error: unknown) {
       const err = error as { code?: number; message?: string };
@@ -134,6 +138,7 @@ async function fetchInterviewAssignments(throwOnError = false): Promise<Intervie
             .filter(Boolean),
           createdBy: String(row[7] || "").trim(),
           createdAt: String(row[8] || "").trim(),
+          deletedAt: String(row[9] || "").trim() || null,
           rowNumber: index + 2, // +1 header, +1 for 1-indexed rows
         };
       })
@@ -174,10 +179,11 @@ export async function getInterviewAssignmentsFromDb(): Promise<InterviewAssignme
           : String(doc.instructors || "").split(",").map((s) => s.trim()).filter(Boolean),
         createdBy: String(doc.createdBy || ""),
         createdAt: String(doc.createdAt || ""),
+        deletedAt: String(doc.deletedAt || "").trim() || null,
         rowNumber: -1, // DB records have no sheet row
       });
     }
-    return result;
+    return activeOnly(result);
   } catch (error) {
     console.error("Error getting interview assignments from DB:", error);
     return [];
@@ -212,6 +218,7 @@ export const getInterviewAssignments = cache(async (): Promise<InterviewAssignme
                 instructors: row.instructors,
                 createdBy: row.createdBy,
                 createdAt: row.createdAt,
+                deletedAt: row.deletedAt ?? null,
               },
               false,
             );
@@ -223,6 +230,7 @@ export const getInterviewAssignments = cache(async (): Promise<InterviewAssignme
       })();
     }
   }
+  data = activeOnly(data);
   if (data.length > 0) {
     assignmentsCache = { data, ts: Date.now() };
   }
@@ -330,23 +338,41 @@ export async function deleteInterviewAssignment(
       }
     }
 
+    const nowIso = new Date().toISOString();
     if (targetId) {
-      await deleteInterviewAssignmentInDb(targetId);
+      // Soft-delete in DB (hidden + restorable); keep the doc.
+      try {
+        const col = await getCollection("interview_assignments");
+        const doc = col.findOne({ id: targetId } as object) as Record<string, unknown> | null;
+        if (doc) {
+          doc.deletedAt = nowIso;
+          await saveDb();
+        }
+      } catch (e) {
+        console.error("Failed to soft-delete assignment in DB:", e);
+      }
     }
     invalidateInterviewAssignmentsCache();
 
-    // Sheets backup removal, best-effort (resolve sheet row by id when needed).
+    // Sheets backup: stamp DeletedAt on the row (best-effort), keep the row.
     try {
-      if (sheetRowNumber > 1) {
-        const tabs = await getSettingsTabsWithIds();
-        const tab = tabs.find((t) => t.title === INTERVIEW_ASSIGNMENTS_TAB);
-        if (tab) {
-          // deleteDimension is 0-indexed: sheet row N -> startIndex N - 1.
-          await deleteSheetRow(tab.sheetId, sheetRowNumber - 1, spreadsheetId);
+      if (sheetRowNumber > 1 && targetId) {
+        const sheetRows = await fetchInterviewAssignments();
+        const match = sheetRows.find((r) => r.id === targetId);
+        if (match) {
+          await updateSheetRow(
+            INTERVIEW_ASSIGNMENTS_TAB,
+            match.rowNumber,
+            [
+              match.id, match.course, match.startDate, match.endDate, match.university,
+              match.faculty, match.instructors.join(", "), match.createdBy, match.createdAt, nowIso,
+            ],
+            spreadsheetId,
+          );
         }
       }
     } catch (error) {
-      console.error("Failed to back up assignment deletion to Sheets (deleted in DB):", error);
+      console.error("Failed to back up assignment soft-delete to Sheets (deleted in DB):", error);
     }
 
     return { success: true };
@@ -355,3 +381,43 @@ export async function deleteInterviewAssignment(
     return { success: false, error: "Failed to delete assignment" };
   }
 }
+
+/** Restore a soft-deleted interview assignment. */
+export async function restoreInterviewAssignment(
+  id: string,
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const cleanId = String(id || "").trim();
+    if (!cleanId) return { success: false, error: "Assignment id is required" };
+    const col = await getCollection("interview_assignments");
+    const doc = col.findOne({ id: cleanId } as object) as Record<string, unknown> | null;
+    if (!doc) return { success: false, error: "Assignment not found" };
+    doc.deletedAt = null;
+    await saveDb();
+    invalidateInterviewAssignmentsCache();
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const sheetRows = await fetchInterviewAssignments();
+      const match = sheetRows.find((r) => r.id === cleanId);
+      if (match) {
+        await updateSheetRow(
+          INTERVIEW_ASSIGNMENTS_TAB,
+          match.rowNumber,
+          [
+            match.id, match.course, match.startDate, match.endDate, match.university,
+            match.faculty, match.instructors.join(", "), match.createdBy, match.createdAt, "",
+          ],
+          spreadsheetId,
+        );
+      }
+    } catch (e) {
+      console.error("Failed to back up assignment restore to Sheets:", e);
+    }
+    return { success: true };
+  } catch (error) {
+    console.error("Error restoring interview assignment:", error);
+    return { success: false, error: "Failed to restore assignment" };
+  }
+}
+
+export { isSoftDeleted };

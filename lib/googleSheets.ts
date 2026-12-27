@@ -743,6 +743,7 @@ const SYSTEM_TAB_KEYS = new Set([
   "quizvariants",
   "coursequizzes",
   "examattempts",
+  "examappeals",
   "certificates",
   "activitylog",
   "interviewslots",

@@ -14,6 +14,8 @@ import { getInterviewAssignmentsFromSheets, getInterviewAssignmentsFromDb } from
 import { fetchAllRoundSettings } from "@/lib/roundSettingsStore";
 import { fetchCourseQuizzes, getAllCourseQuizzesFromDb } from "@/lib/courseQuizStore";
 import { fetchExamAttempts, getAllExamAttemptsFromDb } from "@/lib/examAttemptStore";
+import { fetchExamAppealsFromSheets, getAllExamAppealsFromDb } from "@/lib/examAppealStore";
+import { EXAM_APPEAL_HEADERS, serializeExamAppeal } from "@/lib/appeal";
 import { fetchAllCertificates, getAllCertificatesFromDb } from "@/lib/certificateStore";
 import { fetchActivity, getAllActivityFromDb } from "@/lib/activityLogStore";
 import { fetchFinalizedRounds } from "@/lib/finalizedRounds";
@@ -38,6 +40,7 @@ import {
   getSettingsSpreadsheetId,
   syncSheetTabToDb,
 } from "@/lib/googleSheets";
+import { recordSyncSummary, recordSyncTabState } from "@/lib/syncStateStore";
 import { asSheetText } from "@/lib/validators";
 import { encryptNationalId, isEncryptedNationalId } from "@/lib/nationalIdSecurity";
 import { appearanceCells } from "@/lib/appearance";
@@ -123,6 +126,7 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
           instructors: row.instructors,
           createdBy: row.createdBy,
           createdAt: row.createdAt,
+          deletedAt: row.deletedAt ?? null,
         },
         false,
       );
@@ -221,6 +225,33 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     summary.exam_attempts = { migrated: count };
   } catch (error: unknown) {
     summary.exam_attempts = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  // Exam appeals — fetchExamAppealsFromSheets reads Sheets directly.
+  // Prune only when the tab actually returned rows (a missing tab must
+  // never wipe DB appeals).
+  try {
+    const rows = await fetchExamAppealsFromSheets();
+    const col = await getCollection("exam_appeals");
+    let count = 0;
+    for (const row of rows) {
+      const existing = col.findOne({ id: row.id } as object) as Record<string, unknown> | null;
+      if (existing) Object.assign(existing, row);
+      else col.insert(row as unknown as Record<string, unknown>);
+      count++;
+    }
+    if (rows.length > 0) {
+      const keepIds = new Set(rows.map((r) => r.id));
+      for (const d of col.find() as { id?: string }[]) {
+        if (d.id && !keepIds.has(d.id)) col.findAndRemove({ id: d.id } as never);
+      }
+    }
+    summary.exam_appeals = { migrated: count };
+  } catch (error: unknown) {
+    summary.exam_appeals = {
       migrated: 0,
       error: error instanceof Error ? error.message : String(error),
     };
@@ -393,6 +424,7 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   }
 
   await saveDb();
+  await recordSyncSummary("pull", summary);
   return summary;
 }
 
@@ -508,6 +540,12 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+    await recordSyncTabState({
+      tab: key,
+      direction: "push",
+      migrated: summary[key]?.migrated ?? 0,
+      error: summary[key]?.error,
+    });
   };
 
   await section("users", async () => {
@@ -541,7 +579,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
       sheets,
       settingsId,
       "InterviewAssignments",
-      ["Id", "Course", "StartDate", "EndDate", "University", "Faculty", "Instructors", "CreatedBy", "CreatedAt"],
+      ["Id", "Course", "StartDate", "EndDate", "University", "Faculty", "Instructors", "CreatedBy", "CreatedAt", "DeletedAt"],
       rows.map((r) => [
         r.id,
         r.course,
@@ -552,6 +590,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
         r.instructors.join(", "),
         r.createdBy,
         r.createdAt,
+        r.deletedAt || "",
       ]),
     );
   });
@@ -608,6 +647,18 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
     );
   });
 
+  await section("exam_appeals", async () => {
+    const appeals = await getAllExamAppealsFromDb();
+    if (appeals.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "ExamAppeals",
+      [...EXAM_APPEAL_HEADERS],
+      appeals.map((a) => serializeExamAppeal(a)),
+    );
+  });
+
   await section("certificates", async () => {
     const certs = await getAllCertificatesFromDb();
     if (certs.length === 0) return 0;
@@ -646,7 +697,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
       sheets,
       settingsId,
       "Courses",
-      ["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt"],
+      ["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt", "DeletedAt"],
       docs.map((d) => [
         String(d.course || ""),
         String(d.displayName || d.course || ""),
@@ -655,6 +706,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
         String(d.active !== false),
         String(d.createdAt || ""),
         String(d.updatedAt || ""),
+        String(d.deletedAt || ""),
       ]),
     );
   });
@@ -793,6 +845,8 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
     // submissions. Pull Sheets -> DB is the supported ingestion path for these tabs.
     summary.applicants = { migrated: 0, error: "Skipped: Form_Responses_1 is Sheets-source (never overwrite)" };
     summary.enrollments = { migrated: 0, error: "Skipped: round tabs are Sheets-source (never overwrite)" };
+    await recordSyncTabState({ tab: "applicants", direction: "push", migrated: 0, error: summary.applicants.error });
+    await recordSyncTabState({ tab: "enrollments", direction: "push", migrated: 0, error: summary.enrollments.error });
   }
 
   return summary;

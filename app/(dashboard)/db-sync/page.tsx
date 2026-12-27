@@ -1,5 +1,6 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
+import { listSyncTabState } from "@/lib/syncStateStore";
 import { DbSyncPanel } from "./db-sync-panel";
 
 export default async function DbSyncPage() {
@@ -31,7 +32,10 @@ export default async function DbSyncPage() {
             Refresh the local embedded LokiJS mirror from live Google Sheets and monitor sync status.
           </p>
         </div>
-        <DbSyncPanel dbPath={process.env.DB_PATH || "./data/iti.db.json"} />
+        <DbSyncPanel
+          dbPath={process.env.DB_PATH || "./data/iti.db.json"}
+          syncState={await listSyncTabState().catch(() => [])}
+        />
       </div>
     </DashboardShell>
   );

@@ -56,6 +56,9 @@ const COLLECTIONS: Record<string, string[]> = {
   chat_messages: ["id"],
   chat_reads: [],
   sync_metadata: ["key"],
+  notification_logs: ["id"],
+  exam_appeals: ["id"],
+  sync_tab_state: ["id"],
 };
 
 const globalForDb = globalThis as unknown as {

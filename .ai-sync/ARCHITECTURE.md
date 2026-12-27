@@ -300,3 +300,10 @@ log the edit in `.ai-sync/CHANGELOG.md` and `.ai-sync/ACTIVE_STATE.md`.
 - Announcements: DB collections `announcements`, `announcement_reads`; Sheets backup tabs Announcements/AnnouncementReads. Admin/system_admin create/archive; role/person targeting.
 - Chat: DB collections `chat_channels`, `chat_messages`, `chat_reads`; **no Sheets backup**. Derived groups (role/course/round/task) auto-hidden when inactive/finalized/unassigned; messages never hard-deleted. System_admin can preview/export archive.
 - SSE: `announcement:new/update`, `chat:message`. Sidebar unread counts via `/api/unread-counts`.
+
+## 12. Curriculum, audit metadata, sync state, appeals, soft-delete (added 2026-12-27)
+- Course profiles: `outcomes[]` + `modules[]` (normalized in `lib/courseProfile.ts`) alongside legacy free-text `syllabus`. Lessons deferred.
+- ActivityLog: optional column F `MetadataJSON` (objectType/objectId + allowlisted metadata, redacted by `sanitizeActivityMetadata`). Notification delivery logs: DB collection `notification_logs` (recipients masked via `lib/notificationLogStore.ts`), shown on `/admin/logs`.
+- Sync bookkeeping: DB collection `sync_tab_state` (per-tab push/pull last result) recorded by `lib/db/migrate.ts`, shown on DB Sync page.
+- Exam appeals: DB collection `exam_appeals` + Sheets backup tab `ExamAppeals` (system/Data Manager tab). Reviewer outcome chosen at decision: `reject|void|retake|grade_override` (`lib/appeal.ts`).
+- Soft-delete: `deletedAt` on manual tasks + course configs (Courses col H) + interview assignments (col J); interview slots use `status=archived`. Helpers in `lib/softDelete.ts`. Users, round tabs, Data Manager raw edits, and course files remain hard-delete/admin-gated by design.
