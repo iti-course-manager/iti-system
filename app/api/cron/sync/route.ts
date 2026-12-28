@@ -2,6 +2,8 @@ import { createCipheriv, createHash, randomBytes, timingSafeEqual } from "node:c
 import { NextResponse } from "next/server";
 import { syncAllFromDbToSheets } from "@/lib/db/migrate";
 import { getCollection } from "@/lib/db";
+import { fetchSheetRowsDirect, getSettingsSpreadsheetId } from "@/lib/googleSheets";
+import { hasDivergence, reconcileByKey, type ReconcileReport } from "@/lib/dbReconcile";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -92,6 +94,33 @@ export async function GET(req: Request): Promise<NextResponse> {
       .filter(([, c]) => c.error)
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
+
+    // Divergence report (post-push): bounded settings-tab comparison so a
+    // failed dual-write or external sheet edit surfaces instead of being
+    // silently overwritten next run. Best-effort; never fails the sync.
+    const divergence: Record<string, ReconcileReport> = {};
+    try {
+      const settingsId = getSettingsSpreadsheetId();
+      const tabs: { tab: string; collection: string; dbKey: string; fields: string[] }[] = [
+        { tab: "SystemUsers", collection: "users", dbKey: "email", fields: ["email", "name", "role"] },
+        { tab: "RoundSettings", collection: "round_settings", dbKey: "round", fields: ["round"] },
+        { tab: "FinalizedRounds", collection: "finalized_rounds", dbKey: "round", fields: ["round", "finalizedAt", "finalizedBy"] },
+        { tab: "Courses", collection: "course_configs", dbKey: "course", fields: ["course", "displayName"] },
+      ];
+      for (const t of tabs) {
+        const [col, sheetRows] = await Promise.all([
+          getCollection(t.collection).then((c) => (c.find() as Record<string, unknown>[])).catch(() => [] as Record<string, unknown>[]),
+          fetchSheetRowsDirect(settingsId, `'${t.tab}'!A:ZZ`).catch(() => [] as string[][]),
+        ]);
+        const report = reconcileByKey(col, sheetRows.slice(1), { dbKey: t.dbKey, sheetKeyIndex: 0, fields: t.fields });
+        divergence[t.tab] = report;
+        if (hasDivergence(report)) {
+          console.error(`Cron divergence in ${t.tab}: onlyInDb=${report.onlyInDb.length} onlyInSheets=${report.onlyInSheets.length} differing=${report.differing.length}`);
+        }
+      }
+    } catch (e) {
+      console.error("Cron divergence check failed:", e);
+    }
 
     // Local JSON snapshot backup (includes chat, which is DB-only).
     let localBackupFile: string | null = null;
@@ -193,6 +222,7 @@ export async function GET(req: Request): Promise<NextResponse> {
       errors: pushErrors || null,
       localBackupFile: localBackupFile ? path.basename(localBackupFile) : null,
       localBackupError,
+      divergence,
       ranAt: new Date().toISOString(),
     });
   } catch (error: unknown) {
