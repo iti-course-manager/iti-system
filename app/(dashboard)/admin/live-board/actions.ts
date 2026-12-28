@@ -6,8 +6,11 @@ import { getRequiredSession } from "@/lib/session";
 import { upsertManualTask, deleteManualTask, restoreManualTask } from "@/lib/manualTaskStore";
 import { normalizeManualTaskStatus } from "@/lib/manualTasks";
 import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
+import { hasPermission } from "@/lib/permissions";
 
-function canManage(role: string) { return role === "admin" || role === "system_admin"; }
+function canManage(user: { role?: string | null; permissions?: string[] | null }) {
+  return user.role === "admin" || user.role === "system_admin" || hasPermission(user, "manage_manual_tasks");
+}
 
 export async function saveManualTaskAction(input: {
   id?: string;
@@ -20,7 +23,7 @@ export async function saveManualTaskAction(input: {
   status?: string;
 }) {
   const session = await getRequiredSession();
-  if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
+  if (!canManage(session.user)) return { success: false, error: "Unauthorized" };
   const result = await upsertManualTask({
     id: input.id,
     title: input.title,
@@ -54,7 +57,7 @@ export async function saveManualTaskAction(input: {
 
 export async function deleteManualTaskAction(taskId: string) {
   const session = await getRequiredSession();
-  if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
+  if (!canManage(session.user)) return { success: false, error: "Unauthorized" };
   const result = await deleteManualTask(taskId);
   if (result.success) {
     revalidatePath("/admin/live-board");
@@ -65,7 +68,7 @@ export async function deleteManualTaskAction(taskId: string) {
 
 export async function restoreManualTaskAction(taskId: string) {
   const session = await getRequiredSession();
-  if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
+  if (!canManage(session.user)) return { success: false, error: "Unauthorized" };
   const result = await restoreManualTask(taskId);
   if (result.success) {
     revalidatePath("/admin/live-board");

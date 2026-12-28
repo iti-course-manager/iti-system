@@ -25,10 +25,12 @@ import {
 import { formatFileSize, type CourseProfile } from "@/lib/courseProfile";
 import { EntityReportMenu } from "@/components/ui/entity-report-menu";
 import type { EntityReportSpec } from "@/lib/entityReportPdf";
+import { DEFAULT_ADMISSION_SETTINGS, type AdmissionSettings } from "@/lib/courseConfig";
 import {
   addCourseLinkResourceAction,
   removeCourseResourceAction,
   saveCourseProfileAction,
+  setCourseAdmissionSettingsAction,
   setCourseAssessmentModeAction,
   setCourseInterviewRequiredAction,
 } from "../actions";
@@ -70,7 +72,11 @@ export function CourseProfileClient({
   initialProfile: CourseProfile;
   rounds: CourseRoundDetail[];
   totalApplicants: number;
-  courseConfig: { interviewRequired: boolean; assessmentMode: "manual_grading" | "exam" };
+  courseConfig: {
+    interviewRequired: boolean;
+    assessmentMode: "manual_grading" | "exam";
+    admission?: AdmissionSettings;
+  };
   canEdit: boolean;
   showApplicants?: boolean;
   viewerName: string;
@@ -78,6 +84,15 @@ export function CourseProfileClient({
   const router = useRouter();
   const [profile, setProfile] = useState<CourseProfile>(initialProfile);
   const [config, setConfig] = useState(courseConfig);
+  const [admission, setAdmission] = useState<AdmissionSettings>(
+    courseConfig.admission ?? { ...DEFAULT_ADMISSION_SETTINGS },
+  );
+  const [prevConfig, setPrevConfig] = useState(courseConfig);
+  if (prevConfig !== courseConfig) {
+    setPrevConfig(courseConfig);
+    setConfig(courseConfig);
+    setAdmission(courseConfig.admission ?? { ...DEFAULT_ADMISSION_SETTINGS });
+  }
   const [tab, setTab] = useState<CourseTab>("overview");
   const [editing, setEditing] = useState(false);
 
@@ -685,6 +700,121 @@ export function CourseProfileClient({
             <p className="text-[11px] text-[var(--muted)]">
               Current: {config.interviewRequired ? "Interview required" : "No interview gate"} · {config.assessmentMode === "exam" ? "Exam-based assessment" : "Manual interviewer grading"}.
             </p>
+          </div>
+
+          <div className="glass-panel p-5 space-y-3">
+            <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text)]">
+              <CalendarCheck className="h-4 w-4 text-[var(--theme-accent)]" /> Admission Settings (advisory)
+            </h2>
+            <p className="text-xs text-[var(--muted)]">
+              These limits are advisory warnings for staff — they never block Google-Form submissions and never block
+              duplicate National IDs in the database.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="flex items-center gap-2 self-end pb-2 text-sm text-zinc-200 sm:col-span-2 lg:col-span-3">
+                <input
+                  type="checkbox"
+                  checked={admission.registrationOpen}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) => setAdmission((a) => ({ ...a, registrationOpen: e.target.checked }))}
+                />
+                Registration open for this course (operational flag)
+              </label>
+              <label className="space-y-1.5">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Min age (blank = default)</span>
+                <input
+                  value={admission.minAge ?? ""}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) => setAdmission((a) => ({ ...a, minAge: e.target.value.trim() === "" ? null : Number(e.target.value) }))}
+                  inputMode="numeric"
+                  className="field-dark"
+                  placeholder="15"
+                />
+              </label>
+              <label className="space-y-1.5">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Max age (blank = default)</span>
+                <input
+                  value={admission.maxAge ?? ""}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) => setAdmission((a) => ({ ...a, maxAge: e.target.value.trim() === "" ? null : Number(e.target.value) }))}
+                  inputMode="numeric"
+                  className="field-dark"
+                  placeholder="65"
+                />
+              </label>
+              <label className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Allowed academic years (comma-separated, blank = any)</span>
+                <input
+                  value={admission.allowedAcademicYears.join(", ")}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) =>
+                    setAdmission((a) => ({
+                      ...a,
+                      allowedAcademicYears: e.target.value
+                        .split(/[,\s]+/)
+                        .map((v) => Number(v))
+                        .filter((n) => Number.isFinite(n) && n > 0)
+                        .map((n) => Math.trunc(n)),
+                    }))
+                  }
+                  className="field-dark"
+                  placeholder="1, 2, 3, 4"
+                />
+              </label>
+              <label className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Allowed universities (one per line or comma-separated, blank = any)</span>
+                <textarea
+                  value={admission.allowedUniversities.join("\n")}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) =>
+                    setAdmission((a) => ({
+                      ...a,
+                      allowedUniversities: e.target.value.split(/[\n,]/).map((v) => v.trim()).filter(Boolean),
+                    }))
+                  }
+                  className="field-dark min-h-[72px]"
+                  placeholder="Port Said University"
+                />
+              </label>
+              <label className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Allowed faculties/colleges (one per line or comma-separated, blank = any)</span>
+                <textarea
+                  value={admission.allowedFaculties.join("\n")}
+                  disabled={!canEdit || isPending}
+                  onChange={(e) =>
+                    setAdmission((a) => ({
+                      ...a,
+                      allowedFaculties: e.target.value.split(/[\n,]/).map((v) => v.trim()).filter(Boolean),
+                    }))
+                  }
+                  className="field-dark min-h-[72px]"
+                  placeholder="Engineering"
+                />
+              </label>
+            </div>
+            {canEdit && (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => {
+                  startTransition(async () => {
+                    const res = await setCourseAdmissionSettingsAction({
+                      course: profile.course,
+                      admission,
+                    });
+                    if (!res.success) {
+                      setMsg({ text: res.error, type: "error" });
+                    } else {
+                      setMsg({ text: "Admission settings saved (advisory).", type: "success" });
+                      router.refresh();
+                    }
+                  });
+                }}
+                className="btn-blood h-9 px-4 text-xs"
+              >
+                <Save className="h-3.5 w-3.5" /> {isPending ? "Saving…" : "Save admission settings"}
+              </button>
+            )}
           </div>
 
           <div className={`grid gap-4 ${canEdit || profile.notes ? "lg:grid-cols-2" : ""}`}>

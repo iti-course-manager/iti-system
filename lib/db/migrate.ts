@@ -16,6 +16,8 @@ import { fetchCourseQuizzes, getAllCourseQuizzesFromDb } from "@/lib/courseQuizS
 import { fetchExamAttempts, getAllExamAttemptsFromDb } from "@/lib/examAttemptStore";
 import { fetchExamAppealsFromSheets, getAllExamAppealsFromDb } from "@/lib/examAppealStore";
 import { EXAM_APPEAL_HEADERS, serializeExamAppeal } from "@/lib/appeal";
+import { fetchSiteSettingsFromSheets, getAllSiteSettingsFromDb } from "@/lib/siteSettingsStore";
+import { SITE_SETTINGS_HEADERS, serializeSiteSettingsRow } from "@/lib/siteSettings";
 import { fetchAllCertificates, getAllCertificatesFromDb } from "@/lib/certificateStore";
 import { fetchActivity, getAllActivityFromDb } from "@/lib/activityLogStore";
 import { fetchFinalizedRounds } from "@/lib/finalizedRounds";
@@ -252,6 +254,26 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     summary.exam_appeals = { migrated: count };
   } catch (error: unknown) {
     summary.exam_appeals = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  // Site settings singleton — read Sheets directly; only overwrite DB when present.
+  try {
+    const row = await fetchSiteSettingsFromSheets();
+    if (row) {
+      const col = await getCollection("site_settings");
+      const existing = col.findOne({ id: "singleton" } as object) as Record<string, unknown> | null;
+      const doc = { id: "singleton", ...row };
+      if (existing) Object.assign(existing, doc);
+      else col.insert(doc as Record<string, unknown>);
+      summary.site_settings = { migrated: 1 };
+    } else {
+      summary.site_settings = { migrated: 0 };
+    }
+  } catch (error: unknown) {
+    summary.site_settings = {
       migrated: 0,
       error: error instanceof Error ? error.message : String(error),
     };
@@ -568,6 +590,8 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
         u.nationalId ? (isEncryptedNationalId(u.nationalId) ? u.nationalId : encryptNationalId(u.nationalId)) : "",
         u.avatar || "",
         ...appearanceCells({ theme: u.theme, animationsEnabled: u.animationsEnabled, accentColor: u.accentColor }),
+        u.customRoleCode || "",
+        JSON.stringify(u.customPermissions || []),
       ]),
     );
   });
@@ -659,6 +683,18 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
     );
   });
 
+  await section("site_settings", async () => {
+    const rows = await getAllSiteSettingsFromDb();
+    if (rows.length === 0) return 0;
+    return overwriteSheetTab(
+      sheets,
+      settingsId,
+      "SiteSettings",
+      [...SITE_SETTINGS_HEADERS],
+      rows.map((r) => serializeSiteSettingsRow(r)),
+    );
+  });
+
   await section("certificates", async () => {
     const certs = await getAllCertificatesFromDb();
     if (certs.length === 0) return 0;
@@ -697,7 +733,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
       sheets,
       settingsId,
       "Courses",
-      ["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt", "DeletedAt"],
+      ["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt", "DeletedAt", "AdmissionJSON"],
       docs.map((d) => [
         String(d.course || ""),
         String(d.displayName || d.course || ""),
@@ -707,6 +743,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
         String(d.createdAt || ""),
         String(d.updatedAt || ""),
         String(d.deletedAt || ""),
+        d.admission ? JSON.stringify(d.admission) : "",
       ]),
     );
   });

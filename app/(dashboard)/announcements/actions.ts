@@ -7,9 +7,10 @@ import { createAnnouncement, archiveAnnouncement, markAnnouncementRead, getVisib
 import { createNotificationsForUsers } from "@/lib/notificationFeedStore";
 import { getSystemUsers } from "@/lib/users";
 import { normalizeEmails, normalizeRoles } from "@/lib/announcements";
+import { hasPermission } from "@/lib/permissions";
 
-function canManage(role: string) {
-  return role === "admin" || role === "system_admin";
+function canManage(user: { role?: string | null; permissions?: string[] | null }) {
+  return user.role === "admin" || user.role === "system_admin" || hasPermission(user, "manage_announcements");
 }
 
 export async function createAnnouncementAction(input: {
@@ -22,7 +23,7 @@ export async function createAnnouncementAction(input: {
   expiresAt?: string;
 }) {
   const session = await getRequiredSession();
-  if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
+  if (!canManage(session.user)) return { success: false, error: "Unauthorized" };
   const result = await createAnnouncement({
     title: input.title,
     body: input.body,
@@ -60,7 +61,7 @@ export async function createAnnouncementAction(input: {
 
 export async function archiveAnnouncementAction(id: string) {
   const session = await getRequiredSession();
-  if (!canManage(session.user.role)) return { success: false, error: "Unauthorized" };
+  if (!canManage(session.user)) return { success: false, error: "Unauthorized" };
   const result = await archiveAnnouncement(id);
   if (result.success) {
     try { await logActivity({ actor: session.user.email || "", action: "system-change", round: "", detail: `Archived announcement: ${id}` }); } catch {}

@@ -10,8 +10,13 @@
 
 
 
-## 2026-12-25 — Interview Assignments list height
-- `app/(dashboard)/interviews/assignment-manager.tsx`: increased Faculties/Instructors selector list height (`max-h-28` -> `max-h-60`) so ~5 instructors are visible at once.
+## 2026-12-27 — Curriculum, audit metadata, sync bookkeeping, exam appeals, soft-delete
+- **Curriculum (1):** `CourseProfile` gains normalized `outcomes[]` + `modules[]` (`lib/courseProfile.ts` `normalizeOutcomes`/`normalizeModules`, limits, back-compat for legacy profiles); store/action pass-through; editor + overview in `course-profile-client.tsx`. Lessons deferred per product decision.
+- **Audit/notifications (5):** `ActivityEntry` gains optional `objectType/objectId/metadata` (allowlist sanitizer drops phone/NID/password/token keys; Sheets column F `MetadataJSON`, legacy A:E rows still parse); new `notification_logs` DB collection via `lib/notificationLogStore.ts` (recipient masked), wired into `sendNotification`, shown on `/admin/logs`; new actions `appeal-filed`/`appeal-decided`.
+- **Sync bookkeeping (6):** new `sync_tab_state` collection + `lib/syncStateStore.ts`; push records per-section, pull records summary; DB Sync panel shows last-run-per-tab table.
+- **Exam appeals (7):** pure outcome logic in `lib/appeal.ts` (`reject|void|retake|grade_override`, score validated vs maxScore, pass recomputed on override); DB/Sheets store `lib/examAppealStore.ts` (`ExamAppeals` tab, registered system/Data Manager tab); staff file + admin decide actions in interviews/exam with structured audit logs; AppealsPanel on the exam page.
+- **Soft-delete (8):** `lib/softDelete.ts` helpers; manual tasks (`deletedAt`, restore action), interview assignments (`DeletedAt` col J, restore), interview slots (`status=archived`, restore), course configs (`DeletedAt` col H, archive/restore actions). Excluded by design: users, round tabs, Data Manager raw edits, course files.
+- Verification: `npm run lint` clean, `npx tsc --noEmit` clean, `npm test` green (81 files, 710 tests), `NODE_OPTIONS='--max-old-space-size=4096' npx next build --webpack` green.
 
 ## 2026-12-25 — Audit residuals / drill hardening
 - `package.json`/lock: added override `next-auth.nodemailer=11.3.0` so installed tree satisfies audit; `npm audit --omit=dev` reports 0 vulnerabilities. Remaining full-audit items are dev-only (localtunnel/axios, vitest/tinypool) with breaking upgrades; not production-shipped.
@@ -828,3 +833,5 @@ px tsc --noEmit clean; eslint clean on touched files.
 - Follow-up (2026-12-25): expanded lib/apiAuthGuards.test.ts with search/stream unauthenticated 401 guard tests.
 
 - Follow-up (2026-12-25): added cron sync unauthorized guard test in lib/apiAuthGuards.test.ts.
+
+- 2026-12-27 (Codex): Dynamic staff access + admission/site settings + scoped reports + staff mobile API foundation. Added additive permission catalog (lib/permissions.ts) and DB role definitions (ole_definitions) with system-admin /admin/roles management UI; SystemUsers extended with CustomRoleCode/CustomPermissionsJSON (A:O) and session/JWT carries resolved permissions. Added per-course advisory AdmissionSettings (Courses AdmissionJSON, col I) and site settings singleton (SiteSettings tab / site_settings DB). Interview eligibility uses per-course/site-default advisory policy; no Google-Form block, no duplicate-NID block. Reports page supports scoped permission-based access (assigned rounds for non-admins) and export gating; export audit includes structured metadata. Added staff-only bearer-token mobile API (/api/mobile/auth/login|logout, /api/mobile/me|rounds|announcements) with hashed revocable tokens, rate limit, standard errors. Validation: lint+tsc+test green (83 files, 719 tests); build not run (active node processes/.next risk).

@@ -14,7 +14,8 @@ import { rowIdentityMatches } from "@/lib/rowIdentity";
 import { checkAllocatable, findRegistrationColumns, type AllocationReport } from "@/lib/roundMembership";
 import { evaluateEligibility, type EligibilityPolicy } from "@/lib/eligibility";
 import { getAllCourseConfigs } from "@/lib/courseConfigStore";
-import { isInterviewRequired } from "@/lib/courseConfig";
+import { courseConfigKey, isInterviewRequired, type CourseConfig } from "@/lib/courseConfig";
+import { getSiteSettings } from "@/lib/siteSettingsStore";
 import { sendNotification, type NotificationDispatchInput } from "@/lib/notifications/dispatch";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { getServerSession } from "next-auth";
@@ -28,10 +29,44 @@ const PYTHON_LVL1_NAME = "Introduction to Programming Using Python (Level 1)";
 /** Default eligibility policy used for advisory checks (non-restrictive on diverse Egyptian faculty names). */
 const DEFAULT_ELIGIBILITY_POLICY: EligibilityPolicy = {
   allowedColleges: [],
+  allowedUniversities: [],
   allowedAcademicYears: [],
   minAge: 15,
   maxAge: 65,
 };
+
+/**
+ * Effective eligibility policy for a course: per-course admission settings
+ * (Courses.AdmissionJSON) override the defaults; site-wide default ages
+ * apply when a course does not set its own. Advisory/warning semantics are
+ * preserved by callers — this never blocks Google-Form ingestion and never
+ * dedupes by National ID.
+ */
+async function eligibilityPolicyForCourse(
+  courseRaw: string,
+  prefetchedConfigs?: CourseConfig[],
+): Promise<EligibilityPolicy> {
+  const policy: EligibilityPolicy = { ...DEFAULT_ELIGIBILITY_POLICY };
+  try {
+    const site = await getSiteSettings();
+    if (site.defaultMinAge !== null) policy.minAge = site.defaultMinAge;
+    if (site.defaultMaxAge !== null) policy.maxAge = site.defaultMaxAge;
+  } catch {}
+  try {
+    const configs = prefetchedConfigs ?? (await getAllCourseConfigs());
+    const key = courseConfigKey(courseRaw);
+    const config = configs.find((c) => courseConfigKey(c.course) === key);
+    const admission = config?.admission;
+    if (admission) {
+      policy.allowedColleges = admission.allowedFaculties;
+      policy.allowedUniversities = admission.allowedUniversities;
+      policy.allowedAcademicYears = admission.allowedAcademicYears;
+      if (admission.minAge !== null) policy.minAge = admission.minAge;
+      if (admission.maxAge !== null) policy.maxAge = admission.maxAge;
+    }
+  } catch {}
+  return policy;
+}
 
 const LOCALE_HEADER = ["language", "locale", "preferred language"];
 
@@ -47,6 +82,7 @@ async function readApplicantEligibilityFields(
   rowNumber: number,
 ): Promise<{
   nationalId: string;
+  university: string;
   college: string;
   course: string;
   academicYear: number | null;
@@ -60,6 +96,7 @@ async function readApplicantEligibilityFields(
   const findIdx = (pred: (h: string) => boolean) => lower.findIndex(pred);
 
   const nationalIdCol = findIdx((h) => h === "id" || h.includes("national"));
+  const universityCol = findIdx((h) => h.includes("universit"));
   const collegeCol = findIdx((h) => h.includes("faculty") || h.includes("college"));
   const courseCol = findIdx((h) => h.includes("course"));
   const yearCol = findIdx(
@@ -88,6 +125,7 @@ async function readApplicantEligibilityFields(
 
   return {
     nationalId: cell(nationalIdCol),
+    university: cell(universityCol) !== "" ? cell(universityCol) : cell(6),
     college: cell(collegeCol) !== "" ? cell(collegeCol) : cell(7),
     course: cell(courseCol) !== "" ? cell(courseCol) : cell(9),
     academicYear,
@@ -266,10 +304,11 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
           {
             nationalId: fields.nationalId,
             college: fields.college,
+            university: fields.university,
             academicYear: fields.academicYear,
             referenceDate,
           },
-          DEFAULT_ELIGIBILITY_POLICY,
+          await eligibilityPolicyForCourse(fields.course),
         );
         if (eligibility.reasons.length > 0) {
           eligibilityWarning = eligibility.reasons.join(", ");
@@ -536,11 +575,13 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
       // Eligibility check: faculty/college, academic year, age from National ID
       const lowerHeaders = headers.map((h) => String(h || "").toLowerCase().trim());
       const nationalIdColIdx = lowerHeaders.findIndex((h) => h === "id" || h.includes("national"));
+      const universityColIdx = lowerHeaders.findIndex((h) => h.includes("universit"));
       const collegeColIdx = lowerHeaders.findIndex((h) => h.includes("faculty") || h.includes("college"));
       const yearColIdx = lowerHeaders.findIndex(
         (h) => h.includes("academic") || (h.includes("year") && !h.includes("grad") && !h.includes("birth")),
       );
       const nationalId = nationalIdColIdx !== -1 ? String(regRow[nationalIdColIdx] || "").trim() : "";
+      const university = universityColIdx !== -1 ? String(regRow[universityColIdx] || "").trim() : String(regRow[6] || "").trim();
       const college = collegeColIdx !== -1 ? String(regRow[collegeColIdx] || "").trim() : String(regRow[7] || "").trim();
       const rawYear = yearColIdx !== -1 ? String(regRow[yearColIdx] || "").trim() : "";
       const parsedYear = rawYear ? Number(rawYear) : NaN;
@@ -550,10 +591,11 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
           {
             nationalId,
             college,
+            university,
             academicYear,
             referenceDate: new Date().toISOString().slice(0, 10),
           },
-          DEFAULT_ELIGIBILITY_POLICY,
+          await eligibilityPolicyForCourse(rowCourse, courseConfigs),
         );
         if (eligibility.decision === "reject") {
           report.failed.push({ rowNumber: rn, error: `Not eligible: ${eligibility.reasons.join(", ")}` });

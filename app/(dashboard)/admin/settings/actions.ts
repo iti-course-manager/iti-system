@@ -8,6 +8,9 @@ import {
   saveEnvSettings,
   type FieldState,
 } from "@/lib/envSettings";
+import { normalizeSiteSettings, type SiteSettings } from "@/lib/siteSettings";
+import { upsertSiteSettings } from "@/lib/siteSettingsStore";
+import { hasPermission } from "@/lib/permissions";
 
 async function requireSystemAdmin() {
   const session = await getRequiredSession();
@@ -90,5 +93,35 @@ export async function restartServerAction(): Promise<{ success: boolean; error?:
   } catch (error: unknown) {
     console.error("Restart server error:", error);
     return { success: false, error: "Failed to restart — run npm run dev manually" };
+  }
+}
+
+/** Save branch/business site settings (admin/system_admin or manage_site_settings grant). */
+export async function saveSiteSettingsAction(
+  input: Partial<SiteSettings>,
+): Promise<{ success: boolean; error?: string; settings?: SiteSettings }> {
+  try {
+    const session = await getRequiredSession();
+    const user = session.user;
+    if (user.role !== "system_admin" && !hasPermission(user, "manage_site_settings")) {
+      return { success: false, error: "Unauthorized" };
+    }
+    const clean = normalizeSiteSettings(input);
+    const saved = await upsertSiteSettings(clean, user.email || "");
+    try {
+      await logActivity({
+        actor: user.email || "",
+        action: "system-change",
+        round: "",
+        detail: `Updated site settings (admissions ${saved.admissionsOpen ? "open" : "paused"})`,
+        objectType: "site_settings",
+        objectId: "singleton",
+        metadata: { admissionsOpen: saved.admissionsOpen },
+      });
+    } catch {}
+    return { success: true, settings: saved };
+  } catch (error: unknown) {
+    console.error("Save site settings error:", error);
+    return { success: false, error: "Failed to save site settings" };
   }
 }

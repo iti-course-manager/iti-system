@@ -4,6 +4,8 @@ import type { UserRole } from "@/lib/types";
 import { getSystemUsers } from "@/lib/users";
 import { avatarUrlFor } from "@/lib/userProfile";
 import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { customPermissionsForRoleCode } from "@/lib/roleStore";
+import { resolveEffectivePermissions } from "@/lib/permissions";
 import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
@@ -58,6 +60,9 @@ export const authOptions: NextAuthOptions = {
           ? user.assignedRounds.map((r: string) => r.trim()).filter(Boolean)
           : [];
 
+        const customPermissions = user.customRoleCode
+          ? await customPermissionsForRoleCode(user.customRoleCode).catch(() => user.customPermissions ?? [])
+          : user.customPermissions ?? [];
         return {
           id: user.email,
           name: user.name.trim() || user.email.split("@")[0],
@@ -68,6 +73,9 @@ export const authOptions: NextAuthOptions = {
           theme: user.theme,
           animationsEnabled: user.animationsEnabled,
           accentColor: user.accentColor,
+          customRoleCode: user.customRoleCode ?? null,
+          customPermissions,
+          permissions: resolveEffectivePermissions({ role: user.role, customPermissions }),
           pwFingerprint: user.passwordHash.slice(-12),
         };
       },
@@ -111,6 +119,8 @@ export const authOptions: NextAuthOptions = {
         token.theme = user.theme;
         token.animationsEnabled = user.animationsEnabled;
         token.accentColor = user.accentColor;
+        token.customRoleCode = user.customRoleCode ?? null;
+        token.permissions = user.permissions;
         token.pwFingerprint = (user as { pwFingerprint?: string }).pwFingerprint;
         token.revalidatedAt = Date.now();
         token.revoked = false;
@@ -142,6 +152,13 @@ export const authOptions: NextAuthOptions = {
             token.theme = fresh.theme;
             token.animationsEnabled = fresh.animationsEnabled;
             token.accentColor = fresh.accentColor;
+            token.customRoleCode = fresh.customRoleCode ?? null;
+            token.permissions = resolveEffectivePermissions({
+              role: fresh.role,
+              customPermissions: fresh.customRoleCode
+                ? await customPermissionsForRoleCode(fresh.customRoleCode).catch(() => fresh.customPermissions ?? [])
+                : fresh.customPermissions ?? [],
+            });
           }
           token.revalidatedAt = Date.now();
         }
@@ -161,6 +178,9 @@ export const authOptions: NextAuthOptions = {
         session.user.theme = token.theme as string | undefined;
         session.user.animationsEnabled = token.animationsEnabled as boolean | undefined;
         session.user.accentColor = token.accentColor as string | undefined;
+        session.user.permissions = (token.permissions as string[] | undefined) ??
+          resolveEffectivePermissions({ role: token.role as string });
+        session.user.customRoleCode = (token.customRoleCode as string | null | undefined) ?? null;
       }
       return session;
     },

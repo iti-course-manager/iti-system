@@ -20,6 +20,12 @@ export type SystemUser = {
   animationsEnabled: boolean;
   /** M: accent hex (default ITI red). */
   accentColor: string;
+  /** Optional custom role code (DB `role_definitions`); additive grants only. */
+  customRoleCode?: string | null;
+  /** Snapshot of the custom role's permission keys at assignment time. */
+  customPermissions?: string[];
+  /** Resolved effective permissions (base role + custom role). Server-computed. */
+  permissions?: string[];
   rowIndex: number; // 0-indexed mapped to row in sheet
 };
 
@@ -53,6 +59,8 @@ export function toSafeUser(user: SystemUser): SafeSystemUser {
     theme: user.theme,
     animationsEnabled: user.animationsEnabled,
     accentColor: user.accentColor,
+    customRoleCode: user.customRoleCode ?? null,
+    customPermissions: user.customPermissions ?? [],
     rowIndex: user.rowIndex,
   };
 }

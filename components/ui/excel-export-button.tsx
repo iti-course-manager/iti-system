@@ -31,7 +31,7 @@ export function ExcelExportButton({
     a.remove();
     URL.revokeObjectURL(url);
     // Audit who downloaded what (best-effort, never blocks the file).
-    void logDownloadAction("excel", filename);
+    void logDownloadAction("excel", filename, { rowCount: rows.length, sheetName });
   };
   return (
     <button

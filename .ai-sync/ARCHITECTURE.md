@@ -307,3 +307,8 @@ log the edit in `.ai-sync/CHANGELOG.md` and `.ai-sync/ACTIVE_STATE.md`.
 - Sync bookkeeping: DB collection `sync_tab_state` (per-tab push/pull last result) recorded by `lib/db/migrate.ts`, shown on DB Sync page.
 - Exam appeals: DB collection `exam_appeals` + Sheets backup tab `ExamAppeals` (system/Data Manager tab). Reviewer outcome chosen at decision: `reject|void|retake|grade_override` (`lib/appeal.ts`).
 - Soft-delete: `deletedAt` on manual tasks + course configs (Courses col H) + interview assignments (col J); interview slots use `status=archived`. Helpers in `lib/softDelete.ts`. Users, round tabs, Data Manager raw edits, and course files remain hard-delete/admin-gated by design.
+
+## 2026-12-27 addendum (Codex, dynamic access / mobile / admission)
+- Permissions: additive custom-role grants on top of fixed base roles (lib/permissions.ts). ole_definitions DB collection stores role code/name/permissions; users store CustomRoleCode + CustomPermissionsJSON snapshot (SystemUsers cols N/O). Session/JWT resolves effective permissions server-side.
+- Routes/UI: /admin/roles (system_admin) manages roles/assignments. /reports is permission-scoped (iew_reports / export_reports_scoped); non-admin viewers are limited to assigned rounds. /api/mobile/* is staff-only bearer-token JSON API (login/logout/me/rounds/announcements), rate-limited; no student endpoints and no attendance/device binding.
+- Settings/config: SiteSettings singleton (Sheets tab + site_settings DB) for branch/admission business flags. Courses adds AdmissionJSON (col I) for advisory per-course admission limits (university/faculty/year/age/registrationOpen); interview eligibility uses it as warnings only. Google-Form ingestion and duplicate-NID DB storage remain unblocked.

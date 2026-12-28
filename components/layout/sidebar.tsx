@@ -21,6 +21,7 @@ import {
   GraduationCap,
   HelpCircle,
   History,
+  KeyRound,
   LayoutDashboard,
   Megaphone,
   MessageCircle,
@@ -91,6 +92,7 @@ export const adminNavGroups: readonly NavGroup[] = [
     label: "System",
     items: [
       { href: "/admin/users", label: "System Users", icon: ShieldCheck, systemAdminOnly: true },
+      { href: "/admin/roles", label: "Roles & Permissions", icon: KeyRound, systemAdminOnly: true },
       { href: "/admin/logs", label: "Activity Logs", icon: History },
       { href: "/admin/settings", label: "Settings", icon: SlidersHorizontal, systemAdminOnly: true },
       { href: "/guide", label: "System Guide", icon: HelpCircle },
@@ -108,6 +110,7 @@ export const instructorNavGroups: readonly NavGroup[] = [
       { href: "/classroom", label: "My Students", icon: CalendarCheck },
       { href: "/grades", label: "Final Grades", icon: GraduationCap },
       { href: "/interviews", label: "Interviews", icon: Filter },
+      { href: "/reports", label: "Reports", icon: BarChart3 },
     ],
   },
   {
@@ -131,6 +134,7 @@ export const coordinatorNavGroups: readonly NavGroup[] = [
     label: "Workspace",
     items: [
       { href: "/coordinator", label: "Coordinator Dashboard", icon: LayoutDashboard },
+      { href: "/reports", label: "Reports", icon: BarChart3 },
     ],
   },
   {

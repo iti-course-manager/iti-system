@@ -59,6 +59,10 @@ const COLLECTIONS: Record<string, string[]> = {
   notification_logs: ["id"],
   exam_appeals: ["id"],
   sync_tab_state: ["id"],
+  role_definitions: ["code"],
+  mobile_tokens: ["id", "tokenHash"],
+  mobile_nonces: ["nonceHash"],
+  site_settings: ["id"],
 };
 
 const globalForDb = globalThis as unknown as {

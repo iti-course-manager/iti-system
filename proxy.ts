@@ -2,6 +2,7 @@ import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { homeForRole, isRestrictedForCoordinatorOrInstructor, matchesPublicPath } from "@/lib/routePolicy";
+import { resolveEffectivePermissions } from "@/lib/permissions";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -26,7 +27,20 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(homeForRole(token.role as string | undefined), request.url));
   }
 
-  if ((token?.role === "coordinator" || token?.role === "instructor") && isRestrictedForCoordinatorOrInstructor(pathname)) {
+  // Scoped reports: instructors/coordinators with view_reports may open
+  // /reports (the page/server actions scope + re-check server-side).
+  const tokenPerms =
+    (token?.permissions as string[] | undefined) ??
+    resolveEffectivePermissions({ role: token?.role as string | undefined });
+  const reportsAllowed =
+    !pathname.startsWith("/reports") ||
+    tokenPerms.includes("view_reports") ||
+    tokenPerms.includes("export_reports_scoped");
+
+  const restrictedHit =
+    isRestrictedForCoordinatorOrInstructor(pathname) &&
+    !(pathname.startsWith("/reports") && reportsAllowed);
+  if ((token?.role === "coordinator" || token?.role === "instructor") && restrictedHit) {
     if (isApi) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

@@ -23,9 +23,14 @@ import {
   restoreCourseConfig,
   upsertCourseConfig,
 } from "@/lib/courseConfigStore";
+import { hasPermission } from "@/lib/permissions";
 
 function isAdminRole(role: string): boolean {
   return role === "admin" || role === "system_admin";
+}
+
+function canEditCourses(session: { user: { role?: string | null; permissions?: string[] | null } }): boolean {
+  return isAdminRole(String(session.user.role || "")) || hasPermission(session.user, "manage_courses");
 }
 
 export async function saveCourseProfileAction(input: {
@@ -40,7 +45,7 @@ export async function saveCourseProfileAction(input: {
   modules?: CourseModule[];
 }): Promise<{ success: true; profile: CourseProfile } | { success: false; error: string }> {
   const session = await getRequiredSession();
-  if (!isAdminRole(session.user.role)) {
+  if (!canEditCourses(session)) {
     return { success: false, error: "Only admins and system admins can edit course profiles." };
   }
   const course = String(input.course || "").trim().slice(0, COURSE_PROFILE_LIMITS.course);
@@ -80,7 +85,7 @@ export async function addCourseLinkResourceAction(input: {
   url: string;
 }): Promise<{ success: true; profile: CourseProfile } | { success: false; error: string }> {
   const session = await getRequiredSession();
-  if (!isAdminRole(session.user.role)) {
+  if (!canEditCourses(session)) {
     return { success: false, error: "Only admins and system admins can manage course resources." };
   }
   const course = String(input.course || "").trim().slice(0, COURSE_PROFILE_LIMITS.course);
@@ -128,7 +133,7 @@ export async function removeCourseResourceAction(input: {
   resourceId: string;
 }): Promise<{ success: true; profile: CourseProfile } | { success: false; error: string }> {
   const session = await getRequiredSession();
-  if (!isAdminRole(session.user.role)) {
+  if (!canEditCourses(session)) {
     return { success: false, error: "Only admins and system admins can remove course resources." };
   }
   const course = String(input.course || "").trim().slice(0, COURSE_PROFILE_LIMITS.course);
@@ -166,7 +171,7 @@ export async function setCourseInterviewRequiredAction(input: {
   interviewRequired: boolean;
 }): Promise<{ success: true } | { success: false; error: string }> {
   const session = await getRequiredSession();
-  if (!isAdminRole(session.user.role)) {
+  if (!canEditCourses(session)) {
     return { success: false, error: "Only admins and system admins can change interview requirements." };
   }
   const course = String(input.course || "").trim();
@@ -203,7 +208,7 @@ export async function setCourseAssessmentModeAction(input: {
   assessmentMode: "manual_grading" | "exam";
 }): Promise<{ success: true } | { success: false; error: string }> {
   const session = await getRequiredSession();
-  if (!isAdminRole(session.user.role)) {
+  if (!canEditCourses(session)) {
     return { success: false, error: "Only admins and system admins can change assessment mode." };
   }
   const course = String(input.course || "").trim();
@@ -238,7 +243,7 @@ export async function setCourseAssessmentModeAction(input: {
 /** Soft-delete (archive) a course config; profile/data are kept for restore. */
 export async function archiveCourseConfigAction(input: { course: string }): Promise<{ success: true } | { success: false; error: string }> {
   const session = await getRequiredSession();
-  if (!isAdminRole(session.user.role)) {
+  if (!canEditCourses(session)) {
     return { success: false, error: "Only admins and system admins can archive courses." };
   }
   const course = String(input.course || "").trim();
@@ -258,7 +263,7 @@ export async function archiveCourseConfigAction(input: { course: string }): Prom
 /** Restore a soft-deleted course config. */
 export async function restoreCourseConfigAction(input: { course: string }): Promise<{ success: true } | { success: false; error: string }> {
   const session = await getRequiredSession();
-  if (!isAdminRole(session.user.role)) {
+  if (!canEditCourses(session)) {
     return { success: false, error: "Only admins and system admins can restore courses." };
   }
   const course = String(input.course || "").trim();
@@ -272,5 +277,67 @@ export async function restoreCourseConfigAction(input: { course: string }): Prom
     return { success: true };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to restore course." };
+  }
+}
+
+/**
+ * Save per-course admission settings. Advisory only — never blocks
+ * Google-Form ingestion or duplicate-NID submissions in the DB.
+ */
+export async function setCourseAdmissionSettingsAction(input: {
+  course: string;
+  admission: {
+    allowedUniversities?: string[];
+    allowedFaculties?: string[];
+    allowedAcademicYears?: number[];
+    minAge?: number | null;
+    maxAge?: number | null;
+    registrationOpen?: boolean;
+  };
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const session = await getRequiredSession();
+  if (!canEditCourses(session)) {
+    return { success: false, error: "Only admins and system admins can change admission settings." };
+  }
+  const course = String(input.course || "").trim();
+  if (!course) return { success: false, error: "Course name is required." };
+  try {
+    const { normalizeAdmissionSettings } = await import("@/lib/courseConfig");
+    const admission = normalizeAdmissionSettings(input.admission ?? {});
+    const existing = await getCourseConfig(course);
+    await upsertCourseConfig({
+      course,
+      displayName: existing.displayName || course,
+      interviewRequired: existing.interviewRequired,
+      assessmentMode: existing.assessmentMode,
+      active: existing.active,
+      admission,
+      updatedBy: session.user.email || session.user.name || "admin",
+    });
+    revalidatePath("/courses");
+    revalidatePath(`/courses/${encodeURIComponent(course)}`);
+    revalidatePath("/interviews");
+    try {
+      await logActivity({
+        actor: session.user.email || "",
+        action: "system-change",
+        round: "",
+        detail: `Updated admission settings: ${course} (registration ${admission.registrationOpen ? "open" : "paused"})`,
+        objectType: "course_config",
+        objectId: course,
+        metadata: {
+          registrationOpen: admission.registrationOpen,
+          universities: admission.allowedUniversities.length,
+          faculties: admission.allowedFaculties.length,
+          years: admission.allowedAcademicYears.length,
+        },
+      });
+    } catch {}
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to update admission settings.",
+    };
   }
 }

@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 
 import type { SystemUser } from "@/lib/userProfile";
+import { resolveEffectivePermissions } from "@/lib/permissions";
 
 export type { SystemUser };
 
@@ -28,6 +29,8 @@ export const SYSTEM_USERS_HEADERS: string[] = [
   "Theme",
   "AnimationsEnabled",
   "AccentColor",
+  "CustomRoleCode",
+  "CustomPermissionsJSON",
 ];
 
 /**
@@ -98,7 +101,7 @@ async function fetchSystemUsers(throwOnError = false): Promise<SystemUser[]> {
     try {
       response = await sheets.spreadsheets.values.get({
         spreadsheetId,
-        range: "'SystemUsers'!A:M"
+        range: "'SystemUsers'!A:O"
       });
     } catch (error: unknown) {
       const err = error as { code?: number; message?: string };
@@ -203,6 +206,15 @@ async function fetchSystemUsers(throwOnError = false): Promise<SystemUser[]> {
         theme: prefs.theme,
         animationsEnabled: prefs.animationsEnabled,
         accentColor: prefs.accentColor,
+        customRoleCode: String(row[13] || "").trim().toLowerCase() || null,
+        customPermissions: (() => {
+          try {
+            const parsed = JSON.parse(String(row[14] || "[]"));
+            return Array.isArray(parsed) ? parsed.map((x) => String(x)).filter(Boolean) : [];
+          } catch {
+            return [];
+          }
+        })(),
         rowIndex: index + 1, // +1 for skipping header row
       };
     }).filter(u => u.email);
@@ -220,10 +232,15 @@ function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
   const decryptedNationalId = isEncryptedNationalId(rawNationalId)
     ? (decryptNationalId(rawNationalId) ?? "")
     : rawNationalId;
+  const customRoleCode = String(doc.customRoleCode || "").trim().toLowerCase() || null;
+  const customPermissions = Array.isArray(doc.customPermissions)
+    ? (doc.customPermissions as unknown[]).map((x) => String(x)).filter(Boolean)
+    : [];
+  const role = String(doc.role || "coordinator") as SystemUser["role"];
   return {
     email: String(doc.email || "").toLowerCase().trim(),
     passwordHash: String(doc.passwordHash || ""),
-    role: String(doc.role || "coordinator"),
+    role,
     assignedRounds: Array.isArray(doc.assignedRounds)
       ? (doc.assignedRounds as string[])
       : String(doc.assignedRounds || "").split(",").map((s) => s.trim()).filter(Boolean),
@@ -236,6 +253,9 @@ function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
     theme: String(doc.theme || "dark"),
     animationsEnabled: Boolean(doc.animationsEnabled !== undefined ? doc.animationsEnabled : true),
     accentColor: String(doc.accentColor || "#E30613"),
+    customRoleCode,
+    customPermissions,
+    permissions: resolveEffectivePermissions({ role, customPermissions }),
     // Migrated users carry their sheet rowIndex; DB-created users have -1.
     rowIndex: Number(doc.rowIndex ?? -1),
   };
@@ -306,6 +326,10 @@ export async function upsertSystemUserInDb(user: SystemUser): Promise<void> {
       theme: user.theme,
       animationsEnabled: user.animationsEnabled,
       accentColor: user.accentColor,
+      customRoleCode: user.customRoleCode ?? (existing?.customRoleCode as string | undefined) ?? null,
+      customPermissions:
+        user.customPermissions ??
+        ((existing?.customPermissions as string[] | undefined) ?? []),
       // Preserve DB ordering on updates; only explicit reorder/migration sets it.
       rowIndex: existing ? Number((existing as Record<string, unknown>).rowIndex ?? -1) : -1,
     };

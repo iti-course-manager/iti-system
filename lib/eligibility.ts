@@ -7,6 +7,7 @@ export type EligibilityDecision = "accept" | "reject" | "flag";
 
 export type EligibilityReason =
   | "college_not_allowed"
+  | "university_not_allowed"
   | "academic_year_not_allowed"
   | "age_out_of_range"
   | "missing_college"
@@ -15,6 +16,8 @@ export type EligibilityReason =
 
 export type EligibilityPolicy = {
   allowedColleges: string[];
+  /** Optional allowed-university allowlist (empty/omitted = open to all). */
+  allowedUniversities?: string[];
   allowedAcademicYears: number[];
   minAge: number;
   maxAge: number;
@@ -23,6 +26,8 @@ export type EligibilityPolicy = {
 export type ApplicantEligibilityInput = {
   nationalId: string;
   college: string;
+  /** University/institute name when available (advisory checks only). */
+  university?: string;
   academicYear: number | null | undefined;
   /** ISO date (yyyy-mm-dd) used for deterministic age calculation. */
   referenceDate: string;
@@ -76,7 +81,13 @@ export function evaluateEligibility(
   const reasons: EligibilityReason[] = [];
   const college = normalize(input.college || "");
   const allowedColleges = new Set(policy.allowedColleges.map(normalize).filter(Boolean));
+  const university = normalize(input.university || "");
+  const allowedUniversities = new Set((policy.allowedUniversities ?? []).map(normalize).filter(Boolean));
   const year = input.academicYear;
+
+  if (university && allowedUniversities.size > 0 && !allowedUniversities.has(university)) {
+    reasons.push("university_not_allowed");
+  }
 
   if (!college) {
     reasons.push("missing_college");
@@ -106,7 +117,7 @@ export function evaluateEligibility(
 
   const missingData = reasons.includes("missing_college") || reasons.includes("missing_academic_year") || reasons.includes("invalid_national_id");
   const hardReject = reasons.some((r) =>
-    r === "college_not_allowed" || r === "academic_year_not_allowed" || r === "age_out_of_range"
+    r === "college_not_allowed" || r === "university_not_allowed" || r === "academic_year_not_allowed" || r === "age_out_of_range"
   );
 
   let decision: EligibilityDecision = "accept";

@@ -14,6 +14,8 @@ declare module "next-auth" {
       theme?: string;
       animationsEnabled?: boolean;
       accentColor?: string;
+      permissions?: string[];
+      customRoleCode?: string | null;
     };
   }
 
@@ -25,6 +27,9 @@ declare module "next-auth" {
     theme?: string;
     animationsEnabled?: boolean;
     accentColor?: string;
+    permissions?: string[];
+    customRoleCode?: string | null;
+    customPermissions?: string[];
   }
 }
 
@@ -36,5 +41,7 @@ declare module "next-auth/jwt" {
     theme?: string;
     animationsEnabled?: boolean;
     accentColor?: string;
+    permissions?: string[];
+    customRoleCode?: string | null;
   }
 }

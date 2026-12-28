@@ -17,6 +17,8 @@ import { computeWeightedTotal } from "@/lib/grading";
 import { buildGradeRoundData } from "@/lib/roundData";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
 import { DEFAULT_SETTINGS } from "@/lib/constants";
+import { hasPermission } from "@/lib/permissions";
+import { DEFAULT_ADMISSION_SETTINGS, normalizeAdmissionSettings } from "@/lib/courseConfig";
 import {
   CourseProfileClient,
   type CourseRoundDetail,
@@ -180,8 +182,11 @@ export default async function CourseProfilePage({
         courseConfig={{
           interviewRequired: config?.interviewRequired ?? true,
           assessmentMode: config?.assessmentMode ?? "manual_grading",
+          admission: config?.admission
+            ? normalizeAdmissionSettings(config.admission)
+            : { ...DEFAULT_ADMISSION_SETTINGS },
         }}
-        canEdit={isAdmin}
+        canEdit={isAdmin || hasPermission(session.user, "manage_courses")}
         showApplicants={isAdmin}
         viewerName={session.user.name || session.user.email || role}
       />

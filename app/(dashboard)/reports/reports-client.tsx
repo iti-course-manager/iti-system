@@ -14,7 +14,16 @@ const DIMENSIONS: { value: ReportDimension; label: string }[] = [
   { value: "course", label: "Course" },
 ];
 
-export function ReportsClient({ applications, loadError = false }: { applications: CareerApplication[]; loadError?: boolean }) {
+export function ReportsClient({
+  applications,
+  loadError = false,
+  canExport = true,
+}: {
+  applications: CareerApplication[];
+  loadError?: boolean;
+  canExport?: boolean;
+  canExportPii?: boolean;
+}) {
   const [dimension, setDimension] = useState<ReportDimension>("university");
   const [query, setQuery] = useState("");
 
@@ -119,7 +128,7 @@ export function ReportsClient({ applications, loadError = false }: { application
       <section className="glass-panel p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-zinc-100">Acceptance rates</h2>
-          <ExcelExportButton label="Export" filename={`acceptance-by-${dimension}`} sheetName="Acceptance" headers={["Group", "Total", "Accepted", "Rate %"]} rows={acceptance.map((g) => [g.group, g.total, g.accepted, g.rate])} />
+          {canExport && <ExcelExportButton label="Export" filename={`acceptance-by-${dimension}`} sheetName="Acceptance" headers={["Group", "Total", "Accepted", "Rate %"]} rows={acceptance.map((g) => [g.group, g.total, g.accepted, g.rate])} />}
         </div>
         <p className="mt-1 text-xs text-zinc-500">Share of applicants whose interview status is Pass / Approved.</p>
         <Table headers={["Group", "Total", "Accepted", "Rate %"]} rows={acceptance.map((g) => [g.group, g.total, g.accepted, g.rate])} />
@@ -129,7 +138,7 @@ export function ReportsClient({ applications, loadError = false }: { application
       <section className="glass-panel p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-zinc-100">Performance breakdown</h2>
-          <ExcelExportButton label="Export" filename={`performance-by-${dimension}`} sheetName="Performance" headers={["Group", "Total", "Passed", "Failed", "Pending", "Pass %"]} rows={performance.map((g) => [g.group, g.total, g.passed, g.failed, g.pending, g.rate])} />
+          {canExport && <ExcelExportButton label="Export" filename={`performance-by-${dimension}`} sheetName="Performance" headers={["Group", "Total", "Passed", "Failed", "Pending", "Pass %"]} rows={performance.map((g) => [g.group, g.total, g.passed, g.failed, g.pending, g.rate])} />}
         </div>
         <p className="mt-1 text-xs text-zinc-500">Final status: passed / failed / pending per group.</p>
         <Table headers={["Group", "Total", "Passed", "Failed", "Pending", "Pass %"]} rows={performance.map((g) => [g.group, g.total, g.passed, g.failed, g.pending, g.rate])} />
@@ -139,11 +148,11 @@ export function ReportsClient({ applications, loadError = false }: { application
       <section className="glass-panel p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-zinc-100">Applicants</h2>
-          <ExcelExportButton label="Export" filename="applicants-filtered" sheetName="Applicants" headers={["Name", "Course", "University", "Faculty", "Interview", "Round", "Final", "Timestamp"]} rows={rawRows} />
+          {canExport && <ExcelExportButton label="Export" filename="applicants-filtered" sheetName="Applicants" headers={["Name", "Course", "University", "Faculty", "Interview", "Round", "Final", "Timestamp"]} rows={rawRows} />}
         </div>
         {rawRows.length > 100 && (
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Showing first 100 of {rawRows.length} matching rows — use Export for the full dataset.
+            Showing first 100 of {rawRows.length} matching rows{canExport ? " — use Export for the full dataset." : "."}
           </p>
         )}
         <Table headers={["Name", "Course", "University", "Faculty", "Interview", "Round", "Final", "Timestamp"]} rows={rawRows.slice(0, 100)} />

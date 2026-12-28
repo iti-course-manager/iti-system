@@ -5,7 +5,7 @@
 
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCache } from "@/lib/googleSheets";
 import { cache } from "react";
-import { COURSES_TAB, DEFAULT_COURSE_CONFIG, type CourseConfig, normalizeAssessmentMode, parseCourseConfigRow } from "@/lib/courseConfig";
+import { COURSES_TAB, DEFAULT_COURSE_CONFIG, normalizeAdmissionSettings, type AdmissionSettings, type CourseConfig, normalizeAssessmentMode, parseCourseConfigRow } from "@/lib/courseConfig";
 import { getCollection, saveDb, upsertCourseConfigInDb } from "@/lib/db";
 
 // Server-only: googleapis access. Client components must import from
@@ -40,7 +40,7 @@ async function ensureTab(spreadsheetId: string): Promise<void> {
     range: `'${COURSES_TAB}'!A1`,
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt", "DeletedAt"]],
+      values: [["Course", "DisplayName", "InterviewRequired", "AssessmentMode", "Active", "CreatedAt", "UpdatedAt", "DeletedAt", "AdmissionJSON"]],
     },
   });
   invalidateTabsCache();
@@ -60,7 +60,7 @@ export async function fetchAllCourseConfigs(): Promise<Map<string, CourseConfig>
   try {
     response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: `'${COURSES_TAB}'!A:H`,
+      range: `'${COURSES_TAB}'!A:I`,
     });
   } catch (error: unknown) {
     const err = error as { code?: number; message?: string };
@@ -98,6 +98,7 @@ async function getAllCourseConfigsFromDb(includeDeleted = false): Promise<Map<st
         createdAt: String(doc.createdAt || ""),
         updatedAt: String(doc.updatedAt || ""),
         ...(deletedAt ? { deletedAt } : {}),
+        ...(doc.admission ? { admission: normalizeAdmissionSettings(doc.admission) } : {}),
       });
     }
   } catch (error) {
@@ -168,6 +169,7 @@ export async function upsertCourseConfig(data: {
   assessmentMode?: CourseConfig["assessmentMode"];
   active: boolean;
   deletedAt?: string | null;
+  admission?: AdmissionSettings;
   updatedBy: string;
 }): Promise<void> {
   const now = new Date().toISOString();
@@ -179,6 +181,12 @@ export async function upsertCourseConfig(data: {
   const assessmentMode = normalizeAssessmentMode(data.assessmentMode ?? existing?.assessmentMode);
   const deletedAt =
     data.deletedAt !== undefined ? data.deletedAt : existing?.deletedAt ?? null;
+  const admission =
+    data.admission !== undefined
+      ? normalizeAdmissionSettings(data.admission)
+      : existing?.admission
+        ? normalizeAdmissionSettings(existing.admission)
+        : undefined;
 
   await upsertCourseConfigInDb({
     course: data.course,
@@ -189,6 +197,7 @@ export async function upsertCourseConfig(data: {
     createdAt,
     updatedAt: now,
     deletedAt,
+    ...(admission ? { admission } : {}),
   });
   invalidateCourseConfigCache();
 
@@ -222,16 +231,16 @@ export async function upsertCourseConfig(data: {
       const sheetRow = dataRowIdx + 2;
       await sheets.spreadsheets.values.update({
         spreadsheetId,
-        range: `'${COURSES_TAB}'!A${sheetRow}:H${sheetRow}`,
+        range: `'${COURSES_TAB}'!A${sheetRow}:I${sheetRow}`,
         valueInputOption: "RAW",
         requestBody: {
-          values: [[data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now, deletedAt || ""]],
+          values: [[data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now, deletedAt || "", admission ? JSON.stringify(admission) : ""]],
         },
       });
     } else {
       await addSheetRow(
         COURSES_TAB,
-        [data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now, deletedAt || ""],
+        [data.course, data.displayName, String(data.interviewRequired), assessmentMode, String(data.active), createdAt, now, deletedAt || "", admission ? JSON.stringify(admission) : ""],
         spreadsheetId,
       );
     }

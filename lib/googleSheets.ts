@@ -744,6 +744,7 @@ const SYSTEM_TAB_KEYS = new Set([
   "coursequizzes",
   "examattempts",
   "examappeals",
+  "sitesettings",
   "certificates",
   "activitylog",
   "interviewslots",

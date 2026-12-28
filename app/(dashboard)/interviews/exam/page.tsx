@@ -2,6 +2,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getRequiredSession } from "@/lib/session";
 import { homePathForRole } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { hasPermission } from "@/lib/permissions";
 import { getQuizDefinitions } from "@/lib/quizBankStore";
 import { getAllCourseConfigs } from "@/lib/courseConfigStore";
 import type { QuizDefinition } from "@/lib/quizBank";
@@ -13,7 +14,9 @@ import { getExamAppeals } from "@/lib/examAppealStore";
 export default async function ExamPage() {
   const session = await getRequiredSession();
   const role = session.user.role;
-  if (role !== "system_admin" && role !== "admin") {
+  const isAdmin = role === "system_admin" || role === "admin";
+  const canDecideAppeals = isAdmin || hasPermission(session.user, "decide_appeals");
+  if (!isAdmin && !canDecideAppeals) {
     redirect(homePathForRole(role));
   }
 
@@ -50,7 +53,7 @@ export default async function ExamPage() {
             </div>
           </div>
         </div>
-        <ExamStartForm quizzes={quizzes as QuizDefinition[]} courses={courses} />
+        {isAdmin && <ExamStartForm quizzes={quizzes as QuizDefinition[]} courses={courses} />}
         <AppealsPanel
           attempts={examAttempts
             .slice()
@@ -68,7 +71,7 @@ export default async function ExamPage() {
               submittedAt: a.submittedAt,
             }))}
           appeals={examAppeals.slice(0, 50)}
-          canDecide={role === "admin" || role === "system_admin"}
+          canDecide={canDecideAppeals}
         />
       </div>
     </DashboardShell>

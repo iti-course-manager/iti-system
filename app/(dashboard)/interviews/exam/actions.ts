@@ -41,6 +41,7 @@ import {
   getExamAppeal,
   listAppealsForAttempt,
 } from "@/lib/examAppealStore";
+import { hasPermission } from "@/lib/permissions";
 
 /**
  * Starts a new exam attempt for an applicant. Loads the active course
@@ -561,7 +562,13 @@ export async function decideExamAppealAction(input: {
   decisionNote?: string;
 }): Promise<{ success: true } | { success: false; error: string }> {
   const session = await getServerSession(authOptions);
-  if (!session || !["admin", "system_admin"].includes(session.user.role)) {
+  if (
+    !session ||
+    !(
+      ["admin", "system_admin"].includes(session.user.role) ||
+      hasPermission(session.user, "decide_appeals")
+    )
+  ) {
     return { success: false, error: "Unauthorized" };
   }
   const appealId = String(input.appealId || "").trim();
