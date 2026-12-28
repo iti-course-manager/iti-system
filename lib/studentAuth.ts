@@ -78,6 +78,8 @@ export type RegistrationMatch = {
   name: string;
   nationalId: string;
   phone: string;
+  /** Email on the registration row (OTP delivery target; "" when absent). */
+  email: string;
   university: string;
   faculty: string;
   course: string;
@@ -104,6 +106,8 @@ export function findStudentRegistration(
   const idCell = (row: string[]) => (idCol !== -1 ? normalizeNationalId(row[idCol]) : "");
   const phoneCell = (row: string[]) => normalizeStudentPhone(row[phoneCol]);
   const nameCell = (row: string[]) => String(row[nameCol] || row[2] || "Student").trim();
+  const emailCol = h.findIndex((x) => x.includes("email") || x.includes("e-mail"));
+  const emailCell = (row: string[]) => (emailCol !== -1 ? String(row[emailCol] || "").trim().toLowerCase() : "");
 
   // Prefer National ID match (rows carrying another non-empty ID never merge).
   if (queryId) {
@@ -141,6 +145,7 @@ export function findStudentRegistration(
       name: nameCell(row),
       nationalId: idCell(row),
       phone: phoneCell(row),
+      email: emailCell(row),
       university: String(row[6] || "").trim(),
       faculty: String(row[7] || "").trim(),
       course: String(row[9] || "").trim(),

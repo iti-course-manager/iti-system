@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { studentLoginAction, studentLogoutAction } from "./actions";
+import { studentLoginAction, studentLogoutAction, verifyStudentOtpAction } from "./actions";
 import { dirForLocale, t, type PortalLocale } from "@/lib/studentPortalI18n";
 import { buildSpreadsheetML, toExcelFilename } from "@/lib/excelExport";
 import type { StudentPortalView } from "@/lib/studentPortalData";
@@ -80,6 +80,8 @@ export function StudentPortalClient({
   const [nationalId, setNationalId] = useState("");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
+  const [otpRequired, setOtpRequired] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -106,10 +108,27 @@ export function StudentPortalClient({
       const res = await studentLoginAction({ nationalId, phone, consent, locale });
       if (!res.success) {
         setError(res.error || L("loginFailed"));
+      } else if (res.otpRequired) {
+        setOtpRequired(true);
       } else {
         // server refresh via full reload
         window.location.reload();
       }
+    } catch {
+      setError(L("loginFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await verifyStudentOtpAction({ nationalId, phone, code: otpCode, consent, locale });
+      if (!res.success) setError(res.error || L("loginFailed"));
+      else window.location.reload();
     } catch {
       setError(L("loginFailed"));
     } finally {
@@ -183,7 +202,23 @@ export function StudentPortalClient({
               {L("login")}
             </button>
           </form>
-        ) : (
+        ) : null}
+        {!session && otpRequired ? (
+          <form onSubmit={verifyOtp} className="glass-panel hud-brackets space-y-4 p-5 sm:p-6">
+            <p className="text-sm text-[var(--muted)]">
+              {locale === "ar" ? "أرسلنا رمز تحقق من ٦ أرقام إلى بريدك الإلكتروني المسجل. أدخله للمتابعة (صالح لمدة ١٠ دقائق)." : "We emailed a 6-digit sign-in code to the address on your registration. Enter it to continue (valid 10 minutes)."}
+            </p>
+            <label className="block">
+              <span className="mb-1 block text-xs text-[var(--muted)]">{locale === "ar" ? "رمز التحقق" : "Verification code"}</span>
+              <input dir="ltr" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className="field-dark" />
+            </label>
+            {error && <p role="alert" className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
+            <button type="submit" disabled={busy || otpCode.length !== 6} className="btn-blood h-11 w-full px-4 text-sm disabled:opacity-50">
+              {locale === "ar" ? "تأكيد" : "Verify code"}
+            </button>
+          </form>
+        ) : null}
+        {session ? (
           <>
             <section className="glass-panel p-4">
               <p className="text-sm text-[var(--muted)]">
@@ -281,7 +316,7 @@ export function StudentPortalClient({
               )}
             </section>
           </>
-        )}
+        ) : null}
       </div>
     </div>
   );

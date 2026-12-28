@@ -21,14 +21,22 @@ or business rules moved). Validation bar for handoff: `npm test` green, then
 eslint/tsc on touched files, then the webpack build below when no dev server
 holds `.next/`.
 
-Next.js 16 App Router + next-auth (credentials/JWT) + Google Sheets as the
-database (via `googleapis`, service-account creds in `.env.local`). No ORM,
-no SQL. Dark red/black glassmorphism UI (Tailwind v4 + framer-motion).
+Next.js 16 App Router + next-auth (credentials/JWT). **Live source of truth
+is the embedded LokiJS DB** (`lib/db.ts`, `./data/iti.db.json`, gitignored);
+Google Sheets is a dual-written backup mirror (`lib/db/migrate.ts`, cron
+`/api/cron/sync`). Reads are DB-first (populate-through from Sheets). Dark
+red/black glassmorphism UI (Tailwind v4 + framer-motion), persisted
+light/dark/system theme via `data-theme` (see `lib/theme.ts`).
+
+**Single-instance constraints (do not scale past one Node process without
+rework):** LokiJS file DB + in-process SSE emitter (`lib/emitter.ts`),
+in-memory rate limits/caches/OTP challenges, disk uploads (`./uploads/`).
+Run exactly one server instance against one DB file.
 
 ## Commands
 
 - `npm run dev` — local server (`:3000`). `npm run tunnel` exposes it (`lt`).
-- `npm run lint` — eslint. `npm test` — `vitest run` (25 suites under `lib/`/`app/`).
+- `npm run lint` — eslint. `npm test` — `vitest run` (83 suites / 719 tests under `lib/`/`app/`).
 - `npm run build` — **always use `npx next build --webpack`**: the production
   Turbopack build panics on this machine (`AssetContent::file was canceled`).
   Prefix with `NODE_OPTIONS='--max-old-space-size=4096'` — plain builds OOM.
@@ -78,11 +86,13 @@ no SQL. Dark red/black glassmorphism UI (Tailwind v4 + framer-motion).
   Auto-created on first finalize. Never rename round tabs (see below).
 - `RoundSettings` — `Round, UpdatedAt, UpdatedBy, SettingsJSON`: one **JSON
   blob** per round (not one column per rule). Keys: `taskMode, taskMax,
-  maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin`.
-  Missing row/key = `DEFAULT_ROUND_SETTINGS`.
+  maxAbsences, maxMissedTasks, quizMax, quizMin, projectMax, projectMin,
+  minTotal` (0 disables the 5th status gate). Missing row/key =
+  `DEFAULT_ROUND_SETTINGS`.
 - `ActivityLog` — `Timestamp, ActorEmail, Type, Round, Course, Detail`;
-  append-only, 5 types (`finalize|unfinalize|allocate|kick|interview-status`),
-  never logs phone numbers.
+  append-only, types include `finalize|unfinalize|allocate|kick|interview-status`
+  plus P5 `member-add|member-remove|member-transfer` (see
+  `lib/activityLog.ts` for the full set), never logs phone numbers.
 - Round tabs — one per classroom round, copied applicant rows + `Day N` /
   `Task N` columns + grades + `Total` (appended at finalize). **Tab titles
   are foreign keys** (assignedRounds, Round column, assignment scope):

@@ -4,11 +4,19 @@
 > This file is the live pulse of the repository. If reality and this file
 > disagree, fix the file in the same task.
 >
-> Verified: 2026-12-24, against the working tree.
+> Verified: 2026-12-28, against the working tree.
 
 ---
 
 ## ⚠️ Working-tree status
+
+`main` is at commit `88193a5` (staff roles, admission settings, scoped
+reports, mobile API). P8 DB migration + UI/UX remodel are merged here.
+Review remediation on `fix/review-remediation`: async DB save, pure-JS
+backup ZIP (no PowerShell), CSP/HSTS headers, student-portal OTP second
+factor (`lib/studentOtp.ts`), AGENTS.md drift fixes. Live DB is the
+embedded LokiJS file (single-instance — see AGENTS.md); Sheets is the
+backup mirror, not the primary store.
 
 `origin/main` is at commit `3c2579a` (lead merge of Arabic/RTL + eligibility +
 notifications from big pickle + student portal + reports from seaglass).
@@ -29,7 +37,7 @@ P8 work merged on `main` ahead of `3c2579a` (commits `cefd7be` → `45d33d3`):
 DB migration layers 8–11, cron sync job, DB sync page + cron endpoint,
 English-only UI shell, persisted light/dark/system theme, mobile drawer,
 UI primitives (button/input/badge/dialog), sidebar dedup fix, DB Sync moved
-into Settings page. Working tree has 12 modified files pending commit
+into Settings page. (Superseded — see status block above.)
 (globals.css redesign + layout/shell rewrites for the UI/UX remodel).
 
 Working tree has uncommitted changes covering: modal-portal & `<Dialog>` `busy`/scroll-lock hardening, Interviews Live Preview pagination (`25/50/100/250/500`), full-height vertical column-wall drag-to-resize across every `<table>`, Light Mode parity polish, clickable User Profiles (`/admin/users/[email]`) + bidirectional Dual-Identity profiles/reports (`/admin/users/[email]`, `/students/[id]`, `/profile`), Batches A+B+C first-review remediation, AND Batches 1–4 second full-review remediation:
@@ -98,7 +106,7 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Student portal auth (separate HMAC httpOnly cookie, National ID + phone
   verification against existing registration).
 
-**Tests:** 54 vitest suites, 474 tests green (2026-12-08, `npm test`).
+**Tests:** 83 vitest suites, 719 tests green (2026-12-28, `npm test`).
 
 ### P1 Foundations — COMPLETE
 - `lib/roundSettings.ts`: `minTotal` added to RoundSettings type,
