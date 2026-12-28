@@ -39,9 +39,7 @@ export async function studentLoginAction(input: {
   nationalId?: string;
   phone?: string;
   consent?: boolean;
-  locale?: string;
 }): Promise<{ success: boolean; error?: string }> {
-  const isAr = input.locale === "ar";
   try {
     const reqHeaders = await nextHeaders();
     const ip = getClientIpFromHeaders(reqHeaders);
@@ -49,9 +47,7 @@ export async function studentLoginAction(input: {
     if (!limit.allowed) {
       return {
         success: false,
-        error: isAr
-          ? `محاولات كثيرة جداً. يرجى المحاولة بعد ${limit.retryAfterSeconds} ثانية.`
-          : `Too many login attempts. Please try again in ${limit.retryAfterSeconds}s.`,
+        error: `Too many login attempts. Please try again in ${limit.retryAfterSeconds}s.`,
       };
     }
     const nationalId = String(input.nationalId || "").replace(/\D/g, "");
@@ -60,9 +56,7 @@ export async function studentLoginAction(input: {
     if (allowLegacy ? (!nationalId && !phone) : (!nationalId || !phone)) {
       return {
         success: false,
-        error: isAr
-          ? (allowLegacy ? "أدخل الرقم القومي أو رقم الهاتف." : "الرقم القومي ورقم الهاتف مطلوبان معاً.")
-          : (allowLegacy ? "Enter your National ID or phone number." : "Both National ID and phone number are required."),
+        error: allowLegacy ? "Enter your National ID or phone number." : "Both National ID and phone number are required.",
       };
     }
     const idKey = nationalId || phone;
@@ -71,9 +65,7 @@ export async function studentLoginAction(input: {
       if (!idLimit.allowed) {
         return {
           success: false,
-          error: isAr
-            ? `محاولات كثيرة جداً. يرجى المحاولة بعد ${idLimit.retryAfterSeconds} ثانية.`
-            : `Too many login attempts. Please try again in ${idLimit.retryAfterSeconds}s.`,
+          error: `Too many login attempts. Please try again in ${idLimit.retryAfterSeconds}s.`,
         };
       }
     }
@@ -82,16 +74,14 @@ export async function studentLoginAction(input: {
     if (input.consent !== true) {
       return {
         success: false,
-        error: isAr
-          ? "يجب الموافقة على استخدام البيانات للمتابعة."
-          : "You must consent to data usage to continue.",
+        error: "You must consent to data usage to continue.",
       };
     }
     const sheetId = process.env.MAIN_SPREADSHEET_ID;
     if (!sheetId) {
       return {
         success: false,
-        error: isAr ? "إعدادات البيانات غير مكتملة." : "Sheets are not configured.",
+        error: "Sheets are not configured.",
       };
     }
 
@@ -101,9 +91,7 @@ export async function studentLoginAction(input: {
     if (!match) {
       return {
         success: false,
-        error: isAr
-          ? "تعذر التحقق من الهوية. تأكد من الرقم القومي ورقم الهاتف."
-          : "Could not verify your identity. Check your details.",
+        error: "Could not verify your identity. Check your details.",
       }; // no PII echo
     }
 

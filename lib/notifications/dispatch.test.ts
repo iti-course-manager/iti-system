@@ -13,7 +13,6 @@ vi.mock("nodemailer", () => ({
 const baseInput: NotificationDispatchInput = {
   channel: "email",
   kind: "acceptance",
-  locale: "en",
   to: "ahmed@example.com",
   data: { name: "Ahmed", course: "Python" },
 };
@@ -62,14 +61,13 @@ describe("sendNotification", () => {
     expect(mail.text).toContain("Room 3");
   });
 
-  it("builds an Arabic round_assignment notification via WhatsApp", async () => {
+  it("builds a round_assignment notification via WhatsApp", async () => {
     const result = await sendNotification({
       ...baseInput,
       channel: "whatsapp",
       kind: "round_assignment",
-      locale: "ar",
       to: "+201000000000",
-      data: { name: "أحمد", round: "المجموعة الأولى" },
+      data: { name: "Ahmed", round: "Round 1" },
     });
 
     expect(mocks.createTransport).not.toHaveBeenCalled();

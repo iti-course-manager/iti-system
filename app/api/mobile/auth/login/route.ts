@@ -2,26 +2,19 @@ import bcrypt from "bcryptjs";
 import { getSystemUserFromDb, getSystemUsers } from "@/lib/users";
 import { createMobileToken } from "@/lib/mobileTokens";
 import { mobileError, mobileOk } from "@/lib/mobileApi";
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 
-// Tight in-memory rate limit for login (per IP).
-const buckets = new Map<string, { count: number; resetAt: number }>();
-function limit(ip: string): boolean {
-  const now = Date.now();
-  const b = buckets.get(ip);
-  if (!b || b.resetAt <= now) {
-    buckets.set(ip, { count: 1, resetAt: now + 10 * 60_000 });
-    return true;
-  }
-  b.count += 1;
-  return b.count <= 20;
-}
-function ipOf(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-}
+const MOBILE_LOGIN_LIMIT = 20;
+const MOBILE_LOGIN_WINDOW_MS = 10 * 60_000;
 
 export async function POST(request: Request) {
-  const ip = ipOf(request);
-  if (!limit(ip)) return mobileError(429, "RATE_LIMITED", "Too many login attempts. Try again later.");
+  const ip = getClientIpFromHeaders(request.headers);
+  const limit = checkRateLimit(`mobile-login:ip:${ip}`, effectiveIpLimit(ip, MOBILE_LOGIN_LIMIT), MOBILE_LOGIN_WINDOW_MS);
+  if (!limit.allowed) {
+    return mobileError(429, "RATE_LIMITED", "Too many login attempts. Try again later.", {
+      retryAfterSec: limit.retryAfterSeconds,
+    });
+  }
 
   let body: { email?: string; password?: string; label?: string } = {};
   try {

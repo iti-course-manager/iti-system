@@ -10,6 +10,12 @@
 
 
 
+## 2026-12-28 — Security hardening + i18n removal (English-only)
+- **Security:** `app/api/mobile/auth/login/route.ts` + `lib/mobileApi.ts` now route per-IP rate limiting through `lib/rateLimit` honoring `TRUST_PROXY` (blocks `X-Forwarded-For` spoofing bypass). `.env.example` no longer commits `ADMIN_PASSWORD=admin123` or test-account passwords (placeholders only).
+- **i18n / Arabic removal:** Deleted `lib/i18n.*`, `lib/studentPortalI18n.*`. Notifications (`lib/notifications/templates.ts`, `dispatch.ts` + tests) are English-only (`locale`/`pick`/Arabic removed). `app/student-portal/student-portal-client.tsx` rewritten English-only (no locale state, `dir`/`lang`, or Arabic strings). `app/student-portal/actions.ts` drops `locale` param and Arabic messages. `app/(dashboard)/interviews/actions.ts` drops the now-dead `locale` column reading from the notification chain.
+- Files: `.env.example`, `app/api/mobile/auth/login/route.ts`, `app/student-portal/actions.ts`, `app/student-portal/student-portal-client.tsx`, `app/(dashboard)/interviews/actions.ts`, `lib/mobileApi.ts`, `lib/notifications/templates.ts`, `lib/notifications/dispatch.ts`, `lib/notifications/templates.test.ts`, `lib/notifications/dispatch.test.ts`; deleted `lib/i18n.ts`, `lib/i18n.test.ts`, `lib/studentPortalI18n.ts`, `lib/studentPortalI18n.test.ts`.
+- Verification: `npx tsc --noEmit` 0 errors; `npm test` 81 suites / 711 tests green; `NODE_OPTIONS='--max-old-space-size=4096' npx next build --webpack` green; eslint clean on touched files.
+
 ## 2026-12-27 — Curriculum, audit metadata, sync bookkeeping, exam appeals, soft-delete
 - **Curriculum (1):** `CourseProfile` gains normalized `outcomes[]` + `modules[]` (`lib/courseProfile.ts` `normalizeOutcomes`/`normalizeModules`, limits, back-compat for legacy profiles); store/action pass-through; editor + overview in `course-profile-client.tsx`. Lessons deferred per product decision.
 - **Audit/notifications (5):** `ActivityEntry` gains optional `objectType/objectId/metadata` (allowlist sanitizer drops phone/NID/password/token keys; Sheets column F `MetadataJSON`, legacy A:E rows still parse); new `notification_logs` DB collection via `lib/notificationLogStore.ts` (recipient masked), wired into `sendNotification`, shown on `/admin/logs`; new actions `appeal-filed`/`appeal-decided`.

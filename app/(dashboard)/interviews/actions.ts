@@ -68,7 +68,7 @@ async function eligibilityPolicyForCourse(
   return policy;
 }
 
-const LOCALE_HEADER = ["language", "locale", "preferred language"];
+
 
 /**
  * Reads the applicant fields needed for eligibility from a registration row,
@@ -89,7 +89,6 @@ async function readApplicantEligibilityFields(
   name: string;
   email: string;
   phone: string;
-  locale: string;
 }> {
   const headers = await readRegistrationHeaders(spreadsheetId);
   const lower = headers.map((h) => String(h || "").toLowerCase().trim());
@@ -105,7 +104,6 @@ async function readApplicantEligibilityFields(
   const nameCol = findIdx((h) => h.includes("name"));
   const emailCol = findIdx((h) => h.includes("email") || h.includes("e-mail"));
   const phoneCol = findIdx((h) => h.includes("phone") || h.includes("mobile"));
-  const localeCol = findIdx((h) => LOCALE_HEADER.includes(h));
 
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId,
@@ -132,7 +130,6 @@ async function readApplicantEligibilityFields(
     name: cell(nameCol) !== "" ? cell(nameCol) : cell(3) || cell(2) || "",
     email: cell(emailCol),
     phone: cell(phoneCol) !== "" ? cell(phoneCol) : cell(5),
-    locale: cell(localeCol) || "en",
   };
 }
 
@@ -166,7 +163,6 @@ async function notifyInterviewDecision(input: {
   rowNumber: number;
   status: string;
   actorEmail: string;
-  locale: string;
 }): Promise<void> {
   const kind = notificationKindForStatus(input.status);
   if (!kind) return;
@@ -182,7 +178,6 @@ async function notifyInterviewDecision(input: {
     await sendNotification({
       channel,
       kind,
-      locale: (fields.locale || input.locale) === "ar" ? "ar" : "en",
       to,
       data: {
         name: fields.name || "Applicant",
@@ -293,12 +288,10 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
 
     // Advisory eligibility check: never silently flip an explicit Pass to Reject/Waitlist.
     let eligibilityWarning: string | undefined;
-    let applicantLocale = "en";
     const targetApproves = normalizedStatus === "Pass" || normalizedStatus === "Approved";
     if (targetApproves) {
       try {
         const fields = await readApplicantEligibilityFields(sheets, spreadsheetId, rowNumber);
-        applicantLocale = fields.locale === "ar" ? "ar" : "en";
         const referenceDate = new Date().toISOString().slice(0, 10);
         const eligibility = evaluateEligibility(
           {
@@ -343,7 +336,6 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       rowNumber,
       status,
       actorEmail: session.user.email || "",
-      locale: applicantLocale,
     });
 
     revalidatePath("/interviews");
@@ -688,7 +680,6 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
           void sendNotification({
             channel: email ? "email" : "whatsapp",
             kind: "round_assignment",
-            locale: "en",
             to,
             data: { name, course, round: cleanRoundName },
           });

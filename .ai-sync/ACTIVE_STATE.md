@@ -4,35 +4,38 @@
 > This file is the live pulse of the repository. If reality and this file
 > disagree, fix the file in the same task.
 >
-> Verified: 2026-12-24, against the working tree.
+> Verified: 2026-12-28, against the working tree.
 
 ---
 
 ## ⚠️ Working-tree status
 
-`origin/main` is at commit `3c2579a` (lead merge of Arabic/RTL + eligibility +
-notifications from big pickle + student portal + reports from seaglass).
-All 7 implementation phases + student portal + reports + Arabic/RTL +
-eligibility + notifications complete and pushed:
+`origin/main` is at commit `88193a5` (feat: add staff roles, admission
+settings, scoped reports, and mobile API). The working tree is largely clean;
+the only pre-existing uncommitted change before this task was a trivial CSS
+adjustment in `app/(dashboard)/interviews/assignment-manager.tsx`.
 
-P1 foundations (`ba3a1eb`), P2 classroom truth + P5 allocation hardening
-(seaglass alpha, `01ed489` + `af86148`), P3 identity + certificates +
-P4 exam engine + question bank (big pickle, `1b4a143` + `657f6ca`),
-P6 Data Manager + P7 analytics (seaglass alpha, `af86148`),
-P6 guide route + P7 exam/certificate analytics (big pickle, `657f6ca`),
-docs/ committed (seaglass alpha, `91fa339`), task integrity flags
-(big pickle, `e233afe`), student portal + reports (seaglass alpha,
-`885b60b`), Arabic/RTL + eligibility + notifications (big pickle,
-`3c2579a`).
+## Current task (2026-12-28) — security hardening + i18n removal
 
-P8 work merged on `main` ahead of `3c2579a` (commits `cefd7be` → `45d33d3`):
-DB migration layers 8–11, cron sync job, DB sync page + cron endpoint,
-English-only UI shell, persisted light/dark/system theme, mobile drawer,
-UI primitives (button/input/badge/dialog), sidebar dedup fix, DB Sync moved
-into Settings page. Working tree has 12 modified files pending commit
-(globals.css redesign + layout/shell rewrites for the UI/UX remodel).
+- **Security:** `app/api/mobile/auth/login/route.ts` and `lib/mobileApi.ts`
+  now route per-IP rate limiting through `lib/rateLimit` with the
+  `TRUST_PROXY` guard (prevents `X-Forwarded-For` spoofing bypass on direct
+  deployments). `.env.example` no longer commits `ADMIN_PASSWORD=admin123`
+  or test-account passwords (placeholders only).
+- **i18n / Arabic removal (English-only):** Deleted `lib/i18n.ts` +
+  `lib/i18n.test.ts`, `lib/studentPortalI18n.ts` + `lib/studentPortalI18n.test.ts`.
+  `app/layout.tsx` already had `lang="en"` with no I18nProvider. Removed
+  `locale`/Arabic from `lib/notifications/templates.ts`, `lib/notifications/dispatch.ts`
+  (and both test files), `app/student-portal/student-portal-client.tsx`
+  (rewritten English-only, no locale state/dir/lang), and
+  `app/student-portal/actions.ts` (no `locale` param, no Arabic messages).
+  Removed the now-dead `locale` column reading from
+  `app/(dashboard)/interviews/actions.ts` notification chain.
+- **Verification:** `npx tsc --noEmit` 0 errors; `npm test` 81 suites /
+  711 tests green; `NODE_OPTIONS='--max-old-space-size=4096' npx next build
+  --webpack` green; eslint clean on all touched files.
 
-Working tree has uncommitted changes covering: modal-portal & `<Dialog>` `busy`/scroll-lock hardening, Interviews Live Preview pagination (`25/50/100/250/500`), full-height vertical column-wall drag-to-resize across every `<table>`, Light Mode parity polish, clickable User Profiles (`/admin/users/[email]`) + bidirectional Dual-Identity profiles/reports (`/admin/users/[email]`, `/students/[id]`, `/profile`), Batches A+B+C first-review remediation, AND Batches 1–4 second full-review remediation:
+Working tree changes from this task: modal-portal & `<Dialog>` `busy`/scroll-lock hardening, Interviews Live Preview pagination (`25/50/100/250/500`), full-height vertical column-wall drag-to-resize across every `<table>`, Light Mode parity polish, clickable User Profiles (`/admin/users/[email]`) + bidirectional Dual-Identity profiles/reports (`/admin/users/[email]`, `/students/[id]`, `/profile`), Batches A+B+C first-review remediation, AND Batches 1–4 second full-review remediation:
 - **Batch 1:** signed HMAC `profileToken` (`lib/studentProfileToken.ts`) so non-admin staff open student modals/`/students/[token]` without raw phone/National ID PII; `@layer utilities` Light Mode override guards; advisory `DEFAULT_ELIGIBILITY_POLICY` + `warning` return instead of silent Pass override.
 - **Batch 2:** phone scrubbing + `profileToken` on grades/dashboard/instructor/coordinator; closed Student Portal mixed legacy+ID phone-only login leak; email-only self-profile student linking for non-admins; normalized phone uniqueness in `admin/users/actions.ts`; removed dead `Push DB → Sheets` UI; Windows rename retry + batched migration/stale pruning in `lib/db.ts`, `lib/users.ts`, `lib/activityLogStore.ts`, `lib/db/migrate.ts`.
 - **Batch 3:** shared ref-counted `lib/scrollLock.ts` across Dialog/StudentProfileModal/CommandPalette/MobileNav; `GlobalTableResizer` pathname normalization & width reset; modal `busy`/focus-trap/accessibility hardening; `lib/examAnalytics.ts` excludes ungraded pending-review `submitted` attempts (`gradedAt === ""`); `formatExamStatusLabel` + `computeEffectiveTotal` unified across classroom/round/monitor/student/dashboard.

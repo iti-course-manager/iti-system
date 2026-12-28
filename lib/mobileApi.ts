@@ -28,34 +28,18 @@ export type MobileAuthContext = {
   tokenId: string;
 };
 
-type RateBucket = { count: number; resetAt: number };
-const buckets = new Map<string, RateBucket>();
+import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 
-function rateLimit(key: string, limit: number, windowMs: number): { ok: true } | { ok: false; retryAfterSec: number } {
-  const now = Date.now();
-  const b = buckets.get(key);
-  if (!b || b.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    // Opportunistic cleanup
-    if (buckets.size > 5000) {
-      for (const [k, v] of buckets) if (v.resetAt <= now) buckets.delete(k);
-    }
-    return { ok: true };
-  }
-  b.count += 1;
-  if (b.count > limit) {
-    return { ok: false, retryAfterSec: Math.max(1, Math.ceil((b.resetAt - now) / 1000)) };
+function rateLimit(key: string, limit: number, windowMs: number, ip?: string): { ok: true } | { ok: false; retryAfterSec: number } {
+  const rl = checkRateLimit(key, ip !== undefined ? effectiveIpLimit(ip, limit) : limit, windowMs);
+  if (!rl.allowed) {
+    return { ok: false, retryAfterSec: rl.retryAfterSeconds };
   }
   return { ok: true };
 }
 
 function clientIp(request: Request): string {
-  const h = request.headers;
-  return (
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    h.get("x-real-ip")?.trim() ||
-    "unknown"
-  );
+  return getClientIpFromHeaders(request.headers);
 }
 
 export function mobileError(

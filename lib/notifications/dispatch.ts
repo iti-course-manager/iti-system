@@ -23,7 +23,6 @@ import {
 export type NotificationDispatchInput = {
   channel: NotificationChannel;
   kind: NotificationKind;
-  locale: "en" | "ar";
   /** Recipient: phone number for WhatsApp, email address for Email. */
   to: string;
   data: NotificationData;
@@ -173,8 +172,8 @@ export async function sendWhatsApp(
 export async function sendNotification(
   input: NotificationDispatchInput,
 ): Promise<NotificationDispatchResult> {
-  const { channel, to, data, kind, locale } = input;
-  const message = buildNotificationMessage({ channel, kind, locale, data });
+  const { channel, to, data, kind } = input;
+  const message = buildNotificationMessage({ channel, kind, data });
   let result: NotificationDispatchResult;
   try {
     result =
