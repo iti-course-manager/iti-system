@@ -15,8 +15,16 @@ function redactBackupSecrets(data: Record<string, unknown[]>): Record<string, un
       out[name] = rows.map((row) => {
         const r = { ...(row as Record<string, unknown>) };
         if ("password" in r) r.password = "[REDACTED]";
+        if ("passwordHash" in r) r.passwordHash = "[REDACTED]";
         if ("resetToken" in r) r.resetToken = "[REDACTED]";
         if ("resetTokenExpiry" in r) r.resetTokenExpiry = "[REDACTED]";
+        if ("tokenExpiry" in r) r.tokenExpiry = "[REDACTED]";
+        return r;
+      });
+    } else if (name === "mobile_tokens") {
+      out[name] = rows.map((row) => {
+        const r = { ...(row as Record<string, unknown>) };
+        if ("tokenHash" in r) r.tokenHash = "[REDACTED]";
         return r;
       });
     } else {

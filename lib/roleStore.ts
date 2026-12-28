@@ -189,6 +189,10 @@ export async function assignCustomRoleToUser(
     invalidateUsersCache();
   } catch (e) {
     console.error("Custom role Sheets backup failed (saved in DB):", e);
+    try {
+      const { invalidateUsersCache } = await import("@/lib/users");
+      invalidateUsersCache();
+    } catch {}
   }
   return { success: true };
 }
