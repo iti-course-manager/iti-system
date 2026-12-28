@@ -1,4 +1,4 @@
-﻿# ACTIVE_STATE.md — it works / it's broken / what's next
+# ACTIVE_STATE.md — it works / it's broken / what's next
 
 > **Protocol:** Read this before starting work. Update it when you finish.
 > This file is the live pulse of the repository. If reality and this file
@@ -10,10 +10,12 @@
 
 ## ⚠️ Working-tree status
 
-`origin/main` is at commit `88193a5` (feat: add staff roles, admission
-settings, scoped reports, and mobile API). The working tree is largely clean;
-the only pre-existing uncommitted change before this task was a trivial CSS
-adjustment in `app/(dashboard)/interviews/assignment-manager.tsx`.
+`main` is at commit `88193a5` + security/i18n-removal task (below) + review
+remediation merged from `fix/review-remediation` (async DB save, pure-JS
+backup ZIP replacing PowerShell, CSP/HSTS headers, student-portal OTP
+second factor in `lib/studentOtp.ts`, AGENTS.md drift fixes). Live DB is
+the embedded LokiJS file (single-instance — see AGENTS.md); Sheets is the
+backup mirror, not the primary store.
 
 ## Current task (2026-12-28) — security hardening + i18n removal
 
@@ -34,6 +36,13 @@ adjustment in `app/(dashboard)/interviews/assignment-manager.tsx`.
 - **Verification:** `npx tsc --noEmit` 0 errors; `npm test` 81 suites /
   711 tests green; `NODE_OPTIONS='--max-old-space-size=4096' npx next build
   --webpack` green; eslint clean on all touched files.
+- **Review remediation (merged):** student-portal OTP second factor
+  (`lib/studentOtp.ts`) on top of the English-only portal — emailed 6-digit
+  code when the registration has an email + SMTP is configured, direct
+  session fallback otherwise; async `saveDb` (no blocking sync write);
+  pure-JS backup ZIP (`lib/zipStore.ts`) replacing PowerShell Compress-Archive
+  in cron; CSP + production HSTS in `next.config.ts`; `AGENTS.md` updated to
+  DB-first reality + single-instance constraints.
 
 Working tree changes from this task: modal-portal & `<Dialog>` `busy`/scroll-lock hardening, Interviews Live Preview pagination (`25/50/100/250/500`), full-height vertical column-wall drag-to-resize across every `<table>`, Light Mode parity polish, clickable User Profiles (`/admin/users/[email]`) + bidirectional Dual-Identity profiles/reports (`/admin/users/[email]`, `/students/[id]`, `/profile`), Batches A+B+C first-review remediation, AND Batches 1–4 second full-review remediation:
 - **Batch 1:** signed HMAC `profileToken` (`lib/studentProfileToken.ts`) so non-admin staff open student modals/`/students/[token]` without raw phone/National ID PII; `@layer utilities` Light Mode override guards; advisory `DEFAULT_ELIGIBILITY_POLICY` + `warning` return instead of silent Pass override.
@@ -82,7 +91,7 @@ Verified `npm test`: **72 suites / 632 tests green**, `npx tsc --noEmit`: **0 er
 **Admin users / guide / avatar fix (2026-12-25):** `/admin/users` now has search/role filter + "Hide test accounts" toggle + "Users Report" (PDF/CSV via EntityReportMenu, respects filters) and disables drag-reorder while filtered/sorted. Fixed profile-photo-save bug when editing another user from Users page: `updateUserAction` preserves latest avatar token (avatar is owned by `/api/avatar`) instead of overwriting with stale value; `/api/avatar` now returns `token`; avatar writes revalidate `/admin/users`, `/profile`, `/admin/live-board`, `users` tag. System Guide (`/guide`) fully refreshed for DB-primary + Live Board + Announcements/Chat + Activity Logs + Users report/current workflow wording. Verified: `npm test` 72/650 green, `npx tsc --noEmit` clean, eslint clean on touched files, `NODE_OPTIONS='--max-old-space-size=4096' npx next build --webpack` green (Next 16.3.5 webpack; existing CSS `has-text` warning only).
 
 **Follow-up risk fixes (2026-12-24):** wired previously-unwired modules into real flows (quizCategoryPlanner/quizImport/quizGradeSync/noShowStatus/appeal/ambassadorEmails). WhatsApp dispatch supports explicit provider modes (meta/twilio/webhook/dry-run). Data-manager view toggle got pill-glide+reduced-motion. Tests/tsc/eslint green (
-pm test 72/649, 
+pm test 72/649,
 px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) intentionally NOT executed (needs explicit confirmation; history rewrite/force-push).
 
 **v10 Full Review Remediation — Batches 1–4 COMPLETE (2026-12-24):**
@@ -101,7 +110,7 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Student portal auth (separate HMAC httpOnly cookie, National ID + phone
   verification against existing registration).
 
-**Tests:** 54 vitest suites, 474 tests green (2026-12-08, `npm test`).
+**Tests:** 83 vitest suites, 719 tests green (2026-12-28, `npm test`).
 
 ### P1 Foundations — COMPLETE
 - `lib/roundSettings.ts`: `minTotal` added to RoundSettings type,
@@ -396,13 +405,14 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-25): npm prod audit clean (`npm audit --omit=dev` = 0) via next-auth nodemailer override; encrypted backup drill verified locally. Dev-only audit residuals remain (localtunnel/vitest-tinypool) with no production path. No .env/DB secrets found in git history; secret rotation/history purge not performed (no evidence of leak; requires env-owner action).
 - Follow-up (2026-12-27): added review items 1/5/6/7/8 — structured course outcomes+modules (lessons deferred), structured audit metadata (MetadataJSON, redacted) + notification delivery logs (recipients masked, shown on /admin/logs), per-tab sync bookkeeping (`sync_tab_state`, shown on DB Sync), exam appeals (file by staff; reviewer chooses reject/void/retake/grade_override on the spot; `ExamAppeals` Sheets backup + Data Manager system tab), soft-delete/archives (manual tasks, interview assignments, slots via status=archived, course configs via DeletedAt col H; users/round tabs excluded by design). Lint/tsc/tests/build green (81 files, 710 tests).
 
-- Follow-up (2026-12-27, Codex): started dynamic staff access/admission/site-settings/reporting/mobile-API slice (uncommitted working tree on top of 9777d48). Added additive permission model (lib/permissions.ts + tests) and DB role definitions (lib/roleStore.ts, ole_definitions collection) with system-admin /admin/roles UI/actions to create roles and assign custom role to staff (snapshot stored on user as CustomRoleCode/CustomPermissionsJSON, SystemUsers A:O). Session/JWT now carries resolved permissions/customRoleCode; permission-aware gates added for announcements, course config actions, exam appeals decision, and manual live-board task updates.
+- Follow-up (2026-12-27, Codex): started dynamic staff access/admission/site-settings/reporting/mobile-API slice (uncommitted working tree on top of 9777d48). Added additive permission model (lib/permissions.ts + tests) and DB role definitions (lib/roleStore.ts,
+ole_definitions collection) with system-admin /admin/roles UI/actions to create roles and assign custom role to staff (snapshot stored on user as CustomRoleCode/CustomPermissionsJSON, SystemUsers A:O). Session/JWT now carries resolved permissions/customRoleCode; permission-aware gates added for announcements, course config actions, exam appeals decision, and manual live-board task updates.
 - Admission: per-course AdmissionSettings (Courses.AdmissionJSON col I, DB+Sheets+migration) + system-admin site settings singleton (SiteSettings tab, site_settings DB collection, settings page/action). Interview eligibility now uses per-course/site-default advisory policy (university/faculty/year/age allowlists) — advisory only, no Google-Form ingestion block, no duplicate-NID blocking.
 - Reports: /reports now allows permitted scoped viewers (iew_reports / export_reports_scoped) with non-admin data scoped to assigned rounds; exports gated and download audit carries structured metadata (row count/sheet). Proxy allows /api/mobile and routes /reports through page-level guard.
 - Mobile API (staff-only, bearer tokens hashed in DB mobile_tokens, revocable/expiring, rate-limited, standard JSON envelope): POST /api/mobile/auth/login, POST /api/mobile/auth/logout, GET /api/mobile/me, GET /api/mobile/rounds, GET /api/mobile/announcements. No student endpoints, no attendance/device binding.
-- Validation (this slice): 
-pm run lint, 
-px tsc --noEmit, 
-pm test (83 files, 719 tests) PASS. 
+- Validation (this slice):
+pm run lint,
+px tsc --noEmit,
+pm test (83 files, 719 tests) PASS.
 ext build --webpack NOT run because multiple node processes were active / dev server may hold .next/.
 - Remaining/risks: build not run; mobile API is minimal (no tasks endpoint/no token management UI/no refresh flow); some admin-only page gates still role-based rather than permission-based (by design for system-admin-only areas); pre-existing dirty files preserved (.ai-sync/ACTIVE_STATE.md, .ai-sync/CHANGELOG.md, pp/(dashboard)/interviews/assignment-manager.tsx).

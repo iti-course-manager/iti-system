@@ -21,9 +21,57 @@ import {
   getAuthClient,
 } from "@/lib/googleSheets";
 import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
-import { findStudentRegistration, signStudentSession, type StudentSession } from "@/lib/studentAuth";
+import { findStudentRegistration, signStudentSession, type RegistrationMatch, type StudentSession } from "@/lib/studentAuth";
+import { createOtpChallenge, generateOtpCode, verifyOtpCode, type OtpChallenge } from "@/lib/studentOtp";
+import nodemailer from "nodemailer";
 
 const SESSION_MS = 4 * 60 * 60_000; // 4h
+
+// Pending OTP challenges, keyed by identity. Process-global (single-instance
+// constraint — see AGENTS.md). Only salted hashes are stored, never codes.
+const otpStore = (globalThis as unknown as { __itiStudentOtp?: Map<string, OtpChallenge> }).__itiStudentOtp ??
+  ((globalThis as unknown as { __itiStudentOtp?: Map<string, OtpChallenge> }).__itiStudentOtp = new Map());
+
+function otpIdentityKey(nationalId: string, phone: string): string {
+  return `${nationalId.replace(/\D/g, "")}|${phone.replace(/\D/g, "")}`;
+}
+
+async function issueStudentSession(match: RegistrationMatch): Promise<void> {
+  const session: StudentSession = {
+    nationalId: match.nationalId,
+    phone: match.phone,
+    name: match.name,
+    exp: Date.now() + SESSION_MS,
+  };
+  const token = signStudentSession(session, secret());
+  const store = await cookies();
+  store.set(STUDENT_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/student-portal",
+    maxAge: Math.floor(SESSION_MS / 1000),
+  });
+}
+
+function smtpConfigured(): boolean {
+  return Boolean(process.env.SMTP_EMAIL);
+}
+
+async function sendOtpEmail(email: string, code: string): Promise<void> {
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port: Number(process.env.SMTP_PORT) || 587,
+    auth: { user: process.env.SMTP_EMAIL, pass: process.env.SMTP_PASSWORD },
+  });
+  await transporter.sendMail({
+    from: process.env.SMTP_EMAIL,
+    to: email,
+    subject: "Your ITI Student Portal sign-in code",
+    text: `Your sign-in code is ${code}. It expires in 10 minutes. If you did not request this, ignore this email.`,
+  });
+}
 
 function secret(): string {
   const s = process.env.STUDENT_SESSION_SECRET || process.env.NEXTAUTH_SECRET;
@@ -39,7 +87,7 @@ export async function studentLoginAction(input: {
   nationalId?: string;
   phone?: string;
   consent?: boolean;
-}): Promise<{ success: boolean; error?: string }> {
+}): Promise<{ success: boolean; otpRequired?: boolean; error?: string }> {
   try {
     const reqHeaders = await nextHeaders();
     const ip = getClientIpFromHeaders(reqHeaders);
@@ -95,25 +143,29 @@ export async function studentLoginAction(input: {
       }; // no PII echo
     }
 
+    // OTP second factor: when the registration has an email and SMTP is
+    // configured, issue a code instead of a session. No email / no SMTP ->
+    // direct session (legacy fallback; documented in AGENTS.md).
+    if (match.email && smtpConfigured()) {
+      const key = otpIdentityKey(nationalId, phone);
+      const code = generateOtpCode();
+      otpStore.set(key, createOtpChallenge({ identityKey: key, code }));
+      try {
+        await sendOtpEmail(match.email, code);
+      } catch {
+        otpStore.delete(key);
+        return {
+          success: false,
+          error: "Could not send the verification code. Please try again later.",
+        };
+      }
+      return { success: true, otpRequired: true };
+    }
+
     // Record consent on OWN registration row. Locate the row again by
     // identity (server-side; nothing trusted from the client).
     await recordDataConsent(sheetId, headers, regRows, match.nationalId, match.phone);
-
-    const session: StudentSession = {
-      nationalId: match.nationalId,
-      phone: match.phone,
-      name: match.name,
-      exp: Date.now() + SESSION_MS,
-    };
-    const token = signStudentSession(session, secret());
-    const store = await cookies();
-    store.set(STUDENT_COOKIE, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/student-portal",
-      maxAge: Math.floor(SESSION_MS / 1000),
-    });
+    await issueStudentSession(match);
 
     revalidatePath("/student-portal");
     return { success: true };
@@ -121,6 +173,58 @@ export async function studentLoginAction(input: {
     console.error("Student login failed"); // no identifiers logged
     void error;
     return { success: false, error: "Login failed. Please try again." };
+  }
+}
+
+/** Step 2 of portal login: verify the emailed OTP, then issue the session. */
+export async function verifyStudentOtpAction(input: {
+  nationalId?: string;
+  phone?: string;
+  code?: string;
+  consent?: boolean;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const reqHeaders = await nextHeaders();
+    const ip = getClientIpFromHeaders(reqHeaders);
+    const limit = checkRateLimit(`student-otp:${ip}`, effectiveIpLimit(ip, 15), 15 * 60_000);
+    if (!limit.allowed) {
+      return { success: false, error: "Too many attempts. Please try again later." };
+    }
+    if (input.consent !== true) {
+      return { success: false, error: "You must consent to data usage to continue." };
+    }
+    const nationalId = String(input.nationalId || "").replace(/\D/g, "");
+    const phone = String(input.phone || "").replace(/\D/g, "");
+    const key = otpIdentityKey(nationalId, phone);
+    const challenge = otpStore.get(key);
+    if (!challenge) {
+      return { success: false, error: "Verification code expired. Please sign in again." };
+    }
+    const result = verifyOtpCode(challenge, String(input.code || ""));
+    if (!result.ok) {
+      if (result.attemptsLeft <= 0) otpStore.delete(key);
+      return {
+        success: false,
+        error: `Incorrect code. Attempts left: ${result.attemptsLeft}`,
+      };
+    }
+    otpStore.delete(key);
+
+    const sheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!sheetId) return { success: false, error: "Sheets are not configured." };
+    const headers = await readRegistrationHeaders(sheetId);
+    const regRows = await readMainRegistrationSheet(sheetId);
+    const match = findStudentRegistration(headers, regRows, nationalId, phone);
+    if (!match) {
+      return { success: false, error: "Could not verify your identity." };
+    }
+    await recordDataConsent(sheetId, headers, regRows, match.nationalId, match.phone);
+    await issueStudentSession(match);
+    revalidatePath("/student-portal");
+    return { success: true };
+  } catch {
+    console.error("Student OTP verification failed"); // no identifiers logged
+    return { success: false, error: "Verification failed. Please try again." };
   }
 }
 

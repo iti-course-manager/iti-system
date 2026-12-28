@@ -26,7 +26,8 @@
  */
 
 import Loki from "lokijs";
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
+import { rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const DEFAULT_DB_PATH = join(process.cwd(), "data", "iti.db.json");
@@ -164,11 +165,13 @@ export async function saveDb(dbPath?: string): Promise<void> {
       for (let attempt = 0; attempt < 3; attempt++) {
         const tmpPath = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
         try {
-          writeFileSync(tmpPath, serialized, "utf-8");
-          renameSync(tmpPath, path);
+          // Async I/O: serializing the whole DB is O(n) CPU, but the disk
+          // write must not block the event loop (was writeFileSync).
+          await writeFile(tmpPath, serialized, "utf-8");
+          await rename(tmpPath, path);
           return;
         } catch (error) {
-          try { unlinkSync(tmpPath); } catch {}
+          try { await unlink(tmpPath); } catch {}
           if (attempt === 2) throw error;
           await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
         }

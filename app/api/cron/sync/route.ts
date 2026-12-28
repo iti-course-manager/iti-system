@@ -132,15 +132,25 @@ export async function GET(req: Request): Promise<NextResponse> {
         const stat = await fs.stat(uploadsDir).catch(() => null);
         if (stat?.isDirectory()) {
           const zipPath = path.join(dir, `iti-uploads-backup-${stamp}.zip`);
-          const { execFile } = await import("node:child_process");
-          const { promisify } = await import("node:util");
-          const execFileAsync = promisify(execFile);
-          // Windows: use PowerShell Compress-Archive; fallback to tar if available.
-          try {
-            await execFileAsync("powershell", ["-NoProfile", "-Command", `Compress-Archive -Path '${uploadsDir}\*' -DestinationPath '${zipPath}' -Force`], { windowsHide: true, timeout: 60000 });
-          } catch {
-            await execFileAsync("tar", ["-a", "-cf", zipPath, "-C", uploadsDir, "."], { windowsHide: true, timeout: 60000 });
-          }
+          // Pure-JS stored ZIP (lib/zipStore): no child_process / PowerShell
+          // string interpolation, cross-platform. Cap total size first.
+          const { zipStore } = await import("@/lib/zipStore");
+          const entries: { name: string; data: Buffer }[] = [];
+          let totalBytes = 0;
+          const walk = async (current: string, prefix: string): Promise<void> => {
+            for (const name of await fs.readdir(current)) {
+              const full = path.join(current, name);
+              const info = await fs.stat(full).catch(() => null);
+              if (!info) continue;
+              if (info.isDirectory()) await walk(full, `${prefix}${name}/`);
+              else if (totalBytes + info.size <= 100 * 1024 * 1024) {
+                entries.push({ name: `${prefix}${name}`, data: await fs.readFile(full) });
+                totalBytes += info.size;
+              }
+            }
+          };
+          await walk(uploadsDir, "");
+          await fs.writeFile(zipPath, zipStore(entries));
           const zips = (await fs.readdir(dir)).filter((f) => f.startsWith("iti-uploads-backup-") && f.endsWith(".zip")).sort();
           const excessZips = zips.slice(0, Math.max(0, zips.length - 14));
           await Promise.all(excessZips.map((f) => fs.unlink(path.join(dir, f)).catch(() => undefined)));
