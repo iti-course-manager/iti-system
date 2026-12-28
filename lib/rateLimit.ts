@@ -1,6 +1,11 @@
 /**
- * Lightweight in-memory sliding-window rate limiter.
- * Backed by globalThis so Next.js dev/HMR bundles share the same counters.
+ * Lightweight sliding-window rate limiter.
+ *
+ * Hot path is in-memory (globalThis) for speed. Counters are periodically
+ * flushed to the LokiJS `rate_limits` collection so they survive restarts.
+ * This matches the app's single-instance deployment model (LokiJS/SSE are
+ * also single-process); for multi-instance deploys, replace with a shared
+ * external store.
  */
 
 type BucketStore = Map<string, number[]>;
@@ -8,16 +13,87 @@ type BucketStore = Map<string, number[]>;
 const globalForRateLimit = globalThis as unknown as {
   itiRateLimitBuckets?: BucketStore;
   itiRateLimitLastSweep?: number;
+  itiRateLimitLastFlush?: number;
+  itiRateLimitDirty?: boolean;
+  itiRateLimitLoaded?: boolean;
+  itiRateLimitLoadPromise?: Promise<void> | null;
 };
 
 const SWEEP_INTERVAL_MS = 5 * 60_000;
 const MAX_TRACKED_KEYS = 10_000;
+const FLUSH_INTERVAL_MS = 30_000;
 
 function getStore(): BucketStore {
   if (!globalForRateLimit.itiRateLimitBuckets) {
     globalForRateLimit.itiRateLimitBuckets = new Map();
   }
   return globalForRateLimit.itiRateLimitBuckets;
+}
+
+async function loadPersistedBuckets(): Promise<void> {
+  if (globalForRateLimit.itiRateLimitLoaded) return;
+  if (globalForRateLimit.itiRateLimitLoadPromise) return globalForRateLimit.itiRateLimitLoadPromise;
+  globalForRateLimit.itiRateLimitLoadPromise = (async () => {
+    try {
+      const { getCollection } = await import("@/lib/db");
+      const col = await getCollection("rate_limits");
+      const store = getStore();
+      const now = Date.now();
+      for (const doc of col.find() as Record<string, unknown>[]) {
+        const key = String(doc.key || "");
+        const timestamps = Array.isArray(doc.timestamps)
+          ? (doc.timestamps as unknown[]).map((t) => Number(t)).filter((t) => Number.isFinite(t) && t > now - 24 * 60 * 60_000)
+          : [];
+        if (key && timestamps.length > 0 && !store.has(key)) {
+          store.set(key, timestamps);
+        }
+      }
+    } catch {
+      // Best-effort: in-memory still works.
+    } finally {
+      globalForRateLimit.itiRateLimitLoaded = true;
+      globalForRateLimit.itiRateLimitLoadPromise = null;
+    }
+  })();
+  return globalForRateLimit.itiRateLimitLoadPromise;
+}
+
+async function flushPersistedBuckets(): Promise<void> {
+  if (!globalForRateLimit.itiRateLimitDirty) return;
+  const now = Date.now();
+  const last = globalForRateLimit.itiRateLimitLastFlush ?? 0;
+  if (now - last < FLUSH_INTERVAL_MS) return;
+  globalForRateLimit.itiRateLimitDirty = false;
+  globalForRateLimit.itiRateLimitLastFlush = now;
+  try {
+    const { getCollection, saveDb } = await import("@/lib/db");
+    const col = await getCollection("rate_limits");
+    const store = getStore();
+    const cutoff = now - 24 * 60 * 60_000;
+    // Replace tracked keys (small bounded set).
+    for (const [key, timestamps] of store) {
+      const active = timestamps.filter((t) => t > cutoff);
+      const existing = col.findOne({ key } as object) as Record<string, unknown> | null;
+      if (active.length === 0) {
+        if (existing) col.remove(existing);
+        continue;
+      }
+      if (existing) {
+        existing.timestamps = active;
+        existing.updatedAt = new Date(now).toISOString();
+      } else {
+        col.insert({ key, timestamps: active, updatedAt: new Date(now).toISOString() });
+      }
+    }
+    await saveDb();
+  } catch {
+    // Best-effort: in-memory still works.
+  }
+}
+
+function scheduleRateLimitPersistence(): void {
+  void loadPersistedBuckets();
+  void flushPersistedBuckets();
 }
 
 function sweepStale(now: number, maxAgeMs: number): void {
@@ -45,19 +121,22 @@ export function checkRateLimit(
 ): { allowed: boolean; retryAfterSeconds: number } {
   const now = Date.now();
   sweepStale(now, Math.max(windowMs, 15 * 60_000));
+  scheduleRateLimitPersistence();
   const store = getStore();
   const cutoff = now - windowMs;
   const existing = (store.get(key) ?? []).filter((t) => t > cutoff);
 
   if (existing.length >= max) {
     store.set(key, existing);
-    const oldest = existing[0] ?? now;
-    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
-    return { allowed: false, retryAfterSeconds };
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil(((existing[0] ?? now) + windowMs - now) / 1000)),
+    };
   }
 
   existing.push(now);
   store.set(key, existing);
+  globalForRateLimit.itiRateLimitDirty = true;
   return { allowed: true, retryAfterSeconds: 0 };
 }
 

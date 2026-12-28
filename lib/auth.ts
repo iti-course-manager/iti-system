@@ -109,7 +109,9 @@ export const authOptions: NextAuthOptions = {
   trustHost: true,
   callbacks: {
     async jwt({ token, user, trigger }) {
-      const REVALIDATE_MS = 60_000;
+      // Revalidate periodically so role/permission/assignment changes propagate
+      // without waiting for session expiry (mobile API reads DB per request).
+      const REVALIDATE_MS = 30_000;
       if (user) {
         token.role = user.role;
         token.id = user.id;

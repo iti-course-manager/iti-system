@@ -90,10 +90,12 @@ export async function authenticateMobileToken(
   if (rec.revokedAt) return null;
   if (rec.expiresAt && new Date(rec.expiresAt).getTime() < Date.now()) return null;
   // Throttle lastUsedAt persistence to reduce DB write amplification.
+  // Update in-memory immediately; persist at most every 15 minutes and do not
+  // block the authenticated request on disk I/O.
   const last = rec.lastUsedAt ? Date.parse(rec.lastUsedAt) : 0;
-  if (!Number.isFinite(last) || Date.now() - last > 5 * 60 * 1000) {
-    rec.lastUsedAt = nowIso();
-    await saveDb();
+  rec.lastUsedAt = nowIso();
+  if (!Number.isFinite(last) || Date.now() - last > 15 * 60 * 1000) {
+    void saveDb().catch(() => undefined);
   }
   return rec;
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
@@ -40,6 +41,8 @@ export type NavItem = {
   icon: LucideIcon;
   systemAdminOnly?: boolean;
   badge?: string;
+  /** Optional permission key; when set, item shows only if user has it. */
+  permission?: string;
 };
 
 export type NavGroup = {
@@ -110,7 +113,8 @@ export const instructorNavGroups: readonly NavGroup[] = [
       { href: "/classroom", label: "My Students", icon: CalendarCheck },
       { href: "/grades", label: "Final Grades", icon: GraduationCap },
       { href: "/interviews", label: "Interviews", icon: Filter },
-      { href: "/reports", label: "Reports", icon: BarChart3 },
+      { href: "/interviews/exam", label: "Exam / Appeals", icon: ClipboardCheck, permission: "decide_appeals" },
+      { href: "/reports", label: "Reports", icon: BarChart3, permission: "view_reports" },
     ],
   },
   {
@@ -134,7 +138,7 @@ export const coordinatorNavGroups: readonly NavGroup[] = [
     label: "Workspace",
     items: [
       { href: "/coordinator", label: "Coordinator Dashboard", icon: LayoutDashboard },
-      { href: "/reports", label: "Reports", icon: BarChart3 },
+      { href: "/reports", label: "Reports", icon: BarChart3, permission: "view_reports" },
     ],
   },
   {
@@ -215,6 +219,12 @@ function getSidebarSnapshot(): boolean {
 
 export function Sidebar({ role, name }: { role: UserRole; name?: string | null }) {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const permissions = new Set<string>(
+    Array.isArray((session?.user as { permissions?: unknown } | undefined)?.permissions)
+      ? (((session?.user as { permissions?: string[] }).permissions) ?? [])
+      : [],
+  );
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
   const navRef = useRef<HTMLElement | null>(null);
   const [unread, setUnread] = useState<{ announcements: number; chat: number; notifications: number }>({ announcements: 0, chat: 0, notifications: 0 });
@@ -279,10 +289,19 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
     window.dispatchEvent(new Event("iti:sidebar-toggle"));
   }
 
+  const canSee = (item: NavItem) => {
+    if (item.systemAdminOnly && role !== "system_admin") return false;
+    if (!item.permission) return true;
+    if (role === "system_admin") return true;
+    // Before session permissions load, fall back to showing the role-based item.
+    if (permissions.size === 0) return true;
+    return permissions.has(item.permission);
+  };
+
   const groups = navGroupsForRole(role)
     .map((group) => ({
       ...group,
-      items: group.items.filter((l) => !l.systemAdminOnly || role === "system_admin"),
+      items: group.items.filter(canSee),
     }))
     .filter((group) => group.items.length > 0);
 
