@@ -28,7 +28,7 @@ export type MobileAuthContext = {
   tokenId: string;
 };
 
-import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
 
 function rateLimit(key: string, limit: number, windowMs: number, ip?: string): { ok: true } | { ok: false; retryAfterSec: number } {
   const rl = checkRateLimit(key, ip !== undefined ? effectiveIpLimit(ip, limit) : limit, windowMs);
@@ -62,6 +62,7 @@ export async function requireMobileAuth(
   request: Request,
   options?: { permission?: PermissionKey; rateLimit?: { limit: number; windowMs: number } },
 ): Promise<{ ctx: MobileAuthContext } | { response: NextResponse }> {
+  await ensureRateLimitLoaded();
   const ip = clientIp(request);
   const rl = options?.rateLimit ?? { limit: 120, windowMs: 60_000 };
   const ipLimit = rateLimit(`ip:${ip}`, rl.limit, rl.windowMs);

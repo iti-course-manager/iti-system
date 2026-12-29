@@ -219,11 +219,11 @@ function getSidebarSnapshot(): boolean {
 
 export function Sidebar({ role, name }: { role: UserRole; name?: string | null }) {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+  const rawPermissions = (session?.user as { permissions?: unknown } | undefined)?.permissions;
+  const permissionsKnown = status === "authenticated" && Array.isArray(rawPermissions);
   const permissions = new Set<string>(
-    Array.isArray((session?.user as { permissions?: unknown } | undefined)?.permissions)
-      ? (((session?.user as { permissions?: string[] }).permissions) ?? [])
-      : [],
+    Array.isArray(rawPermissions) ? (rawPermissions as string[]) : [],
   );
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -293,8 +293,8 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
     if (item.systemAdminOnly && role !== "system_admin") return false;
     if (!item.permission) return true;
     if (role === "system_admin") return true;
-    // Before session permissions load, fall back to showing the role-based item.
-    if (permissions.size === 0) return true;
+    // Before session permissions load, fall back to role-based nav (page/API still enforce).
+    if (!permissionsKnown) return true;
     return permissions.has(item.permission);
   };
 

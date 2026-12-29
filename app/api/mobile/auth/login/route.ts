@@ -2,12 +2,13 @@ import bcrypt from "bcryptjs";
 import { getSystemUserFromDb, getSystemUsers } from "@/lib/users";
 import { createMobileToken } from "@/lib/mobileTokens";
 import { mobileError, mobileOk } from "@/lib/mobileApi";
-import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimit, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
 
 const MOBILE_LOGIN_LIMIT = 20;
 const MOBILE_LOGIN_WINDOW_MS = 10 * 60_000;
 
 export async function POST(request: Request) {
+  await ensureRateLimitLoaded();
   const ip = getClientIpFromHeaders(request.headers);
   const limit = checkRateLimit(`mobile-login:ip:${ip}`, effectiveIpLimit(ip, MOBILE_LOGIN_LIMIT), MOBILE_LOGIN_WINDOW_MS);
   if (!limit.allowed) {

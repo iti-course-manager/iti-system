@@ -21,7 +21,7 @@ const globalForRateLimit = globalThis as unknown as {
 
 const SWEEP_INTERVAL_MS = 5 * 60_000;
 const MAX_TRACKED_KEYS = 10_000;
-const FLUSH_INTERVAL_MS = 30_000;
+const FLUSH_INTERVAL_MS = 10_000;
 
 function getStore(): BucketStore {
   if (!globalForRateLimit.itiRateLimitBuckets) {
@@ -95,6 +95,14 @@ function scheduleRateLimitPersistence(): void {
   void loadPersistedBuckets();
   void flushPersistedBuckets();
 }
+
+/** Await initial rate-limit state load (use in async sensitive routes). */
+export async function ensureRateLimitLoaded(): Promise<void> {
+  await loadPersistedBuckets();
+}
+
+// Best-effort eager load for server runtime.
+void loadPersistedBuckets();
 
 function sweepStale(now: number, maxAgeMs: number): void {
   const store = getStore();
