@@ -160,7 +160,8 @@ export function effectiveIpLimit(ip: string, max: number): number {
 const globalForRateLimitWarn = globalThis as unknown as { itiRateLimitProxyWarned?: boolean };
 
 export function getClientIpFromHeaders(h: Headers): string {
-  if (process.env.TRUST_PROXY !== "true") {
+  const trustProxy = process.env.TRUST_PROXY === "true" || process.env.VERCEL === "1";
+  if (!trustProxy) {
     if (!globalForRateLimitWarn.itiRateLimitProxyWarned) {
       const hasForwarded = Boolean(h.get("x-forwarded-for") || h.get("x-real-ip") || h.get("cf-connecting-ip"));
       if (hasForwarded) {
@@ -169,6 +170,11 @@ export function getClientIpFromHeaders(h: Headers): string {
       }
     }
     return "direct";
+  }
+  // On Vercel, x-vercel-forwarded-for is platform-controlled and safe.
+  if (process.env.VERCEL === "1") {
+    const vercelIp = h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+    if (vercelIp) return vercelIp;
   }
   const configured = process.env.TRUST_PROXY_HEADER?.toLowerCase().trim();
   if (configured === "cf-connecting-ip") {
