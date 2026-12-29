@@ -2,7 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { migrateAllFromSheetsToDb, syncAllFromDbToSheets } from "@/lib/db/migrate";
+import { migrateAllFromSheetsToDb, syncAllFromDbToSheets, syncSheetsSourceToDb } from "@/lib/db/migrate";
 import { revalidatePath } from "next/cache";
 import { getCollection } from "@/lib/db";
 import { logActivity } from "@/lib/activityLogStore";
@@ -108,6 +108,14 @@ export async function runSyncJobAction(): Promise<{
   if (!gate.ok) return { success: false, error: gate.error };
 
   try {
+    // Pull Sheets-source intake first (Google Form submissions / round tabs),
+    // then back up DB-primary data to Sheets.
+    const pullResult = await syncSheetsSourceToDb();
+    const pullErrors = Object.entries(pullResult)
+      .filter(([, c]) => c.error)
+      .map(([k, c]) => `${k}: ${c.error}`)
+      .join("; ");
+
     const pushResult = await syncAllFromDbToSheets();
     const pushTotal = Object.values(pushResult).reduce(
       (s, c) => s + c.migrated,
@@ -118,13 +126,24 @@ export async function runSyncJobAction(): Promise<{
       .map(([k, c]) => `${k}: ${c.error}`)
       .join("; ");
 
+    const errors = [pullErrors ? `pull: ${pullErrors}` : "", pushErrors ? `push: ${pushErrors}` : ""]
+      .filter(Boolean)
+      .join("; ");
+
     revalidatePath("/db-sync");
     revalidatePath("/admin/settings");
-    try { await logActivity({ actor: gate.email, action: "system-change", round: "", detail: `DB sync: backup job DB->Sheets (${pushTotal} records${pushErrors ? ", with errors" : ""})` }); } catch {}
+    try {
+      await logActivity({
+        actor: gate.email,
+        action: "system-change",
+        round: "",
+        detail: `DB sync: pull Sheets-source intake + backup DB->Sheets (${pushTotal} records${errors ? ", with errors" : ""})`,
+      });
+    } catch {}
     return {
-      success: pushErrors.length === 0,
-      error: pushErrors || undefined,
-      summary: `Backed up ${pushTotal} records to Sheets${pushErrors ? ` with errors: ${pushErrors}` : ""}`,
+      success: errors.length === 0,
+      error: errors || undefined,
+      summary: `Pulled form/round intake from Sheets, then backed up ${pushTotal} records to Sheets${errors ? ` with errors: ${errors}` : ""}`,
     };
   } catch (error: unknown) {
     console.error("Failed to run sync job:", error);

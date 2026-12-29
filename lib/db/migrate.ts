@@ -543,6 +543,64 @@ async function overwriteSheetTab(
 }
 
 /**
+ * Pull Sheets-source intake data into DB.
+ *
+ * Google Form writes new submissions directly to Form_Responses_1, and round
+ * tabs are also Sheets-owned for intake/enrollment rows. The DB is the live
+ * source of truth for app-managed data, but these Sheets-source tabs must be
+ * ingested into DB so DB-first reads see new form submissions.
+ *
+ * This intentionally does NOT pull DB-primary collections (users/settings/etc.)
+ * from Sheets, to avoid overwriting DB changes with a stale backup mirror.
+ */
+export async function syncSheetsSourceToDb(): Promise<MigrationSummary> {
+  const summary: MigrationSummary = {};
+
+  // Registration (Form_Responses_1) — Sheets-source (Google Form intake).
+  try {
+    const mainId = process.env.MAIN_SPREADSHEET_ID;
+    if (!mainId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    const headers = (await fetchSheetRowsDirect(mainId, `'Form_Responses_1'!A1:ZZ1`))[0] ?? [];
+    const rows = await fetchSheetRowsDirect(mainId, `'Form_Responses_1'!A2:ZZ`);
+    await saveDbRegistration(headers, rows, false);
+    summary.applicants = { migrated: rows.length };
+  } catch (error: unknown) {
+    summary.applicants = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  // Round tabs — Sheets-source intake/enrollment rows.
+  try {
+    const mainId = process.env.MAIN_SPREADSHEET_ID;
+    if (!mainId) throw new Error("MAIN_SPREADSHEET_ID missing");
+    const rounds = filterRoundTabs(await getMainSheetTabs());
+    let count = 0;
+    for (const round of rounds) {
+      try {
+        const rows = await fetchSheetRowsDirect(mainId, `'${round}'!A:ZZ`);
+        if (rows.length > 0) {
+          await saveDbRound(round, rows, false);
+          count += rows.length - 1;
+        }
+      } catch (error) {
+        console.error(`Failed to pull round "${round}" into DB:`, error);
+      }
+    }
+    summary.enrollments = { migrated: count };
+  } catch (error: unknown) {
+    summary.enrollments = {
+      migrated: 0,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  await saveDb();
+  return summary;
+}
+
+/**
  * Push the DB (primary store) to Google Sheets as backup. Overwrites each
  * Sheets tab with the DB contents; empty collections are skipped so a Push
  * can never wipe a backup with an unpopulated mirror.

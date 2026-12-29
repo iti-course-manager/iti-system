@@ -1,6 +1,6 @@
 import { createCipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { syncAllFromDbToSheets } from "@/lib/db/migrate";
+import { syncAllFromDbToSheets, syncSheetsSourceToDb } from "@/lib/db/migrate";
 import { getCollection } from "@/lib/db";
 import { fetchSheetRowsDirect, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { hasDivergence, reconcileByKey, type ReconcileReport } from "@/lib/dbReconcile";
@@ -92,7 +92,22 @@ export async function GET(req: Request): Promise<NextResponse> {
 
   syncInFlight = true;
   try {
-    // Nightly backup: DB (primary) → Sheets.
+    // 1) Ingest Sheets-source intake into DB (Google Form -> Form_Responses_1,
+    // and round tabs). This is required because DB is the live read source but
+    // form submissions land in Sheets.
+    let pullSummary: Record<string, { migrated: number; error?: string }> = {};
+    let pullErrors = "";
+    try {
+      pullSummary = await syncSheetsSourceToDb();
+      pullErrors = Object.entries(pullSummary)
+        .filter(([, c]) => c.error)
+        .map(([k, c]) => `${k}: ${c.error}`)
+        .join("; ");
+    } catch (e) {
+      pullErrors = e instanceof Error ? e.message : String(e);
+    }
+
+    // 2) Nightly backup: DB (primary) → Sheets.
     const pushSummary = await syncAllFromDbToSheets();
     const pushTotal = Object.values(pushSummary).reduce(
       (s, c) => s + c.migrated,
@@ -225,7 +240,9 @@ export async function GET(req: Request): Promise<NextResponse> {
     }
 
     return NextResponse.json({
-      success: pushErrors.length === 0 && !localBackupError,
+      success: pushErrors.length === 0 && !pullErrors && !localBackupError,
+      pulled: Object.values(pullSummary).reduce((s, c) => s + (c.migrated || 0), 0),
+      pullErrors: pullErrors || null,
       pushed: pushTotal,
       errors: pushErrors || null,
       localBackupFile: localBackupFile ? path.basename(localBackupFile) : null,
