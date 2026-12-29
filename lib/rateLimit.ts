@@ -157,8 +157,17 @@ export function effectiveIpLimit(ip: string, max: number): number {
  * headers when TRUST_PROXY=true (preventing X-Forwarded-For spoofing on direct
  * deployments). When TRUST_PROXY_HEADER is configured, reads that header first.
  */
+const globalForRateLimitWarn = globalThis as unknown as { itiRateLimitProxyWarned?: boolean };
+
 export function getClientIpFromHeaders(h: Headers): string {
   if (process.env.TRUST_PROXY !== "true") {
+    if (!globalForRateLimitWarn.itiRateLimitProxyWarned) {
+      const hasForwarded = Boolean(h.get("x-forwarded-for") || h.get("x-real-ip") || h.get("cf-connecting-ip"));
+      if (hasForwarded) {
+        globalForRateLimitWarn.itiRateLimitProxyWarned = true;
+        console.warn("[rateLimit] Forwarded IP headers detected but TRUST_PROXY!=true; using shared \"direct\" bucket. Set TRUST_PROXY and TRUST_PROXY_HEADER when behind a trusted proxy.");
+      }
+    }
     return "direct";
   }
   const configured = process.env.TRUST_PROXY_HEADER?.toLowerCase().trim();
