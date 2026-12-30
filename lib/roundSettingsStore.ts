@@ -2,6 +2,7 @@ import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCac
 import { cache } from "react";
 import { DEFAULT_ROUND_SETTINGS, ROUND_SETTINGS_TAB, validateRoundSettings, type RoundSettings } from "@/lib/roundSettings";
 import { getCollection, upsertRoundSettingInDb, saveDb } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 // Server-only: googleapis access. Client components must import from
 // lib/roundSettings.ts (pure) instead — never from this module.
@@ -88,6 +89,18 @@ export async function fetchAllRoundSettings(throwOnError = false): Promise<Map<s
   }
 }
 
+function parseRoundSettingsDoc(doc: Record<string, unknown>): { round: string; settings: RoundSettings } | null {
+  const round = String(doc.round || "").trim();
+  if (!round) return null;
+  try {
+    const parsed = JSON.parse(String(doc.settingsJSON || "{}")) as unknown;
+    const checked = validateRoundSettings(parsed);
+    return { round, settings: checked.valid ? checked.settings : { ...DEFAULT_ROUND_SETTINGS } };
+  } catch {
+    return { round, settings: { ...DEFAULT_ROUND_SETTINGS } };
+  }
+}
+
 /**
  * Read all round settings from the DB `round_settings` collection.
  * Falls back to an empty map if the collection doesn't exist yet.
@@ -95,18 +108,12 @@ export async function fetchAllRoundSettings(throwOnError = false): Promise<Map<s
 export async function getAllRoundSettingsFromDb(): Promise<Map<string, RoundSettings>> {
   const out = new Map<string, RoundSettings>();
   try {
-    const col = await getCollection("round_settings");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("round_settings")
+      : ((await getCollection("round_settings")).find() as Record<string, unknown>[]);
     for (const doc of docs) {
-      const round = String(doc.round || "").trim();
-      if (!round) continue;
-      try {
-        const parsed = JSON.parse(String(doc.settingsJSON || "{}")) as unknown;
-        const checked = validateRoundSettings(parsed);
-        out.set(round, checked.valid ? checked.settings : { ...DEFAULT_ROUND_SETTINGS });
-      } catch {
-        out.set(round, { ...DEFAULT_ROUND_SETTINGS });
-      }
+      const parsed = parseRoundSettingsDoc(doc);
+      if (parsed) out.set(parsed.round, parsed.settings);
     }
   } catch (error) {
     console.error("Error getting round settings from DB:", error);
@@ -115,7 +122,7 @@ export async function getAllRoundSettingsFromDb(): Promise<Map<string, RoundSett
 }
 
 async function getAllRoundSettingsCached(): Promise<Map<string, RoundSettings>> {
-  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
   if (pendingFetch) return pendingFetch;
   pendingFetch = (async () => {
     try {
@@ -130,13 +137,24 @@ async function getAllRoundSettingsCached(): Promise<Map<string, RoundSettings>> 
       if (data.size > 0) {
         void (async () => {
           try {
-            for (const [round, settings] of data.entries()) {
-              await upsertRoundSettingInDb(
-                { round, settingsJSON: JSON.stringify(settings), updatedAt: new Date().toISOString(), updatedBy: "migration" },
-                false,
-              );
+            if (pgDocumentsEnabled()) {
+              for (const [round, settings] of data.entries()) {
+                await upsertDocument("round_settings", round, {
+                  round,
+                  settingsJSON: JSON.stringify(settings),
+                  updatedAt: new Date().toISOString(),
+                  updatedBy: "migration",
+                });
+              }
+            } else {
+              for (const [round, settings] of data.entries()) {
+                await upsertRoundSettingInDb(
+                  { round, settingsJSON: JSON.stringify(settings), updatedAt: new Date().toISOString(), updatedBy: "migration" },
+                  false,
+                );
+              }
+              await saveDb();
             }
-            await saveDb();
           } catch (e) {
             console.error("Failed to populate round settings DB from Sheets:", e);
           }
@@ -166,12 +184,17 @@ export async function upsertRoundSettings(data: {
 }): Promise<void> {
   // DB first (primary), Sheets backup best-effort.
   const nowIso = new Date().toISOString();
-  await upsertRoundSettingInDb({
+  const roundSettingsDoc = {
     round: data.round,
     updatedAt: nowIso,
     updatedBy: data.updatedBy,
     settingsJSON: JSON.stringify(data.settings),
-  });
+  };
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("round_settings", data.round, roundSettingsDoc);
+  } else {
+    await upsertRoundSettingInDb(roundSettingsDoc);
+  }
   invalidateRoundSettingsCache();
 
   try {

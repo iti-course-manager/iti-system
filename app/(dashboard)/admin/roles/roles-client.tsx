@@ -78,7 +78,7 @@ export function RolesClient({
   const draftFor = (role: RoleDefinition) =>
     drafts[role.code] ?? { name: role.name, description: role.description, permissions: role.permissions };
 
-  const run = (fn: () => Promise<{ success: boolean; error?: string }>, okText: string) => {
+  const run = (fn: () => Promise<{ success: boolean; error?: string }>, okText: string, onSuccess?: () => void) => {
     setMsg(null);
     startTransition(async () => {
       try {
@@ -87,6 +87,7 @@ export function RolesClient({
           setMsg({ text: res.error || "Action failed.", type: "error" });
           return;
         }
+        onSuccess?.();
         setMsg({ text: okText, type: "success" });
         router.refresh();
       } catch {
@@ -132,6 +133,12 @@ export function RolesClient({
             run(
               () => createRoleAction({ code, name, description, permissions: createPerms }),
               "Role created.",
+              () => {
+                setCode("");
+                setName("");
+                setDescription("");
+                setCreatePerms(["view_dashboard", "view_applicants"]);
+              },
             )
           }
         >
@@ -141,14 +148,14 @@ export function RolesClient({
 
       {initialRoles.map((role) => {
         const draft = draftFor(role);
-        const isSysAdminRole = role.code === "system_admin";
+        const isLockedBuiltin = role.isSystem;
         return (
           <section key={role.code} className="glass-panel space-y-3 p-5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-mono text-sm font-bold text-[var(--text)]">{role.code}</h3>
               {role.isSystem && (
                 <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
-                  System role
+                  System role (read-only permissions)
                 </span>
               )}
               <span className="text-xs text-[var(--muted)]">{role.permissions.length} permissions</span>
@@ -157,7 +164,7 @@ export function RolesClient({
               <input
                 value={draft.name}
                 aria-label={`${role.code} name`}
-                disabled={isSysAdminRole}
+                disabled={isLockedBuiltin}
                 onChange={(e) =>
                   setDrafts((prev) => ({ ...prev, [role.code]: { ...draft, name: e.target.value } }))
                 }
@@ -166,7 +173,7 @@ export function RolesClient({
               <input
                 value={draft.description}
                 aria-label={`${role.code} description`}
-                disabled={isSysAdminRole}
+                disabled={isLockedBuiltin}
                 onChange={(e) =>
                   setDrafts((prev) => ({ ...prev, [role.code]: { ...draft, description: e.target.value } }))
                 }
@@ -176,12 +183,12 @@ export function RolesClient({
             </div>
             <PermissionCheckboxes
               selected={draft.permissions}
-              disabled={isSysAdminRole}
+              disabled={isLockedBuiltin}
               onChange={(next) =>
                 setDrafts((prev) => ({ ...prev, [role.code]: { ...draft, permissions: next } }))
               }
             />
-            {!isSysAdminRole && (
+            {!isLockedBuiltin && (
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -197,21 +204,28 @@ export function RolesClient({
                           permissions: draft.permissions,
                         }),
                       "Role updated.",
+                      () =>
+                        setDrafts((prev) => {
+                          const next = { ...prev };
+                          delete next[role.code];
+                          return next;
+                        }),
                     )
                   }
                 >
                   <Save className="h-3.5 w-3.5" /> Save role
                 </button>
-                {!role.isSystem && (
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    className="btn-ghost h-9 px-3 text-xs text-rose-300"
-                    onClick={() => run(() => deleteRoleAction(role.code), "Role deleted.")}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={isPending}
+                  className="btn-ghost h-9 px-3 text-xs text-rose-300"
+                  onClick={() => {
+                    if (!window.confirm(`Delete custom role "${role.code}"? Users assigned to it will lose those extra permissions.`)) return;
+                    run(() => deleteRoleAction(role.code), "Role deleted.");
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                </button>
               </div>
             )}
           </section>

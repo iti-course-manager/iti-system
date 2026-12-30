@@ -38,7 +38,7 @@ import {
   filterRoundTabs,
   getAuthClient,
   getColumnLetter,
-  getMainSheetTabs,
+  getMainSheetTabsDirect,
   getSettingsSpreadsheetId,
   syncSheetTabToDb,
 } from "@/lib/googleSheets";
@@ -59,20 +59,89 @@ import {
 import {
   saveDb,
   getCollection,
-  createInterviewAssignmentInDb,
-  upsertRoundSettingInDb,
-  upsertCourseQuizInDb,
-  upsertExamAttemptInDb,
-  upsertCertificateInDb,
-  upsertActivityLogInDb,
-  upsertCourseConfigInDb,
   saveDbRegistration,
   saveDbRound,
 } from "@/lib/db";
+import {
+  pgDocumentsEnabled,
+  getDocument,
+  listDocuments,
+  upsertDocument,
+  deleteDocument,
+} from "@/lib/server/db/documentStore";
+
+/* ========================================================================
+   Postgres-aware collection wrappers used by migration.
+   When DATA_BACKEND=postgres, reads/writes go through the shared
+   collection_documents bridge; otherwise existing LokiJS behavior is used.
+   ======================================================================== */
+
+/** All documents in a collection (PG: listDocuments; Loki: getCollection().find()). */
+async function dbFindAll(collection: string): Promise<Record<string, unknown>[]> {
+  if (pgDocumentsEnabled()) return listDocuments(collection);
+  const col = await getCollection(collection);
+  return col.find() as Record<string, unknown>[];
+}
+
+/** Single document by exact key (PG: getDocument(collection, key); Loki: findOne by key field). */
+async function dbFindOne(
+  collection: string,
+  keyField: string,
+  keyValue: string,
+): Promise<Record<string, unknown> | null> {
+  if (pgDocumentsEnabled()) return getDocument(collection, keyValue);
+  const col = await getCollection(collection);
+  return (col.findOne({ [keyField]: keyValue } as never) as Record<string, unknown> | null) ?? null;
+}
+
+/** Upsert a document by key (PG: upsertDocument; Loki: insert/update + saveDb deferred). */
+async function dbUpsert(
+  collection: string,
+  keyField: string,
+  doc: Record<string, unknown>,
+): Promise<void> {
+  if (pgDocumentsEnabled()) {
+    await upsertDocument(collection, String(doc[keyField] ?? ""), doc);
+    return;
+  }
+  const col = await getCollection(collection);
+  const existing = col.findOne({ [keyField]: doc[keyField] } as never) as
+    | Record<string, unknown>
+    | null;
+  if (existing) col.update({ ...existing, ...doc });
+  else col.insert(doc);
+}
+
+/** Persist pending writes (PG: no-op, writes are immediate; Loki: saveDb). */
+async function dbSave(): Promise<void> {
+  if (!pgDocumentsEnabled()) await saveDb();
+}
+
+/** Prune documents not in the keep set (PG: delete each missing key; Loki: findAndRemove each). */
+async function dbPruneMissing(
+  collection: string,
+  keyField: string,
+  keep: Set<string>,
+): Promise<void> {
+  if (pgDocumentsEnabled()) {
+    const all = await listDocuments(collection);
+    for (const d of all) {
+      const kv = String(d[keyField] ?? "");
+      if (kv && !keep.has(kv)) await deleteDocument(collection, kv);
+    }
+    return;
+  }
+  const col = await getCollection(collection);
+  for (const d of col.find() as Record<string, unknown>[]) {
+    const kv = String(d[keyField] ?? "");
+    if (kv && !keep.has(kv)) col.findAndRemove({ [keyField]: kv } as never);
+  }
+  await saveDb();
+}
 
 export type MigrationSummary = Record<
   string,
-  { migrated: number; error?: string }
+  { migrated: number; error?: string; skipped?: string }
 >;
 
 /**
@@ -115,29 +184,23 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     const keepIds = new Set(rows.map((r) => r.id));
     let count = 0;
     for (const row of rows) {
-      await createInterviewAssignmentInDb(
-        {
-          id: row.id,
-          course: row.course,
-          startDate: row.startDate,
-          endDate: row.endDate,
-          university: row.university,
-          faculty: row.faculty,
-          universities: row.universities,
-          faculties: row.faculties,
-          instructors: row.instructors,
-          createdBy: row.createdBy,
-          createdAt: row.createdAt,
-          deletedAt: row.deletedAt ?? null,
-        },
-        false,
-      );
+      await dbUpsert("interview_assignments", "id", {
+        id: row.id,
+        course: row.course,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        university: row.university,
+        faculty: row.faculty,
+        universities: row.universities,
+        faculties: row.faculties,
+        instructors: row.instructors,
+        createdBy: row.createdBy,
+        createdAt: row.createdAt,
+        deletedAt: row.deletedAt ?? null,
+      });
       count++;
     }
-    const col = await getCollection("interview_assignments");
-    for (const d of col.find() as { id?: string }[]) {
-      if (d.id && !keepIds.has(d.id)) col.findAndRemove({ id: d.id } as never);
-    }
+    await dbPruneMissing("interview_assignments", "id", keepIds);
     summary.interview_assignments = { migrated: count };
   } catch (error: unknown) {
     summary.interview_assignments = {
@@ -150,24 +213,18 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   try {
     const all = await fetchAllRoundSettings(true);
     const keepRounds = new Set(all.keys());
-    const col = await getCollection("round_settings");
     let count = 0;
     for (const [round, settings] of all.entries()) {
-      const existing = col.findOne({ round } as never) as { updatedAt?: string; updatedBy?: string } | null;
-      await upsertRoundSettingInDb(
-        {
-          round,
-          settingsJSON: JSON.stringify(settings),
-          updatedAt: existing?.updatedAt || new Date().toISOString(),
-          updatedBy: existing?.updatedBy || "migration",
-        },
-        false,
-      );
+      const existing = await dbFindOne("round_settings", "round", round);
+      await dbUpsert("round_settings", "round", {
+        round,
+        settingsJSON: JSON.stringify(settings),
+        updatedAt: existing?.updatedAt || new Date().toISOString(),
+        updatedBy: existing?.updatedBy || "migration",
+      });
       count++;
     }
-    for (const d of col.find() as { round?: string }[]) {
-      if (d.round && !keepRounds.has(d.round)) col.findAndRemove({ round: d.round } as never);
-    }
+    await dbPruneMissing("round_settings", "round", keepRounds);
     summary.round_settings = { migrated: count };
   } catch (error: unknown) {
     summary.round_settings = {
@@ -183,26 +240,20 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     let count = 0;
     for (const [, quiz] of all.entries()) {
       keepCourses.add(quiz.course);
-      await upsertCourseQuizInDb(
-        {
-          course: quiz.course,
-          quizId: quiz.quizId,
-          questionIds: quiz.questionIds,
-          categoryWeights: quiz.categoryWeights,
-          passMarkOverride: quiz.passMarkOverride,
-          durationOverride: quiz.durationOverride,
-          active: quiz.active,
-          createdAt: quiz.createdAt,
-          updatedAt: quiz.updatedAt,
-        },
-        false,
-      );
+      await dbUpsert("course_quizzes", "course", {
+        course: quiz.course,
+        quizId: quiz.quizId,
+        questionIds: quiz.questionIds,
+        categoryWeights: quiz.categoryWeights,
+        passMarkOverride: quiz.passMarkOverride,
+        durationOverride: quiz.durationOverride,
+        active: quiz.active,
+        createdAt: quiz.createdAt,
+        updatedAt: quiz.updatedAt,
+      });
       count++;
     }
-    const col = await getCollection("course_quizzes");
-    for (const d of col.find() as { course?: string }[]) {
-      if (d.course && !keepCourses.has(d.course)) col.findAndRemove({ course: d.course } as never);
-    }
+    await dbPruneMissing("course_quizzes", "course", keepCourses);
     summary.course_quizzes = { migrated: count };
   } catch (error: unknown) {
     summary.course_quizzes = {
@@ -217,13 +268,10 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     const keepIds = new Set(rows.map((r) => r.attemptId));
     let count = 0;
     for (const row of rows) {
-      await upsertExamAttemptInDb(row, false);
+      await dbUpsert("exam_attempts", "attemptId", row);
       count++;
     }
-    const col = await getCollection("exam_attempts");
-    for (const d of col.find() as { attemptId?: string }[]) {
-      if (d.attemptId && !keepIds.has(d.attemptId)) col.findAndRemove({ attemptId: d.attemptId } as never);
-    }
+    await dbPruneMissing("exam_attempts", "attemptId", keepIds);
     summary.exam_attempts = { migrated: count };
   } catch (error: unknown) {
     summary.exam_attempts = {
@@ -237,20 +285,14 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   // never wipe DB appeals).
   try {
     const rows = await fetchExamAppealsFromSheets();
-    const col = await getCollection("exam_appeals");
+    const keepIds = new Set<string>();
     let count = 0;
     for (const row of rows) {
-      const existing = col.findOne({ id: row.id } as object) as Record<string, unknown> | null;
-      if (existing) Object.assign(existing, row);
-      else col.insert(row as unknown as Record<string, unknown>);
+      keepIds.add(String(row.id));
+      await dbUpsert("exam_appeals", "id", row as Record<string, unknown>);
       count++;
     }
-    if (rows.length > 0) {
-      const keepIds = new Set(rows.map((r) => r.id));
-      for (const d of col.find() as { id?: string }[]) {
-        if (d.id && !keepIds.has(d.id)) col.findAndRemove({ id: d.id } as never);
-      }
-    }
+    if (rows.length > 0) await dbPruneMissing("exam_appeals", "id", keepIds);
     summary.exam_appeals = { migrated: count };
   } catch (error: unknown) {
     summary.exam_appeals = {
@@ -263,11 +305,7 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   try {
     const row = await fetchSiteSettingsFromSheets();
     if (row) {
-      const col = await getCollection("site_settings");
-      const existing = col.findOne({ id: "singleton" } as object) as Record<string, unknown> | null;
-      const doc = { id: "singleton", ...row };
-      if (existing) Object.assign(existing, doc);
-      else col.insert(doc as Record<string, unknown>);
+      await dbUpsert("site_settings", "id", { id: "singleton", ...row });
       summary.site_settings = { migrated: 1 };
     } else {
       summary.site_settings = { migrated: 0 };
@@ -285,13 +323,10 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     const keepIds = new Set(rows.map((r) => r.certificateId));
     let count = 0;
     for (const row of rows) {
-      await upsertCertificateInDb(row, false);
+      await dbUpsert("certificates", "certificateId", row);
       count++;
     }
-    const col = await getCollection("certificates");
-    for (const d of col.find() as { certificateId?: string }[]) {
-      if (d.certificateId && !keepIds.has(d.certificateId)) col.findAndRemove({ certificateId: d.certificateId } as never);
-    }
+    await dbPruneMissing("certificates", "certificateId", keepIds);
     summary.certificates = { migrated: count };
   } catch (error: unknown) {
     summary.certificates = {
@@ -305,7 +340,9 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     const rows = await fetchActivity(true);
     let count = 0;
     for (const row of rows) {
-      await upsertActivityLogInDb(row, false);
+      const rec = row as unknown as Record<string, unknown>;
+      const id = String(rec.id || "").trim() || `${String(rec.at || "")}|${String(rec.actor || "")}|${String(rec.action || "")}|${String(rec.round || "")}|${String(rec.detail || "")}`;
+      await dbUpsert("activity_log", "id", { ...rec, id });
       count++;
     }
     summary.activity_log = { migrated: count };
@@ -335,7 +372,7 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   try {
     const mainId = process.env.MAIN_SPREADSHEET_ID;
     if (!mainId) throw new Error("MAIN_SPREADSHEET_ID missing");
-    const rounds = filterRoundTabs(await getMainSheetTabs());
+    const rounds = filterRoundTabs(await getMainSheetTabsDirect());
     let count = 0;
     for (const round of rounds) {
       try {
@@ -359,23 +396,19 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   // Finalized rounds.
   try {
     const rows = await fetchFinalizedRounds();
-    const col = await getCollection("finalized_rounds");
     const keep = new Set(rows.map((r) => r.round));
     for (const r of rows) {
-      const doc = {
+      const existing = await dbFindOne("finalized_rounds", "round", r.round);
+      await dbUpsert("finalized_rounds", "round", {
+        ...(existing ?? {}),
         round: r.round,
         finalizedAt: r.finalizedAt,
         finalizedBy: r.finalizedBy,
         weightsJSON: r.weights ? JSON.stringify(r.weights) : "",
         rowNumber: r.rowNumber,
-      };
-      const existing = col.findOne({ round: r.round } as never);
-      if (existing) col.update({ ...existing, ...doc } as never);
-      else col.insert(doc as never);
+      });
     }
-    for (const d of col.find() as { round?: string }[]) {
-      if (d.round && !keep.has(d.round)) col.findAndRemove({ round: d.round } as never);
-    }
+    await dbPruneMissing("finalized_rounds", "round", keep);
     summary.finalized_rounds = { migrated: rows.length };
   } catch (error: unknown) {
     summary.finalized_rounds = {
@@ -387,14 +420,11 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   // Course configs.
   try {
     const all = await fetchAllCourseConfigs();
-    const col = await getCollection("course_configs");
     const keep = new Set(all.keys());
     for (const cfg of all.values()) {
-      await upsertCourseConfigInDb(cfg as unknown as Record<string, unknown>, false);
+      await dbUpsert("course_configs", "course", cfg as unknown as Record<string, unknown>);
     }
-    for (const d of col.find() as { course?: string }[]) {
-      if (d.course && !keep.has(d.course)) col.findAndRemove({ course: d.course } as never);
-    }
+    await dbPruneMissing("course_configs", "course", keep);
     summary.course_configs = { migrated: all.size };
   } catch (error: unknown) {
     summary.course_configs = {
@@ -407,16 +437,11 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
   try {
     const { fetchManualTasksFromSheets } = await import("@/lib/manualTaskStore");
     const tasks = await fetchManualTasksFromSheets();
-    const col = await getCollection("manual_tasks");
     const keep = new Set(tasks.map((t) => t.id));
     for (const t of tasks) {
-      const existing = col.findOne({ id: t.id } as object) as Record<string, unknown> | null;
-      if (existing) Object.assign(existing, t);
-      else col.insert(t as unknown as Record<string, unknown>);
+      await dbUpsert("manual_tasks", "id", t as Record<string, unknown>);
     }
-    for (const d of col.find() as { id?: string }[]) {
-      if (d.id && !keep.has(d.id)) col.findAndRemove({ id: d.id } as never);
-    }
+    await dbPruneMissing("manual_tasks", "id", keep);
     summary.manual_tasks = { migrated: tasks.length };
   } catch (error: unknown) {
     summary.manual_tasks = {
@@ -445,7 +470,7 @@ export async function migrateAllFromSheetsToDb(): Promise<MigrationSummary> {
     };
   }
 
-  await saveDb();
+  await dbSave();
   await recordSyncSummary("pull", summary);
   return summary;
 }
@@ -575,7 +600,7 @@ export async function syncSheetsSourceToDb(): Promise<MigrationSummary> {
   try {
     const mainId = process.env.MAIN_SPREADSHEET_ID;
     if (!mainId) throw new Error("MAIN_SPREADSHEET_ID missing");
-    const rounds = filterRoundTabs(await getMainSheetTabs());
+    const rounds = filterRoundTabs(await getMainSheetTabsDirect());
     let count = 0;
     for (const round of rounds) {
       try {
@@ -596,7 +621,7 @@ export async function syncSheetsSourceToDb(): Promise<MigrationSummary> {
     };
   }
 
-  await saveDb();
+  await dbSave();
   return summary;
 }
 
@@ -678,8 +703,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
   });
 
   await section("round_settings", async () => {
-    const col = await getCollection("round_settings");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = await dbFindAll("round_settings");
     if (docs.length === 0) return 0;
     return overwriteSheetTab(
       sheets,
@@ -766,8 +790,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
   });
 
   await section("finalized_rounds", async () => {
-    const col = await getCollection("finalized_rounds");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = await dbFindAll("finalized_rounds");
     if (docs.length === 0) return 0;
     return overwriteSheetTab(
       sheets,
@@ -784,8 +807,7 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
   });
 
   await section("course_configs", async () => {
-    const col = await getCollection("course_configs");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = await dbFindAll("course_configs");
     if (docs.length === 0) return 0;
     return overwriteSheetTab(
       sheets,
@@ -938,10 +960,10 @@ export async function syncAllFromDbToSheets(): Promise<MigrationSummary> {
     // Google Form writes applicants directly to Form_Responses_1 and round tabs may
     // contain rows not yet ingested into DB. Overwriting these tabs can delete real
     // submissions. Pull Sheets -> DB is the supported ingestion path for these tabs.
-    summary.applicants = { migrated: 0, error: "Skipped: Form_Responses_1 is Sheets-source (never overwrite)" };
-    summary.enrollments = { migrated: 0, error: "Skipped: round tabs are Sheets-source (never overwrite)" };
-    await recordSyncTabState({ tab: "applicants", direction: "push", migrated: 0, error: summary.applicants.error });
-    await recordSyncTabState({ tab: "enrollments", direction: "push", migrated: 0, error: summary.enrollments.error });
+    summary.applicants = { migrated: 0, skipped: "Skipped: Form_Responses_1 is Sheets-source (never overwrite)" };
+    summary.enrollments = { migrated: 0, skipped: "Skipped: round tabs are Sheets-source (never overwrite)" };
+    await recordSyncTabState({ tab: "applicants", direction: "push", migrated: 0 });
+    await recordSyncTabState({ tab: "enrollments", direction: "push", migrated: 0 });
   }
 
   return summary;

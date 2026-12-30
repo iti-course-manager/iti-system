@@ -6,6 +6,7 @@ import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow } from "@/lib/googleSheets";
 import { getCollection, saveDb } from "@/lib/db";
+import { getDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import { activeOnly, isSoftDeleted } from "@/lib/softDelete";
 async function refreshChat() { try { const { invalidateChatCache } = await import("@/lib/chatStore"); invalidateChatCache(); } catch {} }
 import {
@@ -74,28 +75,34 @@ async function fetchRowsWithRefs(): Promise<Array<ManualTask & { rowNumber: numb
   }).filter((t): t is ManualTask & { rowNumber: number; sheetId: number } => Boolean(t));
 }
 
+function docToManualTask(d: Record<string, unknown>): ManualTask {
+  return {
+    id: String(d.id || ""),
+    title: String(d.title || ""),
+    details: String(d.details || ""),
+    course: String(d.course || ""),
+    round: String(d.round || ""),
+    when: String(d.when || ""),
+    assignees: Array.isArray(d.assignees) ? d.assignees.map((x) => String(x).toLowerCase()) : String(d.assignees || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
+    status: normalizeManualTaskStatus(d.status),
+    createdBy: String(d.createdBy || ""),
+    createdAt: String(d.createdAt || ""),
+    updatedAt: String(d.updatedAt || ""),
+    deletedAt: String(d.deletedAt || "").trim() || null,
+  };
+}
+
 async function getFromDb(): Promise<ManualTask[]> {
   try {
-    const col = await getCollection("manual_tasks");
-    return (col.find() as Record<string, unknown>[]).map((d) => ({
-      id: String(d.id || ""),
-      title: String(d.title || ""),
-      details: String(d.details || ""),
-      course: String(d.course || ""),
-      round: String(d.round || ""),
-      when: String(d.when || ""),
-      assignees: Array.isArray(d.assignees) ? d.assignees.map((x) => String(x).toLowerCase()) : String(d.assignees || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
-      status: normalizeManualTaskStatus(d.status),
-      createdBy: String(d.createdBy || ""),
-      createdAt: String(d.createdAt || ""),
-      updatedAt: String(d.updatedAt || ""),
-      deletedAt: String(d.deletedAt || "").trim() || null,
-    })).filter((t) => t.id && t.title && !isSoftDeleted(t));
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("manual_tasks")
+      : ((await getCollection("manual_tasks")).find() as Record<string, unknown>[]);
+    return docs.map(docToManualTask).filter((t) => t.id && t.title && !isSoftDeleted(t));
   } catch { return []; }
 }
 
 export const getManualTasks = cache(async (): Promise<ManualTask[]> => {
-  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
   const fromDb = await getFromDb();
   if (fromDb.length > 0) {
     cacheBox = { data: fromDb, ts: Date.now() };
@@ -108,13 +115,17 @@ export const getManualTasks = cache(async (): Promise<ManualTask[]> => {
     if (fromSheets.length > 0) {
       void (async () => {
         try {
-          const col = await getCollection("manual_tasks");
-          for (const t of fromSheets) {
-            const existing = col.findOne({ id: t.id } as object);
-            if (existing) Object.assign(existing, t);
-            else col.insert(t as unknown as Record<string, unknown>);
+          if (pgDocumentsEnabled()) {
+            for (const t of fromSheets) await upsertDocument("manual_tasks", t.id, t as unknown as Record<string, unknown>);
+          } else {
+            const col = await getCollection("manual_tasks");
+            for (const t of fromSheets) {
+              const existing = col.findOne({ id: t.id } as object);
+              if (existing) Object.assign(existing, t);
+              else col.insert(t as unknown as Record<string, unknown>);
+            }
+            await saveDb();
           }
-          await saveDb();
         } catch (e) { console.error("Failed to populate manual tasks DB:", e); }
       })();
     }
@@ -124,13 +135,16 @@ export const getManualTasks = cache(async (): Promise<ManualTask[]> => {
   }
 });
 
-function upsertDb(task: ManualTask) {
-  return getCollection("manual_tasks").then(async (col) => {
-    const existing = col.findOne({ id: task.id } as object) as Record<string, unknown> | null;
-    if (existing) Object.assign(existing, task);
-    else col.insert(task as unknown as Record<string, unknown>);
-    await saveDb();
-  });
+async function upsertDb(task: ManualTask) {
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("manual_tasks", task.id, task as unknown as Record<string, unknown>);
+    return;
+  }
+  const col = await getCollection("manual_tasks");
+  const existing = col.findOne({ id: task.id } as object) as Record<string, unknown> | null;
+  if (existing) Object.assign(existing, task);
+  else col.insert(task as unknown as Record<string, unknown>);
+  await saveDb();
 }
 
 export async function upsertManualTask(input: {
@@ -189,14 +203,23 @@ export async function upsertManualTask(input: {
 export async function deleteManualTask(taskId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const now = new Date().toISOString();
-    const col = await getCollection("manual_tasks");
-    const existing = col.findOne({ id: taskId } as object) as Record<string, unknown> | null;
     let dbTask: ManualTask | null = null;
-    if (existing) {
-      existing.deletedAt = now;
-      existing.updatedAt = now;
-      await saveDb();
-      dbTask = existing as unknown as ManualTask;
+    if (pgDocumentsEnabled()) {
+      const existing = await getDocument("manual_tasks", taskId);
+      if (existing) {
+        const next = { ...existing, deletedAt: now, updatedAt: now };
+        await upsertDocument("manual_tasks", taskId, next);
+        dbTask = docToManualTask(next);
+      }
+    } else {
+      const col = await getCollection("manual_tasks");
+      const existing = col.findOne({ id: taskId } as object) as Record<string, unknown> | null;
+      if (existing) {
+        existing.deletedAt = now;
+        existing.updatedAt = now;
+        await saveDb();
+        dbTask = docToManualTask(existing);
+      }
     }
     invalidate();
     void refreshChat();
@@ -226,21 +249,30 @@ export async function deleteManualTask(taskId: string): Promise<{ success: boole
 export async function restoreManualTask(taskId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const now = new Date().toISOString();
-    const col = await getCollection("manual_tasks");
-    const existing = col.findOne({ id: taskId } as object) as Record<string, unknown> | null;
-    if (!existing) return { success: false, error: "Task not found." };
-    existing.deletedAt = null;
-    existing.updatedAt = now;
-    await saveDb();
+    let restored: ManualTask | null = null;
+    if (pgDocumentsEnabled()) {
+      const existing = await getDocument("manual_tasks", taskId);
+      if (!existing) return { success: false, error: "Task not found." };
+      const next = { ...existing, deletedAt: null, updatedAt: now };
+      await upsertDocument("manual_tasks", taskId, next);
+      restored = docToManualTask(next);
+    } else {
+      const col = await getCollection("manual_tasks");
+      const existing = col.findOne({ id: taskId } as object) as Record<string, unknown> | null;
+      if (!existing) return { success: false, error: "Task not found." };
+      existing.deletedAt = null;
+      existing.updatedAt = now;
+      await saveDb();
+      restored = docToManualTask(existing);
+    }
     invalidate();
     void refreshChat();
     try {
       const spreadsheetId = getSettingsSpreadsheetId();
       const rows = await fetchRowsWithRefs();
       const target = rows.find((r) => r.id === taskId);
-      const restored = { ...(existing as unknown as ManualTask), deletedAt: null, updatedAt: now };
-      if (target) await updateSheetRow(MANUAL_TASKS_TAB, target.rowNumber, serializeManualTask(restored), spreadsheetId);
-      else await addSheetRow(MANUAL_TASKS_TAB, serializeManualTask(restored), spreadsheetId);
+      if (restored && target) await updateSheetRow(MANUAL_TASKS_TAB, target.rowNumber, serializeManualTask(restored), spreadsheetId);
+      else if (restored) await addSheetRow(MANUAL_TASKS_TAB, serializeManualTask(restored), spreadsheetId);
     } catch (e) { console.error("Failed to back up manual task restore to Sheets:", e); }
     return { success: true };
   } catch (error) {

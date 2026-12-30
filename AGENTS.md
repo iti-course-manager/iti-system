@@ -36,7 +36,7 @@ Run exactly one server instance against one DB file.
 ## Commands
 
 - `npm run dev` — local server (`:3000`). `npm run tunnel` exposes it (`lt`).
-- `npm run lint` — eslint. `npm test` — `vitest run` (83 suites / 719 tests under `lib/`/`app/`).
+- `npm run lint` — eslint. `npm test` — `vitest run` (87 suites / 732 tests under `lib/`/`app/`).
 - `npm run build` — **always use `npx next build --webpack`**: the production
   Turbopack build panics on this machine (`AssetContent::file was canceled`).
   Prefix with `NODE_OPTIONS='--max-old-space-size=4096'` — plain builds OOM.

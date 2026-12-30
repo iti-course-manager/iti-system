@@ -4,8 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 export function TableSkeleton({ rows = 8 }: { rows?: number }) {
   const reduceMotion = useReducedMotion();
-  const shimmer =
-    "bg-[linear-gradient(100deg,#16161c_30%,#232329_50%,#16161c_70%)] bg-[length:200%_100%] animate-shimmer";
+  const shimmer = "bg-[var(--panel-solid)] animate-pulse";
   return (
     <motion.div
       className="glass-panel space-y-4 p-5"

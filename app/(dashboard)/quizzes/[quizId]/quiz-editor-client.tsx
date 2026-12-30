@@ -48,7 +48,7 @@ export function QuizEditorClient(props: QuizEditorProps) {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Quiz editor sections" className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+      <div role="tablist" aria-label="Quiz editor sections" className="isolate flex flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
         {TABS.map((item) => {
           const active = tab === item.key;
           return (

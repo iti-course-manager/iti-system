@@ -16,6 +16,7 @@ export function NotificationsBell() {
   const [unread, setUnread] = useState(0);
   const [isPending, startTransition] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
+  const prevPathRef = useRef<string>(pathname);
 
   async function load() {
     try {
@@ -27,14 +28,22 @@ export function NotificationsBell() {
     } catch {}
   }
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- initial/route-change refresh
-  useEffect(() => { void load(); }, [pathname]);
   useEffect(() => {
+    const init = setTimeout(() => { void load(); }, 0);
     const t = setInterval(() => { void load(); }, 45000);
     const onFocus = () => { void load(); };
     window.addEventListener("focus", onFocus);
-    return () => { clearInterval(t); window.removeEventListener("focus", onFocus); };
+    return () => { clearTimeout(init); clearInterval(t); window.removeEventListener("focus", onFocus); };
   }, []);
+
+  useEffect(() => {
+    const prev = prevPathRef.current;
+    prevPathRef.current = pathname;
+    if (prev !== pathname && prev.startsWith("/notifications")) {
+      const t = setTimeout(() => { void load(); }, 0);
+      return () => clearTimeout(t);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,27 +94,32 @@ export function NotificationsBell() {
             {items.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-[var(--muted)]">No notifications.</p>
             ) : items.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  startTransition(async () => { if (!n.isRead) await markNotificationReadAction(n.id); });
-                  router.push(n.href || "/notifications");
-                }}
-                className={`block w-full border-b border-[var(--border-subtle)] px-3 py-3 text-left transition-colors hover:bg-white/[0.04] last:border-b-0 ${n.isRead ? "" : "bg-itiAccent/[0.05]"}`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-semibold text-[var(--text)] line-clamp-1">{n.title}</p>
-                  {!n.isRead && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-itiAccent" />}
-                </div>
-                {n.body && <p className="mt-1 text-[11px] text-[var(--muted)] line-clamp-2">{n.body}</p>}
-                <div className="mt-1.5 flex items-center gap-2 text-[10px] text-[var(--muted)]">
-                  <span>{notificationKindLabel(n.kind)}</span>
-                  <span>•</span>
-                  <span>{n.createdAt ? new Date(n.createdAt).toLocaleString() : ""}</span>
-                </div>
-              </button>
+                <button
+                  key={n.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    if (!n.isRead) {
+                      setItems((prev) => prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item)));
+                      setUnread((prev) => Math.max(0, prev - 1));
+                      startTransition(async () => { await markNotificationReadAction(n.id); });
+                    }
+                    router.push(n.href || "/notifications");
+                  }}
+                  className={`block w-full border-b border-[var(--border-subtle)] px-3 py-3 text-left transition-colors hover:bg-white/[0.04] last:border-b-0 ${n.isRead ? "" : "bg-itiAccent/[0.05]"}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-semibold text-[var(--text)] line-clamp-1">{n.title}</p>
+                    {!n.isRead && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-itiAccent" />}
+                  </div>
+                  {n.body && <p className="mt-1 text-[11px] text-[var(--muted)] line-clamp-2">{n.body}</p>}
+                  <div className="mt-1.5 flex items-center gap-2 text-[10px] text-[var(--muted)]">
+                    <span>{notificationKindLabel(n.kind)}</span>
+                    <span>•</span>
+                    <span suppressHydrationWarning>{n.createdAt ? `${new Date(n.createdAt).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}</span>
+                  </div>
+                </button>
             ))}
           </div>
           <div className="border-t border-[var(--border-subtle)] p-2">

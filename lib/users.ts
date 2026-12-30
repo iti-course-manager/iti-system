@@ -2,6 +2,7 @@
 import { parseAppearancePrefs } from "@/lib/appearance";
 import { decryptNationalId, encryptNationalId, isEncryptedNationalId } from "@/lib/nationalIdSecurity";
 import { getDb, saveDb, getCollection } from "@/lib/db";
+import { deleteDocument, getDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import { cache } from "react";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -65,7 +66,7 @@ export async function getLiveSystemUsers(): Promise<SystemUser[]> {
 }
 
 export const getSystemUsers = cache(async (): Promise<SystemUser[]> => {
-  if (usersCache && Date.now() - usersCache.ts < usersCacheTtlMs) return usersCache.data;
+  if (!pgDocumentsEnabled() && usersCache && Date.now() - usersCache.ts < usersCacheTtlMs) return usersCache.data;
   // DB-primary: serve the users collection when populated; fall back to the
   // Sheets SystemUsers tab only on an empty DB (first run / after restore),
   // then populate the DB from what Sheets returned.
@@ -256,6 +257,7 @@ function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
     customRoleCode,
     customPermissions,
     permissions: resolveEffectivePermissions({ role, customPermissions }),
+    sessionVersion: Number(doc.sessionVersion ?? 0) || 0,
     // Migrated users carry their sheet rowIndex; DB-created users have -1.
     rowIndex: Number(doc.rowIndex ?? -1),
   };
@@ -267,9 +269,9 @@ function dbUserToSystemUser(doc: Record<string, unknown>): SystemUser {
  */
 export async function getSystemUsersFromDb(): Promise<SystemUser[]> {
   try {
-    const db = await getDb();
-    const col = db.getCollection("users");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("users")
+      : ((await getDb()).getCollection("users").find() as Record<string, unknown>[]);
     // DB-primary ordering: explicit reorder sets rowIndex; migrated rows keep
     // sheet order. Users without an order (rowIndex -1) sort last by email.
     docs.sort((a, b) => {
@@ -292,11 +294,11 @@ export async function getSystemUsersFromDb(): Promise<SystemUser[]> {
  */
 export async function getSystemUserFromDb(email: string): Promise<SystemUser | null> {
   try {
-    const db = await getDb();
-    const col = db.getCollection("users");
-    const doc = col.findOne({ email: String(email || "").toLowerCase().trim() }) as
-      | Record<string, unknown>
-      | null;
+    const key = String(email || "").toLowerCase().trim();
+    if (!key) return null;
+    const doc = pgDocumentsEnabled()
+      ? await getDocument("users", key)
+      : (((await getDb()).getCollection("users").findOne({ email: key } as never) as Record<string, unknown> | null) ?? null);
     return doc ? dbUserToSystemUser(doc) : null;
   } catch (error) {
     console.error("Error getting system user from DB:", error);
@@ -309,9 +311,10 @@ export async function getSystemUserFromDb(email: string): Promise<SystemUser | n
  */
 export async function upsertSystemUserInDb(user: SystemUser): Promise<void> {
   try {
-    const col = await getCollection("users");
     const email = String(user.email || "").toLowerCase().trim();
-    const existing = col.findOne({ email } as never) as Record<string, unknown> | null;
+    const existing = pgDocumentsEnabled()
+      ? await getDocument("users", email)
+      : (((await getCollection("users")).findOne({ email } as never) as Record<string, unknown> | null) ?? null);
     const doc: Record<string, unknown> = {
       email,
       passwordHash: user.passwordHash,
@@ -330,9 +333,15 @@ export async function upsertSystemUserInDb(user: SystemUser): Promise<void> {
       customPermissions:
         user.customPermissions ??
         ((existing?.customPermissions as string[] | undefined) ?? []),
+      sessionVersion: Number(user.sessionVersion ?? existing?.sessionVersion ?? 0) || 0,
       // Preserve DB ordering on updates; only explicit reorder/migration sets it.
       rowIndex: existing ? Number((existing as Record<string, unknown>).rowIndex ?? -1) : -1,
     };
+    if (pgDocumentsEnabled()) {
+      await upsertDocument("users", email, doc);
+      return;
+    }
+    const col = await getCollection("users");
     if (existing) {
       col.update({ ...existing, ...doc });
     } else {
@@ -350,9 +359,14 @@ export async function upsertSystemUserInDb(user: SystemUser): Promise<void> {
  */
 export async function deleteSystemUserFromDb(email: string): Promise<void> {
   try {
-    const db = await getDb();
-    const col = await db.getCollection("users");
     const emailKey = String(email || "").toLowerCase().trim();
+    if (!emailKey) return;
+    if (pgDocumentsEnabled()) {
+      await deleteDocument("users", emailKey);
+      return;
+    }
+    const db = await getDb();
+    const col = db.getCollection("users");
     col.findAndRemove({ email: emailKey } as never);
     await saveDb();
   } catch (error) {
@@ -368,10 +382,35 @@ export async function deleteSystemUserFromDb(email: string): Promise<void> {
  */
 export async function migrateUsersFromSheetsToDb(): Promise<number> {
   const sheetUsers = await fetchSystemUsers(true);
-  const db = await getDb();
-  const col = await db.getCollection("users");
   const keepEmails = new Set(sheetUsers.map((u) => u.email.toLowerCase().trim()));
   let count = 0;
+
+  if (pgDocumentsEnabled()) {
+    for (const user of sheetUsers) {
+      const emailKey = user.email.toLowerCase().trim();
+      const existing = await getDocument("users", emailKey);
+      const doc = {
+        ...(existing ?? {}),
+        ...user,
+        email: emailKey,
+        nationalId: user.nationalId ? encryptNationalId(user.nationalId) : "",
+        assignedRounds: Array.isArray(user.assignedRounds) ? user.assignedRounds : [],
+      };
+      await upsertDocument("users", emailKey, doc as Record<string, unknown>);
+      count++;
+    }
+    if (sheetUsers.length > 0) {
+      const allDocs = await listDocuments("users");
+      for (const d of allDocs) {
+        const em = String(d.email || "").toLowerCase().trim();
+        if (em && !keepEmails.has(em)) await deleteDocument("users", em);
+      }
+    }
+    return count;
+  }
+
+  const db = await getDb();
+  const col = db.getCollection("users");
   for (const user of sheetUsers) {
     const emailKey = user.email.toLowerCase().trim();
     const existing = col.findOne({ email: emailKey } as never);
@@ -401,8 +440,17 @@ export async function migrateUsersFromSheetsToDb(): Promise<number> {
  * The Sheets backup is rewritten by the caller (best-effort).
  */
 export async function reorderSystemUsersInDb(orderedEmails: string[]): Promise<void> {
+  if (pgDocumentsEnabled()) {
+    for (let i = 0; i < orderedEmails.length; i++) {
+      const email = String(orderedEmails[i] || "").toLowerCase().trim();
+      if (!email) continue;
+      const existing = await getDocument("users", email);
+      if (existing) await upsertDocument("users", email, { ...existing, rowIndex: i + 1 });
+    }
+    return;
+  }
   const db = await getDb();
-  const col = await db.getCollection("users");
+  const col = db.getCollection("users");
   orderedEmails.forEach((rawEmail, i) => {
     const email = String(rawEmail || "").toLowerCase().trim();
     const existing = col.findOne({ email } as never) as Record<string, unknown> | null;

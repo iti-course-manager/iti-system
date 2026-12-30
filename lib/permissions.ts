@@ -114,11 +114,11 @@ export function resolveEffectivePermissions(input: {
   const role = String(input.role || "").trim().toLowerCase();
   if (role === "system_admin") return [...ALL_PERMISSION_KEYS];
   const base = new Set<PermissionKey>(DEFAULT_ROLE_PERMISSIONS[role] ?? []);
+  const hasCustom = input.customPermissions !== undefined && input.customPermissions !== null;
   for (const key of normalizePermissionKeys(input.customPermissions)) base.add(key);
-  if (input.sessionPermissions !== undefined && input.sessionPermissions !== null) {
-    // A stale/narrower session snapshot can only narrow, never widen, vs DB truth
-    // when both are present: union is handled by callers passing DB permissions
-    // as customPermissions. Here we only validate the snapshot shape.
+  if (!hasCustom && input.sessionPermissions !== undefined && input.sessionPermissions !== null) {
+    // Legacy callers with only a session snapshot (no DB customPermissions supplied)
+    // still honor validated catalog keys; when customPermissions IS supplied, never widen via session.
     return ALL_PERMISSION_KEYS.filter((k) => base.has(k) || normalizePermissionKeys(input.sessionPermissions).includes(k));
   }
   return ALL_PERMISSION_KEYS.filter((k) => base.has(k));

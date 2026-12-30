@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS } from "@/lib/constants";
 import { buildGradeRoundData } from "@/lib/roundData";
 import { getStudentStatus } from "@/lib/classroomStatus";
 import { getRoundSettings } from "@/lib/roundSettingsStore";
-import { findLiveSystemUserRow, getSystemUsers, invalidateUsersCache, migrateUsersFromSheetsToDb } from "@/lib/users";
+import { findLiveSystemUserRow, getSystemUsers, invalidateUsersCache, upsertSystemUserInDb } from "@/lib/users";
 import { computeWeightedTotal, validateWeights, type GradeWeights } from "@/lib/grading";
 import { asSheetText } from "@/lib/validators";
 import { getFinalizedRounds, invalidateFinalizedRoundsCache, removeFinalizedRound, upsertFinalizedRound } from "@/lib/finalizedRounds";
@@ -114,14 +114,17 @@ export async function finalizeCourseSync(
       if (user.role === "instructor" || user.role === "coordinator") {
         const currentRounds = user.assignedRounds || [];
         if (currentRounds.includes(activeRound)) {
-          const liveRow = await findLiveSystemUserRow(user.email);
-          const sheetRow = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
-          if (sheetRow < 2) continue;
+          const nextRounds = currentRounds.filter((r) => r !== activeRound);
+          await upsertSystemUserInDb({ ...user, assignedRounds: nextRounds });
           revokedCount += 1;
-          staffEntries.push({
-            range: `'SystemUsers'!D${sheetRow}`,
-            values: [[currentRounds.filter(r => r !== activeRound).join(',')]],
-          });
+          const liveRow = await findLiveSystemUserRow(user.email).catch(() => null);
+          const sheetRow = liveRow?.sheetRow ?? (user.rowIndex >= 1 ? user.rowIndex + 1 : -1);
+          if (sheetRow >= 2) {
+            staffEntries.push({
+              range: `'SystemUsers'!D${sheetRow}`,
+              values: [[nextRounds.join(",")]],
+            });
+          }
         }
       }
     }
@@ -305,18 +308,22 @@ export async function finalizeCourseSync(
       weights,
     });
 
-    // ── Revoke staff access last ──
+    // ── Revoke staff access in Sheets (best-effort backup; DB already updated) ──
     if (staffEntries.length > 0) {
-      await sheets.spreadsheets.values.batchUpdate({
-        spreadsheetId: getSettingsSpreadsheetId(),
-        requestBody: {
-          valueInputOption: "RAW",
-          data: staffEntries.map((entry) => ({
-            ...entry,
-            values: entry.values.map((row) => row.map((cell) => asSheetText(String(cell ?? "")))),
-          })),
-        },
-      });
+      try {
+        await sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId: getSettingsSpreadsheetId(),
+          requestBody: {
+            valueInputOption: "RAW",
+            data: staffEntries.map((entry) => ({
+              ...entry,
+              values: entry.values.map((row) => row.map((cell) => asSheetText(String(cell ?? "")))),
+            })),
+          },
+        });
+      } catch (e) {
+        console.error("Failed to back up staff revocations to Sheets (saved in DB):", e);
+      }
     }
 
     revalidatePath("/grades");
@@ -325,16 +332,12 @@ export async function finalizeCourseSync(
     revalidateTag("users", { expire: 0 });
     invalidateTabCache("Form_Responses_1");
     invalidateTabCache(activeRound);
-    // DB-primary mirror refresh (best-effort): round rows, registration
-    // statuses/totals, and staff revocations written above.
+    // DB-primary mirror refresh (best-effort): round rows and registration statuses/totals.
     await syncSheetTabToDb(activeRound).catch((e) =>
       console.error("Failed to mirror finalized round to DB:", e),
     );
     await syncSheetTabToDb("Form_Responses_1").catch((e) =>
       console.error("Failed to mirror registration to DB after finalize:", e),
-    );
-    await migrateUsersFromSheetsToDb().catch((e) =>
-      console.error("Failed to mirror staff revocations to DB:", e),
     );
     invalidateFinalizedRoundsCache();
     emitDashboardUpdate("finalize");
@@ -384,7 +387,8 @@ export async function unfinalizeCourseSync(activeRound: string) {
       return { success: false, error: "Could not find Round column in registration sheet." };
     }
 
-    // 2. Fetch all rows (readMainRegistrationSheet excludes the header row, so row j maps to sheet row j + 2)
+    // 2. Invalidate cache & fetch all rows (readMainRegistrationSheet excludes header row, so row j maps to sheet row j + 2)
+    invalidateTabCache("Form_Responses_1");
     const allRows = await readMainRegistrationSheet(spreadsheetId);
 
     // 3. Find all students belonging to the activeRound and clear the Final Status column

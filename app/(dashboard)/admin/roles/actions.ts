@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getRequiredSession } from "@/lib/session";
 import { logActivity } from "@/lib/activityLogStore";
-import { hasPermission, normalizePermissionKeys, type PermissionKey } from "@/lib/permissions";
+import { normalizePermissionKeys, type PermissionKey } from "@/lib/permissions";
 import {
   assignCustomRoleToUser,
   createRoleDefinition,
@@ -11,11 +11,10 @@ import {
   updateRoleDefinition,
 } from "@/lib/roleStore";
 
-/** Role administration: system_admin, or a user granted manage_roles. */
+/** Role administration: system_admin only. */
 async function requireRoleManager() {
   const session = await getRequiredSession();
-  const user = session.user;
-  if (user.role !== "system_admin" && !hasPermission(user, "manage_roles")) return null;
+  if (session.user.role !== "system_admin") return null;
   return session;
 }
 

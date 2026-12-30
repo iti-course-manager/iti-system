@@ -54,4 +54,24 @@ describe("resolveEffectivePermissions", () => {
   it("session snapshot grants apply for legacy sessions without DB custom perms", () => {
     expect(hasPermission({ role: "instructor", permissions: ["decide_appeals"] }, "decide_appeals")).toBe(true);
   });
+
+  it("does not widen via stale sessionPermissions when customPermissions is supplied", () => {
+    expect(
+      resolveEffectivePermissions({
+        role: "instructor",
+        customPermissions: [],
+        sessionPermissions: ["decide_appeals", "manage_roles"],
+      }),
+    ).not.toContain("decide_appeals");
+    expect(
+      hasPermission(
+        {
+          role: "instructor",
+          customPermissions: [],
+          permissions: ["manage_roles", "export_all_reports"],
+        },
+        "export_all_reports",
+      ),
+    ).toBe(false);
+  });
 });

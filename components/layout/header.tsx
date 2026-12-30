@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { signOut, useSession } from "next-auth/react";
 import { ChevronDown, LogOut, UserRound } from "lucide-react";
@@ -10,6 +11,7 @@ import { CommandPalette } from "@/components/layout/command-palette";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
+import { useDashboardTitle } from "@/components/layout/dashboard-title-context";
 import { roleLabel } from "@/components/layout/sidebar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import type { UserRole } from "@/lib/types";
@@ -19,10 +21,13 @@ export function Header({
   name,
   role,
 }: {
-  title: string;
+  title?: string;
   name?: string | null;
   role: string;
 }) {
+  const pathname = usePathname();
+  const resolvedTitle = useDashboardTitle(pathname);
+  const displayTitle = title ?? resolvedTitle;
   const { data } = useSession();
   const photo = data?.user?.image || null;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,10 +51,7 @@ export function Header({
   }, [menuOpen]);
 
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+    <header
       className="print:hidden sticky top-0 z-40 flex h-16 items-center justify-between gap-1 border-b border-[var(--border-subtle)] bg-[var(--panel)]/90 px-3 backdrop-blur-xl sm:px-6"
     >
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -57,7 +59,7 @@ export function Header({
         <span className="hidden h-7 w-1 shrink-0 rounded-full accent-glow-bar sm:block" />
         <div className="min-w-0">
           <h1 className="truncate text-[15px] font-bold tracking-tight text-[var(--text)] sm:text-[17px]">
-            {title}
+            {displayTitle}
           </h1>
           <p className="hidden items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--muted)] sm:flex">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -127,6 +129,6 @@ export function Header({
           </AnimatePresence>
         </div>
       </div>
-    </motion.header>
+    </header>
   );
 }

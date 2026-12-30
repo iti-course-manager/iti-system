@@ -8,6 +8,10 @@ import {
   saveDb,
   getCollection,
   collectionNames,
+  saveDbRegistration,
+  getDbRegistration,
+  saveDbRound,
+  getDbRound,
 } from "./db";
 
 /**
@@ -224,6 +228,37 @@ describe("lib/db", () => {
       await closeDb(corruptPath);
     } finally {
       rmSync(corruptDir, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
+
+  it("saveDbRegistration and saveDbRound overwrite existing cells and avoid NUL in enrollment IDs", async () => {
+    const regDir = mkdtempSync(join(tmpdir(), "iti-db-overwrite-"));
+    const regPath = join(regDir, "iti.db.json");
+    const prevDbPath = process.env.DB_PATH;
+    process.env.DB_PATH = regPath;
+    try {
+      await closeDb(regPath);
+      await saveDbRegistration(["Name", "Status"], [["Alice", "Pending"]], true);
+      await saveDbRegistration(["Name", "Status"], [["Alice", "Approved"]], true);
+      const reg = await getDbRegistration();
+      expect(reg?.rows).toEqual([["Alice", "Approved"]]);
+
+      await saveDbRound("Python R1", [["Name", "Quiz"], ["Alice", "10"]], true);
+      await saveDbRound("Python R1", [["Name", "Quiz"], ["Alice", "25"]], true);
+      const round = await getDbRound("Python R1");
+      expect(round?.rows).toEqual([["Alice", "25"]]);
+
+      const col = await getCollection("enrollments", regPath);
+      const docs = col.find() as { id?: string }[];
+      expect(docs.length).toBeGreaterThan(0);
+      for (const doc of docs) {
+        expect(String(doc.id ?? "")).not.toContain("\x00");
+      }
+      await closeDb(regPath);
+    } finally {
+      if (prevDbPath === undefined) delete process.env.DB_PATH;
+      else process.env.DB_PATH = prevDbPath;
+      rmSync(regDir, { recursive: true, force: true, maxRetries: 3 });
     }
   });
 });

@@ -9,6 +9,13 @@ import type { NotificationFeedItem, NotificationKind, NotificationPrefs } from "
 import { NOTIFICATION_KINDS, notificationKindLabel } from "@/lib/notificationFeed";
 import { markAllNotificationsReadAction, markNotificationReadAction, saveNotificationPrefsAction } from "./actions";
 
+function formatUtcTimestamp(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
 function iconFor(kind: NotificationFeedItem["kind"]) {
   switch (kind) {
     case "announcement": return Megaphone;
@@ -32,7 +39,7 @@ export default function NotificationsClient({ initialItems, initialPrefs }: { in
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6 animate-pop">
       <div className="glass-panel hud-brackets p-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--telemetry)]">Communication</p>
@@ -100,7 +107,7 @@ export default function NotificationsClient({ initialItems, initialPrefs }: { in
                     </div>
                     {n.body && <p className="mt-1 text-sm text-[var(--muted)] line-clamp-2">{n.body}</p>}
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-[var(--muted)]">
-                      <span>{n.createdAt ? new Date(n.createdAt).toLocaleString() : ""}</span>
+                      <span>{formatUtcTimestamp(n.createdAt)}</span>
                       {n.href && <Link href={n.href} onClick={() => { if (!n.isRead) void markNotificationReadAction(n.id); }} className="text-[var(--theme-accent)] hover:underline">Open</Link>}
                       {!n.isRead && (
                         <button type="button" className="hover:text-[var(--text)]" onClick={() => startTransition(async () => { await markNotificationReadAction(n.id); router.refresh(); })}>Mark read</button>

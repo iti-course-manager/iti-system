@@ -205,6 +205,7 @@ export function invalidateRegistrationHeadersCache(spreadsheetId?: string, tabTi
 const metaTtlMs = 5 * 60_000;
 
 let tabsCache: { data: string[]; ts: number } | null = null;
+let tabsCacheGen = 0;
 let allTabsCache: { data: { title: string; sheetId: number }[]; ts: number } | null = null;
 let settingsTabsCache: { data: { title: string; sheetId: number }[]; ts: number } | null = null;
 
@@ -212,6 +213,7 @@ export function invalidateTabsCache(): void {
   tabsCache = null;
   allTabsCache = null;
   settingsTabsCache = null;
+  tabsCacheGen += 1;
 }
 
 /**
@@ -507,6 +509,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
         },
       });
       newSheetId = response.data.replies?.[0]?.addSheet?.properties?.sheetId || 0;
+      invalidateTabsCache();
     }
 
     if (isNewSheet) {
@@ -618,6 +621,7 @@ export async function allocateToRound(roundName: string, studentData: (string | 
       insertDataOption: "INSERT_ROWS",
       requestBody: { values: rowsToAppend },
     });
+    invalidateTabCache(roundName);
 
     // Keep the DB enrollment copy current (best-effort).
     await syncSheetTabToDb(roundName).catch((e) =>
@@ -639,38 +643,70 @@ export async function allocateToRound(roundName: string, studentData: (string | 
  * Cached across requests (module cache); invalidated when round tabs are
  * created/removed.
  */
+let tabsRefreshInFlight: Promise<string[]> | null = null;
+
+async function fetchMainSheetTabsFromSheets(expectedGen?: number): Promise<string[]> {
+  try {
+    const sheets = await getAuthClient();
+    const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
+    if (!spreadsheetId) return [];
+
+    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
+    const tabs = spreadsheet.data.sheets || [];
+
+    // Exclude the master tab by normalized name so reordered/renumbered
+    // tab positions can never hide a real round or leak Form_Responses_1.
+    const result = tabs
+      .map(tab => tab.properties?.title || "")
+      .filter(title => title && normalizeTabKey(title) !== "formresponses1");
+
+    // DB-primary: rounds known to the DB stay listed even if their backup
+    // tab has not been pushed to Sheets yet.
+    try {
+      const dbRounds = await listDbRounds();
+      for (const r of dbRounds) if (!result.includes(r)) result.push(r);
+    } catch {
+      /* DB unavailable — Sheets list only */
+    }
+
+    if (expectedGen === undefined || expectedGen === tabsCacheGen) {
+      tabsCache = { data: result, ts: Date.now() };
+    }
+    return result;
+  } catch (error) {
+    console.error("Error getting main sheet tabs:", error);
+    return [];
+  }
+}
+
+function refreshMainSheetTabsInBackground(): void {
+  if (tabsRefreshInFlight) return;
+  const gen = tabsCacheGen;
+  tabsRefreshInFlight = fetchMainSheetTabsFromSheets(gen).finally(() => {
+    tabsRefreshInFlight = null;
+  });
+}
+
+/** Direct Sheets fetch for intake/migration paths that must see brand-new Sheets tabs. */
+export async function getMainSheetTabsDirect(): Promise<string[]> {
+  return fetchMainSheetTabsFromSheets();
+}
+
 export const getMainSheetTabs = cache(
   async (): Promise<string[]> => {
     if (tabsCache && Date.now() - tabsCache.ts < metaTtlMs) return tabsCache.data;
+    // DB-first: return known DB rounds immediately without blocking on Google API.
     try {
-      const sheets = await getAuthClient();
-      const spreadsheetId = process.env.MAIN_SPREADSHEET_ID;
-      if (!spreadsheetId) return [];
-
-      const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId });
-      const tabs = spreadsheet.data.sheets || [];
-
-      // Exclude the master tab by normalized name so reordered/renumbered
-      // tab positions can never hide a real round or leak Form_Responses_1.
-      const result = tabs
-        .map(tab => tab.properties?.title || "")
-        .filter(title => title && normalizeTabKey(title) !== "formresponses1");
-
-      // DB-primary: rounds known to the DB stay listed even if their backup
-      // tab has not been pushed to Sheets yet.
-      try {
-        const dbRounds = await listDbRounds();
-        for (const r of dbRounds) if (!result.includes(r)) result.push(r);
-      } catch {
-        /* DB unavailable — Sheets list only */
+      const dbRounds = await listDbRounds();
+      if (dbRounds.length > 0) {
+        tabsCache = { data: dbRounds, ts: Date.now() };
+        refreshMainSheetTabsInBackground();
+        return dbRounds;
       }
-
-      tabsCache = { data: result, ts: Date.now() };
-      return result;
-    } catch (error) {
-      console.error("Error getting main sheet tabs:", error);
-      return [];
+    } catch {
+      /* DB unavailable — fall through to Sheets */
     }
+    return fetchMainSheetTabsFromSheets();
   }
 );
 

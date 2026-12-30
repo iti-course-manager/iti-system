@@ -48,6 +48,7 @@ export type RowRejection = { rowNumber: number; error: string };
 export type AllocationReport = {
   allocated: number;
   failed: RowRejection[];
+  jobId?: string;
 };
 
 /** Pure per-row gate used before any write; `round` = candidate round name. */

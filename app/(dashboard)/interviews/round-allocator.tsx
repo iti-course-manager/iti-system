@@ -156,9 +156,28 @@ function MultiFilterDropdown({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
   const visible = query.trim()
     ? options.filter((o) => o.toLowerCase().includes(query.trim().toLowerCase()))
     : options;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   const toggle = (value: string) => {
     onChange(
@@ -172,7 +191,7 @@ function MultiFilterDropdown({
   return (
     <div className="flex flex-col">
       <span className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">{label}</span>
-      <div className="relative">
+      <div className="relative" ref={dropdownRef}>
         <button
           type="button"
           disabled={disabled}
@@ -187,13 +206,6 @@ function MultiFilterDropdown({
           <span className="shrink-0 text-zinc-500">▾</span>
         </button>
         {open && !disabled && (
-          <>
-            <button
-              type="button"
-              aria-label="Close filter list"
-              onClick={() => setOpen(false)}
-              className="fixed inset-0 z-40 cursor-default bg-transparent"
-            />
             <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[var(--panel-solid)] p-2 shadow-2xl animate-pop">
               <input
                 type="text"
@@ -243,7 +255,6 @@ function MultiFilterDropdown({
                 Done
               </button>
             </div>
-          </>
         )}
       </div>
     </div>

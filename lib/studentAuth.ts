@@ -114,16 +114,16 @@ export function findStudentRegistration(
     const idMatches = rows.filter((row) => idCell(row) === queryId);
     if (idMatches.length > 0) {
       const hasRecordedPhone = idMatches.some((row) => phoneCell(row) !== "");
-      for (const row of idMatches) {
+      const validRows = idMatches.filter((row) => {
         const recordedPhone = phoneCell(row);
-        // If ANY row for this ID has a recorded phone, require phone match
-        // (prevents an older blank-phone row from bypassing phone verification).
         if (hasRecordedPhone && (!recordedPhone || !queryPhone || queryPhone !== recordedPhone)) {
-          continue;
+          return false;
         }
-        return matchRow(row);
-      }
-      return null;
+        return true;
+      });
+      if (validRows.length === 0) return null;
+      const latestEmail = [...validRows].reverse().map(emailCell).find(Boolean) ?? "";
+      return { ...matchRow(validRows[0]), email: latestEmail };
     }
   }
 
@@ -133,11 +133,10 @@ export function findStudentRegistration(
       (row) => phoneCell(row) === queryPhone && idCell(row) !== "",
     );
     if (hasIdOnPhone) return null;
-    for (const row of rows) {
-      if (idCell(row) !== "") continue;
-      if (phoneCell(row) !== queryPhone) continue;
-      return matchRow(row);
-    }
+    const validRows = rows.filter((row) => idCell(row) === "" && phoneCell(row) === queryPhone);
+    if (validRows.length === 0) return null;
+    const latestEmail = [...validRows].reverse().map(emailCell).find(Boolean) ?? "";
+    return { ...matchRow(validRows[0]), email: latestEmail };
   }
 
   function matchRow(row: string[]): RegistrationMatch {

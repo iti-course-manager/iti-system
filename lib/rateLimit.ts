@@ -1,11 +1,10 @@
 /**
- * Lightweight sliding-window rate limiter.
+ * Sliding-window rate limiter.
  *
- * Hot path is in-memory (globalThis) for speed. Counters are periodically
- * flushed to the LokiJS `rate_limits` collection so they survive restarts.
- * This matches the app's single-instance deployment model (LokiJS/SSE are
- * also single-process); for multi-instance deploys, replace with a shared
- * external store.
+ * Default (single-instance): in-memory hot path + best-effort LokiJS persistence.
+ * Multi-instance: when REDIS_URL is configured, `checkRateLimitAsync()` uses
+ * Redis counters (shared across instances) while the sync `checkRateLimit()`
+ * keeps the local in-memory fallback for callers that cannot await.
  */
 
 type BucketStore = Map<string, number[]>;
@@ -35,17 +34,33 @@ async function loadPersistedBuckets(): Promise<void> {
   if (globalForRateLimit.itiRateLimitLoadPromise) return globalForRateLimit.itiRateLimitLoadPromise;
   globalForRateLimit.itiRateLimitLoadPromise = (async () => {
     try {
-      const { getCollection } = await import("@/lib/db");
-      const col = await getCollection("rate_limits");
-      const store = getStore();
-      const now = Date.now();
-      for (const doc of col.find() as Record<string, unknown>[]) {
-        const key = String(doc.key || "");
-        const timestamps = Array.isArray(doc.timestamps)
-          ? (doc.timestamps as unknown[]).map((t) => Number(t)).filter((t) => Number.isFinite(t) && t > now - 24 * 60 * 60_000)
-          : [];
-        if (key && timestamps.length > 0 && !store.has(key)) {
-          store.set(key, timestamps);
+      if (process.env.DATA_BACKEND?.toLowerCase() === "postgres" && process.env.DATABASE_URL) {
+        const { listDocuments } = await import("@/lib/server/db/documentStore");
+        const docs = await listDocuments("rate_limits");
+        const store = getStore();
+        const now = Date.now();
+        for (const doc of docs) {
+          const key = String(doc.key || "");
+          const timestamps = Array.isArray(doc.timestamps)
+            ? (doc.timestamps as unknown[]).map((t) => Number(t)).filter((t) => Number.isFinite(t) && t > now - 24 * 60 * 60_000)
+            : [];
+          if (key && timestamps.length > 0 && !store.has(key)) {
+            store.set(key, timestamps);
+          }
+        }
+      } else {
+        const { getCollection } = await import("@/lib/db");
+        const col = await getCollection("rate_limits");
+        const store = getStore();
+        const now = Date.now();
+        for (const doc of col.find() as Record<string, unknown>[]) {
+          const key = String(doc.key || "");
+          const timestamps = Array.isArray(doc.timestamps)
+            ? (doc.timestamps as unknown[]).map((t) => Number(t)).filter((t) => Number.isFinite(t) && t > now - 24 * 60 * 60_000)
+            : [];
+          if (key && timestamps.length > 0 && !store.has(key)) {
+            store.set(key, timestamps);
+          }
         }
       }
     } catch {
@@ -66,26 +81,40 @@ async function flushPersistedBuckets(): Promise<void> {
   globalForRateLimit.itiRateLimitDirty = false;
   globalForRateLimit.itiRateLimitLastFlush = now;
   try {
-    const { getCollection, saveDb } = await import("@/lib/db");
-    const col = await getCollection("rate_limits");
-    const store = getStore();
-    const cutoff = now - 24 * 60 * 60_000;
-    // Replace tracked keys (small bounded set).
-    for (const [key, timestamps] of store) {
-      const active = timestamps.filter((t) => t > cutoff);
-      const existing = col.findOne({ key } as object) as Record<string, unknown> | null;
-      if (active.length === 0) {
-        if (existing) col.remove(existing);
-        continue;
+    if (process.env.DATA_BACKEND?.toLowerCase() === "postgres" && process.env.DATABASE_URL) {
+      const { upsertDocument, deleteDocument } = await import("@/lib/server/db/documentStore");
+      const store = getStore();
+      const cutoff = now - 24 * 60 * 60_000;
+      for (const [key, timestamps] of store) {
+        const active = timestamps.filter((t) => t > cutoff);
+        if (active.length === 0) {
+          await deleteDocument("rate_limits", key);
+          continue;
+        }
+        await upsertDocument("rate_limits", key, { key, timestamps: active, updatedAt: new Date(now).toISOString() });
       }
-      if (existing) {
-        existing.timestamps = active;
-        existing.updatedAt = new Date(now).toISOString();
-      } else {
-        col.insert({ key, timestamps: active, updatedAt: new Date(now).toISOString() });
+    } else {
+      const { getCollection, saveDb } = await import("@/lib/db");
+      const col = await getCollection("rate_limits");
+      const store = getStore();
+      const cutoff = now - 24 * 60 * 60_000;
+      // Replace tracked keys (small bounded set).
+      for (const [key, timestamps] of store) {
+        const active = timestamps.filter((t) => t > cutoff);
+        const existing = col.findOne({ key } as object) as Record<string, unknown> | null;
+        if (active.length === 0) {
+          if (existing) col.remove(existing);
+          continue;
+        }
+        if (existing) {
+          existing.timestamps = active;
+          existing.updatedAt = new Date(now).toISOString();
+        } else {
+          col.insert({ key, timestamps: active, updatedAt: new Date(now).toISOString() });
+        }
       }
+      await saveDb();
     }
-    await saveDb();
   } catch {
     // Best-effort: in-memory still works.
   }
@@ -146,6 +175,47 @@ export function checkRateLimit(
   store.set(key, existing);
   globalForRateLimit.itiRateLimitDirty = true;
   return { allowed: true, retryAfterSeconds: 0 };
+}
+
+/**
+ * Distributed rate limit (Redis) with local fallback.
+ * Use this in async sensitive routes when multi-instance correctness matters.
+ */
+export async function checkRateLimitAsync(
+  key: string,
+  max: number,
+  windowMs: number,
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const redisUrl = process.env.REDIS_URL?.trim();
+  if (!redisUrl) return checkRateLimit(key, max, windowMs);
+
+  try {
+    const { ensureRedisConnected } = await import("@/lib/server/redis");
+    const redis = await ensureRedisConnected();
+    if (!redis) return checkRateLimit(key, max, windowMs);
+
+    const redisKey = `iti:rl:${key}`;
+    const rawResult = await (redis as unknown as {
+      eval: (script: string, numKeys: number, ...args: (string | number)[]) => Promise<[number, number]>;
+    }).eval(
+      "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]); end; local p = redis.call('PTTL', KEYS[1]); return {c, p}",
+      1,
+      redisKey,
+      windowMs,
+    );
+    const count = Number(rawResult?.[0] ?? 0);
+    const pttl = Number(rawResult?.[1] ?? windowMs);
+    if (count > max) {
+      return {
+        allowed: false,
+        retryAfterSeconds: Math.max(1, Math.ceil((pttl > 0 ? pttl : windowMs) / 1000)),
+      };
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  } catch (error) {
+    console.error("[rateLimit] Redis check failed, falling back to local:", error);
+    return checkRateLimit(key, max, windowMs);
+  }
 }
 
 export function effectiveIpLimit(ip: string, max: number): number {

@@ -506,10 +506,10 @@ export function UsersClient({ initialUsers, availableRounds, currentUserRole }: 
                 )}
                 <td className="md:sticky right-0 z-10 overflow-hidden bg-[var(--panel-solid)] px-4 py-3 text-right shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.3)]">
                   <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => openEditModal(user)} title="Edit user" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-white/[0.06] hover:text-white active:scale-95">
+                    <button type="button" onClick={() => openEditModal(user)} title="Edit user" aria-label={`Edit user ${user.email}`} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-white/[0.06] hover:text-white active:scale-95">
                       <Edit2 className="h-4 w-4" />
                     </button>
-                    <button onClick={() => handleDelete(user.rowIndex, user.email)} disabled={deletingEmail !== null} title="Delete user" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-rose-500/15 hover:text-rose-300 active:scale-95 disabled:opacity-50">
+                    <button type="button" onClick={() => handleDelete(user.rowIndex, user.email)} disabled={deletingEmail !== null} title="Delete user" aria-label={`Delete user ${user.email}`} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-zinc-500 transition-all hover:bg-rose-500/15 hover:text-rose-300 active:scale-95 disabled:opacity-50">
                       <Trash className="h-4 w-4" />
                     </button>
                   </div>

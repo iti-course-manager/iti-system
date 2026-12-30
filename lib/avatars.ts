@@ -1,13 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { findLiveSystemUserRow, getSystemUsers, invalidateUsersCache, upsertSystemUserInDb } from "@/lib/users";
+import { deleteObject, getObject, putObject } from "@/lib/server/storage";
 
-// Server-only: uses node fs. Never import from client components.
+// Server-only. Storage backend is local disk by default, or S3 when STORAGE_BACKEND=s3.
 
-export const AVATAR_DIR = path.join(process.cwd(), "uploads", "avatars");
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 
 const MIME_EXT: Record<string, string> = {
@@ -123,27 +122,18 @@ export async function saveAvatarUpload(
   if (!user) return { success: false, error: "Account not found" };
 
   const token = `${randomUUID()}${MIME_EXT[sniffed]}`;
-  await mkdir(AVATAR_DIR, { recursive: true });
-  await writeFile(path.join(AVATAR_DIR, token), buf);
+  await putObject(`avatars/${token}`, buf, sniffed);
 
   const ok = await writeAvatarCell(email, token);
   if (!ok) {
-    // New file never landed in the sheet: remove it, KEEP the old photo.
-    try {
-      await unlink(path.join(AVATAR_DIR, token));
-    } catch {
-      /* best effort cleanup */
-    }
+    // New file never landed in the DB/sheet: remove it, KEEP the old photo.
+    await deleteObject(`avatars/${token}`);
     return { success: false, error: "Failed to save photo" };
   }
 
-  // New photo verified in the sheet — now the old file can go.
+  // New photo verified in the DB/sheet — now the old file can go.
   if (user.avatar && isAvatarToken(user.avatar) && user.avatar !== token) {
-    try {
-      await unlink(path.join(AVATAR_DIR, path.basename(user.avatar)));
-    } catch {
-      /* already gone — ignore */
-    }
+    await deleteObject(`avatars/${path.basename(user.avatar)}`);
   }
   return { success: true, token };
 }
@@ -159,19 +149,21 @@ export async function removeAvatar(email: string): Promise<{ success: boolean; e
   if (!ok) return { success: false, error: "Failed to remove photo" };
 
   if (user.avatar && isAvatarToken(user.avatar)) {
-    try {
-      await unlink(path.join(AVATAR_DIR, path.basename(user.avatar)));
-    } catch {
-      /* already gone — ignore */
-    }
+    await deleteObject(`avatars/${path.basename(user.avatar)}`);
   }
   return { success: true };
 }
 
 export async function readAvatarFile(token: string): Promise<Buffer | null> {
   if (!isAvatarToken(token)) return null;
+  const key = `avatars/${path.basename(token)}`;
+  const stored = await getObject(key);
+  if (stored) return stored;
+  // Migration fallback: older local uploads when S3 backend is enabled.
   try {
-    return await readFile(path.join(AVATAR_DIR, path.basename(token)));
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    return await readFile(join(process.cwd(), "uploads", "avatars", path.basename(token)));
   } catch {
     return null;
   }

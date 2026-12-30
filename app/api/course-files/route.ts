@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
@@ -15,9 +13,9 @@ import {
 } from "@/lib/courseProfile";
 import {
   addCourseResource,
-  COURSE_UPLOADS_DIR,
   removeCourseResource,
 } from "@/lib/courseProfileStore";
+import { deleteObject, putObject } from "@/lib/server/storage";
 
 const ALLOWED_ROLES = new Set(["admin", "system_admin"]);
 const MAX_REQUEST_BYTES = MAX_COURSE_FILE_BYTES + 1024 * 1024; // 16 MB multipart envelope cap
@@ -77,9 +75,7 @@ export async function POST(req: Request) {
   }
 
   const token = `${crypto.randomBytes(16).toString("hex")}${ext}`;
-  const targetPath = path.join(COURSE_UPLOADS_DIR, token);
-  await fsp.mkdir(COURSE_UPLOADS_DIR, { recursive: true });
-  await fsp.writeFile(targetPath, buf);
+  await putObject(`courses/${token}`, buf, "application/octet-stream");
 
   const resource = {
     id: crypto.randomBytes(8).toString("hex"),
@@ -99,11 +95,7 @@ export async function POST(req: Request) {
     revalidatePath(`/courses/${encodeURIComponent(course)}`);
     return NextResponse.json({ success: true, resource, profile });
   } catch (err) {
-    try {
-      if (fs.existsSync(targetPath)) await fsp.unlink(targetPath);
-    } catch {
-      // Ignore rollback cleanup failure
-    }
+    await deleteObject(`courses/${token}`);
     return NextResponse.json(
       { success: false, error: err instanceof Error ? err.message : "Failed to save file metadata." },
       { status: 400 },

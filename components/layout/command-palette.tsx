@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { CornerDownLeft, Search, Terminal, X } from "lucide-react";
 import { navGroupsForRole } from "@/components/layout/sidebar";
 import { lockBodyScroll } from "@/lib/scrollLock";
@@ -18,17 +19,26 @@ type CommandItem = {
 
 export function CommandPalette({ role }: { role: UserRole }) {
   const router = useRouter();
+  const { data: session, status } = useSession();
+  const rawPermissions = (session?.user as { permissions?: unknown } | undefined)?.permissions;
+  const permissionsKnown = status === "authenticated" && Array.isArray(rawPermissions);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const items = useMemo<CommandItem[]>(() => {
+    const permissions = new Set<string>(
+      Array.isArray(rawPermissions) ? (rawPermissions as string[]) : [],
+    );
     const groups = navGroupsForRole(role);
     const navItems: CommandItem[] = [];
     for (const group of groups) {
       for (const link of group.items) {
         if (link.systemAdminOnly && role !== "system_admin") continue;
+        if (link.permission && role !== "system_admin" && permissionsKnown && !permissions.has(link.permission)) {
+          continue;
+        }
         navItems.push({
           id: `nav:${link.href}`,
           label: link.label,
@@ -42,7 +52,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
       }
     }
     return navItems;
-  }, [role, router]);
+  }, [role, router, rawPermissions, permissionsKnown]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

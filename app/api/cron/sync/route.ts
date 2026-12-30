@@ -2,8 +2,12 @@ import { createCipheriv, createHash, randomBytes, timingSafeEqual } from "node:c
 import { NextResponse } from "next/server";
 import { syncAllFromDbToSheets, syncSheetsSourceToDb } from "@/lib/db/migrate";
 import { getCollection } from "@/lib/db";
+import { pgDocumentsEnabled, listDocuments } from "@/lib/server/db/documentStore";
 import { fetchSheetRowsDirect, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { hasDivergence, reconcileByKey, type ReconcileReport } from "@/lib/dbReconcile";
+import { withRedisLock } from "@/lib/server/locks";
+import { recordSyncJobState } from "@/lib/server/syncJobState";
+import { enqueueSyncJob, claimSyncJob, completeSyncJob, failSyncJob, getSyncJobById } from "@/lib/server/syncJobStore";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -38,6 +42,18 @@ function backupEncryptionKey(): Buffer | null {
   const raw = (process.env.DB_BACKUP_ENCRYPTION_KEY || "").trim();
   if (!raw) return null;
   return createHash("sha256").update(raw, "utf8").digest();
+}
+
+async function readCollectionRows(name: string): Promise<Record<string, unknown>[]> {
+  if (pgDocumentsEnabled()) {
+    return (await listDocuments(name)) as Record<string, unknown>[];
+  }
+  try {
+    const col = await getCollection(name);
+    return col.find() as Record<string, unknown>[];
+  } catch {
+    return [];
+  }
 }
 
 function maybeEncryptBackupPayload(payload: string): { body: string; encrypted: boolean } {
@@ -76,16 +92,7 @@ function secretsMatch(provided: string, expected: string): boolean {
  * Protected by CRON_SECRET: the caller must send
  * `Authorization: Bearer <CRON_SECRET>` or the `x-cron-secret` header.
  */
-export async function GET(req: Request): Promise<NextResponse> {
-  const secret = process.env.CRON_SECRET;
-  const authHeader = req.headers.get("authorization") || "";
-  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const provided = bearer || (req.headers.get("x-cron-secret") || "").trim();
-
-  if (!secret || !provided || !secretsMatch(provided, secret)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+async function runSyncJob(): Promise<NextResponse> {
   if (syncInFlight) {
     return NextResponse.json({ success: false, error: "Sync already in progress." }, { status: 409 });
   }
@@ -124,18 +131,18 @@ export async function GET(req: Request): Promise<NextResponse> {
     const divergence: Record<string, ReconcileReport> = {};
     try {
       const settingsId = getSettingsSpreadsheetId();
-      const tabs: { tab: string; collection: string; dbKey: string; fields: string[] }[] = [
-        { tab: "SystemUsers", collection: "users", dbKey: "email", fields: ["email", "name", "role"] },
+      const tabs: { tab: string; collection: string; dbKey: string; fields: string[]; sheetFieldIndices?: number[] }[] = [
+        { tab: "SystemUsers", collection: "users", dbKey: "email", fields: ["email", "name", "role"], sheetFieldIndices: [0, 6, 2] },
         { tab: "RoundSettings", collection: "round_settings", dbKey: "round", fields: ["round"] },
         { tab: "FinalizedRounds", collection: "finalized_rounds", dbKey: "round", fields: ["round", "finalizedAt", "finalizedBy"] },
         { tab: "Courses", collection: "course_configs", dbKey: "course", fields: ["course", "displayName"] },
       ];
       for (const t of tabs) {
         const [col, sheetRows] = await Promise.all([
-          getCollection(t.collection).then((c) => (c.find() as Record<string, unknown>[])).catch(() => [] as Record<string, unknown>[]),
+          readCollectionRows(t.collection),
           fetchSheetRowsDirect(settingsId, `'${t.tab}'!A:ZZ`).catch(() => [] as string[][]),
         ]);
-        const report = reconcileByKey(col, sheetRows.slice(1), { dbKey: t.dbKey, sheetKeyIndex: 0, fields: t.fields });
+        const report = reconcileByKey(col, sheetRows.slice(1), { dbKey: t.dbKey, sheetKeyIndex: 0, fields: t.fields, sheetFieldIndices: t.sheetFieldIndices });
         divergence[t.tab] = report;
         if (hasDivergence(report)) {
           console.error(`Cron divergence in ${t.tab}: onlyInDb=${report.onlyInDb.length} onlyInSheets=${report.onlyInSheets.length} differing=${report.differing.length}`);
@@ -152,13 +159,13 @@ export async function GET(req: Request): Promise<NextResponse> {
       const collections = [
         "users","applicants","enrollments","interview_assignments","round_settings","finalized_rounds","activity_log",
         "quiz_definitions","quiz_sections","quiz_questions","quiz_variants","course_quizzes","exam_attempts","certificates",
-        "course_configs","manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads","sync_metadata","notification_logs","exam_appeals","sync_tab_state","exam_runtimes"
+        "course_configs","manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads","sync_metadata","notification_logs","exam_appeals","sync_tab_state","exam_runtimes","role_definitions","site_settings","notifications","notification_prefs","chat_channel_members","chat_reactions","mobile_tokens","sync_jobs","course_profiles"
       ];
       const data: Record<string, unknown[]> = {};
       for (const name of collections) {
         try {
-          const col = await getCollection(name);
-          data[name] = (col.find() as Record<string, unknown>[]).map((row) => {
+          const rows = await readCollectionRows(name);
+          data[name] = rows.map((row) => {
             const clean = { ...row } as Record<string, unknown>;
             delete clean.$loki;
             delete clean.meta;
@@ -263,4 +270,89 @@ export async function GET(req: Request): Promise<NextResponse> {
   } finally {
     syncInFlight = false;
   }
+}
+
+async function runSyncJobTracked(idempotencyKey: string): Promise<NextResponse> {
+  const workerId = `cron:${process.pid}:${randomBytes(4).toString("hex")}`;
+  const startedAt = new Date();
+  const { job, created } = await enqueueSyncJob({ type: "sheets_sync", idempotencyKey, maxAttempts: 5 });
+
+  // Idempotency: if same key already succeeded/running, return durable status.
+  if (!created) {
+    if (job.status === "succeeded") {
+      return NextResponse.json({ success: true, idempotent: true, jobId: job.id, status: job.status, result: job.result });
+    }
+    if (job.status === "running" && job.lockedUntil && new Date(job.lockedUntil).getTime() > Date.now()) {
+      return NextResponse.json({ success: false, idempotent: true, jobId: job.id, status: job.status, error: "Sync already in progress." }, { status: 409 });
+    }
+    // failed/dead/expired lease: allow reclaim below.
+  }
+
+  const claimed = await claimSyncJob(job.id, workerId, 10 * 60_000);
+  if (!claimed) {
+    const latest = await getSyncJobById(job.id);
+    return NextResponse.json({ success: false, idempotent: true, jobId: job.id, status: latest?.status ?? job.status, error: "Sync already in progress." }, { status: 409 });
+  }
+
+  await recordSyncJobState("cron-sync", { lastRunAt: startedAt, lastError: null, payload: { status: "running", jobId: claimed.id, attempt: claimed.attemptCount } }).catch(() => undefined);
+  try {
+    const res = await runSyncJob();
+    const ok = res.status < 400;
+    let payload: Record<string, unknown> = { status: ok ? "success" : "error", httpStatus: res.status };
+    try {
+      payload = { ...payload, ...(await res.clone().json() as Record<string, unknown>) };
+    } catch { /* ignore */ }
+
+    const succeeded = ok && payload.success !== false;
+
+    if (succeeded) {
+      await completeSyncJob(claimed.id, workerId, payload);
+      await recordSyncJobState("cron-sync", {
+        lastSuccessAt: new Date(),
+        lastError: null,
+        payload: { ...payload, jobId: claimed.id, attempt: claimed.attemptCount },
+      }).catch(() => undefined);
+      return NextResponse.json({ ...payload, jobId: claimed.id, attempt: claimed.attemptCount, idempotencyKey });
+    }
+
+    const errMsg = String((payload.error as string) || payload.errors || `HTTP ${res.status}`);
+    const failed = await failSyncJob(claimed.id, workerId, errMsg);
+    await recordSyncJobState("cron-sync", {
+      lastError: errMsg,
+      payload: { ...payload, jobId: claimed.id, attempt: claimed.attemptCount, status: failed?.status ?? "failed", nextRunAt: failed?.nextRunAt ?? null },
+    }).catch(() => undefined);
+    return NextResponse.json({ ...payload, jobId: claimed.id, attempt: claimed.attemptCount, status: failed?.status ?? "failed", nextRunAt: failed?.nextRunAt ?? null, idempotencyKey }, { status: res.status });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const failed = await failSyncJob(claimed.id, workerId, errMsg);
+    await recordSyncJobState("cron-sync", {
+      lastError: errMsg,
+      payload: { status: failed?.status ?? "failed", jobId: claimed.id, attempt: claimed.attemptCount, nextRunAt: failed?.nextRunAt ?? null },
+    }).catch(() => undefined);
+    return NextResponse.json({ success: false, error: errMsg, jobId: claimed.id, attempt: claimed.attemptCount, status: failed?.status ?? "failed", nextRunAt: failed?.nextRunAt ?? null, idempotencyKey }, { status: 500 });
+  }
+}
+
+export async function GET(req: Request): Promise<NextResponse> {
+  const secret = process.env.CRON_SECRET;
+  const authHeader = req.headers.get("authorization") || "";
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const provided = bearer || (req.headers.get("x-cron-secret") || "").trim();
+
+  if (!secret || !provided || !secretsMatch(provided, secret)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const idempotencyKey = (req.headers.get("x-idempotency-key") || "").trim() || `cron-sync:${new Date().toISOString().slice(0, 13)}`; // hourly bucket
+
+  // Multi-instance safety: when Redis is configured, require distributed lock.
+  const locked = await withRedisLock("cron:sync", 10 * 60_000, () => runSyncJobTracked(idempotencyKey));
+  if (!locked.acquired) {
+    // No Redis configured => local in-process guard already handled inside runSyncJob.
+    if (!process.env.REDIS_URL?.trim()) {
+      return runSyncJobTracked(idempotencyKey);
+    }
+    return NextResponse.json({ success: false, error: "Sync already in progress." }, { status: 409 });
+  }
+  return locked.result;
 }

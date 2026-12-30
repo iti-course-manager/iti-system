@@ -3,6 +3,7 @@ import { cache } from "react";
 import { getCollection, saveDb } from "@/lib/db";
 import type { GradeWeights } from "@/lib/grading";
 import type { FinalizedRound } from "@/lib/finalized";
+import { deleteDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 export type { FinalizedRound } from "@/lib/finalized";
 
@@ -109,19 +110,22 @@ export function parseFinalizedRows(rows: string[][]): FinalizedRound[] {
     .filter((r) => r.round);
 }
 
+function mapFinalizedRoundDoc(doc: Record<string, unknown>): FinalizedRound {
+  return {
+    round: String(doc.round || "").trim(),
+    finalizedAt: String(doc.finalizedAt || ""),
+    finalizedBy: String(doc.finalizedBy || ""),
+    weights: parseWeights(String(doc.weightsJSON || "")),
+    rowNumber: Number(doc.rowNumber ?? -1),
+  };
+}
+
 async function getFinalizedRoundsFromDb(): Promise<FinalizedRound[]> {
   try {
-    const col = await getCollection("finalized_rounds");
-    const docs = col.find() as Record<string, unknown>[];
-    return docs
-      .map((doc) => ({
-        round: String(doc.round || "").trim(),
-        finalizedAt: String(doc.finalizedAt || ""),
-        finalizedBy: String(doc.finalizedBy || ""),
-        weights: parseWeights(String(doc.weightsJSON || "")),
-        rowNumber: Number(doc.rowNumber ?? -1),
-      }))
-      .filter((r) => r.round);
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("finalized_rounds")
+      : ((await getCollection("finalized_rounds")).find() as Record<string, unknown>[]);
+    return docs.map(mapFinalizedRoundDoc).filter((r) => r.round);
   } catch (error) {
     console.error("Error getting finalized rounds from DB:", error);
     return [];
@@ -129,8 +133,6 @@ async function getFinalizedRoundsFromDb(): Promise<FinalizedRound[]> {
 }
 
 async function upsertFinalizedRoundInDb(entry: FinalizedRound & { weightsJSON: string }): Promise<void> {
-  const col = await getCollection("finalized_rounds");
-  const existing = col.findOne({ round: entry.round } as never);
   const doc = {
     round: entry.round,
     finalizedAt: entry.finalizedAt,
@@ -138,13 +140,19 @@ async function upsertFinalizedRoundInDb(entry: FinalizedRound & { weightsJSON: s
     weightsJSON: entry.weightsJSON,
     rowNumber: entry.rowNumber,
   };
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("finalized_rounds", entry.round, doc as unknown as Record<string, unknown>);
+    return;
+  }
+  const col = await getCollection("finalized_rounds");
+  const existing = col.findOne({ round: entry.round } as never);
   if (existing) col.update({ ...existing, ...doc } as never);
   else col.insert(doc as never);
   await saveDb();
 }
 
 export const getFinalizedRounds = cache(async (): Promise<FinalizedRound[]> => {
-  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
   // DB-primary; fall back to Sheets only when the DB is empty, then populate.
   const fromDb = await getFinalizedRoundsFromDb();
   if (fromDb.length > 0) {
@@ -175,6 +183,17 @@ export const getFinalizedRounds = cache(async (): Promise<FinalizedRound[]> => {
   }
 });
 
+async function findLiveFinalizedRow(spreadsheetId: string, roundName: string): Promise<number> {
+  const sheets = await getAuthClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `'${FINALIZED_ROUNDS_TAB}'!A:A`,
+  });
+  const rows = res.data.values || [];
+  const idx = rows.slice(1).findIndex((r) => String(r[0] || "").trim() === roundName);
+  return idx === -1 ? -1 : idx + 2;
+}
+
 /** Creates or refreshes the tracking row (re-finalize = refresh totals). */
 export async function upsertFinalizedRound(data: {
   round: string;
@@ -198,11 +217,12 @@ export async function upsertFinalizedRound(data: {
 
   try {
     const spreadsheetId = getSettingsSpreadsheetId();
-    if (existing && existing.rowNumber > 1) {
+    const liveRow = await findLiveFinalizedRow(spreadsheetId, data.round);
+    if (liveRow > 1) {
       const sheets = await getAuthClient();
       await sheets.spreadsheets.values.update({
         spreadsheetId,
-        range: `'${FINALIZED_ROUNDS_TAB}'!A${existing.rowNumber}:D${existing.rowNumber}`,
+        range: `'${FINALIZED_ROUNDS_TAB}'!A${liveRow}:D${liveRow}`,
         valueInputOption: "RAW",
         requestBody: {
           values: [[data.round, finalizedAt, data.finalizedBy, weightsJSON]],
@@ -228,9 +248,13 @@ export async function removeFinalizedRound(roundName: string): Promise<boolean> 
 
   // DB first (primary), Sheets backup best-effort.
   try {
-    const col = await getCollection("finalized_rounds");
-    col.findAndRemove({ round: roundName } as never);
-    await saveDb();
+    if (pgDocumentsEnabled()) {
+      await deleteDocument("finalized_rounds", roundName);
+    } else {
+      const col = await getCollection("finalized_rounds");
+      col.findAndRemove({ round: roundName } as never);
+      await saveDb();
+    }
   } catch (error) {
     console.error("Failed to remove finalized round from DB:", error);
   }
@@ -240,9 +264,10 @@ export async function removeFinalizedRound(roundName: string): Promise<boolean> 
     const spreadsheetId = getSettingsSpreadsheetId();
     const tabs = await getSettingsTabsWithIds();
     const tab = tabs.find((t) => t.title === FINALIZED_ROUNDS_TAB);
-    if (tab && existing.rowNumber > 1) {
+    const liveRow = await findLiveFinalizedRow(spreadsheetId, roundName);
+    if (tab && liveRow > 1) {
       // deleteSheetRow takes a 0-based start index: sheet row N -> N - 1.
-      await deleteSheetRow(tab.sheetId, existing.rowNumber - 1, spreadsheetId);
+      await deleteSheetRow(tab.sheetId, liveRow - 1, spreadsheetId);
     }
   } catch (error) {
     console.error("Failed to back up finalized-round removal to Sheets (removed in DB):", error);

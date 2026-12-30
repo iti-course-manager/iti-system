@@ -130,7 +130,7 @@ export function EntityReportMenu({
         </span>
       )}
 
-      {typeof document !== "undefined"
+      {open && typeof document !== "undefined"
         ? createPortal(
             <AnimatePresence>
               {open ? (

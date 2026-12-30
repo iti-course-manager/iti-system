@@ -1,21 +1,38 @@
-# ACTIVE_STATE.md — it works / it's broken / what's next
+﻿# ACTIVE_STATE.md — it works / it's broken / what's next
 
 > **Protocol:** Read this before starting work. Update it when you finish.
 > This file is the live pulse of the repository. If reality and this file
 > disagree, fix the file in the same task.
 >
-> Verified: 2026-12-28, against the working tree.
+> Verified: 2026-12-30, against the working tree.
 
 ---
 
 ## ⚠️ Working-tree status
 
-`main` is at commit `88193a5` + security/i18n-removal task (below) + review
-remediation merged from `fix/review-remediation` (async DB save, pure-JS
-backup ZIP replacing PowerShell, CSP/HSTS headers, student-portal OTP
-second factor in `lib/studentOtp.ts`, AGENTS.md drift fixes). Live DB is
-the embedded LokiJS file (single-instance — see AGENTS.md); Sheets is the
-backup mirror, not the primary store.
+`main` local branch is ahead of origin (unpushed commits from prior slices) and
+this working tree adds the incremental multi-instance redesign foundation.
+**Do not scale past one Node process yet** without verification: LokiJS remains
+the default live DB (`DATA_BACKEND=lokijs`). Postgres/Redis/S3 paths are
+env-gated and partially cut over. Local dev `.env.local` is configured for
+`DATA_BACKEND=postgres` (Docker Postgres/Redis/s3mock running, migrations
+applied, Loki data imported) but the running app must be restarted to pick it up.
+
+**Navigation performance optimization (2026-12-30):** Added `app/(dashboard)/loading.tsx` skeleton for instant route transitions; moved persistent ambient backdrop + `<Sidebar>` + `<Header>` into `app/(dashboard)/layout.tsx` with `components/layout/dashboard-title-context.tsx` so navigating between tabs no longer remounts the shell or re-fetches `/api/unread-counts` / `/api/notifications`; added React `cache()` session dedup (`getCachedSession`) in `lib/session.ts`; switched `lib/auth.ts` JWT revalidation to single-user `getSystemUserFromDb()` with `REVALIDATE_MS = 15_000`; switched `lib/roleStore.ts` `getRoleDefinition()` to keyed `getDocument()`; stopped `getUnreadChatCount()` from running `ensureDerivedChannels()`; added SQL-filtered `listEnrollmentsForRound()` in `lib/server/db/documentStore.ts` used by `lib/db.ts` (`getDbRound`/`saveDbRound`/`deleteDbRound`); made `getMainSheetTabs()` DB-first with deduplicated background Sheets refresh (and exported `getMainSheetTabsDirect()` for `lib/db/migrate.ts`). Verified: `npx tsc --noEmit` (0 errors), ESLint on touched files (0 errors, 0 warnings), `npx vitest run --maxWorkers=2` (**87/87 files, 732/732 tests passed**).
+
+**Full-system review remediation (2026-12-30, Batches 1–4):** All critical/high/medium/low findings applied — auth/sessionVersion revocation + mobile token bulk revocation (`revokeAllMobileTokensForUser`), RBAC hardening (`db-sync` & `admin/roles` `system_admin`-only, immutable built-in roles, no widening via `sessionPermissions` when `customPermissions` supplied), DM & round chat access checks, SSE opaque pings & 5m lifetime cap, instructor scope check on `fileExamAppealAction`, student OTP cooldown/sweep/rate limits + latest email lookup, Postgres cutover fixes (`saveDbRegistration`/`saveDbRound`/`finalized_rounds` spread inversion, `\x00`-free enrollment keys, PG-aware helpers in `lib/db.ts`, `INSTANCE_ID = randomUUID()` in `lib/emitter.ts`, TTL cache bypass on `pgDocumentsEnabled()`, expired `running` lease reclaim in `syncJobStore`, `sheetFieldIndices` in `dbReconcile`, atomic Redis Lua rate limiter, PG transactions in `courseProfileStore`, `jobId` returned on >100 allocation), UI/hydration/a11y fixes (`DashboardShell` on `/notifications`, `<Dialog>` migration in `chat-client.tsx`, deterministic UTC timestamps, `MotionCard`/`AdminCockpitTabs` SSR safety, `MobileNav`/`CommandPalette` permission filtering & focus traps, un-nested course card links, `MultiFilterDropdown` outside-click, `CountUp` strict numeric check, DB-primary copy alignment), control-byte cleanup across `.ai-sync/*.md`, `.env.example`/`README.md`/`package.json` (`next build --webpack`), dead `velocity-tilt.tsx` removed, and 6 regression test updates/additions. Verified: `npx tsc --noEmit` (0 errors), `npx vitest run --maxWorkers=2` (**87/87 files, 732/732 tests passed**), `npx eslint . --max-warnings=0` (0 errors, 0 warnings).
+
+**Dev hydration & Live Board fix (2026-12-30):** `next.config.ts` CSP now permits `'unsafe-eval'` and `ws: wss:` in dev only (production remains strict); `components/layout/header.tsx` uses plain `<header>` (never stuck at `opacity: 0`); `app/(dashboard)/admin/live-board/live-board-client.tsx` uses instant local state + `history.replaceState`, hardened CSV download, and `try/catch` on task actions.
+
+## Current task (2026-12-30) — multi-instance cutover hardening ("fix everything" pass)
+
+- **DB/migration PG-aware:** `lib/db/migrate.ts` now uses PG-aware document helpers (`dbFindAll/dbFindOne/dbUpsert/dbPruneMissing/dbSave`) for settings/users/assignments/logs/quizzes/certificates/site-settings/finalized rounds/course configs/manual tasks; ends with `dbSave()` (no-op on PG). `syncSheetsSourceToDb()` remains ingest-only for `Form_Responses_1` + round tabs and ends with `dbSave()`. `syncAllFromDbToSheets()` still skips Form_Responses_1/round tabs (never overwrite Sheets-source intake tabs) and uses DB-aware reads.
+- **DB core helpers PG-aware:** `lib/db.ts` `getSyncMeta/upsertSyncMeta/getDbRegistration/saveDbRegistration/saveDbRound/getDbRound/deleteDbRound/listDbRounds/saveDbRegistrationHeaders/upsertCourseConfigInDb` now route through `pgDocumentsEnabled()` + `collection_documents`/sync metadata; Loki remains fallback.
+- **Rate limit persistence PG-aware:** `lib/rateLimit.ts` loads/flushes persisted buckets via Postgres `collection_documents` (`rate_limits`) when `DATA_BACKEND=postgres`, else LokiJS. Redis async limiter remains the shared counter when `REDIS_URL` is set.
+- **Durable sync job queue (cron):** added `lib/server/syncJobStore.ts` (DB-backed queue in `collection_documents`/Loki fallback) with idempotency key, lease claim (`lockedBy/lockedUntil`), attempt count, retry backoff, and job status (`queued|running|succeeded|failed|dead`). `app/api/cron/sync/route.ts` now enqueues/claims jobs (`x-idempotency-key` or hourly bucket), records durable status/result, and keeps Redis distributed lock + existing sync logic. Cron backup/divergence reads now use PG-aware collection reads.
+- **Validation (this pass):** `npx tsc --noEmit` clean; `npm run lint` clean; `npm test` green (85 files, 726 tests). `next build --webpack` not run (node processes present / known OOM risk in this env).
+- **Interview schedule UI (this pass):** /interviews/schedule no longer takes manual capacity; people count is auto-computed from registrations (course+round match) and shown as automatic count (no limit).
+- **Still required for full production cutover:** restart app and smoke-test real Postgres mode end-to-end (auth/session revocation, mobile token/API, avatar+course-file S3 upload/read, bridged-store writes, cron ingest/backup idempotency with no Form_Responses_1/round-tab overwrite), verify no remaining runtime Loki-only store paths under `DATA_BACKEND=postgres`, then run webpack build in a capable env. Do not scale past one instance until smoke tests pass.
 
 ## Current task (2026-12-28) — security hardening + i18n removal
 
@@ -92,7 +109,7 @@ Verified `npm test`: **72 suites / 632 tests green**, `npx tsc --noEmit`: **0 er
 
 **Follow-up risk fixes (2026-12-24):** wired previously-unwired modules into real flows (quizCategoryPlanner/quizImport/quizGradeSync/noShowStatus/appeal/ambassadorEmails). WhatsApp dispatch supports explicit provider modes (meta/twilio/webhook/dry-run). Data-manager view toggle got pill-glide+reduced-motion. Tests/tsc/eslint green (
 pm test 72/649,
-px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) intentionally NOT executed (needs explicit confirmation; history rewrite/force-push).
+px tsc --noEmit clean). Historical git blob purge (0136c9ea:data/iti.db.json) intentionally NOT executed (needs explicit confirmation; history rewrite/force-push).
 
 **v10 Full Review Remediation — Batches 1–4 COMPLETE (2026-12-24):**
 - **Batch 1 (Exam Kiosk, Quiz Editor & Notifications):** Moved applicant exam taking/submission to isolated public route `app/exam-kiosk/page.tsx` (`proxy.ts` `PUBLIC_PATHS`), authenticated solely by signed `examToken` (with optional `randomize?: boolean` pinned in token); wired `selectQuestions` + `computeQuestionMarks` on both start and submit plus payload caps and leave-only debounced screen-change tracking (1 event per tab switch); added course `<datalist>` + isolated kiosk launch card; fixed `QuestionsTab.removeOption`, bound-course bank warnings, `SectionsTab`/`DefinitionTab` re-sync keys + `try/catch`; stopped false `Waitlist`/`Scheduled` notifications and added `SMTP_EMAIL`/`SMTP_PASSWORD` fallback in `lib/notifications/dispatch.ts`.
@@ -408,14 +425,14 @@ px tsc --noEmit clean). Historical git blob purge ( 136c9ea:data/iti.db.json) in
 - Follow-up (2026-12-27, Codex): started dynamic staff access/admission/site-settings/reporting/mobile-API slice (uncommitted working tree on top of 9777d48). Added additive permission model (lib/permissions.ts + tests) and DB role definitions (lib/roleStore.ts,
 ole_definitions collection) with system-admin /admin/roles UI/actions to create roles and assign custom role to staff (snapshot stored on user as CustomRoleCode/CustomPermissionsJSON, SystemUsers A:O). Session/JWT now carries resolved permissions/customRoleCode; permission-aware gates added for announcements, course config actions, exam appeals decision, and manual live-board task updates.
 - Admission: per-course AdmissionSettings (Courses.AdmissionJSON col I, DB+Sheets+migration) + system-admin site settings singleton (SiteSettings tab, site_settings DB collection, settings page/action). Interview eligibility now uses per-course/site-default advisory policy (university/faculty/year/age allowlists) — advisory only, no Google-Form ingestion block, no duplicate-NID blocking.
-- Reports: /reports now allows permitted scoped viewers (iew_reports / export_reports_scoped) with non-admin data scoped to assigned rounds; exports gated and download audit carries structured metadata (row count/sheet). Proxy allows /api/mobile and routes /reports through page-level guard.
+- Reports: /reports now allows permitted scoped viewers (view_reports / export_reports_scoped) with non-admin data scoped to assigned rounds; exports gated and download audit carries structured metadata (row count/sheet). Proxy allows /api/mobile and routes /reports through page-level guard.
 - Mobile API (staff-only, bearer tokens hashed in DB mobile_tokens, revocable/expiring, rate-limited, standard JSON envelope): POST /api/mobile/auth/login, POST /api/mobile/auth/logout, GET /api/mobile/me, GET /api/mobile/rounds, GET /api/mobile/announcements. No student endpoints, no attendance/device binding.
 - Validation (this slice):
 pm run lint,
 px tsc --noEmit,
 pm test (83 files, 719 tests) PASS.
 ext build --webpack NOT run because multiple node processes were active / dev server may hold .next/.
-- Remaining/risks: build not run; mobile API is minimal (no tasks endpoint/no token management UI/no refresh flow); some admin-only page gates still role-based rather than permission-based (by design for system-admin-only areas); pre-existing dirty files preserved (.ai-sync/ACTIVE_STATE.md, .ai-sync/CHANGELOG.md, pp/(dashboard)/interviews/assignment-manager.tsx).
+- Remaining/risks: build not run; mobile API is minimal (no tasks endpoint/no token management UI/no refresh flow); some admin-only page gates still role-based rather than permission-based (by design for system-admin-only areas); pre-existing dirty files preserved (.ai-sync/ACTIVE_STATE.md, .ai-sync/CHANGELOG.md, app/(dashboard)/interviews/assignment-manager.tsx).
 
 - Follow-up (2026-12-28, Codex): fixed residual risks from scan. Mobile token lastUsedAt is in-memory-updated and disk-persisted on a 15-min throttled fire-and-forget save (no per-request blocking). Shared rate limiter (lib/rateLimit.ts) now best-effort persists counters to LokiJS ate_limits (restart-survivable within single-instance model; still single-process by design). JWT revalidation interval reduced to 30s (permission/role propagation) while mobile API remains DB-read-per-request. Sidebar is permission-aware for tagged items (Reports/decide_appeals exam link) with safe role fallback before session loads. Cron backup redaction + role cache invalidation fixes committed as 3a2aac5. Validation: lint/tsc/tests/build-webpack green.
 

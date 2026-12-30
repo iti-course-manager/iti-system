@@ -42,6 +42,9 @@ import {
   listAppealsForAttempt,
 } from "@/lib/examAppealStore";
 import { hasPermission } from "@/lib/permissions";
+import { instructorCanAccessCourse } from "@/lib/courseProfile";
+import { getInterviewAssignments } from "@/lib/interviewAssignments";
+import { normalizeCourseName } from "@/lib/normalizeCourse";
 
 /**
  * Starts a new exam attempt for an applicant. Loads the active course
@@ -331,6 +334,9 @@ export async function submitExamAttemptAction(input: {
   if (payload.v === 2 && !runtime) {
     return { success: false, error: "Exam runtime not found. Please ask staff to restart the exam." };
   }
+  if (payload.v === 2 && runtime && runtime.nonce && payload.nonce !== runtime.nonce) {
+    return { success: false, error: "Exam token nonce mismatch. Please ask staff to restart the exam." };
+  }
   const examSeed = payload.v === 1 ? payload.seed : runtime!.seed;
   const examQuestionIds = payload.v === 1 ? payload.questionIds : runtime!.questionIds;
   const examRandomize = payload.v === 1 ? payload.randomize : runtime!.randomize;
@@ -514,6 +520,22 @@ export async function fileExamAppealAction(input: {
     const attempts = await getExamAttempts();
     const attempt = attempts.find((a) => a.attemptId === attemptId);
     if (!attempt) return { success: false, error: "Attempt not found." };
+    if (session.user.role === "instructor") {
+      const email = String(session.user.email || "").toLowerCase().trim();
+      const assignments = await getInterviewAssignments();
+      const assignmentCourses = assignments
+        .filter((a) => a.instructors.includes(email))
+        .map((a) => ({ raw: a.course, normalized: normalizeCourseName(a.course) ?? undefined }));
+      const canAccess = instructorCanAccessCourse(
+        attempt.course,
+        session.user.assignedRounds ?? [],
+        assignmentCourses,
+        (r) => normalizeCourseName(r) ?? undefined,
+      );
+      if (!canAccess) {
+        return { success: false, error: "Unauthorized" };
+      }
+    }
     const previous = await listAppealsForAttempt(attemptId);
     if (previous.some((a) => a.status === "pending")) {
       return { success: false, error: "An appeal is already pending for this attempt." };

@@ -326,7 +326,7 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       spreadsheetId,
       range: `'Form_Responses_1'!${colLetter}${rowNumber}`,
       valueInputOption: "USER_ENTERED",
-      requestBody: { values: [[asSheetText(status)]] },
+      requestBody: { values: [[asSheetText(normalizedStatus)]] },
     });
 
     // Best-effort applicant notification; never blocks the status write.
@@ -334,7 +334,7 @@ export async function updateInterviewStatusAction(rowNumber: number, status: str
       sheets,
       spreadsheetId,
       rowNumber,
-      status,
+      status: normalizedStatus,
       actorEmail: session.user.email || "",
     });
 
@@ -641,6 +641,7 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
         return entries;
       });
 
+      let queuedJobId: string | undefined;
       if (valid.length <= 100) {
         const sheets = await getAuthClient();
         await sheets.spreadsheets.values.batchUpdate({
@@ -663,9 +664,10 @@ export async function allocateToRoundAction(roundName: string, payload: { origin
           createdBy: session.user.email || "",
           invalidateTabs: ["Form_Responses_1"],
         });
-        void jobId;
+        queuedJobId = jobId;
       }
       report.allocated = valid.length;
+      if (queuedJobId) report.jobId = queuedJobId;
 
       // Send allocation notifications (best-effort, never blocks allocation)
       const lowerHeaders = headers.map((h) => String(h || "").toLowerCase().trim());

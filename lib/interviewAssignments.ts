@@ -2,6 +2,7 @@ import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWi
 import { cache } from "react";
 import { getCollection, createInterviewAssignmentInDb, saveDb } from "@/lib/db";
 import { activeOnly, isSoftDeleted } from "@/lib/softDelete";
+import { getDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 export const INTERVIEW_ASSIGNMENTS_TAB = "InterviewAssignments";
 
@@ -150,6 +151,30 @@ async function fetchInterviewAssignments(throwOnError = false): Promise<Intervie
   }
 }
 
+function mapAssignmentDoc(doc: Record<string, unknown>): InterviewAssignment {
+  return {
+    id: String(doc.id || ""),
+    course: String(doc.course || ""),
+    startDate: String(doc.startDate || ""),
+    endDate: String(doc.endDate || ""),
+    university: String(doc.university || ""),
+    faculty: String(doc.faculty || ""),
+    universities: Array.isArray(doc.universities)
+      ? (doc.universities as string[])
+      : String(doc.universities || "").split(",").map((s) => s.trim()).filter(Boolean),
+    faculties: Array.isArray(doc.faculties)
+      ? (doc.faculties as string[])
+      : String(doc.faculties || "").split(",").map((s) => s.trim()).filter(Boolean),
+    instructors: Array.isArray(doc.instructors)
+      ? (doc.instructors as string[])
+      : String(doc.instructors || "").split(",").map((s) => s.toLowerCase().trim()).filter(Boolean),
+    createdBy: String(doc.createdBy || ""),
+    createdAt: String(doc.createdAt || ""),
+    deletedAt: String(doc.deletedAt || "").trim() || null,
+    rowNumber: typeof doc.rowNumber === "number" ? doc.rowNumber : -1, // DB records have no sheet row
+  };
+}
+
 /**
  * Read all interview assignments from the DB `interview_assignments` collection.
  * Falls back to an empty array if the collection doesn't exist yet (before
@@ -157,33 +182,10 @@ async function fetchInterviewAssignments(throwOnError = false): Promise<Intervie
  */
 export async function getInterviewAssignmentsFromDb(): Promise<InterviewAssignment[]> {
   try {
-    const col = await getCollection("interview_assignments");
-    const docs = col.find() as Record<string, unknown>[];
-    const result: InterviewAssignment[] = [];
-    for (const doc of docs) {
-      result.push({
-        id: String(doc.id || ""),
-        course: String(doc.course || ""),
-        startDate: String(doc.startDate || ""),
-        endDate: String(doc.endDate || ""),
-        university: String(doc.university || ""),
-        faculty: String(doc.faculty || ""),
-        universities: Array.isArray(doc.universities)
-          ? (doc.universities as string[])
-          : String(doc.universities || "").split(",").map((s) => s.trim()).filter(Boolean),
-        faculties: Array.isArray(doc.faculties)
-          ? (doc.faculties as string[])
-          : String(doc.faculties || "").split(",").map((s) => s.trim()).filter(Boolean),
-        instructors: Array.isArray(doc.instructors)
-          ? (doc.instructors as string[])
-          : String(doc.instructors || "").split(",").map((s) => s.trim()).filter(Boolean),
-        createdBy: String(doc.createdBy || ""),
-        createdAt: String(doc.createdAt || ""),
-        deletedAt: String(doc.deletedAt || "").trim() || null,
-        rowNumber: -1, // DB records have no sheet row
-      });
-    }
-    return activeOnly(result);
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("interview_assignments")
+      : ((await getCollection("interview_assignments")).find() as Record<string, unknown>[]);
+    return activeOnly(docs.map(mapAssignmentDoc));
   } catch (error) {
     console.error("Error getting interview assignments from DB:", error);
     return [];
@@ -193,7 +195,7 @@ export async function getInterviewAssignmentsFromDb(): Promise<InterviewAssignme
 export const getInterviewAssignmentsFromSheets = fetchInterviewAssignments;
 
 export const getInterviewAssignments = cache(async (): Promise<InterviewAssignment[]> => {
-  if (assignmentsCache && Date.now() - assignmentsCache.ts < assignmentsCacheTtlMs) {
+  if (!pgDocumentsEnabled() && assignmentsCache && Date.now() - assignmentsCache.ts < assignmentsCacheTtlMs) {
     return assignmentsCache.data;
   }
   // DB-primary (dual-written on create/delete); fall back to Sheets only when
@@ -204,9 +206,9 @@ export const getInterviewAssignments = cache(async (): Promise<InterviewAssignme
     if (data.length > 0) {
       void (async () => {
         try {
-          for (const row of data) {
-            await createInterviewAssignmentInDb(
-              {
+          if (pgDocumentsEnabled()) {
+            for (const row of data) {
+              await upsertDocument("interview_assignments", row.id, {
                 id: row.id,
                 course: row.course,
                 startDate: row.startDate,
@@ -219,11 +221,30 @@ export const getInterviewAssignments = cache(async (): Promise<InterviewAssignme
                 createdBy: row.createdBy,
                 createdAt: row.createdAt,
                 deletedAt: row.deletedAt ?? null,
-              },
-              false,
-            );
+              } as unknown as Record<string, unknown>);
+            }
+          } else {
+            for (const row of data) {
+              await createInterviewAssignmentInDb(
+                {
+                  id: row.id,
+                  course: row.course,
+                  startDate: row.startDate,
+                  endDate: row.endDate,
+                  university: row.university,
+                  faculty: row.faculty,
+                  universities: row.universities,
+                  faculties: row.faculties,
+                  instructors: row.instructors,
+                  createdBy: row.createdBy,
+                  createdAt: row.createdAt,
+                  deletedAt: row.deletedAt ?? null,
+                },
+                false,
+              );
+            }
+            await saveDb();
           }
-          await saveDb();
         } catch (e) {
           console.error("Failed to populate assignments DB from Sheets:", e);
         }
@@ -266,22 +287,24 @@ export async function createInterviewAssignment(data: {
     const createdAt = new Date().toISOString();
 
     // DB first (primary), Sheets backup best-effort.
-    await createInterviewAssignmentInDb(
-      {
-        id,
-        course: data.course,
-        startDate: data.startDate,
-        endDate: data.endDate,
-        university: joinScope(data.university),
-        faculty: joinScope(data.faculty),
-        universities: (Array.isArray(data.university) ? data.university : [data.university]).filter(Boolean),
-        faculties: (Array.isArray(data.faculty) ? data.faculty : [data.faculty]).filter(Boolean),
-        instructors: data.instructors.map((s) => s.toLowerCase().trim()),
-        createdBy: data.createdBy,
-        createdAt,
-      },
-      true,
-    );
+    const assignmentDoc = {
+      id,
+      course: data.course,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      university: joinScope(data.university),
+      faculty: joinScope(data.faculty),
+      universities: (Array.isArray(data.university) ? data.university : [data.university]).filter(Boolean),
+      faculties: (Array.isArray(data.faculty) ? data.faculty : [data.faculty]).filter(Boolean),
+      instructors: data.instructors.map((s) => s.toLowerCase().trim()),
+      createdBy: data.createdBy,
+      createdAt,
+    };
+    if (pgDocumentsEnabled()) {
+      await upsertDocument("interview_assignments", id, assignmentDoc as unknown as Record<string, unknown>);
+    } else {
+      await createInterviewAssignmentInDb(assignmentDoc, true);
+    }
     invalidateInterviewAssignmentsCache();
 
     try {
@@ -317,7 +340,6 @@ export async function deleteInterviewAssignment(
   rowNumberOrId: number | string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const spreadsheetId = getSettingsSpreadsheetId();
     const isId = typeof rowNumberOrId === "string" && rowNumberOrId.trim() !== "";
     const assignments = await getInterviewAssignments();
     const target = isId
@@ -330,23 +352,23 @@ export async function deleteInterviewAssignment(
         ? rowNumberOrId
         : -1;
     const targetId = isId ? rowNumberOrId : target?.id;
-    if (sheetRowNumber <= 1 && targetId) {
-      const sheetRows = await fetchInterviewAssignments();
-      const sheetMatch = sheetRows.find((r) => r.id === targetId);
-      if (sheetMatch && sheetMatch.rowNumber > 1) {
-        sheetRowNumber = sheetMatch.rowNumber;
-      }
-    }
 
     const nowIso = new Date().toISOString();
     if (targetId) {
       // Soft-delete in DB (hidden + restorable); keep the doc.
       try {
-        const col = await getCollection("interview_assignments");
-        const doc = col.findOne({ id: targetId } as object) as Record<string, unknown> | null;
-        if (doc) {
-          doc.deletedAt = nowIso;
-          await saveDb();
+        if (pgDocumentsEnabled()) {
+          const doc = await getDocument("interview_assignments", targetId);
+          if (doc) {
+            await upsertDocument("interview_assignments", targetId, { ...doc, deletedAt: nowIso });
+          }
+        } else {
+          const col = await getCollection("interview_assignments");
+          const doc = col.findOne({ id: targetId } as object) as Record<string, unknown> | null;
+          if (doc) {
+            doc.deletedAt = nowIso;
+            await saveDb();
+          }
         }
       } catch (e) {
         console.error("Failed to soft-delete assignment in DB:", e);
@@ -356,6 +378,14 @@ export async function deleteInterviewAssignment(
 
     // Sheets backup: stamp DeletedAt on the row (best-effort), keep the row.
     try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      if (sheetRowNumber <= 1 && targetId) {
+        const sheetRows = await fetchInterviewAssignments();
+        const sheetMatch = sheetRows.find((r) => r.id === targetId);
+        if (sheetMatch && sheetMatch.rowNumber > 1) {
+          sheetRowNumber = sheetMatch.rowNumber;
+        }
+      }
       if (sheetRowNumber > 1 && targetId) {
         const sheetRows = await fetchInterviewAssignments();
         const match = sheetRows.find((r) => r.id === targetId);
@@ -389,11 +419,17 @@ export async function restoreInterviewAssignment(
   try {
     const cleanId = String(id || "").trim();
     if (!cleanId) return { success: false, error: "Assignment id is required" };
-    const col = await getCollection("interview_assignments");
-    const doc = col.findOne({ id: cleanId } as object) as Record<string, unknown> | null;
-    if (!doc) return { success: false, error: "Assignment not found" };
-    doc.deletedAt = null;
-    await saveDb();
+    if (pgDocumentsEnabled()) {
+      const doc = await getDocument("interview_assignments", cleanId);
+      if (!doc) return { success: false, error: "Assignment not found" };
+      await upsertDocument("interview_assignments", cleanId, { ...doc, deletedAt: null });
+    } else {
+      const col = await getCollection("interview_assignments");
+      const doc = col.findOne({ id: cleanId } as object) as Record<string, unknown> | null;
+      if (!doc) return { success: false, error: "Assignment not found" };
+      doc.deletedAt = null;
+      await saveDb();
+    }
     invalidateInterviewAssignmentsCache();
     try {
       const spreadsheetId = getSettingsSpreadsheetId();

@@ -101,6 +101,7 @@ export function StudentProfileModal({
   const open = Boolean(phone || nationalId || profileToken);
   const requestSeqRef = useRef(0);
   const prevFocusRef = useRef<HTMLElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -160,12 +161,48 @@ export function StudentProfileModal({
 
   useEffect(() => {
     if (!open) return;
+    const FOCUSABLE =
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const focusTimer = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      if (!panel.contains(document.activeElement)) {
+        const first = panel.querySelector<HTMLElement>(FOCUSABLE);
+        (first ?? panel).focus();
+      }
+    });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busyRef.current) onCloseRef.current();
+      if (e.key === "Escape" && !busyRef.current) {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusables = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (focusables.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0]!;
+      const last = focusables[focusables.length - 1]!;
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !panel.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !panel.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     const releaseScroll = lockBodyScroll();
     document.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(focusTimer);
       document.removeEventListener("keydown", onKey);
       releaseScroll();
     };
@@ -310,12 +347,14 @@ export function StudentProfileModal({
           aria-label="Student profile"
         >
           <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="glass-panel hud-ring noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden"
+            className="glass-panel hud-ring noise-overlay mesh-ghost flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden focus:outline-none"
           >
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-[var(--panel-2)] px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">

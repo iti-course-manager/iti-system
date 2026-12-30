@@ -1,9 +1,9 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import type { UserRole } from "@/lib/types";
-import { getSystemUsers } from "@/lib/users";
+import { getSystemUserFromDb, getSystemUsers } from "@/lib/users";
 import { avatarUrlFor } from "@/lib/userProfile";
-import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimitAsync, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { customPermissionsForRoleCode } from "@/lib/roleStore";
 import { resolveEffectivePermissions } from "@/lib/permissions";
 import bcrypt from "bcryptjs";
@@ -22,9 +22,9 @@ export const authOptions: NextAuthOptions = {
         const targetEmail = credentials.email.toLowerCase().trim();
         const headerSource = req?.headers ? new Headers(req.headers as Record<string, string>) : new Headers();
         const ip = getClientIpFromHeaders(headerSource);
-        const ipSprayLimit = checkRateLimit(`staff-login:ip:${ip}`, effectiveIpLimit(ip, 40), 15 * 60_000);
+        const ipSprayLimit = await checkRateLimitAsync(`staff-login:ip:${ip}`, effectiveIpLimit(ip, 40), 15 * 60_000);
         if (!ipSprayLimit.allowed) return null;
-        const limit = checkRateLimit(`staff-login:ip-email:${ip}:${targetEmail}`, 10, 15 * 60_000);
+        const limit = await checkRateLimitAsync(`staff-login:ip-email:${ip}:${targetEmail}`, 10, 15 * 60_000);
         if (!limit.allowed) return null;
 
         // DB is primary for users (getSystemUsers reads the DB collection and
@@ -77,6 +77,7 @@ export const authOptions: NextAuthOptions = {
           customPermissions,
           permissions: resolveEffectivePermissions({ role: user.role, customPermissions }),
           pwFingerprint: user.passwordHash.slice(-12),
+          sessionVersion: Number(user.sessionVersion ?? 0) || 0,
         };
       },
     }),
@@ -109,9 +110,10 @@ export const authOptions: NextAuthOptions = {
   trustHost: true,
   callbacks: {
     async jwt({ token, user, trigger }) {
-      // Revalidate on each JWT callback so role/permission/assignment changes
-      // propagate immediately for web sessions (mobile API also reads DB per request).
-      const REVALIDATE_MS = 0;
+      // Revalidate periodically (and immediately on trigger === "update") so
+      // role/permission/assignment changes propagate without a full DB scan on
+      // every request.
+      const REVALIDATE_MS = 15_000;
       if (user) {
         token.role = user.role;
         token.id = user.id;
@@ -124,6 +126,7 @@ export const authOptions: NextAuthOptions = {
         token.customRoleCode = user.customRoleCode ?? null;
         token.permissions = user.permissions;
         token.pwFingerprint = (user as { pwFingerprint?: string }).pwFingerprint;
+        token.sessionVersion = Number((user as { sessionVersion?: number }).sessionVersion ?? 0) || 0;
         token.revalidatedAt = Date.now();
         token.revoked = false;
       } else if (
@@ -133,15 +136,24 @@ export const authOptions: NextAuthOptions = {
           Date.now() - Number(token.revalidatedAt) > REVALIDATE_MS)
       ) {
         // Revalidate role, rounds, password hash, and account existence against authoritative SystemUsers.
-        const sheetUsers = await getSystemUsers();
-        if (sheetUsers.length > 0) {
-          const fresh = sheetUsers.find((u) => u.email === token.id);
+        // Fast path: single-user indexed lookup; fall back to full list only when absent (fail-open if store empty).
+        let fresh = await getSystemUserFromDb(token.id);
+        let storeReachable = Boolean(fresh);
+        if (!fresh) {
+          const sheetUsers = await getSystemUsers();
+          storeReachable = sheetUsers.length > 0;
+          fresh = sheetUsers.find((u) => u.email === token.id) ?? null;
+        }
+        if (storeReachable) {
           const pwChanged =
             typeof token.pwFingerprint === "string" &&
             token.pwFingerprint.length > 0 &&
             fresh &&
             fresh.passwordHash.slice(-12) !== token.pwFingerprint;
-          if (!fresh || pwChanged) {
+          const versionChanged =
+            fresh &&
+            Number(token.sessionVersion ?? 0) !== Number(fresh.sessionVersion ?? 0);
+          if (!fresh || pwChanged || versionChanged) {
             token.revoked = true;
             delete (token as { role?: UserRole }).role;
             token.assignedRounds = [];
@@ -155,6 +167,7 @@ export const authOptions: NextAuthOptions = {
             token.animationsEnabled = fresh.animationsEnabled;
             token.accentColor = fresh.accentColor;
             token.customRoleCode = fresh.customRoleCode ?? null;
+            token.sessionVersion = Number(fresh.sessionVersion ?? 0) || 0;
             token.permissions = resolveEffectivePermissions({
               role: fresh.role,
               customPermissions: fresh.customRoleCode

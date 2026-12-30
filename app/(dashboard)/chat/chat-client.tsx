@@ -9,6 +9,14 @@ import { computeReadReceipt } from "@/lib/chat";
 import { archiveCustomGroupAction, createCustomGroupAction, deleteDmAction, exportChatArchiveAction, markChatReadAction, sendChatMessageAction, startDmAction, toggleChatReactionAction, updateCustomGroupMembersAction } from "./actions";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { avatarUrlFor } from "@/lib/userProfile";
+import { Dialog } from "@/components/ui/dialog";
+
+function formatUtcTimestamp(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
 
 type SimpleUser = { email: string; name: string; role: string; avatar: string };
 
@@ -338,94 +346,94 @@ export function ChatClient({
                 </p>
               </div>
 
-              {showInfo && (
-                <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Channel details" onClick={() => setShowInfoChannelId(null)}>
-                  <div className="glass-panel hud-brackets w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Channel details</p>
-                        <h3 className="mt-1 text-lg font-bold text-[var(--text)]">{selectedChannel.title}</h3>
-                        <p className="mt-1 text-xs text-[var(--muted)]">{selectedChannel.type}{selectedChannel.course ? ` · ${selectedChannel.course}` : ""}{selectedChannel.round ? ` · ${selectedChannel.round}` : ""}{selectedChannel.status === "hidden" ? " · archived" : ""}</p>
+              <Dialog
+                open={showInfo}
+                onClose={() => setShowInfoChannelId(null)}
+                ariaLabel="Channel details"
+                title={
+                  <div>
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Channel details</p>
+                    <h3 className="mt-1 text-lg font-bold text-[var(--text)]">{selectedChannel.title}</h3>
+                    <p className="mt-1 text-xs text-[var(--muted)]">{selectedChannel.type}{selectedChannel.course ? ` · ${selectedChannel.course}` : ""}{selectedChannel.round ? ` · ${selectedChannel.round}` : ""}{selectedChannel.status === "hidden" ? " · archived" : ""}</p>
+                  </div>
+                }
+                className="max-w-2xl"
+              >
+                {channelMembersNote && <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-[var(--muted)]">{channelMembersNote}</p>}
+                <div className="mt-4">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Members ({channelMembers.length})</p>
+                  <div className="max-h-48 sm:max-h-64 space-y-2 overflow-auto pr-1">
+                    {channelMembers.length === 0 ? <p className="text-sm text-[var(--muted)]">No members to show.</p> : channelMembers.map((m) => (
+                      <div key={m.email} className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-white/[0.02] px-3 py-2">
+                        <UserAvatar src={avatarUrlFor(m.avatar)} name={m.name} email={m.email} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-[var(--text)]">{m.name}</p>
+                          <p className="truncate text-[11px] text-[var(--muted)]">{m.email}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{m.role || "member"}</p>
+                          {m.kind !== "member" && <p className="text-[10px] text-[var(--muted)]">{m.kind === "admin_access" ? "admin access" : "role access"}</p>}
+                          {m.lastReadAt && <p className="text-[10px] text-emerald-300/80" title={m.lastReadAt}>seen {formatUtcTimestamp(m.lastReadAt)}</p>}
+                        </div>
                       </div>
-                      <button type="button" onClick={() => setShowInfoChannelId(null)} className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]">Close</button>
-                    </div>
-                    {channelMembersNote && <p className="mt-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-[var(--muted)]">{channelMembersNote}</p>}
-                    <div className="mt-4">
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Members ({channelMembers.length})</p>
-                      <div className="max-h-48 sm:max-h-64 space-y-2 overflow-auto pr-1">
-                        {channelMembers.length === 0 ? <p className="text-sm text-[var(--muted)]">No members to show.</p> : channelMembers.map((m) => (
-                          <div key={m.email} className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-white/[0.02] px-3 py-2">
-                            <UserAvatar src={avatarUrlFor(m.avatar)} name={m.name} email={m.email} size="sm" />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-medium text-[var(--text)]">{m.name}</p>
-                              <p className="truncate text-[11px] text-[var(--muted)]">{m.email}</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{m.role || "member"}</p>
-                              {m.kind !== "member" && <p className="text-[10px] text-[var(--muted)]">{m.kind === "admin_access" ? "admin access" : "role access"}</p>}
-                              {m.lastReadAt && <p className="text-[10px] text-emerald-300/80" title={m.lastReadAt}>seen {new Date(m.lastReadAt).toLocaleString()}</p>}
-                            </div>
-                          </div>
+                    ))}
+                  </div>
+                </div>
+
+                {isAdmin && selectedChannel.type === "custom" && (
+                  <div className="mt-5 border-t border-[var(--border-subtle)] pt-4 space-y-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Manage members</p>
+                    <div>
+                      <p className="mb-2 text-[11px] text-[var(--muted)]">Role access</p>
+                      <div className="flex flex-wrap gap-2">
+                        {["system_admin","admin","instructor","coordinator"].map((r) => (
+                          <button key={r} type="button" onClick={() => setEditRoles((prev) => prev.includes(r) ? prev.filter(x=>x!==r) : [...prev,r])} className={`rounded-full border px-3 py-1.5 text-xs ${editRoles.includes(r) ? "border-itiAccent/40 bg-itiAccent/15 text-[var(--theme-accent)]" : "border-[var(--border-subtle)] text-[var(--muted)]"}`}>{r}</button>
                         ))}
                       </div>
                     </div>
-
-                    {isAdmin && selectedChannel.type === "custom" && (
-                      <div className="mt-5 border-t border-[var(--border-subtle)] pt-4 space-y-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Manage members</p>
-                        <div>
-                          <p className="mb-2 text-[11px] text-[var(--muted)]">Role access</p>
-                          <div className="flex flex-wrap gap-2">
-                            {["system_admin","admin","instructor","coordinator"].map((r) => (
-                              <button key={r} type="button" onClick={() => setEditRoles((prev) => prev.includes(r) ? prev.filter(x=>x!==r) : [...prev,r])} className={`rounded-full border px-3 py-1.5 text-xs ${editRoles.includes(r) ? "border-itiAccent/40 bg-itiAccent/15 text-[var(--theme-accent)]" : "border-[var(--border-subtle)] text-[var(--muted)]"}`}>{r}</button>
-                            ))}
-                          </div>
-                        </div>
-                        <div>
-                          <p className="mb-2 text-[11px] text-[var(--muted)]">People</p>
-                          <div className="max-h-40 sm:max-h-52 overflow-auto rounded-xl border border-[var(--border-subtle)] p-2 space-y-1">
-                            {users.map((u) => {
-                              const email = u.email.toLowerCase();
-                              const checked = editMembers.includes(email);
-                              return (
-                                <label key={u.email} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-[var(--text)] hover:bg-white/[0.03]">
-                                  <input type="checkbox" checked={checked} onChange={() => setEditMembers((prev)=> checked ? prev.filter(x=>x!==email) : [...prev,email])} />
-                                  <span className="truncate">{u.name}</span>
-                                  <span className="ml-auto text-[10px] text-[var(--muted)]">{u.role}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <Button type="button" variant="ghost" disabled={isPending} className="text-rose-300 hover:text-rose-200" onClick={() => {
-                            if (!window.confirm("Delete this custom group? It will be archived (chat history kept).")) return;
-                            startTransition(async () => {
-                              const res = await archiveCustomGroupAction({ channelId: selectedChannel.id });
-                              if (!res.success) { setMsg(res.error || "Failed to delete group."); return; }
-                              setShowInfoChannelId(null);
-                              setMsg("Group archived.");
-                              router.push("/chat");
-                              router.refresh();
-                            });
-                          }}>Delete group</Button>
-                          <Button type="button" disabled={isPending} onClick={() => {
-                            startTransition(async () => {
-                              const res = await updateCustomGroupMembersAction({ channelId: selectedChannel.id, memberEmails: editMembers, memberRoles: editRoles });
-                              if (!res.success) { setMsg(res.error || "Failed to update members."); return; }
-                              setMsg("Members updated.");
-                              router.refresh();
-                            });
-                          }}>Save members</Button>
-                        </div>
+                    <div>
+                      <p className="mb-2 text-[11px] text-[var(--muted)]">People</p>
+                      <div className="max-h-40 sm:max-h-52 overflow-auto rounded-xl border border-[var(--border-subtle)] p-2 space-y-1">
+                        {users.map((u) => {
+                          const email = u.email.toLowerCase();
+                          const checked = editMembers.includes(email);
+                          return (
+                            <label key={u.email} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-[var(--text)] hover:bg-white/[0.03]">
+                              <input type="checkbox" checked={checked} onChange={() => setEditMembers((prev)=> checked ? prev.filter(x=>x!==email) : [...prev,email])} />
+                              <span className="truncate">{u.name}</span>
+                              <span className="ml-auto text-[10px] text-[var(--muted)]">{u.role}</span>
+                            </label>
+                          );
+                        })}
                       </div>
-                    )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Button type="button" variant="ghost" disabled={isPending} className="text-rose-300 hover:text-rose-200" onClick={() => {
+                        if (!window.confirm("Delete this custom group? It will be archived (chat history kept).")) return;
+                        startTransition(async () => {
+                          const res = await archiveCustomGroupAction({ channelId: selectedChannel.id });
+                          if (!res.success) { setMsg(res.error || "Failed to delete group."); return; }
+                          setShowInfoChannelId(null);
+                          setMsg("Group archived.");
+                          router.push("/chat");
+                          router.refresh();
+                        });
+                      }}>Delete group</Button>
+                      <Button type="button" disabled={isPending} onClick={() => {
+                        startTransition(async () => {
+                          const res = await updateCustomGroupMembersAction({ channelId: selectedChannel.id, memberEmails: editMembers, memberRoles: editRoles });
+                          if (!res.success) { setMsg(res.error || "Failed to update members."); return; }
+                          setMsg("Members updated.");
+                          router.refresh();
+                        });
+                      }}>Save members</Button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </Dialog>
 
-              {receiptMsgId && (() => {
-                const msg = messages.find((x) => x.id === receiptMsgId);
+              {(() => {
+                const msg = receiptMsgId ? messages.find((x) => x.id === receiptMsgId) : null;
                 if (!msg) return null;
                 const others = channelMembers.filter((mem) => mem.email.toLowerCase().trim() !== (msg.senderEmail || "").toLowerCase().trim());
                 const read = others.filter((mem) => { const at = String((channelReadEntries.find(([e]) => e.toLowerCase().trim() === mem.email.toLowerCase().trim()) || [])[1] || ""); return at && msg.createdAt && at >= msg.createdAt; });
@@ -438,20 +446,25 @@ export function ChatClient({
                   </div>
                 );
                 return (
-                  <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Message info" onClick={() => setReceiptMsgId(null)}>
-                    <div className="glass-panel hud-brackets w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-5" onClick={(e)=>e.stopPropagation()}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div><p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Message info</p><p className="mt-1 text-xs text-[var(--muted)]">{msg.createdAt ? new Date(msg.createdAt).toLocaleString() : ""}</p>
-                        <p className="mt-1 text-[10px] text-[var(--muted)]/80">“Received” means the channel was opened/fetched by that user (timestamp-based, not device delivery ACK).</p></div>
-                        <button type="button" onClick={() => setReceiptMsgId(null)} className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]">Close</button>
+                  <Dialog
+                    open={Boolean(receiptMsgId)}
+                    onClose={() => setReceiptMsgId(null)}
+                    ariaLabel="Message info"
+                    title={
+                      <div>
+                        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--telemetry)]">Message info</p>
+                        <p className="mt-1 text-xs font-normal text-[var(--muted)]">{formatUtcTimestamp(msg.createdAt)}</p>
                       </div>
-                      <div className="mt-4 space-y-4">
-                        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Read by ({read.length})</p><div className="space-y-2">{read.length ? read.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">No one yet.</p>}</div></div>
-                        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-sky-300">Received / delivered ({delivered.length})</p><div className="space-y-2">{delivered.length ? delivered.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">No one yet.</p>}</div></div>
-                        <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Not received yet ({pending.length})</p><div className="space-y-2">{pending.length ? pending.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">Everyone has received it.</p>}</div></div>
-                      </div>
+                    }
+                    className="max-w-lg"
+                  >
+                    <p className="text-[10px] text-[var(--muted)]/80">“Received” means the channel was opened/fetched by that user (timestamp-based, not device delivery ACK).</p>
+                    <div className="mt-4 space-y-4">
+                      <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Read by ({read.length})</p><div className="space-y-2">{read.length ? read.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">No one yet.</p>}</div></div>
+                      <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-sky-300">Received / delivered ({delivered.length})</p><div className="space-y-2">{delivered.length ? delivered.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">No one yet.</p>}</div></div>
+                      <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Not received yet ({pending.length})</p><div className="space-y-2">{pending.length ? pending.map((m)=> <Row key={m.email} m={m} />) : <p className="text-xs text-[var(--muted)]">Everyone has received it.</p>}</div></div>
                     </div>
-                  </div>
+                  </Dialog>
                 );
               })()}
 
@@ -480,6 +493,7 @@ export function ChatClient({
                           <button
                             type="button"
                             title="React"
+                            aria-label="React to message"
                             onClick={() => setReactMsgId((v) => v === m.id ? null : m.id)}
                             className={`absolute -top-3 ${mine ? "-left-2" : "-right-2"} inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--panel-solid)] text-[13px] text-[var(--muted)] shadow-sm opacity-70 sm:opacity-0 transition-opacity group-hover:opacity-100 hover:text-[var(--text)] focus:opacity-100`}
                           >
@@ -487,7 +501,7 @@ export function ChatClient({
                           </button>
                           <div className={`flex items-baseline gap-2 ${mine ? "justify-end" : ""}`}>
                             <span className="text-[11px] font-semibold text-[var(--text)]">{senderName}</span>
-                            <button type="button" onClick={() => setReceiptMsgId(m.id)} className="text-[10px] text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline" title="Message info">{m.createdAt ? new Date(m.createdAt).toLocaleString() : ""}</button>
+                            <button type="button" onClick={() => setReceiptMsgId(m.id)} className="text-[10px] text-[var(--muted)] hover:text-[var(--text)] underline-offset-2 hover:underline" title="Message info">{formatUtcTimestamp(m.createdAt)}</button>
                             {tick && <button type="button" onClick={() => setReceiptMsgId(m.id)} className={`text-[11px] font-semibold ${tick.cls}`} title={tick.title} aria-label={tick.title}>{tick.text}</button>}
                           </div>
                           <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]/90">{m.body}</p>

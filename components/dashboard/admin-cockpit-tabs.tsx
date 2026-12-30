@@ -106,7 +106,7 @@ export function AdminCockpitTabs({
       </div>
 
       {/* Active Cockpit Module */}
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 8 }}

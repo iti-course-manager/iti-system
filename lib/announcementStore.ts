@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { getCollection, saveDb } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, invalidateTabsCache, updateSheetRow } from "@/lib/googleSheets";
 import { emitter } from "@/lib/emitter";
 import type { UserRole } from "@/lib/types";
@@ -60,6 +61,9 @@ function docToAnnouncement(d: Record<string, unknown>): Announcement | null {
 
 async function getAllFromDb(): Promise<Announcement[]> {
   try {
+    if (pgDocumentsEnabled()) {
+      return (await listDocuments("announcements")).map(docToAnnouncement).filter((a): a is Announcement => Boolean(a));
+    }
     const col = await getCollection("announcements");
     return (col.find() as Record<string, unknown>[]).map(docToAnnouncement).filter((a): a is Announcement => Boolean(a));
   } catch { return []; }
@@ -85,7 +89,7 @@ async function fetchFromSheets(): Promise<Announcement[]> {
 }
 
 export const getAllAnnouncements = cache(async (): Promise<Announcement[]> => {
-  if (annCache && Date.now() - annCache.ts < cacheTtlMs) return annCache.data;
+  if (!pgDocumentsEnabled() && annCache && Date.now() - annCache.ts < cacheTtlMs) return annCache.data;
   const db = await getAllFromDb();
   if (db.length > 0) { annCache = { data: db, ts: Date.now() }; return db; }
   try {
@@ -94,13 +98,20 @@ export const getAllAnnouncements = cache(async (): Promise<Announcement[]> => {
     if (sheet.length > 0) {
       void (async () => {
         try {
-          const col = await getCollection("announcements");
-          for (const a of sheet) {
-            const existing = col.findOne({ id: a.id } as object);
-            const doc = { ...a, audienceRoles: a.audience.roles, audienceEmails: a.audience.emails, audienceAll: a.audience.audienceAll };
-            if (existing) Object.assign(existing, doc); else col.insert(doc as unknown as Record<string, unknown>);
+          if (pgDocumentsEnabled()) {
+            for (const a of sheet) {
+              const doc = { ...a, audienceRoles: a.audience.roles, audienceEmails: a.audience.emails, audienceAll: a.audience.audienceAll } as unknown as Record<string, unknown>;
+              await upsertDocument("announcements", a.id, doc);
+            }
+          } else {
+            const col = await getCollection("announcements");
+            for (const a of sheet) {
+              const existing = col.findOne({ id: a.id } as object);
+              const doc = { ...a, audienceRoles: a.audience.roles, audienceEmails: a.audience.emails, audienceAll: a.audience.audienceAll };
+              if (existing) Object.assign(existing, doc); else col.insert(doc as unknown as Record<string, unknown>);
+            }
+            await saveDb();
           }
-          await saveDb();
         } catch (e) { console.error("Failed to populate announcements DB:", e); }
       })();
     }
@@ -119,10 +130,14 @@ export async function getVisibleAnnouncementsForUser(user: { email: string; role
 }
 
 async function upsertAnnouncementDb(a: Announcement) {
+  const doc = { ...a, audienceRoles: a.audience.roles, audienceEmails: a.audience.emails, audienceAll: a.audience.audienceAll } as unknown as Record<string, unknown>;
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("announcements", a.id, doc);
+    return;
+  }
   const col = await getCollection("announcements");
   const existing = col.findOne({ id: a.id } as object) as Record<string, unknown> | null;
-  const doc = { ...a, audienceRoles: a.audience.roles, audienceEmails: a.audience.emails, audienceAll: a.audience.audienceAll };
-  if (existing) Object.assign(existing, doc); else col.insert(doc as unknown as Record<string, unknown>);
+  if (existing) Object.assign(existing, doc); else col.insert(doc);
   await saveDb();
 }
 
@@ -204,6 +219,13 @@ export async function archiveAnnouncement(id: string): Promise<{ success: boolea
 
 async function getReadsFromDb(): Promise<AnnouncementRead[]> {
   try {
+    if (pgDocumentsEnabled()) {
+      return (await listDocuments("announcement_reads")).map((d) => ({
+        announcementId: String(d.announcementId || ""),
+        email: normalizeEmail(d.email),
+        readAt: String(d.readAt || ""),
+      })).filter((r) => r.announcementId && r.email);
+    }
     const col = await getCollection("announcement_reads");
     return (col.find() as Record<string, unknown>[]).map((d) => ({
       announcementId: String(d.announcementId || ""),
@@ -228,7 +250,7 @@ async function fetchReadsFromSheets(): Promise<AnnouncementRead[]> {
 }
 
 export const getAnnouncementReads = cache(async (): Promise<AnnouncementRead[]> => {
-  if (readCache && Date.now() - readCache.ts < cacheTtlMs) return readCache.data;
+  if (!pgDocumentsEnabled() && readCache && Date.now() - readCache.ts < cacheTtlMs) return readCache.data;
   const db = await getReadsFromDb();
   if (db.length > 0) { readCache = { data: db, ts: Date.now() }; return db; }
   try {
@@ -237,12 +259,18 @@ export const getAnnouncementReads = cache(async (): Promise<AnnouncementRead[]> 
     if (sheet.length > 0) {
       void (async () => {
         try {
-          const col = await getCollection("announcement_reads");
-          for (const r of sheet) {
-            const existing = (col.find() as Record<string, unknown>[]).find((d) => d.announcementId === r.announcementId && normalizeEmail(d.email) === r.email);
-            if (existing) Object.assign(existing, r); else col.insert(r as unknown as Record<string, unknown>);
+          if (pgDocumentsEnabled()) {
+            for (const r of sheet) {
+              await upsertDocument("announcement_reads", `${r.announcementId}:${r.email}`, r as unknown as Record<string, unknown>);
+            }
+          } else {
+            const col = await getCollection("announcement_reads");
+            for (const r of sheet) {
+              const existing = (col.find() as Record<string, unknown>[]).find((d) => d.announcementId === r.announcementId && normalizeEmail(d.email) === r.email);
+              if (existing) Object.assign(existing, r); else col.insert(r as unknown as Record<string, unknown>);
+            }
+            await saveDb();
           }
-          await saveDb();
         } catch (e) { console.error("Failed to populate announcement reads DB:", e); }
       })();
     }
@@ -253,11 +281,15 @@ export const getAnnouncementReads = cache(async (): Promise<AnnouncementRead[]> 
 export async function markAnnouncementRead(announcementId: string, email: string): Promise<void> {
   const e = normalizeEmail(email);
   if (!announcementId || !e) return;
-  const col = await getCollection("announcement_reads");
-  const existing = (col.find() as Record<string, unknown>[]).find((d) => d.announcementId === announcementId && normalizeEmail(d.email) === e);
   const doc = { announcementId, email: e, readAt: new Date().toISOString() };
-  if (existing) Object.assign(existing, doc); else col.insert(doc as unknown as Record<string, unknown>);
-  await saveDb();
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("announcement_reads", `${announcementId}:${e}`, doc as unknown as Record<string, unknown>);
+  } else {
+    const col = await getCollection("announcement_reads");
+    const existing = (col.find() as Record<string, unknown>[]).find((d) => d.announcementId === announcementId && normalizeEmail(d.email) === e);
+    if (existing) Object.assign(existing, doc); else col.insert(doc as unknown as Record<string, unknown>);
+    await saveDb();
+  }
   invalidate();
   // best-effort sheet backup (append-only style not necessary; simple upsert)
   try {

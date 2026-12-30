@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { BookOpen, CheckCircle2, Clock, Download, GraduationCap, MapPin, Plus, Printer, Trash2, Users } from "lucide-react";
 import { UserAvatar, avatarUrlFor } from "@/components/ui/user-avatar";
@@ -31,21 +31,31 @@ function pill(status: string) {
 
 export function LiveBoardClient({ rounds, users, manualTasks, canManage }: { rounds: LiveBoardRound[]; users: LiveBoardUserCard[]; manualTasks: ManualTask[]; canManage: boolean }) {
   const reduceMotion = useReducedMotion();
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab");
-  const tab: "courses" | "people" | "tasks" = tabParam === "people" || tabParam === "tasks" ? tabParam : "courses";
-  const hideTestPeople = searchParams.get("hideTest") === "1";
+  const initialTab = searchParams.get("tab");
+  const [tab, setTabState] = useState<"courses" | "people" | "tasks">(
+    initialTab === "people" || initialTab === "tasks" ? initialTab : "courses",
+  );
+  const [hideTestPeople, setHideTestPeopleState] = useState(
+    () => searchParams.get("hideTest") === "1",
+  );
   const setTab = (next: "courses" | "people" | "tasks") => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", next);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    setTabState(next);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.set("tab", next);
+      window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
+    }
   };
   const setHideTestPeople = (next: boolean) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (next) params.set("hideTest", "1"); else params.delete("hideTest");
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    setHideTestPeopleState(next);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (next) params.set("hideTest", "1"); else params.delete("hideTest");
+      const qs = params.toString();
+      window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
+    }
   };
   const [isPending, startTransition] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
@@ -69,24 +79,37 @@ export function LiveBoardClient({ rounds, users, manualTasks, canManage }: { rou
     e.preventDefault();
     setMsg(null);
     startTransition(async () => {
-      const res = await saveManualTaskAction(draft);
-      if (!res.success) { setMsg(res.error || "Failed to save task."); return; }
-      setMsg("Task saved.");
-      setDraft({ title: "", details: "", course: "", round: "", when: "", assignees: [], status: "open" });
+      try {
+        const res = await saveManualTaskAction(draft);
+        if (!res.success) { setMsg(res.error || "Failed to save task."); return; }
+        setMsg("Task saved.");
+        setDraft({ title: "", details: "", course: "", round: "", when: "", assignees: [], status: "open" });
+      } catch (err) {
+        setMsg(err instanceof Error ? err.message : "Failed to save task.");
+      }
     });
   }
 
   async function removeTask(id: string) {
     if (!confirm("Delete this task?")) return;
     startTransition(async () => {
-      const res = await deleteManualTaskAction(id);
-      if (!res.success) setMsg(res.error || "Failed to delete task.");
+      try {
+        const res = await deleteManualTaskAction(id);
+        if (!res.success) setMsg(res.error || "Failed to delete task.");
+      } catch (err) {
+        setMsg(err instanceof Error ? err.message : "Failed to delete task.");
+      }
     });
   }
 
   async function markDone(task: ManualTask) {
     startTransition(async () => {
-      await saveManualTaskAction({ ...task, status: task.status === "done" ? "open" : "done" });
+      try {
+        const res = await saveManualTaskAction({ ...task, status: task.status === "done" ? "open" : "done" });
+        if (!res.success) setMsg(res.error || "Failed to update task.");
+      } catch (err) {
+        setMsg(err instanceof Error ? err.message : "Failed to update task.");
+      }
     });
   }
 
@@ -116,8 +139,10 @@ export function LiveBoardClient({ rounds, users, manualTasks, canManage }: { rou
     const a = document.createElement("a");
     a.href = url;
     a.download = "live-board-report.csv";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -280,7 +305,7 @@ export function LiveBoardClient({ rounds, users, manualTasks, canManage }: { rou
                 {canManage && (
                   <div className="flex items-center gap-2 shrink-0">
                     <Button type="button" variant="outline" onClick={() => markDone(t)} disabled={isPending}>{t.status === "done" ? "Reopen" : "Done"}</Button>
-                    <button type="button" onClick={() => removeTask(t.id)} disabled={isPending} className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"><Trash2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => removeTask(t.id)} disabled={isPending} aria-label={`Delete task ${t.title}`} title="Delete task" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 )}
               </div>

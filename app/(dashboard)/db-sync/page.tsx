@@ -29,7 +29,7 @@ export default async function DbSyncPage() {
             Database ↔ Sheets Sync
           </h1>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Refresh the local embedded LokiJS mirror from live Google Sheets and monitor sync status.
+            Manage backups between the live primary database and the Google Sheets backup mirror, and monitor sync status.
           </p>
         </div>
         <DbSyncPanel

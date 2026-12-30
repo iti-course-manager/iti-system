@@ -256,16 +256,17 @@ export function SettingsClient() {
         </div>
       </div>
 
-      {/* Sheets → Local Mirror Sync Panel */}
+      {/* Local DB ↔ Sheets Backup Sync Panel */}
       <div className="glass-panel noise-overlay p-4 shadow-[0_8px_28px_-12px_rgb(0_0_0/0.8)] md:p-6">
         <div className="mb-3 flex items-center gap-2">
           <Database className="h-5 w-5 text-itiAccent" />
-          <h2 className="text-base font-bold tracking-tight text-zinc-100">Sheets → Local Mirror Sync</h2>
+          <h2 className="text-base font-bold tracking-tight text-zinc-100">Database &amp; Sheets Backup Sync</h2>
         </div>
         <p className="mb-4 mt-1 text-[13px] text-zinc-500">
-          Google Sheets is the live source of truth. The embedded LokiJS database (
-          <span className="font-mono">./data/iti.db.json</span>) is a local mirror refreshed on demand
-          or via the nightly cron job. Direct DB→Sheets bulk overwrite is disabled.
+          The embedded LokiJS database (<span className="font-mono">./data/iti.db.json</span>) is
+          the live source of truth for app-managed data, while Google Sheets acts as the dual-written
+          backup mirror (and intake source for Google Form responses). Use this button to pull the
+          latest state from Google Sheets into the database when needed.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
@@ -274,10 +275,10 @@ export function SettingsClient() {
             onClick={handlePullFromSheets}
             className="btn-blood h-10 shrink-0 px-4 text-sm disabled:opacity-50"
           >
-            {isSyncing ? "Syncing mirror…" : "Pull Sheets → Local Mirror"}
+            {isSyncing ? "Syncing from Sheets…" : "Pull Sheets → DB"}
           </button>
           <p className="text-xs text-zinc-500">
-            Idempotent refresh: upserts live records and prunes deleted rows from the mirror.
+            Idempotent restore/refresh: upserts records from Google Sheets and prunes deleted rows.
           </p>
         </div>
         {syncStatus && (

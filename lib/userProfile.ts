@@ -26,6 +26,8 @@ export type SystemUser = {
   customPermissions?: string[];
   /** Resolved effective permissions (base role + custom role). Server-computed. */
   permissions?: string[];
+  /** Bumped on password/role/security changes to invalidate existing JWT sessions. */
+  sessionVersion?: number;
   rowIndex: number; // 0-indexed mapped to row in sheet
 };
 
@@ -61,6 +63,7 @@ export function toSafeUser(user: SystemUser): SafeSystemUser {
     accentColor: user.accentColor,
     customRoleCode: user.customRoleCode ?? null,
     customPermissions: user.customPermissions ?? [],
+    sessionVersion: user.sessionVersion ?? 0,
     rowIndex: user.rowIndex,
   };
 }

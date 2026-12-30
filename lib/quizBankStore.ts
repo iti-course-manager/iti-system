@@ -10,6 +10,7 @@
 import { randomUUID } from "node:crypto";
 import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, deleteSheetRow, invalidateTabsCache } from "@/lib/googleSheets";
 import { getCollection, saveDb } from "@/lib/db";
+import { deleteDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import { asSheetText } from "@/lib/validators";
 import { cache } from "react";
 import {
@@ -154,14 +155,35 @@ async function loadQuizBank(): Promise<QuizBankData> {
 
 async function loadQuizBankFromDb(): Promise<QuizBankData | null> {
   try {
-    const [defs, secs, qs, vars] = await Promise.all([
-      getCollection("quiz_definitions"),
-      getCollection("quiz_sections"),
-      getCollection("quiz_questions"),
-      getCollection("quiz_variants"),
-    ]);
-    const definitions = defs.find() as unknown as QuizDefinition[];
-    const questions = qs.find() as unknown as QuizQuestion[];
+    let definitions: QuizDefinition[];
+    let sections: QuizSection[];
+    let questions: QuizQuestion[];
+    let variants: QuizVariant[];
+
+    if (pgDocumentsEnabled()) {
+      const [defs, secs, qs, vars] = await Promise.all([
+        listDocuments("quiz_definitions"),
+        listDocuments("quiz_sections"),
+        listDocuments("quiz_questions"),
+        listDocuments("quiz_variants"),
+      ]);
+      definitions = defs as unknown as QuizDefinition[];
+      sections = secs as unknown as QuizSection[];
+      questions = qs as unknown as QuizQuestion[];
+      variants = vars as unknown as QuizVariant[];
+    } else {
+      const [defs, secs, qs, vars] = await Promise.all([
+        getCollection("quiz_definitions"),
+        getCollection("quiz_sections"),
+        getCollection("quiz_questions"),
+        getCollection("quiz_variants"),
+      ]);
+      definitions = defs.find() as unknown as QuizDefinition[];
+      sections = secs.find() as unknown as QuizSection[];
+      questions = qs.find() as unknown as QuizQuestion[];
+      variants = vars.find() as unknown as QuizVariant[];
+    }
+
     if (definitions.length === 0 && questions.length === 0) return null;
     const tabSheetIds: Record<string, number> = {};
     try {
@@ -172,9 +194,9 @@ async function loadQuizBankFromDb(): Promise<QuizBankData | null> {
     }
     return {
       definitions,
-      sections: secs.find() as unknown as QuizSection[],
+      sections,
       questions,
-      variants: vars.find() as unknown as QuizVariant[],
+      variants,
       tabSheetIds,
     };
   } catch (error) {
@@ -189,6 +211,19 @@ async function populateQuizBankDb(data: QuizBankData): Promise<void> {
     keyField: string,
     docs: Record<string, unknown>[],
   ) => {
+    if (pgDocumentsEnabled()) {
+      const existing = await listDocuments(collection);
+      const nextKeys = new Set(docs.map((doc) => String(doc[keyField] || "")));
+      for (const doc of docs) {
+        const key = String(doc[keyField] || "");
+        if (key) await upsertDocument(collection, key, doc);
+      }
+      for (const doc of existing) {
+        const key = String(doc[keyField] || "");
+        if (key && !nextKeys.has(key)) await deleteDocument(collection, key);
+      }
+      return;
+    }
     const col = await getCollection(collection);
     for (const d of col.find() as Record<string, unknown>[]) {
       col.findAndRemove({ [keyField]: d[keyField] } as never);
@@ -199,11 +234,11 @@ async function populateQuizBankDb(data: QuizBankData): Promise<void> {
   await putAll("quiz_sections", "sectionId", data.sections as unknown as Record<string, unknown>[]);
   await putAll("quiz_questions", "questionId", data.questions as unknown as Record<string, unknown>[]);
   await putAll("quiz_variants", "variantId", data.variants as unknown as Record<string, unknown>[]);
-  await saveDb();
+  if (!pgDocumentsEnabled()) await saveDb();
 }
 
 async function getQuizBankCached(): Promise<QuizBankData> {
-  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
   // DB-primary when populated and not dirtied by a mutation since last load.
   if (!quizBankDirty) {
     const fromDb = await loadQuizBankFromDb();
@@ -373,6 +408,15 @@ export async function upsertQuizDefinition(input: {
     finalQuiz.createdAt,
     finalQuiz.updatedAt,
   ]);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("quiz_definitions", finalQuiz.quizId, finalQuiz as unknown as Record<string, unknown>);
+  } else {
+    const col = await getCollection("quiz_definitions");
+    const doc = col.findOne({ quizId: finalQuiz.quizId } as never);
+    if (doc) col.update({ ...doc, ...finalQuiz } as never);
+    else col.insert(finalQuiz as unknown as Record<string, unknown>);
+    await saveDb();
+  }
   invalidateQuizBankCache();
   return { ok: true, quiz: finalQuiz };
 }
@@ -382,6 +426,7 @@ export async function archiveQuizDefinition(quizId: string): Promise<boolean> {
   const existing = (await getQuizBankCached()).definitions.find((q) => q.quizId === quizId);
   if (!existing) return false;
   const rows = await fetchRows(QUIZ_DEFINITIONS_TAB, "A:A");
+  const updatedAt = new Date().toISOString();
   await writeRowById(QUIZ_DEFINITIONS_TAB, rows, quizId, [
     existing.quizId,
     existing.title,
@@ -395,8 +440,20 @@ export async function archiveQuizDefinition(quizId: string): Promise<boolean> {
     "archived",
     existing.createdBy,
     existing.createdAt,
-    new Date().toISOString(),
+    updatedAt,
   ]);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("quiz_definitions", quizId, {
+      ...(existing as unknown as Record<string, unknown>),
+      status: "archived",
+      updatedAt,
+    });
+  } else {
+    const col = await getCollection("quiz_definitions");
+    const doc = col.findOne({ quizId } as never);
+    if (doc) col.update({ ...doc, status: "archived", updatedAt } as never);
+    await saveDb();
+  }
   invalidateQuizBankCache();
   return true;
 }
@@ -457,6 +514,15 @@ export async function upsertQuizQuestion(input: {
     question.createdAt,
     question.updatedAt,
   ]);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("quiz_questions", question.questionId, question as unknown as Record<string, unknown>);
+  } else {
+    const col = await getCollection("quiz_questions");
+    const doc = col.findOne({ questionId: question.questionId } as never);
+    if (doc) col.update({ ...doc, ...question } as never);
+    else col.insert(question as unknown as Record<string, unknown>);
+    await saveDb();
+  }
   invalidateQuizBankCache();
   return { ok: true, question };
 }
@@ -466,6 +532,7 @@ export async function archiveQuizQuestion(questionId: string): Promise<boolean> 
   const existing = (await getQuizBankCached()).questions.find((q) => q.questionId === questionId);
   if (!existing) return false;
   const rows = await fetchRows(QUIZ_QUESTIONS_TAB, "A:A");
+  const updatedAt = new Date().toISOString();
   await writeRowById(QUIZ_QUESTIONS_TAB, rows, questionId, [
     existing.questionId,
     existing.courseId,
@@ -480,8 +547,20 @@ export async function archiveQuizQuestion(questionId: string): Promise<boolean> 
     existing.points,
     "FALSE",
     existing.createdAt,
-    new Date().toISOString(),
+    updatedAt,
   ]);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("quiz_questions", questionId, {
+      ...(existing as unknown as Record<string, unknown>),
+      active: false,
+      updatedAt,
+    });
+  } else {
+    const col = await getCollection("quiz_questions");
+    const doc = col.findOne({ questionId } as never);
+    if (doc) col.update({ ...doc, active: false, updatedAt } as never);
+    await saveDb();
+  }
   invalidateQuizBankCache();
   return true;
 }
@@ -538,6 +617,15 @@ export async function upsertQuizVariant(input: {
     variant.createdAt,
     variant.updatedAt,
   ]);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("quiz_variants", variant.variantId, variant as unknown as Record<string, unknown>);
+  } else {
+    const col = await getCollection("quiz_variants");
+    const doc = col.findOne({ variantId: variant.variantId } as never);
+    if (doc) col.update({ ...doc, ...variant } as never);
+    else col.insert(variant as unknown as Record<string, unknown>);
+    await saveDb();
+  }
   invalidateQuizBankCache();
   return { ok: true, variant };
 }
@@ -546,6 +634,7 @@ export async function archiveQuizVariant(variantId: string): Promise<boolean> {
   const existing = (await getQuizBankCached()).variants.find((v) => v.variantId === variantId);
   if (!existing) return false;
   const rows = await fetchRows(QUIZ_VARIANTS_TAB, "A:A");
+  const updatedAt = new Date().toISOString();
   await writeRowById(QUIZ_VARIANTS_TAB, rows, variantId, [
     existing.variantId,
     existing.quizId,
@@ -559,8 +648,20 @@ export async function archiveQuizVariant(variantId: string): Promise<boolean> {
     ),
     "FALSE",
     existing.createdAt,
-    new Date().toISOString(),
+    updatedAt,
   ]);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("quiz_variants", variantId, {
+      ...(existing as unknown as Record<string, unknown>),
+      isActive: false,
+      updatedAt,
+    });
+  } else {
+    const col = await getCollection("quiz_variants");
+    const doc = col.findOne({ variantId } as never);
+    if (doc) col.update({ ...doc, isActive: false, updatedAt } as never);
+    await saveDb();
+  }
   invalidateQuizBankCache();
   return true;
 }
@@ -626,6 +727,39 @@ export async function replaceQuizSections(
         await deleteSheetRow(tab.sheetId, leftover.rowIndex - 1, spreadsheetId);
       }
     }
+  }
+  if (pgDocumentsEnabled()) {
+    const nextIds = new Set(normalized.map((s) => s.sectionId));
+    for (const section of normalized) {
+      await upsertDocument("quiz_sections", section.sectionId, section as unknown as Record<string, unknown>);
+    }
+    const existingPg = await listDocuments("quiz_sections");
+    for (const doc of existingPg) {
+      const sid = String(doc.sectionId || "").trim();
+      if (String(doc.quizId || "").trim() === quizId && sid && !nextIds.has(sid)) {
+        await deleteDocument("quiz_sections", sid);
+      }
+    }
+    for (const leftover of leftovers) {
+      if (leftover.sectionId && !nextIds.has(leftover.sectionId)) {
+        await deleteDocument("quiz_sections", leftover.sectionId);
+      }
+    }
+  } else {
+    const col = await getCollection("quiz_sections");
+    const nextIds = new Set(normalized.map((s) => s.sectionId));
+    for (const doc of col.find() as Record<string, unknown>[]) {
+      const sid = String(doc.sectionId || "").trim();
+      if (String(doc.quizId || "").trim() === quizId && sid && !nextIds.has(sid)) {
+        col.findAndRemove({ sectionId: sid } as never);
+      }
+    }
+    for (const section of normalized) {
+      const doc = col.findOne({ sectionId: section.sectionId } as never);
+      if (doc) col.update({ ...doc, ...section } as never);
+      else col.insert(section as unknown as Record<string, unknown>);
+    }
+    await saveDb();
   }
   invalidateQuizBankCache();
 }

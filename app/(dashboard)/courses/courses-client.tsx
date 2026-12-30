@@ -200,10 +200,9 @@ export function CoursesClient({
             const autoAccept = c.interviewRequired === false;
             const msg = cardMsg && cardMsg.course === c.course ? cardMsg : null;
             return (
-            <Link
+            <div
               key={c.course}
-              href={`/courses/${encodeURIComponent(c.course)}`}
-              className="glass-panel hud-ring hud-brackets group flex flex-col justify-between p-5 transition-transform duration-200 hover:-translate-y-0.5"
+              className="glass-panel hud-ring hud-brackets group relative flex flex-col justify-between p-5 transition-transform duration-200 hover:-translate-y-0.5"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -224,7 +223,7 @@ export function CoursesClient({
                               ? "Auto-accept enabled: applicants are approved on allocation. Click to require an interview."
                               : "Applicants need an interview verdict before allocation. Click to auto-accept."
                           }
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors disabled:opacity-50 ${
+                          className={`relative z-10 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors disabled:opacity-50 ${
                             autoAccept
                               ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
                               : "border-amber-500/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
@@ -259,7 +258,12 @@ export function CoursesClient({
                       </p>
                     )}
                     <h2 className="mt-1.5 truncate text-base font-bold text-[var(--text)] group-hover:text-[var(--theme-accent)]">
-                      {c.displayName}
+                      <Link
+                        href={`/courses/${encodeURIComponent(c.course)}`}
+                        className="after:absolute after:inset-0 focus:outline-none"
+                      >
+                        {c.displayName}
+                      </Link>
                     </h2>
                   </div>
                   <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--theme-accent)]" />
@@ -308,7 +312,7 @@ export function CoursesClient({
                   </p>
                 </div>
               </div>
-            </Link>
+            </div>
             );
           })}
         </div>

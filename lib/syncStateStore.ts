@@ -5,6 +5,7 @@
  */
 
 import { getCollection, saveDb } from "@/lib/db";
+import { getDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 export type SyncDirection = "push" | "pull";
 
@@ -39,10 +40,27 @@ export async function recordSyncTabState(input: {
   try {
     const tab = String(input.tab || "").trim();
     if (!tab) return;
-    const col = await getCollection("sync_tab_state");
     const id = syncStateId(input.direction, tab);
     const now = new Date().toISOString();
     const error = sanitizeSyncError(input.error);
+
+    if (pgDocumentsEnabled()) {
+      const existing = await getDocument("sync_tab_state", id);
+      const state: SyncTabState = {
+        id,
+        tab,
+        direction: input.direction,
+        migrated: Math.max(0, Math.trunc(Number(input.migrated) || 0)),
+        status: error ? "error" : "ok",
+        ...(error ? { error } : {}),
+        finishedAt: now,
+        lastSuccessAt: !error ? now : existing?.lastSuccessAt ? String(existing.lastSuccessAt) : undefined,
+      };
+      await upsertDocument("sync_tab_state", id, state as unknown as Record<string, unknown>);
+      return;
+    }
+
+    const col = await getCollection("sync_tab_state");
     const existing = col.findOne({ id } as object) as Record<string, unknown> | null;
     const state: SyncTabState = {
       id,
@@ -73,8 +91,9 @@ export async function recordSyncSummary(
 
 export async function listSyncTabState(): Promise<SyncTabState[]> {
   try {
-    const col = await getCollection("sync_tab_state");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("sync_tab_state")
+      : ((await getCollection("sync_tab_state")).find() as Record<string, unknown>[]);
     return docs
       .map((d) => ({
         id: String(d.id || ""),

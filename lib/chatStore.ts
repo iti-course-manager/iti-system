@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { getCollection, saveDb } from "@/lib/db";
+import { deleteDocument, getDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import { emitter } from "@/lib/emitter";
 import { getMainSheetTabs, filterRoundTabs } from "@/lib/googleSheets";
 import { getSystemUsers } from "@/lib/users";
@@ -72,34 +73,43 @@ function docToRead(d: Record<string, unknown>): ChatRead | null {
 }
 
 async function getChannelsFromDb(): Promise<ChatChannel[]> {
-  try { const col = await getCollection("chat_channels"); return (col.find() as Record<string, unknown>[]).map(docToChannel).filter((x): x is ChatChannel => Boolean(x)); }
-  catch { return []; }
+  try {
+    if (pgDocumentsEnabled()) return (await listDocuments("chat_channels")).map(docToChannel).filter((x): x is ChatChannel => Boolean(x));
+    const col = await getCollection("chat_channels");
+    return (col.find() as Record<string, unknown>[]).map(docToChannel).filter((x): x is ChatChannel => Boolean(x));
+  } catch { return []; }
 }
 async function getMessagesFromDb(): Promise<ChatMessage[]> {
-  try { const col = await getCollection("chat_messages"); return (col.find() as Record<string, unknown>[]).map(docToMessage).filter((x): x is ChatMessage => Boolean(x)); }
-  catch { return []; }
+  try {
+    if (pgDocumentsEnabled()) return (await listDocuments("chat_messages")).map(docToMessage).filter((x): x is ChatMessage => Boolean(x));
+    const col = await getCollection("chat_messages");
+    return (col.find() as Record<string, unknown>[]).map(docToMessage).filter((x): x is ChatMessage => Boolean(x));
+  } catch { return []; }
 }
 async function getReadsFromDb(): Promise<ChatRead[]> {
-  try { const col = await getCollection("chat_reads"); return (col.find() as Record<string, unknown>[]).map(docToRead).filter((x): x is ChatRead => Boolean(x)); }
-  catch { return []; }
+  try {
+    if (pgDocumentsEnabled()) return (await listDocuments("chat_reads")).map(docToRead).filter((x): x is ChatRead => Boolean(x));
+    const col = await getCollection("chat_reads");
+    return (col.find() as Record<string, unknown>[]).map(docToRead).filter((x): x is ChatRead => Boolean(x));
+  } catch { return []; }
 }
 
 export const getAllChannels = cache(async (): Promise<ChatChannel[]> => {
-  if (channelCache && Date.now() - channelCache.ts < ttl) return channelCache.data;
+  if (!pgDocumentsEnabled() && channelCache && Date.now() - channelCache.ts < ttl) return channelCache.data;
   const db = await getChannelsFromDb();
   channelCache = { data: db, ts: Date.now() };
   return db;
 });
 
 export const getAllMessages = cache(async (): Promise<ChatMessage[]> => {
-  if (msgCache && Date.now() - msgCache.ts < ttl) return msgCache.data;
+  if (!pgDocumentsEnabled() && msgCache && Date.now() - msgCache.ts < ttl) return msgCache.data;
   const db = await getMessagesFromDb();
   msgCache = { data: db, ts: Date.now() };
   return db;
 });
 
 export const getAllChatReads = cache(async (): Promise<ChatRead[]> => {
-  if (readCache && Date.now() - readCache.ts < ttl) return readCache.data;
+  if (!pgDocumentsEnabled() && readCache && Date.now() - readCache.ts < ttl) return readCache.data;
   const db = await getReadsFromDb();
   readCache = { data: db, ts: Date.now() };
   return db;
@@ -107,8 +117,10 @@ export const getAllChatReads = cache(async (): Promise<ChatRead[]> => {
 
 async function getReactionsFromDb(): Promise<ChatReaction[]> {
   try {
-    const col = await getCollection("chat_reactions");
-    return (col.find() as Record<string, unknown>[]).map((d) => ({
+    const rows = pgDocumentsEnabled()
+      ? await listDocuments("chat_reactions")
+      : ((await getCollection("chat_reactions")).find() as Record<string, unknown>[]);
+    return rows.map((d) => ({
       id: String(d.id || ""),
       channelId: String(d.channelId || ""),
       messageId: String(d.messageId || ""),
@@ -119,19 +131,27 @@ async function getReactionsFromDb(): Promise<ChatReaction[]> {
   } catch { return []; }
 }
 export const getAllReactions = cache(async (): Promise<ChatReaction[]> => {
-  if (reactionCache && Date.now() - reactionCache.ts < ttl) return reactionCache.data;
+  if (!pgDocumentsEnabled() && reactionCache && Date.now() - reactionCache.ts < ttl) return reactionCache.data;
   const db = await getReactionsFromDb();
   reactionCache = { data: db, ts: Date.now() };
   return db;
 });
 
 async function upsertChannel(c: ChatChannel) {
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("chat_channels", c.id, c as unknown as Record<string, unknown>);
+    return;
+  }
   const col = await getCollection("chat_channels");
   const ex = col.findOne({ id: c.id } as object) as Record<string, unknown> | null;
   if (ex) Object.assign(ex, c); else col.insert(c as unknown as Record<string, unknown>);
   await saveDb();
 }
 async function upsertMessage(m: ChatMessage) {
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("chat_messages", m.id, m as unknown as Record<string, unknown>);
+    return;
+  }
   const col = await getCollection("chat_messages");
   const ex = col.findOne({ id: m.id } as object) as Record<string, unknown> | null;
   if (ex) Object.assign(ex, m); else col.insert(m as unknown as Record<string, unknown>);
@@ -213,29 +233,47 @@ export async function ensureDerivedChannels(): Promise<ChatChannel[]> {
 
   const merged = uniqueChannels(desired);
   try {
-    const col = await getCollection("chat_channels");
     let changed = false;
-    for (const c of merged) {
-      const ex = col.findOne({ key: c.key } as object) as Record<string, unknown> | null;
-      if (!ex) {
-        col.insert(c as unknown as Record<string, unknown>);
-        changed = true;
-        continue;
+    if (pgDocumentsEnabled()) {
+      const existingDocs = await listDocuments("chat_channels");
+      const existingByKey = new Map(existingDocs.map((d) => [String(d.key || ""), d]));
+      for (const c of merged) {
+        const ex = existingByKey.get(c.key) || null;
+        if (!ex) {
+          await upsertDocument("chat_channels", c.id, c as unknown as Record<string, unknown>);
+          changed = true;
+          continue;
+        }
+        const same = ["title","status","course","round","taskId","createdBy","type"].every((k) => String((ex as Record<string, unknown>)[k] || "") === String((c as unknown as Record<string, unknown>)[k] || ""))
+          && JSON.stringify(normEmails((ex as Record<string, unknown>).memberEmails)) === JSON.stringify(normEmails(c.memberEmails))
+          && JSON.stringify(normRoles((ex as Record<string, unknown>).memberRoles)) === JSON.stringify(normRoles(c.memberRoles));
+        if (!same) {
+          await upsertDocument("chat_channels", c.id, { ...ex, ...(c as unknown as Record<string, unknown>) });
+          changed = true;
+        }
       }
-      const exRec = ex as Record<string, unknown>;
-      const cRec = c as unknown as Record<string, unknown>;
-      const same = ["title","status","course","round","taskId","createdBy","updatedAt","type"].every((k) => String(exRec[k] || "") === String(cRec[k] || ""))
-        && JSON.stringify(normEmails(exRec.memberEmails)) === JSON.stringify(normEmails(c.memberEmails))
-        && JSON.stringify(normRoles(exRec.memberRoles)) === JSON.stringify(normRoles(c.memberRoles));
-      if (!same) {
-        Object.assign(ex, c);
-        changed = true;
+    } else {
+      const col = await getCollection("chat_channels");
+      for (const c of merged) {
+        const ex = col.findOne({ key: c.key } as object) as Record<string, unknown> | null;
+        if (!ex) {
+          col.insert(c as unknown as Record<string, unknown>);
+          changed = true;
+          continue;
+        }
+        const exRec = ex as Record<string, unknown>;
+        const cRec = c as unknown as Record<string, unknown>;
+        const same = ["title","status","course","round","taskId","createdBy","type"].every((k) => String(exRec[k] || "") === String(cRec[k] || ""))
+          && JSON.stringify(normEmails(exRec.memberEmails)) === JSON.stringify(normEmails(c.memberEmails))
+          && JSON.stringify(normRoles(exRec.memberRoles)) === JSON.stringify(normRoles(c.memberRoles));
+        if (!same) {
+          Object.assign(ex, c);
+          changed = true;
+        }
       }
+      if (changed) await saveDb();
     }
-    if (changed) {
-      await saveDb();
-      invalidate();
-    }
+    if (changed) invalidate();
   } catch (e) { console.error("ensureDerivedChannels save failed:", e); }
   return merged;
 }
@@ -264,7 +302,8 @@ export async function canAccessChannel(channel: ChatChannel, user: { email: stri
   }
   if (channel.type === "round") {
     if (role === "admin") return true;
-    return (user.assignedRounds || []).includes(channel.round || channel.title);
+    const cctx = ctx || await buildChannelAccessCtx(user);
+    return cctx.myRounds.includes(channel.round || channel.title);
   }
   if (channel.type === "course") {
     if (role === "admin") return true;
@@ -328,32 +367,48 @@ export async function toggleChatReaction(input: { channelId: string; messageId: 
   if ("error" in access) return { success: false as const, error: access.error };
   const emoji = String(input.emoji || "").trim().slice(0, 16);
   if (!emoji) return { success: false as const, error: "Emoji is required." };
-  const messagesCol = await getCollection("chat_messages");
-  const msg = (messagesCol.find() as Record<string, unknown>[]).find((d) => String(d.id || "") === input.messageId);
-  if (!msg || String(msg.channelId || "") !== input.channelId || msg.deletedAt) return { success: false as const, error: "Message not found." };
-  const col = await getCollection("chat_reactions");
-  const existing = (col.find() as Record<string, unknown>[]).find((d) =>
-    String(d.channelId || "") === input.channelId && String(d.messageId || "") === input.messageId && normEmail(d.email) === normEmail(input.email) && String(d.emoji || "") === emoji
-  );
-  if (existing) {
-    col.remove(existing);
+
+  if (pgDocumentsEnabled()) {
+    const msg = await getDocument("chat_messages", input.messageId);
+    if (!msg || String(msg.channelId || "") !== input.channelId || msg.deletedAt) return { success: false as const, error: "Message not found." };
+    const reactions = await listDocuments("chat_reactions");
+    const existing = reactions.find((d) =>
+      String(d.channelId || "") === input.channelId && String(d.messageId || "") === input.messageId && normEmail(d.email) === normEmail(input.email) && String(d.emoji || "") === emoji
+    );
+    if (existing) {
+      await deleteDocument("chat_reactions", String(existing.id || ""));
+    } else {
+      const doc = { id: randomUUID(), channelId: input.channelId, messageId: input.messageId, email: normEmail(input.email), emoji, createdAt: new Date().toISOString() };
+      await upsertDocument("chat_reactions", doc.id, doc as unknown as Record<string, unknown>);
+    }
   } else {
-    col.insert({ id: randomUUID(), channelId: input.channelId, messageId: input.messageId, email: normEmail(input.email), emoji, createdAt: new Date().toISOString() } as unknown as Record<string, unknown>);
+    const messagesCol = await getCollection("chat_messages");
+    const msg = (messagesCol.find() as Record<string, unknown>[]).find((d) => String(d.id || "") === input.messageId);
+    if (!msg || String(msg.channelId || "") !== input.channelId || msg.deletedAt) return { success: false as const, error: "Message not found." };
+    const col = await getCollection("chat_reactions");
+    const existing = (col.find() as Record<string, unknown>[]).find((d) =>
+      String(d.channelId || "") === input.channelId && String(d.messageId || "") === input.messageId && normEmail(d.email) === normEmail(input.email) && String(d.emoji || "") === emoji
+    );
+    if (existing) {
+      col.remove(existing);
+    } else {
+      col.insert({ id: randomUUID(), channelId: input.channelId, messageId: input.messageId, email: normEmail(input.email), emoji, createdAt: new Date().toISOString() } as unknown as Record<string, unknown>);
+    }
+    await saveDb();
   }
-  await saveDb();
   invalidate();
   return { success: true as const };
 }
 
-export async function sendChatMessage(input: { channelId: string; body: string; senderEmail: string; senderName: string; senderRole: UserRole }) {
+export async function sendChatMessage(input: { channelId: string; body: string; senderEmail: string; senderName: string; senderRole: UserRole; assignedRounds?: string[] }) {
   const body = String(input.body || "").trim();
   if (!body) return { success: false as const, error: "Message is required." };
   if (body.length > 4000) return { success: false as const, error: "Message is too long." };
   const channels = await ensureDerivedChannels();
   const channel = channels.find((c) => c.id === input.channelId);
   if (!channel) return { success: false as const, error: "Channel not found." };
-  const ctx = await buildChannelAccessCtx({ email: input.senderEmail, assignedRounds: undefined });
-  const allowed = await canAccessChannel(channel, { email: input.senderEmail, role: input.senderRole }, ctx);
+  const ctx = await buildChannelAccessCtx({ email: input.senderEmail, assignedRounds: input.assignedRounds });
+  const allowed = await canAccessChannel(channel, { email: input.senderEmail, role: input.senderRole, assignedRounds: input.assignedRounds }, ctx);
   if (!allowed) return { success: false as const, error: "Unauthorized." };
   if (channel.status === "hidden" && input.senderRole !== "system_admin") return { success: false as const, error: "Channel is archived." };
 
@@ -377,22 +432,35 @@ export async function sendChatMessage(input: { channelId: string; body: string; 
 export async function markChannelDelivered(channelId: string, email: string) {
   const e = normEmail(email);
   if (!channelId || !e) return;
-  const col = await getCollection("chat_reads");
-  const existing = (col.find() as Record<string, unknown>[]).find((d) => d.channelId === channelId && normEmail(d.email) === e);
   const now = new Date().toISOString();
-  if (existing) Object.assign(existing, { lastDeliveredAt: now }); else col.insert({ channelId, email: e, lastReadAt: "", lastDeliveredAt: now } as unknown as Record<string, unknown>);
-  await saveDb();
+  if (pgDocumentsEnabled()) {
+    const key = `${channelId}:${e}`;
+    const existing = await getDocument("chat_reads", key);
+    await upsertDocument("chat_reads", key, { ...(existing || {}), channelId, email: e, lastReadAt: String(existing?.lastReadAt || ""), lastDeliveredAt: now });
+  } else {
+    const col = await getCollection("chat_reads");
+    const existing = (col.find() as Record<string, unknown>[]).find((d) => d.channelId === channelId && normEmail(d.email) === e);
+    if (existing) Object.assign(existing, { lastDeliveredAt: now }); else col.insert({ channelId, email: e, lastReadAt: "", lastDeliveredAt: now } as unknown as Record<string, unknown>);
+    await saveDb();
+  }
   invalidate();
 }
 
 export async function markChannelRead(channelId: string, email: string) {
   const e = normEmail(email);
   if (!channelId || !e) return;
-  const col = await getCollection("chat_reads");
-  const existing = (col.find() as Record<string, unknown>[]).find((d) => d.channelId === channelId && normEmail(d.email) === e);
-  const doc = { channelId, email: e, lastReadAt: new Date().toISOString() };
-  if (existing) Object.assign(existing, doc); else col.insert(doc as unknown as Record<string, unknown>);
-  await saveDb();
+  const now = new Date().toISOString();
+  if (pgDocumentsEnabled()) {
+    const key = `${channelId}:${e}`;
+    const existing = await getDocument("chat_reads", key);
+    await upsertDocument("chat_reads", key, { ...(existing || {}), channelId, email: e, lastReadAt: now, lastDeliveredAt: String(existing?.lastDeliveredAt || "") });
+  } else {
+    const col = await getCollection("chat_reads");
+    const existing = (col.find() as Record<string, unknown>[]).find((d) => d.channelId === channelId && normEmail(d.email) === e);
+    const doc = { channelId, email: e, lastReadAt: now };
+    if (existing) Object.assign(existing, doc); else col.insert(doc as unknown as Record<string, unknown>);
+    await saveDb();
+  }
   invalidate();
 }
 
@@ -422,7 +490,12 @@ export async function archiveChatChannel(input: { channelId: string; actorEmail:
   const channel = channels.find((c) => c.id === input.channelId);
   if (!channel) return { success: false as const, error: "Channel not found." };
   if (channel.type !== "custom" && channel.type !== "dm") return { success: false as const, error: "Only custom groups and DMs can be closed." };
-  if (input.actorRole !== "admin" && input.actorRole !== "system_admin") return { success: false as const, error: "Unauthorized." };
+  if (channel.type === "dm") {
+    const isMember = normEmails(channel.memberEmails).includes(normEmail(input.actorEmail));
+    if (input.actorRole !== "system_admin" && !isMember) return { success: false as const, error: "Unauthorized." };
+  } else if (input.actorRole !== "admin" && input.actorRole !== "system_admin") {
+    return { success: false as const, error: "Unauthorized." };
+  }
   const updated: ChatChannel = { ...channel, status: "hidden", updatedAt: new Date().toISOString() };
   await upsertChannel(updated);
   invalidate();
@@ -435,21 +508,36 @@ export async function deleteDmChannel(input: { channelId: string; actorEmail: st
   const channel = channels.find((c) => c.id === input.channelId);
   if (!channel) return { success: false as const, error: "Channel not found." };
   if (channel.type !== "dm") return { success: false as const, error: "Only DMs can be deleted." };
-  if (input.actorRole !== "admin" && input.actorRole !== "system_admin") return { success: false as const, error: "Unauthorized." };
+  const isMember = normEmails(channel.memberEmails).includes(normEmail(input.actorEmail));
+  if (input.actorRole !== "system_admin" && !isMember) return { success: false as const, error: "Unauthorized." };
 
-  const chCol = await getCollection("chat_channels");
-  const chDoc = (chCol.find() as Record<string, unknown>[]).find((d) => String(d.id || "") === channel.id);
-  if (chDoc) chCol.remove(chDoc);
+  if (pgDocumentsEnabled()) {
+    await deleteDocument("chat_channels", channel.id);
+    for (const name of ["chat_messages", "chat_reads", "chat_reactions"]) {
+      try {
+        const rows = await listDocuments(name);
+        for (const row of rows) {
+          if (String(row.channelId || "") === channel.id) {
+            const key = name === "chat_messages" ? String(row.id || "") : name === "chat_reads" ? `${String(row.channelId || "")}:${normEmail(row.email)}` : String(row.id || "");
+            if (key) await deleteDocument(name, key);
+          }
+        }
+      } catch {}
+    }
+  } else {
+    const chCol = await getCollection("chat_channels");
+    const chDoc = (chCol.find() as Record<string, unknown>[]).find((d) => String(d.id || "") === channel.id);
+    if (chDoc) chCol.remove(chDoc);
 
-  for (const name of ["chat_messages", "chat_reads", "chat_reactions"]) {
-    try {
-      const col = await getCollection(name);
-      const rows = (col.find() as Record<string, unknown>[]).filter((d) => String(d.channelId || "") === channel.id);
-      for (const row of rows) col.remove(row);
-    } catch {}
+    for (const name of ["chat_messages", "chat_reads", "chat_reactions"]) {
+      try {
+        const col = await getCollection(name);
+        const rows = (col.find() as Record<string, unknown>[]).filter((d) => String(d.channelId || "") === channel.id);
+        for (const row of rows) col.remove(row);
+      } catch {}
+    }
+    await saveDb();
   }
-
-  await saveDb();
   invalidate();
   return { success: true as const, channel };
 }
@@ -555,14 +643,20 @@ export async function getChannelMembersForDisplay(channel: ChatChannel): Promise
 
 export async function getUnreadChatCount(user: { email: string; role: UserRole; assignedRounds?: string[] }): Promise<number> {
   const email = normEmail(user.email);
-  const [channels, messages, reads] = await Promise.all([
-    listChannelsForUser(user),
+  const [allChannels, messages, reads] = await Promise.all([
+    getAllChannels(),
     getAllMessages(),
     getAllChatReads(),
   ]);
+  const isAdmin = user.role === "admin" || user.role === "system_admin";
+  const needsCtx =
+    !isAdmin &&
+    allChannels.some((ch) => ch.status !== "hidden" && (ch.type === "course" || ch.type === "round"));
+  const ctx = needsCtx ? await buildChannelAccessCtx(user) : undefined;
   const readMap = new Map(reads.filter((r) => r.email === email).map((r) => [r.channelId, r.lastReadAt]));
   let count = 0;
-  for (const ch of channels) {
+  for (const ch of allChannels) {
+    if (!(await canAccessChannel(ch, user, ctx))) continue;
     const lastRead = readMap.get(ch.id) || "";
     const hasUnread = messages.some((m) => m.channelId === ch.id && !m.deletedAt && m.senderEmail !== email && m.createdAt > lastRead);
     if (hasUnread) count += 1;

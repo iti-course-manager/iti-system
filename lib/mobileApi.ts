@@ -28,10 +28,10 @@ export type MobileAuthContext = {
   tokenId: string;
 };
 
-import { checkRateLimit, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimitAsync, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
 
-function rateLimit(key: string, limit: number, windowMs: number, ip?: string): { ok: true } | { ok: false; retryAfterSec: number } {
-  const rl = checkRateLimit(key, ip !== undefined ? effectiveIpLimit(ip, limit) : limit, windowMs);
+async function rateLimit(key: string, limit: number, windowMs: number, ip?: string): Promise<{ ok: true } | { ok: false; retryAfterSec: number }> {
+  const rl = await checkRateLimitAsync(key, ip !== undefined ? effectiveIpLimit(ip, limit) : limit, windowMs);
   if (!rl.allowed) {
     return { ok: false, retryAfterSec: rl.retryAfterSeconds };
   }
@@ -65,7 +65,7 @@ export async function requireMobileAuth(
   await ensureRateLimitLoaded();
   const ip = clientIp(request);
   const rl = options?.rateLimit ?? { limit: 120, windowMs: 60_000 };
-  const ipLimit = rateLimit(`ip:${ip}`, rl.limit, rl.windowMs);
+  const ipLimit = await rateLimit(`ip:${ip}`, rl.limit, rl.windowMs, ip);
   if (!ipLimit.ok) {
     return {
       response: mobileError(429, "RATE_LIMITED", "Too many requests.", {
@@ -86,7 +86,7 @@ export async function requireMobileAuth(
     return { response: mobileError(401, "UNAUTHORIZED", "Invalid or expired token.") };
   }
 
-  const tokenLimit = rateLimit(`tok:${token.id}`, rl.limit, rl.windowMs);
+  const tokenLimit = await rateLimit(`tok:${token.id}`, rl.limit, rl.windowMs);
   if (!tokenLimit.ok) {
     return {
       response: mobileError(429, "RATE_LIMITED", "Too many requests.", {

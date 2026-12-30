@@ -20,8 +20,8 @@ import {
   getColumnLetter,
   getAuthClient,
 } from "@/lib/googleSheets";
-import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
-import { findStudentRegistration, signStudentSession, type RegistrationMatch, type StudentSession } from "@/lib/studentAuth";
+import { checkRateLimitAsync, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { findStudentRegistration, normalizeStudentPhone, signStudentSession, type RegistrationMatch, type StudentSession } from "@/lib/studentAuth";
 import { createOtpChallenge, generateOtpCode, verifyOtpCode, type OtpChallenge } from "@/lib/studentOtp";
 import nodemailer from "nodemailer";
 
@@ -32,8 +32,16 @@ const SESSION_MS = 4 * 60 * 60_000; // 4h
 const otpStore = (globalThis as unknown as { __itiStudentOtp?: Map<string, OtpChallenge> }).__itiStudentOtp ??
   ((globalThis as unknown as { __itiStudentOtp?: Map<string, OtpChallenge> }).__itiStudentOtp = new Map());
 
+const OTP_RESEND_COOLDOWN_MS = 60_000;
+
 function otpIdentityKey(nationalId: string, phone: string): string {
-  return `${nationalId.replace(/\D/g, "")}|${phone.replace(/\D/g, "")}`;
+  return `${nationalId.replace(/\D/g, "")}|${normalizeStudentPhone(phone)}`;
+}
+
+function sweepExpiredOtps(now = Date.now()): void {
+  for (const [k, v] of otpStore.entries()) {
+    if (now > v.expiresAt) otpStore.delete(k);
+  }
 }
 
 async function issueStudentSession(match: RegistrationMatch): Promise<void> {
@@ -89,9 +97,10 @@ export async function studentLoginAction(input: {
   consent?: boolean;
 }): Promise<{ success: boolean; otpRequired?: boolean; error?: string }> {
   try {
+    await ensureRateLimitLoaded();
     const reqHeaders = await nextHeaders();
     const ip = getClientIpFromHeaders(reqHeaders);
-    const limit = checkRateLimit(`student-login:${ip}`, effectiveIpLimit(ip, 15), 15 * 60_000);
+    const limit = await checkRateLimitAsync(`student-login:${ip}`, effectiveIpLimit(ip, 15), 15 * 60_000);
     if (!limit.allowed) {
       return {
         success: false,
@@ -109,7 +118,7 @@ export async function studentLoginAction(input: {
     }
     const idKey = nationalId || phone;
     if (idKey) {
-      const idLimit = checkRateLimit(`student-login:id:${idKey}`, 10, 15 * 60_000);
+      const idLimit = await checkRateLimitAsync(`student-login:id:${idKey}`, 10, 15 * 60_000);
       if (!idLimit.allowed) {
         return {
           success: false,
@@ -147,7 +156,15 @@ export async function studentLoginAction(input: {
     // configured, issue a code instead of a session. No email / no SMTP ->
     // direct session (legacy fallback; documented in AGENTS.md).
     if (match.email && smtpConfigured()) {
+      sweepExpiredOtps();
       const key = otpIdentityKey(nationalId, phone);
+      const cooldown = await checkRateLimitAsync(`student-otp-resend:${key}`, 1, OTP_RESEND_COOLDOWN_MS);
+      if (!cooldown.allowed) {
+        return {
+          success: false,
+          error: `Please wait ${cooldown.retryAfterSeconds}s before requesting a new code.`,
+        };
+      }
       const code = generateOtpCode();
       otpStore.set(key, createOtpChallenge({ identityKey: key, code }));
       try {
@@ -184,18 +201,24 @@ export async function verifyStudentOtpAction(input: {
   consent?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
   try {
+    await ensureRateLimitLoaded();
     const reqHeaders = await nextHeaders();
     const ip = getClientIpFromHeaders(reqHeaders);
-    const limit = checkRateLimit(`student-otp:${ip}`, effectiveIpLimit(ip, 15), 15 * 60_000);
+    const limit = await checkRateLimitAsync(`student-otp:${ip}`, effectiveIpLimit(ip, 15), 15 * 60_000);
     if (!limit.allowed) {
       return { success: false, error: "Too many attempts. Please try again later." };
     }
     if (input.consent !== true) {
       return { success: false, error: "You must consent to data usage to continue." };
     }
+    sweepExpiredOtps();
     const nationalId = String(input.nationalId || "").replace(/\D/g, "");
     const phone = String(input.phone || "").replace(/\D/g, "");
     const key = otpIdentityKey(nationalId, phone);
+    const idLimit = await checkRateLimitAsync(`student-otp:id:${key}`, 10, 15 * 60_000);
+    if (!idLimit.allowed) {
+      return { success: false, error: "Too many attempts. Please try again later." };
+    }
     const challenge = otpStore.get(key);
     if (!challenge) {
       return { success: false, error: "Verification code expired. Please sign in again." };

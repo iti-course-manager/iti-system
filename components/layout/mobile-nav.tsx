@@ -6,18 +6,35 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Menu, X } from "lucide-react";
-import { signOut } from "next-auth/react";
-import { isNavItemActive, navGroupsForRole, roleLabel } from "@/components/layout/sidebar";
+import { signOut, useSession } from "next-auth/react";
+import { isNavItemActive, navGroupsForRole, roleLabel, type NavItem } from "@/components/layout/sidebar";
 import { APP_NAME } from "@/lib/constants";
 import { lockBodyScroll } from "@/lib/scrollLock";
 import type { UserRole } from "@/lib/types";
 
 const MOBILE_SCROLL_KEY = "iti:mobile-nav-scroll";
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function MobileNav({ role, name }: { role: UserRole; name?: string | null }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const { data: session, status } = useSession();
+  const rawPermissions = (session?.user as { permissions?: unknown } | undefined)?.permissions;
+  const permissionsKnown = status === "authenticated" && Array.isArray(rawPermissions);
+  const permissions = new Set<string>(
+    Array.isArray(rawPermissions) ? (rawPermissions as string[]) : [],
+  );
+  const canSee = (item: NavItem) => {
+    if (item.systemAdminOnly && role !== "system_admin") return false;
+    if (!item.permission) return true;
+    if (role === "system_admin") return true;
+    if (!permissionsKnown) return true;
+    return permissions.has(item.permission);
+  };
   const navRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
 
   // Keep the drawer where the user left it between opens (it unmounts on close).
   const navScrollRef = useCallback((el: HTMLElement | null) => {
@@ -40,8 +57,41 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
 
   useEffect(() => {
     if (!open) return;
+    const prevFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current;
+    const focusTimer = requestAnimationFrame(() => {
+      const drawer = drawerRef.current;
+      if (!drawer) return;
+      const first = drawer.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      (first ?? drawer).focus();
+    });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const drawer = drawerRef.current;
+      if (!drawer) return;
+      const focusables = Array.from(drawer.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusables[0]!;
+      const last = focusables[focusables.length - 1]!;
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || !drawer.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !drawer.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     const mq = window.matchMedia("(min-width: 768px)");
     const onResize = () => {
@@ -51,15 +101,18 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
     mq.addEventListener("change", onResize);
     const releaseScroll = lockBodyScroll();
     return () => {
+      cancelAnimationFrame(focusTimer);
       document.removeEventListener("keydown", onKey);
       mq.removeEventListener("change", onResize);
       releaseScroll();
+      prevFocused?.focus?.();
     };
   }, [open]);
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open navigation menu"
@@ -80,7 +133,7 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
             className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
             tabIndex={-1}
           />
-          <div className="animate-drawer-in absolute inset-y-0 left-0 flex w-[84%] max-w-xs flex-col border-r border-[var(--border-subtle)] bg-[var(--bg)] shadow-2xl">
+          <div ref={drawerRef} tabIndex={-1} className="animate-drawer-in absolute inset-y-0 left-0 flex w-[84%] max-w-xs flex-col border-r border-[var(--border-subtle)] bg-[var(--bg)] shadow-2xl focus:outline-none">
             <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 p-1 ring-1 ring-white/10">
@@ -105,7 +158,7 @@ export function MobileNav({ role, name }: { role: UserRole; name?: string | null
               {navGroupsForRole(role)
                 .map((group) => ({
                   ...group,
-                  items: group.items.filter((l) => !l.systemAdminOnly || role === "system_admin"),
+                  items: group.items.filter(canSee),
                 }))
                 .filter((group) => group.items.length > 0)
                 .map((group) => (

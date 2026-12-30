@@ -229,6 +229,9 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
   const navRef = useRef<HTMLElement | null>(null);
   const [unread, setUnread] = useState<{ announcements: number; chat: number; notifications: number }>({ announcements: 0, chat: 0, notifications: 0 });
 
+  const prevPathRef = useRef<string>(pathname);
+  const fetchUnreadRef = useRef<() => Promise<void>>(async () => {});
+
   useEffect(() => {
     let alive = true;
     const load = async () => {
@@ -241,11 +244,20 @@ export function Sidebar({ role, name }: { role: UserRole; name?: string | null }
         // ignore badge failures
       }
     };
+    fetchUnreadRef.current = load;
     void load();
     const t = setInterval(load, 45000);
     const onFocus = () => { void load(); };
     window.addEventListener("focus", onFocus);
     return () => { alive = false; clearInterval(t); window.removeEventListener("focus", onFocus); };
+  }, []);
+
+  useEffect(() => {
+    const prev = prevPathRef.current;
+    prevPathRef.current = pathname;
+    if (prev !== pathname && (prev.startsWith("/chat") || prev.startsWith("/announcements"))) {
+      void fetchUnreadRef.current();
+    }
   }, [pathname]);
 
   // The sidebar remounts on every navigation (DashboardShell is per-page, not

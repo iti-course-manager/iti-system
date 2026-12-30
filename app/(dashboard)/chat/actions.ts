@@ -21,6 +21,7 @@ export async function sendChatMessageAction(input: { channelId: string; body: st
     senderEmail: session.user.email || "",
     senderName: session.user.name || session.user.email || "User",
     senderRole: session.user.role,
+    assignedRounds: session.user.assignedRounds || [],
   });
   if (res.success) {
     revalidatePath("/chat");

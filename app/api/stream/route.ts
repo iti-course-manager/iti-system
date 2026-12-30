@@ -40,9 +40,13 @@ export async function GET(request: NextRequest) {
 
       safeEnqueue('data: {"ping":true}\n\n');
 
+      const MAX_STREAM_MS = 5 * 60_000;
       const keepAlive = setInterval(() => {
         safeEnqueue('data: {"ping":true}\n\n');
       }, 25_000);
+      const maxLifetime = setTimeout(() => {
+        cleanup?.();
+      }, MAX_STREAM_MS);
 
       const onSyncUpdate = (data: { roundName: string; rowNumber: number; data: unknown }) => {
         if (!isAdmin && !allowedRounds.has(data.roundName)) return;
@@ -53,12 +57,12 @@ export async function GET(request: NextRequest) {
         safeEnqueue(`data: ${JSON.stringify({ dashboard: true, ...data })}\n\n`);
       };
 
-      const onAnnouncement = (data: { id: string }) => {
-        safeEnqueue(`data: ${JSON.stringify({ type: "announcement", ...data })}\n\n`);
+      const onAnnouncement = () => {
+        safeEnqueue(`data: ${JSON.stringify({ type: "announcement" })}\n\n`);
       };
 
       const onChatMessage = (data: { channelId: string; messageId: string; at: string }) => {
-        safeEnqueue(`data: ${JSON.stringify({ type: "chat-message", ...data })}\n\n`);
+        safeEnqueue(`data: ${JSON.stringify({ type: "chat-message", at: data.at })}\n\n`);
       };
 
       emitter.on("sync-update", onSyncUpdate);
@@ -76,6 +80,7 @@ export async function GET(request: NextRequest) {
         if (closed) return;
         closed = true;
         clearInterval(keepAlive);
+        clearTimeout(maxLifetime);
         emitter.off("sync-update", onSyncUpdate);
         emitter.off("dashboard-update", onDashboardUpdate);
         emitter.off("announcement:new", onAnnouncement);

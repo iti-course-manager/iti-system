@@ -22,7 +22,7 @@ const str = (v: unknown): string => String(v ?? "").trim();
 export function reconcileByKey(
   dbRows: Record<string, unknown>[],
   sheetRows: string[][],
-  opts: { dbKey: string; sheetKeyIndex: number; fields: string[] },
+  opts: { dbKey: string; sheetKeyIndex: number; fields: string[]; sheetFieldIndices?: number[] },
 ): ReconcileReport {
   const dbByKey = new Map<string, Record<string, unknown>>();
   for (const row of Array.isArray(dbRows) ? dbRows : []) {
@@ -46,8 +46,10 @@ export function reconcileByKey(
       continue;
     }
     const differs = opts.fields.some((field, i) => {
-      // fields[0] is conventionally the key column on the sheet side.
-      const sheetIdx = i === 0 && opts.sheetKeyIndex !== 0 ? opts.sheetKeyIndex : i;
+      // Explicit column mapping takes precedence; otherwise fall back to fields[0] -> sheetKeyIndex.
+      const sheetIdx =
+        opts.sheetFieldIndices?.[i] ??
+        (i === 0 && opts.sheetKeyIndex !== 0 ? opts.sheetKeyIndex : i);
       return str(dbRow[field]) !== str(sheetRow[sheetIdx]);
     });
     if (differs) differing.push(key);

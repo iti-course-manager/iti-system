@@ -15,6 +15,13 @@ const ROLE_OPTIONS = [
   { value: "coordinator", label: "Coordinators" },
 ] as const;
 
+function formatUtcTimestamp(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
 export function AnnouncementsClient({
   announcements,
   readIds,
@@ -170,17 +177,17 @@ export function AnnouncementsClient({
                     {unread && <span className="rounded-full bg-itiAccent/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--theme-accent)]">New</span>}
                     <h3 className="text-base font-bold text-[var(--text)]">{a.title}</h3>
                   </div>
-                  <p className="mt-1 text-[11px] text-[var(--muted)]">By {a.createdByName || a.createdByEmail} · {a.createdAt ? new Date(a.createdAt).toLocaleString() : ""}</p>
+                  <p className="mt-1 text-[11px] text-[var(--muted)]">By {a.createdByName || a.createdByEmail} · {formatUtcTimestamp(a.createdAt)}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {unread && <Button type="button" variant="ghost" onClick={() => markRead(a.id)} disabled={isPending}><Check className="h-4 w-4" /> Read</Button>}
-                  {canManage && <button type="button" onClick={() => archive(a.id)} className="rounded-lg border border-white/10 p-2 text-[var(--muted)] hover:text-rose-300" title="Archive"><Archive className="h-4 w-4" /></button>}
+                  {canManage && <button type="button" onClick={() => archive(a.id)} className="rounded-lg border border-white/10 p-2 text-[var(--muted)] hover:text-rose-300" title="Archive" aria-label="Archive announcement"><Archive className="h-4 w-4" /></button>}
                 </div>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text)]/90">{a.body}</p>
               <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-[var(--muted)]">
                 <span className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-0.5"><Users className="h-3 w-3" />{a.audience.audienceAll ? "Everyone" : [...a.audience.roles, ...a.audience.emails.map((e) => e)].join(", ") || "No audience"}</span>
-                {a.expiresAt && <span className="rounded-full border border-white/10 px-2 py-0.5">Expires: {new Date(a.expiresAt).toLocaleString()}</span>}
+                {a.expiresAt && <span className="rounded-full border border-white/10 px-2 py-0.5">Expires: {formatUtcTimestamp(a.expiresAt)}</span>}
               </div>
             </article>
           );

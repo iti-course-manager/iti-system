@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { migrateAllFromSheetsToDb, syncAllFromDbToSheets, syncSheetsSourceToDb } from "@/lib/db/migrate";
 import { revalidatePath } from "next/cache";
 import { getCollection } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled } from "@/lib/server/db/documentStore";
 import { logActivity } from "@/lib/activityLogStore";
 
 export type SyncStatus = {
@@ -15,7 +16,7 @@ export type SyncStatus = {
 
 async function requireAdmin(): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
   const session = await getServerSession(authOptions);
-  if (!session || !["admin", "system_admin"].includes(session.user.role)) {
+  if (!session || session.user.role !== "system_admin") {
     return { ok: false, error: "Unauthorized" };
   }
   return { ok: true, email: session.user.email || "" };
@@ -211,17 +212,26 @@ export async function exportDbBackupAction(): Promise<{
     "users","applicants","enrollments","interview_assignments","round_settings",
     "finalized_rounds","activity_log","quiz_definitions","quiz_sections","quiz_questions",
     "quiz_variants","course_quizzes","exam_attempts","certificates","course_configs",
-    "manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads","sync_metadata","notification_logs","exam_appeals","sync_tab_state","exam_runtimes"
+    "manual_tasks","announcements","announcement_reads","chat_channels","chat_messages","chat_reads",
+    "sync_metadata","notification_logs","exam_appeals","sync_tab_state","exam_runtimes",
+    "role_definitions","site_settings","notifications","notification_prefs",
+    "chat_channel_members","chat_reactions","mobile_tokens","sync_jobs","course_profiles",
   ];
+  const REDACTED_KEYS = new Set(["passwordHash", "resetToken", "tokenExpiry", "tokenHash"]);
   const data: Record<string, unknown[]> = {};
   try {
     for (const name of collections) {
       try {
-        const col = await getCollection(name);
-        const rows = (col.find() as Record<string, unknown>[]).map((row) => {
+        const rawRows = pgDocumentsEnabled()
+          ? await listDocuments(name)
+          : ((await getCollection(name)).find() as Record<string, unknown>[]);
+        const rows = rawRows.map((row) => {
           const clean = { ...row } as Record<string, unknown>;
           delete clean.$loki;
           delete clean.meta;
+          for (const secretKey of REDACTED_KEYS) {
+            if (secretKey in clean) clean[secretKey] = "[REDACTED]";
+          }
           return clean;
         });
         data[name] = rows;

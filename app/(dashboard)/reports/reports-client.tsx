@@ -106,7 +106,7 @@ export function ReportsClient({
                 <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Filtered</p>
               </div>
             </div>
-            <EntityReportMenu label="Full Analytics Report" buildSpec={buildAnalyticsReport} />
+            {canExport && <EntityReportMenu label="Full Analytics Report" buildSpec={buildAnalyticsReport} />}
           </div>
         </div>
       </div>

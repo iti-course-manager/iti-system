@@ -6,6 +6,7 @@
 import { cache } from "react";
 import { getCollection, saveDb } from "@/lib/db";
 import { getAuthClient, getSettingsSpreadsheetId, getSettingsTabsWithIds, addSheetRow, invalidateTabsCache } from "@/lib/googleSheets";
+import { getDocument, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import {
   SITE_SETTINGS_HEADERS,
   SITE_SETTINGS_TAB,
@@ -24,6 +25,10 @@ export function invalidateSiteSettingsCache(): void {
 
 async function getFromDb(): Promise<SiteSettings | null> {
   try {
+    if (pgDocumentsEnabled()) {
+      const doc = await getDocument("site_settings", "singleton");
+      return doc ? normalizeSiteSettings(doc) : null;
+    }
     const col = await getCollection("site_settings");
     const doc = col.findOne({ id: "singleton" } as object) as Record<string, unknown> | null;
     return doc ? normalizeSiteSettings(doc) : null;
@@ -56,16 +61,20 @@ async function fetchFromSheets(): Promise<SiteSettings | null> {
 }
 
 async function persistToDb(settings: SiteSettings): Promise<void> {
+  const doc = { id: "singleton", ...settings } as unknown as Record<string, unknown>;
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("site_settings", "singleton", doc);
+    return;
+  }
   const col = await getCollection("site_settings");
-  const doc = { id: "singleton", ...settings };
   const existing = col.findOne({ id: "singleton" } as object) as Record<string, unknown> | null;
   if (existing) Object.assign(existing, doc);
-  else col.insert(doc as Record<string, unknown>);
+  else col.insert(doc);
   await saveDb();
 }
 
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
-  if (cacheBox && Date.now() - cacheBox.ts < CACHE_TTL_MS) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < CACHE_TTL_MS) return cacheBox.data;
   let data = await getFromDb();
   if (!data) {
     data = await fetchFromSheets();

@@ -20,7 +20,8 @@ npm run dev                  # http://localhost:3000
 |---|---|
 | `NEXTAUTH_URL` | App URL (`http://localhost:3000` locally) |
 | `NEXTAUTH_SECRET` | Long random string for session signing |
-| `MAIN_SPREADSHEET_ID` | The spreadsheet ID from its URL |
+| `MAIN_SPREADSHEET_ID` | Main spreadsheet ID (`Form_Responses_1`, round tabs) |
+| `SETTINGS_SPREADSHEET_ID` | Settings spreadsheet ID (`SystemUsers`, assignments, finalized rounds, logs, etc.) |
 | `GOOGLE_CLIENT_EMAIL` | Service-account email |
 | `GOOGLE_PRIVATE_KEY` | Private key, keep `\n` escaped |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seed admin (created on first run) |

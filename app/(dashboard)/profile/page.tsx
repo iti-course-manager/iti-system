@@ -38,7 +38,7 @@ export default async function ProfilePage() {
             My Profile &amp; Permissions
           </h1>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Update personal contact details, avatar, theme preferences, and export your full staff profile report.
+            Update personal contact details, avatar, and export your full staff profile report.
           </p>
         </div>
         <ProfileClient

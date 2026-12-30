@@ -310,5 +310,12 @@ log the edit in `.ai-sync/CHANGELOG.md` and `.ai-sync/ACTIVE_STATE.md`.
 
 ## 2026-12-27 addendum (Codex, dynamic access / mobile / admission)
 - Permissions: additive custom-role grants on top of fixed base roles (lib/permissions.ts). ole_definitions DB collection stores role code/name/permissions; users store CustomRoleCode + CustomPermissionsJSON snapshot (SystemUsers cols N/O). Session/JWT resolves effective permissions server-side.
-- Routes/UI: /admin/roles (system_admin) manages roles/assignments. /reports is permission-scoped (iew_reports / export_reports_scoped); non-admin viewers are limited to assigned rounds. /api/mobile/* is staff-only bearer-token JSON API (login/logout/me/rounds/announcements), rate-limited; no student endpoints and no attendance/device binding.
+- Routes/UI: /admin/roles (system_admin) manages roles/assignments. /reports is permission-scoped (view_reports / export_reports_scoped); non-admin viewers are limited to assigned rounds. /api/mobile/* is staff-only bearer-token JSON API (login/logout/me/rounds/announcements), rate-limited; no student endpoints and no attendance/device binding.
 - Settings/config: SiteSettings singleton (Sheets tab + site_settings DB) for branch/admission business flags. Courses adds AdmissionJSON (col I) for advisory per-course admission limits (university/faculty/year/age/registrationOpen); interview eligibility uses it as warnings only. Google-Form ingestion and duplicate-NID DB storage remain unblocked.
+
+## 13. Multi-instance redesign foundation (2026-12-30, incremental)
+
+- **Default runtime unchanged:** `DATA_BACKEND=lokijs` keeps LokiJS (`lib/db.ts`) as live source of truth; Sheets remains backup; single Node process still required for full correctness until cutover.
+- **New optional shared infra (env-gated):** Postgres/Drizzle scaffold (`drizzle.config.ts`, `lib/server/db/schema.ts`, `lib/server/db/client.ts`) for phased domain migration; Redis (`lib/server/redis.ts`) for shared rate limits (`lib/rateLimit.ts` async Redis path), cron sync lock (`app/api/cron/sync/route.ts`), and SSE/event pubsub bridge (`lib/emitter.ts`).
+- **Uploads:** `lib/server/storage/index.ts` abstracts local disk vs S3-compatible object storage. Avatars now use this adapter (`lib/avatars.ts`); `STORAGE_BACKEND=s3` stores objects in S3/MinIO, local is default.
+- **Local dev infra:** `docker-compose.dev.yml` provides Postgres + Redis + MinIO. Full cutover still requires migrating stores/sessions/jobs/uploads and preserving Google Form intake + DB→Sheets backup invariants.

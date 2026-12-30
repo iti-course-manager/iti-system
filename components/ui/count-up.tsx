@@ -6,9 +6,9 @@ import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 
 function parseNumeric(value: string | number): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  const cleaned = value.replace(/[^0-9.\-]/g, "");
-  if (cleaned === "" || cleaned === "-" || cleaned === ".") return null;
-  const n = Number(cleaned);
+  const trimmed = value.trim();
+  if (!/^-?\d+(\.\d+)?$/.test(trimmed)) return null;
+  const n = Number(trimmed);
   return Number.isFinite(n) ? n : null;
 }
 

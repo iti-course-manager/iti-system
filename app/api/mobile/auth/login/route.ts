@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { getSystemUserFromDb, getSystemUsers } from "@/lib/users";
 import { createMobileToken } from "@/lib/mobileTokens";
 import { mobileError, mobileOk } from "@/lib/mobileApi";
-import { checkRateLimit, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimitAsync, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
 
 const MOBILE_LOGIN_LIMIT = 20;
 const MOBILE_LOGIN_WINDOW_MS = 10 * 60_000;
@@ -10,7 +10,7 @@ const MOBILE_LOGIN_WINDOW_MS = 10 * 60_000;
 export async function POST(request: Request) {
   await ensureRateLimitLoaded();
   const ip = getClientIpFromHeaders(request.headers);
-  const limit = checkRateLimit(`mobile-login:ip:${ip}`, effectiveIpLimit(ip, MOBILE_LOGIN_LIMIT), MOBILE_LOGIN_WINDOW_MS);
+  const limit = await checkRateLimitAsync(`mobile-login:ip:${ip}`, effectiveIpLimit(ip, MOBILE_LOGIN_LIMIT), MOBILE_LOGIN_WINDOW_MS);
   if (!limit.allowed) {
     return mobileError(429, "RATE_LIMITED", "Too many login attempts. Try again later.", {
       retryAfterSec: limit.retryAfterSeconds,
@@ -28,6 +28,19 @@ export async function POST(request: Request) {
   const password = String(body.password || "");
   if (!email || !password) return mobileError(400, "BAD_REQUEST", "Email and password are required.");
 
+  const emailLimit = await checkRateLimitAsync(`mobile-login:email:${email}`, 10, 15 * 60_000);
+  if (!emailLimit.allowed) {
+    return mobileError(429, "RATE_LIMITED", "Too many login attempts. Try again later.", {
+      retryAfterSec: emailLimit.retryAfterSeconds,
+    });
+  }
+  const ipEmailLimit = await checkRateLimitAsync(`mobile-login:ip-email:${ip}:${email}`, 10, 15 * 60_000);
+  if (!ipEmailLimit.allowed) {
+    return mobileError(429, "RATE_LIMITED", "Too many login attempts. Try again later.", {
+      retryAfterSec: ipEmailLimit.retryAfterSeconds,
+    });
+  }
+
   const user =
     (await getSystemUserFromDb(email)) ??
     (await getSystemUsers()).find((u) => u.email === email) ??
@@ -40,7 +53,22 @@ export async function POST(request: Request) {
   }
 
   const ok = await bcrypt.compare(password, user.passwordHash);
-  if (!ok) return mobileError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
+  if (!ok) {
+    void (async () => {
+      try {
+        const { logActivity } = await import("@/lib/activityLogStore");
+        await logActivity({
+          actor: user.email,
+          action: "login-failed",
+          round: "",
+          detail: "Mobile API invalid password",
+        });
+      } catch {
+        /* audit is best-effort */
+      }
+    })();
+    return mobileError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
+  }
 
   const { token, record } = await createMobileToken({
     email: user.email,

@@ -36,10 +36,14 @@ export async function proxy(request: NextRequest) {
     !pathname.startsWith("/reports") ||
     tokenPerms.includes("view_reports") ||
     tokenPerms.includes("export_reports_scoped");
+  const examAppealsAllowed =
+    pathname.startsWith("/interviews/exam") &&
+    tokenPerms.includes("decide_appeals");
 
   const restrictedHit =
     isRestrictedForCoordinatorOrInstructor(pathname) &&
-    !(pathname.startsWith("/reports") && reportsAllowed);
+    !(pathname.startsWith("/reports") && reportsAllowed) &&
+    !examAppealsAllowed;
   if ((token?.role === "coordinator" || token?.role === "instructor") && restrictedHit) {
     if (isApi) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

@@ -227,6 +227,10 @@ export async function updateUserAction(
     }
     finalHash = await bcrypt.hash(newPasswordPlain, 10);
   }
+  const securityChanged =
+    Boolean(newPasswordPlain) ||
+    normalizedNewRole !== user.role ||
+    normalizedNewEmail !== user.email;
 
   // DB first (primary store). Resolve the live sheet row for the backup write
   // (DB rowIndex may be -1 for DB-created users).
@@ -257,12 +261,26 @@ export async function updateUserAction(
       phone,
       nationalId,
       avatar: latestAvatar,
+      sessionVersion: securityChanged
+        ? Number(user.sessionVersion ?? 0) + 1
+        : Number(user.sessionVersion ?? 0),
     });
   } catch (error: unknown) {
     console.error("Failed to save user to DB:", error);
     return { success: false, error: "Could not save the user to the database." };
   }
   invalidateUsersCache();
+  if (securityChanged) {
+    try {
+      const { revokeAllMobileTokensForUser } = await import("@/lib/mobileTokens");
+      await revokeAllMobileTokensForUser(user.email);
+      if (normalizedNewEmail !== user.email) {
+        await revokeAllMobileTokensForUser(normalizedNewEmail);
+      }
+    } catch {
+      /* best-effort mobile token revocation */
+    }
+  }
 
   // Sheets backup, best-effort (Push reconciles any lag).
   try {
@@ -427,6 +445,12 @@ export async function deleteUserAction(rowIndex: number, email: string) {
     } catch (error: unknown) {
       console.error("Failed to delete user from DB:", error);
       return { success: false, error: "Could not delete the user from the database." };
+    }
+    try {
+      const { revokeAllMobileTokensForUser } = await import("@/lib/mobileTokens");
+      await revokeAllMobileTokensForUser(targetEmail);
+    } catch {
+      /* best-effort mobile token revocation */
     }
     invalidateUsersCache();
 

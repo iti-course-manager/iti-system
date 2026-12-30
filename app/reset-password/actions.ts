@@ -4,7 +4,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { findLiveSystemUserRow, getSystemUsers, upsertSystemUserInDb, invalidateUsersCache } from "@/lib/users";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
-import { checkRateLimit, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
+import { checkRateLimitAsync, effectiveIpLimit, ensureRateLimitLoaded, getClientIpFromHeaders } from "@/lib/rateLimit";
 import { revalidateTag } from "next/cache";
 import bcrypt from "bcryptjs";
 
@@ -17,9 +17,10 @@ function tokensMatch(a: string, b: string): boolean {
 
 export async function resetPasswordAction(token: string, newPasswordPlain: string) {
   try {
+    await ensureRateLimitLoaded();
     const reqHeaders = await headers();
     const ip = getClientIpFromHeaders(reqHeaders);
-    const limit = checkRateLimit(`reset-pw:ip:${ip}`, effectiveIpLimit(ip, 10), 15 * 60_000);
+    const limit = await checkRateLimitAsync(`reset-pw:ip:${ip}`, effectiveIpLimit(ip, 10), 15 * 60_000);
     if (!limit.allowed) {
       return { success: false, error: "Too many reset attempts. Please try again later." };
     }
@@ -52,7 +53,19 @@ export async function resetPasswordAction(token: string, newPasswordPlain: strin
     const hashedPassword = await bcrypt.hash(newPasswordPlain, 10);
 
     // DB first (primary): new hash + clear token/expiry.
-    await upsertSystemUserInDb({ ...user, passwordHash: hashedPassword, resetToken: "", tokenExpiry: "" });
+    await upsertSystemUserInDb({
+      ...user,
+      passwordHash: hashedPassword,
+      resetToken: "",
+      tokenExpiry: "",
+      sessionVersion: Number(user.sessionVersion ?? 0) + 1,
+    });
+    try {
+      const { revokeAllMobileTokensForUser } = await import("@/lib/mobileTokens");
+      await revokeAllMobileTokensForUser(user.email);
+    } catch {
+      /* best-effort mobile token revocation */
+    }
     invalidateUsersCache();
     revalidateTag("users", { expire: 0 });
 

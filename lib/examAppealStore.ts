@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { getCollection, saveDb } from "@/lib/db";
+import { getDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import { getAuthClient, getSettingsSpreadsheetId, addSheetRow, invalidateTabsCache } from "@/lib/googleSheets";
 import {
   EXAM_APPEAL_HEADERS,
@@ -47,8 +48,10 @@ function docToAppeal(doc: Record<string, unknown>): ExamAppeal | null {
 
 export async function getAllExamAppealsFromDb(): Promise<ExamAppeal[]> {
   try {
-    const col = await getCollection("exam_appeals");
-    return (col.find() as Record<string, unknown>[])
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("exam_appeals")
+      : ((await getCollection("exam_appeals")).find() as Record<string, unknown>[]);
+    return docs
       .map(docToAppeal)
       .filter((a): a is ExamAppeal => Boolean(a))
       .sort((a, b) => (b.filedAt || "").localeCompare(a.filedAt || ""));
@@ -97,20 +100,26 @@ export async function fetchExamAppealsFromSheets(): Promise<ExamAppeal[]> {
 }
 
 export const getExamAppeals = cache(async (): Promise<ExamAppeal[]> => {
-  if (cacheBox && Date.now() - cacheBox.ts < CACHE_TTL_MS) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < CACHE_TTL_MS) return cacheBox.data;
   let data = await getAllExamAppealsFromDb();
   if (data.length === 0) {
     data = await fetchExamAppealsFromSheets();
     if (data.length > 0) {
       void (async () => {
         try {
-          const col = await getCollection("exam_appeals");
-          for (const a of data) {
-            const existing = col.findOne({ id: a.id } as object) as Record<string, unknown> | null;
-            if (existing) Object.assign(existing, a);
-            else col.insert(a as unknown as Record<string, unknown>);
+          if (pgDocumentsEnabled()) {
+            for (const a of data) {
+              await upsertDocument("exam_appeals", a.id, a as unknown as Record<string, unknown>);
+            }
+          } else {
+            const col = await getCollection("exam_appeals");
+            for (const a of data) {
+              const existing = col.findOne({ id: a.id } as object) as Record<string, unknown> | null;
+              if (existing) Object.assign(existing, a);
+              else col.insert(a as unknown as Record<string, unknown>);
+            }
+            await saveDb();
           }
-          await saveDb();
         } catch (e) {
           console.error("Failed to populate exam appeals DB from Sheets:", e);
         }
@@ -149,9 +158,13 @@ export async function createExamAppeal(input: {
     filedBy: input.filedBy,
     filedAt: new Date().toISOString(),
   };
-  const col = await getCollection("exam_appeals");
-  col.insert(appeal as unknown as Record<string, unknown>);
-  await saveDb();
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("exam_appeals", appeal.id, appeal as unknown as Record<string, unknown>);
+  } else {
+    const col = await getCollection("exam_appeals");
+    col.insert(appeal as unknown as Record<string, unknown>);
+    await saveDb();
+  }
   invalidateExamAppealCache();
   try {
     const spreadsheetId = getSettingsSpreadsheetId();
@@ -179,21 +192,30 @@ export async function decideExamAppeal(
     decisionNote?: string;
   },
 ): Promise<ExamAppeal | null> {
-  const col = await getCollection("exam_appeals");
-  const doc = col.findOne({ id: appealId } as object) as Record<string, unknown> | null;
-  if (!doc) return null;
   const now = new Date().toISOString();
-  Object.assign(doc, {
-    status: patch.status,
-    outcome: patch.outcome,
-    overrideScore: patch.overrideScore,
-    decidedBy: patch.decidedBy,
-    decidedAt: now,
-    decisionNote: patch.decisionNote?.trim().slice(0, 500) || undefined,
-  });
-  await saveDb();
+  let updated: ExamAppeal | null = null;
+  if (pgDocumentsEnabled()) {
+    const doc = await getDocument("exam_appeals", appealId);
+    if (!doc) return null;
+    const next = { ...doc, status: patch.status, outcome: patch.outcome, overrideScore: patch.overrideScore, decidedBy: patch.decidedBy, decidedAt: now, decisionNote: patch.decisionNote?.trim().slice(0, 500) || undefined };
+    await upsertDocument("exam_appeals", appealId, next);
+    updated = docToAppeal(next);
+  } else {
+    const col = await getCollection("exam_appeals");
+    const doc = col.findOne({ id: appealId } as object) as Record<string, unknown> | null;
+    if (!doc) return null;
+    Object.assign(doc, {
+      status: patch.status,
+      outcome: patch.outcome,
+      overrideScore: patch.overrideScore,
+      decidedBy: patch.decidedBy,
+      decidedAt: now,
+      decisionNote: patch.decisionNote?.trim().slice(0, 500) || undefined,
+    });
+    await saveDb();
+    updated = docToAppeal(doc);
+  }
   invalidateExamAppealCache();
-  const updated = docToAppeal(doc);
   try {
     const spreadsheetId = getSettingsSpreadsheetId();
     const sheets = await getAuthClient();

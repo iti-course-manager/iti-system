@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798584718032,
+      "tag": "0000_shiny_viper",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798584762680,
+      "tag": "0001_complex_the_fallen",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798585066387,
+      "tag": "0002_omniscient_skreet",
+      "breakpoints": true
+    }
+  ]
+}

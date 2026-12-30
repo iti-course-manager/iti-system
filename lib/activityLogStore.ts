@@ -16,6 +16,7 @@ import {
   serializeActivityEntry,
   type ActivityEntry,
 } from "@/lib/activityLog";
+import { listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 // Server-only: settings-file Sheets I/O for the activity feed.
 
@@ -87,14 +88,26 @@ export async function fetchActivity(throwOnError = false): Promise<ActivityEntry
   }
 }
 
+function activityLogKey(doc: Record<string, unknown>): string {
+  const id = String(doc.id || "").trim();
+  if (id) return id;
+  const at = String(doc.at || doc.timestamp || "");
+  const actor = String(doc.actor || "");
+  const action = String(doc.action || "");
+  const round = String(doc.round || "");
+  const detail = String(doc.detail || "");
+  return `${at}|${actor}|${action}|${round}|${detail}`;
+}
+
 /**
  * Read all activity log entries from the DB `activity_log` collection.
  * Falls back to an empty array if the collection doesn't exist yet.
  */
 export async function getAllActivityFromDb(): Promise<ActivityEntry[]> {
   try {
-    const col = await getCollection("activity_log");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("activity_log")
+      : ((await getCollection("activity_log")).find() as Record<string, unknown>[]);
     return docs
       .map((doc) => ({
         at: String(doc.at || ""),
@@ -134,10 +147,17 @@ export const getRecentActivity = cache(
     if (data.length > 0) {
       void (async () => {
         try {
-          for (const entry of data) {
-            await upsertActivityLogInDb(entry as unknown as Record<string, unknown>, false);
+          if (pgDocumentsEnabled()) {
+            for (const entry of data) {
+              const doc = entry as unknown as Record<string, unknown>;
+              await upsertDocument("activity_log", activityLogKey(doc), doc);
+            }
+          } else {
+            for (const entry of data) {
+              await upsertActivityLogInDb(entry as unknown as Record<string, unknown>, false);
+            }
+            await saveDb();
           }
-          await saveDb();
         } catch (e) {
           console.error("Failed to populate activity log DB from Sheets:", e);
         }
@@ -152,13 +172,6 @@ export const getRecentActivity = cache(
 /** Appends one feed row. Fire-and-forget safe: logs failures, never throws. */
 export async function logActivity(entry: Omit<ActivityEntry, "at">): Promise<void> {
   try {
-    const spreadsheetId = getSettingsSpreadsheetId();
-    // First-use path: create the tab before appending (mirrors interview
-    // assignments). Reads also self-heal, so exactly one path wins the race.
-    const tabs = await getSettingsTabsWithIds();
-    if (!tabs.some((t) => t.title === ACTIVITY_LOG_TAB)) {
-      await ensureTab(spreadsheetId);
-    }
     const now = new Date().toISOString();
     const cleanEntry: ActivityEntry = {
       ...entry,
@@ -167,26 +180,42 @@ export async function logActivity(entry: Omit<ActivityEntry, "at">): Promise<voi
       objectId: entry.objectId ? String(entry.objectId).trim().slice(0, 120) : undefined,
       metadata: sanitizeActivityMetadata(entry.metadata as Record<string, unknown> | undefined),
     };
-    await addSheetRow(
-      ACTIVITY_LOG_TAB,
-      serializeActivityEntry(cleanEntry),
-      spreadsheetId,
-    );
-    invalidateActivityCache();
 
-    // Also update local LokiJS mirror with the exact same timestamp for dedup.
-    await upsertActivityLogInDb({
+    // DB first (primary store), preserving metadata.course when present.
+    const activityDoc: Record<string, unknown> = {
       id: `${entry.action}-${now}`,
       at: now,
       actor: entry.actor,
       action: entry.action,
       round: entry.round,
-      course: "",
+      course: String(cleanEntry.metadata?.course ?? ""),
       detail: entry.detail,
       ...(cleanEntry.objectType ? { objectType: cleanEntry.objectType } : {}),
       ...(cleanEntry.objectId ? { objectId: cleanEntry.objectId } : {}),
       ...(cleanEntry.metadata ? { metadata: cleanEntry.metadata } : {}),
-    });
+    };
+    if (pgDocumentsEnabled()) {
+      await upsertDocument("activity_log", activityLogKey(activityDoc), activityDoc);
+    } else {
+      await upsertActivityLogInDb(activityDoc);
+    }
+    invalidateActivityCache();
+
+    // Sheets backup, best-effort.
+    try {
+      const spreadsheetId = getSettingsSpreadsheetId();
+      const tabs = await getSettingsTabsWithIds();
+      if (!tabs.some((t) => t.title === ACTIVITY_LOG_TAB)) {
+        await ensureTab(spreadsheetId);
+      }
+      await addSheetRow(
+        ACTIVITY_LOG_TAB,
+        serializeActivityEntry(cleanEntry),
+        spreadsheetId,
+      );
+    } catch (sheetsError) {
+      console.error("Failed to back up activity log to Sheets (saved in DB):", sheetsError);
+    }
   } catch (error) {
     console.error("Error logging activity:", error);
   }

@@ -11,6 +11,7 @@ import {
   invalidateTabsCache,
 } from "@/lib/googleSheets";
 import { getCollection, upsertCertificateInDb, saveDb } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import { asSheetText } from "@/lib/validators";
 import {
   CERTIFICATES_TAB,
@@ -100,8 +101,9 @@ export async function fetchAllCertificates(throwOnError = false): Promise<Certif
  */
 export async function getAllCertificatesFromDb(): Promise<Certificate[]> {
   try {
-    const col = await getCollection("certificates");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("certificates")
+      : ((await getCollection("certificates")).find() as Record<string, unknown>[]);
     return docs.map((doc) => ({
       certificateId: String(doc.certificateId || ""),
       nationalId: String(doc.nationalId || ""),
@@ -134,10 +136,16 @@ async function getAllCertificatesCached(): Promise<Certificate[]> {
   if (data.length > 0) {
     void (async () => {
       try {
-        for (const cert of data) {
-          await upsertCertificateInDb(cert as unknown as Record<string, unknown>, false);
+        if (pgDocumentsEnabled()) {
+          for (const cert of data) {
+            await upsertDocument("certificates", cert.certificateId, cert as unknown as Record<string, unknown>);
+          }
+        } else {
+          for (const cert of data) {
+            await upsertCertificateInDb(cert as unknown as Record<string, unknown>, false);
+          }
+          await saveDb();
         }
-        await saveDb();
       } catch (e) {
         console.error("Failed to populate certificates DB from Sheets:", e);
       }
@@ -234,7 +242,11 @@ export async function issueCertificate(
 
   // DB first (primary), Sheets backup best-effort.
   try {
-    await upsertCertificateInDb(certificate as unknown as Record<string, unknown>);
+    if (pgDocumentsEnabled()) {
+      await upsertDocument("certificates", certificate.certificateId, certificate as unknown as Record<string, unknown>);
+    } else {
+      await upsertCertificateInDb(certificate as unknown as Record<string, unknown>);
+    }
   } catch (error) {
     console.error("Error issuing certificate in DB:", error);
     return { success: false, error: "Failed to write the certificate." };
@@ -274,7 +286,11 @@ export async function revokeCertificate(
 
   // DB first (primary), Sheets backup best-effort.
   try {
-    await upsertCertificateInDb(updated as unknown as Record<string, unknown>);
+    if (pgDocumentsEnabled()) {
+      await upsertDocument("certificates", updated.certificateId, updated as unknown as Record<string, unknown>);
+    } else {
+      await upsertCertificateInDb(updated as unknown as Record<string, unknown>);
+    }
   } catch (error) {
     console.error("Error revoking certificate in DB:", error);
     return { success: false, error: "Failed to revoke the certificate." };

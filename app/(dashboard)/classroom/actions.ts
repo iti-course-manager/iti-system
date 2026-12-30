@@ -1077,8 +1077,6 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
       return { success: false, error: `Round "${roundName}" is finalized and read-only` };
     }
 
-    const spreadsheetId = getSettingsSpreadsheetId();
-
     const { findLiveSystemUserRow, getSystemUsers, upsertSystemUserInDb } = await import("@/lib/users");
     const dbUsers = await getSystemUsers();
     const targetUser = dbUsers.find((u) => u.email === email.toLowerCase().trim());
@@ -1099,6 +1097,7 @@ export async function toggleStaffForRound(email: string, roundName: string, assi
     invalidateUsersCache();
 
     try {
+      const spreadsheetId = getSettingsSpreadsheetId();
       const liveRow = await findLiveSystemUserRow(email).catch(() => null);
       const sheetRow = liveRow?.sheetRow ?? (targetUser.rowIndex >= 1 ? targetUser.rowIndex + 1 : -1);
       if (sheetRow >= 2) {

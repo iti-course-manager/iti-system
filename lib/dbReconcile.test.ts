@@ -38,4 +38,26 @@ describe("reconcileByKey (DB vs Sheets divergence)", () => {
     expect(report.totalDb).toBe(0);
     expect(report.totalSheets).toBe(0);
   });
+
+  it("supports explicit sheetFieldIndices for non-contiguous columns (e.g. SystemUsers [0, 6, 2])", () => {
+    const usersDb = [
+      { email: "u1@iti.local", name: "Alice", role: "admin" },
+      { email: "u2@iti.local", name: "Bob", role: "instructor" },
+    ];
+    // Columns: 0=Email, 1=Hash, 2=Role, 3=Rounds, 4=Reset, 5=Expiry, 6=Name
+    const usersSheet = [
+      ["u1@iti.local", "hash1", "admin", "", "", "", "Alice"],
+      ["u2@iti.local", "hash2", "coordinator", "", "", "", "Bob"],
+    ];
+    const report = reconcileByKey(usersDb, usersSheet, {
+      dbKey: "email",
+      sheetKeyIndex: 0,
+      fields: ["email", "name", "role"],
+      sheetFieldIndices: [0, 6, 2],
+    });
+    expect(report.matched).toBe(1);
+    expect(report.differing).toEqual(["u2@iti.local"]);
+    expect(report.onlyInDb).toEqual([]);
+    expect(report.onlyInSheets).toEqual([]);
+  });
 });

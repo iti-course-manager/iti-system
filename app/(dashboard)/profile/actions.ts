@@ -3,7 +3,7 @@
 import { getRequiredSession } from "@/lib/session";
 import { getAuthClient, getSettingsSpreadsheetId } from "@/lib/googleSheets";
 import { findLiveSystemUserRow, getSystemUsers, upsertSystemUserInDb, invalidateUsersCache } from "@/lib/users";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { checkRateLimitAsync, ensureRateLimitLoaded } from "@/lib/rateLimit";
 import { isTestAccount } from "@/lib/userProfile";
 import { normalizeCareerPhone } from "@/lib/studentCareer";
 import {
@@ -138,7 +138,8 @@ export async function changeOwnPasswordAction(input: {
     const email = (session.user.email || "").toLowerCase().trim();
     if (!email) return { success: false, error: "Unauthorized" };
 
-    const pwLimit = checkRateLimit(`change-pw:${email}`, 10, 15 * 60_000);
+    await ensureRateLimitLoaded();
+    const pwLimit = await checkRateLimitAsync(`change-pw:${email}`, 10, 15 * 60_000);
     if (!pwLimit.allowed) {
       return { success: false, error: "Too many password change attempts. Please try again later." };
     }
@@ -166,7 +167,19 @@ export async function changeOwnPasswordAction(input: {
 
     // DB first (primary): new hash + clear any active reset token.
     try {
-      await upsertSystemUserInDb({ ...user, passwordHash: hash, resetToken: "", tokenExpiry: "" });
+      await upsertSystemUserInDb({
+        ...user,
+        passwordHash: hash,
+        resetToken: "",
+        tokenExpiry: "",
+        sessionVersion: Number(user.sessionVersion ?? 0) + 1,
+      });
+      try {
+        const { revokeAllMobileTokensForUser } = await import("@/lib/mobileTokens");
+        await revokeAllMobileTokensForUser(email);
+      } catch {
+        /* best-effort mobile token revocation */
+      }
     } catch (error: unknown) {
       console.error("Failed to change password in DB:", error);
       return { success: false, error: "Failed to change password" };

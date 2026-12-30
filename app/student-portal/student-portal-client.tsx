@@ -73,6 +73,7 @@ export function StudentPortalClient({
       await studentLogoutAction();
     } catch {
       setError("Failed to log out. Please try again.");
+    } finally {
       setLoggingOut(false);
     }
   };
@@ -149,7 +150,7 @@ export function StudentPortalClient({
           </div>
         </header>
 
-        {!session ? (
+        {!session && !otpRequired ? (
           <form onSubmit={login} className="glass-panel hud-brackets space-y-4 p-5 sm:p-6">
             <p className="text-sm text-[var(--muted)]">Enter your National ID and phone number to view your status, results, interview dates, and grades.</p>
             <label className="block">
@@ -186,6 +187,39 @@ export function StudentPortalClient({
             <button type="submit" disabled={busy || otpCode.length !== 6} className="btn-blood h-11 w-full px-4 text-sm disabled:opacity-50">
               Verify code
             </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setOtpRequired(false);
+                  setOtpCode("");
+                  setError(null);
+                }}
+                className="btn-ghost px-3 py-1.5 text-xs"
+              >
+                Back / edit details
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const res = await studentLoginAction({ nationalId, phone, consent });
+                    if (!res.success) setError(res.error || "Could not resend code.");
+                  } catch {
+                    setError("Could not resend code.");
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="btn-ghost px-3 py-1.5 text-xs"
+              >
+                Resend code
+              </button>
+            </div>
           </form>
         ) : null}
         {session ? (

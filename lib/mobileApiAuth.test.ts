@@ -21,6 +21,7 @@ vi.mock("@/lib/manualTaskStore", () => ({
 }));
 vi.mock("@/lib/rateLimit", () => ({
   checkRateLimit: vi.fn(() => ({ allowed: true, retryAfterSeconds: 0 })),
+  checkRateLimitAsync: vi.fn(async () => ({ allowed: true, retryAfterSeconds: 0 })),
   effectiveIpLimit: vi.fn((_: string, max: number) => max),
   ensureRateLimitLoaded: vi.fn(async () => undefined),
   getClientIpFromHeaders: vi.fn(() => "127.0.0.1"),

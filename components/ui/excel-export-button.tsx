@@ -35,6 +35,7 @@ export function ExcelExportButton({
   };
   return (
     <button
+      type="button"
       onClick={onClick}
       className={className ?? "rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"}
     >

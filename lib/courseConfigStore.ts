@@ -7,6 +7,7 @@ import { addSheetRow, getAuthClient, getSettingsSpreadsheetId, invalidateTabsCac
 import { cache } from "react";
 import { COURSES_TAB, DEFAULT_COURSE_CONFIG, normalizeAdmissionSettings, type AdmissionSettings, type CourseConfig, normalizeAssessmentMode, parseCourseConfigRow } from "@/lib/courseConfig";
 import { getCollection, saveDb, upsertCourseConfigInDb } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 // Server-only: googleapis access. Client components must import from
 // lib/courseConfig.ts (pure) instead — never from this module.
@@ -80,26 +81,34 @@ export async function fetchAllCourseConfigs(): Promise<Map<string, CourseConfig>
   return out;
 }
 
+function mapCourseConfigDoc(doc: Record<string, unknown>): CourseConfig | null {
+  const course = String(doc.course || "").trim();
+  if (!course) return null;
+  const deletedAt = String(doc.deletedAt || "").trim() || undefined;
+  return {
+    course,
+    displayName: String(doc.displayName || course),
+    interviewRequired: doc.interviewRequired === true || String(doc.interviewRequired).toLowerCase() === "true",
+    assessmentMode: normalizeAssessmentMode(doc.assessmentMode),
+    active: doc.active !== false && String(doc.active).toLowerCase() !== "false",
+    createdAt: String(doc.createdAt || ""),
+    updatedAt: String(doc.updatedAt || ""),
+    ...(deletedAt ? { deletedAt } : {}),
+    ...(doc.admission ? { admission: normalizeAdmissionSettings(doc.admission) } : {}),
+  };
+}
+
 async function getAllCourseConfigsFromDb(includeDeleted = false): Promise<Map<string, CourseConfig>> {
   const out = new Map<string, CourseConfig>();
   try {
-    const col = await getCollection("course_configs");
-    for (const doc of col.find() as Record<string, unknown>[]) {
-      const course = String(doc.course || "").trim();
-      if (!course) continue;
-      const deletedAt = String(doc.deletedAt || "").trim() || undefined;
-      if (deletedAt && !includeDeleted) continue;
-      out.set(course, {
-        course,
-        displayName: String(doc.displayName || course),
-        interviewRequired: doc.interviewRequired === true || String(doc.interviewRequired).toLowerCase() === "true",
-        assessmentMode: normalizeAssessmentMode(doc.assessmentMode),
-        active: doc.active !== false && String(doc.active).toLowerCase() !== "false",
-        createdAt: String(doc.createdAt || ""),
-        updatedAt: String(doc.updatedAt || ""),
-        ...(deletedAt ? { deletedAt } : {}),
-        ...(doc.admission ? { admission: normalizeAdmissionSettings(doc.admission) } : {}),
-      });
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("course_configs")
+      : ((await getCollection("course_configs")).find() as Record<string, unknown>[]);
+    for (const doc of docs) {
+      const cfg = mapCourseConfigDoc(doc);
+      if (!cfg) continue;
+      if (cfg.deletedAt && !includeDeleted) continue;
+      out.set(cfg.course, cfg);
     }
   } catch (error) {
     console.error("Error getting course configs from DB:", error);
@@ -116,7 +125,7 @@ export async function getAllCourseConfigsIncludingDeleted(): Promise<CourseConfi
 }
 
 async function getAllCourseConfigsCached(): Promise<Map<string, CourseConfig>> {
-  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
   // DB-primary; fall back to Sheets only when the DB is empty, then populate.
   const fromDb = await getAllCourseConfigsFromDb();
   if (fromDb.size > 0) {
@@ -132,10 +141,16 @@ async function getAllCourseConfigsCached(): Promise<Map<string, CourseConfig>> {
     if (fetched.size > 0) {
       void (async () => {
         try {
-          for (const cfg of fetched.values()) {
-            await upsertCourseConfigInDb(cfg as unknown as Record<string, unknown>, false);
+          if (pgDocumentsEnabled()) {
+            for (const cfg of fetched.values()) {
+              await upsertDocument("course_configs", cfg.course, cfg as unknown as Record<string, unknown>);
+            }
+          } else {
+            for (const cfg of fetched.values()) {
+              await upsertCourseConfigInDb(cfg as unknown as Record<string, unknown>, false);
+            }
+            await saveDb();
           }
-          await saveDb();
         } catch (e) {
           console.error("Failed to populate course configs DB from Sheets:", e);
         }
@@ -188,7 +203,7 @@ export async function upsertCourseConfig(data: {
         ? normalizeAdmissionSettings(existing.admission)
         : undefined;
 
-  await upsertCourseConfigInDb({
+  const courseConfigDoc: Record<string, unknown> = {
     course: data.course,
     displayName: data.displayName,
     interviewRequired: data.interviewRequired,
@@ -198,7 +213,12 @@ export async function upsertCourseConfig(data: {
     updatedAt: now,
     deletedAt,
     ...(admission ? { admission } : {}),
-  });
+  };
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("course_configs", data.course, courseConfigDoc);
+  } else {
+    await upsertCourseConfigInDb(courseConfigDoc);
+  }
   invalidateCourseConfigCache();
 
   // Sheets backup (a view-only/unavailable spreadsheet must not fail the save).

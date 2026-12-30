@@ -10,7 +10,8 @@ import { toSafeUser } from "@/lib/userProfile";
 import { getInterviewAssignments } from "@/lib/interviewAssignments";
 import { getManualTasks } from "@/lib/manualTaskStore";
 import { Suspense } from "react";
-import { getCollection } from "@/lib/db";
+import { getCollection, getDbRound } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled } from "@/lib/server/db/documentStore";
 import { LiveBoardClient, type LiveBoardRound, type LiveBoardUserCard } from "./live-board-client";
 
 function norm(s: string) { return s.trim().toLowerCase(); }
@@ -35,10 +36,45 @@ export default async function LiveBoardPage() {
   const settingsEntries = await Promise.all(roundNames.map(async (round) => [round, await getRoundSettings(round).catch(() => null)] as const));
   const settingsByRound = new Map(settingsEntries);
 
-  const enrollmentDocs = await (async () => {
+  const enrollmentRows = await (async () => {
     try {
-      const col = await getCollection("enrollments");
-      return col.find() as Record<string, unknown>[];
+      const headersByRound = new Map<string, string[]>();
+      await Promise.all(
+        roundNames.map(async (round) => {
+          const data = await getDbRound(round).catch(() => null);
+          if (data?.headers) headersByRound.set(round, data.headers);
+        }),
+      );
+      const docs = pgDocumentsEnabled()
+        ? await listDocuments("enrollments")
+        : ((await getCollection("enrollments")).find() as Record<string, unknown>[]);
+      return docs.map((d) => {
+        const round = String(d.round || d.Round || "");
+        const cells = Array.isArray(d.cells) ? (d.cells as unknown[]).map((c) => String(c ?? "")) : null;
+        if (cells) {
+          const hdrs = (headersByRound.get(round) ?? []).map((h) => h.toLowerCase().trim());
+          const colVal = (pred: (h: string) => boolean) => {
+            const idx = hdrs.findIndex(pred);
+            return idx !== -1 ? (cells[idx] ?? "") : "";
+          };
+          return {
+            round,
+            course: colVal((h) => h.includes("course")) || round.replace(/\s*(round|r)\s*\d+.*$/i, "").trim(),
+            email: colVal((h) => h.includes("email") || h.includes("e-mail")),
+            phone: colVal((h) => h.includes("phone") || h.includes("mobile")),
+            nationalId: colVal((h) => h === "id" || h.includes("national")),
+            status: colVal((h) => h === "final status" || h === "status") || colVal((h) => h.includes("status")),
+          };
+        }
+        return {
+          round,
+          course: String(d.course || d.Course || ""),
+          email: String(d.email || d.Email || ""),
+          phone: String(d.phone || d.Phone || ""),
+          nationalId: String(d.nationalId || d.NationalId || d["National ID"] || ""),
+          status: String(d.status || d.Status || d["Final Status"] || ""),
+        };
+      });
     } catch { return []; }
   })();
 
@@ -78,17 +114,17 @@ export default async function LiveBoardPage() {
       };
     });
     const userTasks = manualTasks.filter((t) => t.assignees.includes(email));
-    const studentEnrollments = enrollmentDocs.filter((d) => {
-      const de = norm(String(d.email || d.Email || ""));
-      const dp = String(d.phone || d.Phone || "").replace(/\D/g, "");
+    const studentEnrollments = enrollmentRows.filter((d) => {
+      const de = norm(d.email);
+      const dp = d.phone.replace(/\D/g, "");
       const up = String(u.phone || "").replace(/\D/g, "");
-      const dn = String(d.nationalId || d.NationalId || d["National ID"] || "");
-      const un = String(u.nationalId || "");
+      const dn = d.nationalId.replace(/\D/g, "");
+      const un = String(u.nationalId || "").replace(/\D/g, "");
       return (de && de === email) || (up && dp && up === dp) || (un && dn && un === dn);
     }).map((d) => ({
-      round: String(d.round || d.Round || ""),
-      course: String(d.course || d.Course || ""),
-      status: String(d.status || d.Status || d["Final Status"] || ""),
+      round: d.round,
+      course: d.course,
+      status: d.status,
     }));
     return {
       email: u.email,

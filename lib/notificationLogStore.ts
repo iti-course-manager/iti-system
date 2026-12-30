@@ -5,6 +5,7 @@
 
 import { randomUUID } from "node:crypto";
 import { getCollection, saveDb } from "@/lib/db";
+import { deleteDocument, listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 import type { NotificationChannel, NotificationKind } from "@/lib/notifications/templates";
 
 export type NotificationLogEntry = {
@@ -46,7 +47,6 @@ export async function recordNotificationLog(input: {
   actor?: string;
 }): Promise<void> {
   try {
-    const col = await getCollection("notification_logs");
     const entry: NotificationLogEntry = {
       id: `nlog-${randomUUID()}`,
       channel: input.channel,
@@ -58,6 +58,21 @@ export async function recordNotificationLog(input: {
       ...(input.actor ? { actor: String(input.actor).slice(0, 120) } : {}),
       at: new Date().toISOString(),
     };
+
+    if (pgDocumentsEnabled()) {
+      await upsertDocument("notification_logs", entry.id, entry as unknown as Record<string, unknown>);
+      const all = await listDocuments("notification_logs");
+      if (all.length > MAX_LOGS_KEPT) {
+        const sorted = [...all].sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+        for (const old of sorted.slice(0, all.length - MAX_LOGS_KEPT)) {
+          const id = String(old.id || "");
+          if (id) await deleteDocument("notification_logs", id);
+        }
+      }
+      return;
+    }
+
+    const col = await getCollection("notification_logs");
     col.insert(entry as unknown as Record<string, unknown>);
     // Bound growth: prune oldest beyond cap.
     const all = col.find() as Array<Record<string, unknown>>;
@@ -75,8 +90,9 @@ export async function recordNotificationLog(input: {
 
 export async function listNotificationLogs(limit = 100): Promise<NotificationLogEntry[]> {
   try {
-    const col = await getCollection("notification_logs");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("notification_logs")
+      : ((await getCollection("notification_logs")).find() as Record<string, unknown>[]);
     return docs
       .map((d) => ({
         id: String(d.id || ""),

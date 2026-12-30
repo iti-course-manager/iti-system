@@ -17,6 +17,7 @@ import {
   type CourseQuiz,
 } from "@/lib/courseQuiz";
 import { getCollection, upsertCourseQuizInDb, saveDb } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 const cacheTtlMs = 5 * 60_000;
 let cacheBox: { data: Map<string, CourseQuiz>; ts: number } | null = null;
@@ -106,8 +107,9 @@ export async function fetchCourseQuizzes(throwOnError = false): Promise<Map<stri
 export async function getAllCourseQuizzesFromDb(): Promise<Map<string, CourseQuiz>> {
   const out = new Map<string, CourseQuiz>();
   try {
-    const col = await getCollection("course_quizzes");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("course_quizzes")
+      : ((await getCollection("course_quizzes")).find() as Record<string, unknown>[]);
     for (const doc of docs) {
       try {
         const questionIds = Array.isArray(doc.questionIds)
@@ -141,7 +143,7 @@ export async function getAllCourseQuizzesFromDb(): Promise<Map<string, CourseQui
 }
 
 async function getCourseQuizzesCached(): Promise<Map<string, CourseQuiz>> {
-  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
   // DB-primary (dual-written on every upsert); fall back to Sheets only when
   // the DB is empty, then populate the DB from what Sheets returned.
   const fromDb = await getAllCourseQuizzesFromDb();
@@ -153,9 +155,9 @@ async function getCourseQuizzesCached(): Promise<Map<string, CourseQuiz>> {
   if (data.size > 0) {
     void (async () => {
       try {
-        for (const quiz of data.values()) {
-          await upsertCourseQuizInDb(
-            {
+        if (pgDocumentsEnabled()) {
+          for (const quiz of data.values()) {
+            await upsertDocument("course_quizzes", quiz.course, {
               course: quiz.course,
               quizId: quiz.quizId,
               questionIds: quiz.questionIds,
@@ -165,11 +167,27 @@ async function getCourseQuizzesCached(): Promise<Map<string, CourseQuiz>> {
               active: quiz.active,
               createdAt: quiz.createdAt,
               updatedAt: quiz.updatedAt,
-            },
-            false,
-          );
+            });
+          }
+        } else {
+          for (const quiz of data.values()) {
+            await upsertCourseQuizInDb(
+              {
+                course: quiz.course,
+                quizId: quiz.quizId,
+                questionIds: quiz.questionIds,
+                categoryWeights: quiz.categoryWeights,
+                passMarkOverride: quiz.passMarkOverride,
+                durationOverride: quiz.durationOverride,
+                active: quiz.active,
+                createdAt: quiz.createdAt,
+                updatedAt: quiz.updatedAt,
+              },
+              false,
+            );
+          }
+          await saveDb();
         }
-        await saveDb();
       } catch (e) {
         console.error("Failed to populate course quizzes DB from Sheets:", e);
       }
@@ -208,7 +226,7 @@ export async function upsertCourseQuiz(input: {
   const existing = (await getCourseQuizzesCached()).get(validation.binding.course);
 
   // DB first (primary), Sheets backup best-effort.
-  await upsertCourseQuizInDb({
+  const dbDoc = {
     course: validation.binding.course,
     quizId: validation.binding.quizId,
     questionIds: validation.binding.questionIds,
@@ -218,7 +236,12 @@ export async function upsertCourseQuiz(input: {
     active: validation.binding.active,
     createdAt: existing?.createdAt || now,
     updatedAt: now,
-  });
+  };
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("course_quizzes", validation.binding.course, dbDoc);
+  } else {
+    await upsertCourseQuizInDb(dbDoc);
+  }
   invalidateCourseQuizCache();
 
   try {

@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import fsp from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -14,6 +12,7 @@ import {
 } from "@/lib/courseProfileStore";
 import { getAssignmentsForInstructor, getInterviewAssignments } from "@/lib/interviewAssignments";
 import { normalizeCourseName } from "@/lib/normalizeCourse";
+import { getObject } from "@/lib/server/storage";
 
 const TOKEN_RE = /^[a-f0-9]{32}\.[a-z0-9]{2,5}$/;
 const ALLOWED_ROLES = new Set(["admin", "system_admin", "instructor"]);
@@ -65,8 +64,16 @@ export async function GET(
     }
   }
 
-  const filePath = path.join(COURSE_UPLOADS_DIR, safeToken);
-  if (!fs.existsSync(filePath)) {
+  let data = await getObject(`courses/${safeToken}`);
+  if (!data) {
+    try {
+      const { readFile } = await import("node:fs/promises");
+      data = await readFile(path.join(COURSE_UPLOADS_DIR, safeToken));
+    } catch {
+      data = null;
+    }
+  }
+  if (!data) {
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 
@@ -79,8 +86,7 @@ export async function GET(
       .trim() || safeToken;
   const encodedFilename = encodeURIComponent(rawDownloadName.replace(/[\r\n]/g, ""));
 
-  const data = await fsp.readFile(filePath);
-  return new NextResponse(data, {
+  return new NextResponse(new Uint8Array(data), {
     status: 200,
     headers: {
       "Content-Type": "application/octet-stream",

@@ -37,20 +37,16 @@ export async function saveInterviewSlotAction(input: {
   roundName: string;
   startDateTime: string;
   endDateTime: string;
-  capacity: number;
+  capacity?: number;
   status?: "open" | "full" | "closed";
 }): Promise<{ success: boolean; slotId?: string; error?: string }> {
   const gate = await requireAdmin();
   if (!gate.ok) return { success: false, error: gate.error };
 
-  const { course, roundName, startDateTime, endDateTime, capacity, status = "open", id } = input;
+  const { course, roundName, startDateTime, endDateTime, status = "open", id } = input;
 
   if (!course.trim() || !roundName.trim()) {
     return { success: false, error: "Course and round name are required" };
-  }
-  const cap = Number(capacity);
-  if (!Number.isFinite(cap) || cap < 1) {
-    return { success: false, error: "Capacity must be at least 1" };
   }
   if (!startDateTime.trim() || !endDateTime.trim()) {
     return { success: false, error: "Start and end date/time are required" };
@@ -59,12 +55,8 @@ export async function saveInterviewSlotAction(input: {
   const slots = await getInterviewSlots();
   const existing = id ? slots.find((s) => s.id === id) : undefined;
   const bookedCount = existing ? existing.bookedCount : 0;
-  if (existing && cap < existing.bookedCount) {
-    return {
-      success: false,
-      error: `Capacity (${cap}) cannot be less than already booked (${existing.bookedCount})`,
-    };
-  }
+  const cap = 0; // no capacity limit; people count is computed automatically
+
   const otherSlots = slots.filter(
     (s) => s.id !== id && s.course === course && s.roundName === roundName,
   );
@@ -94,7 +86,7 @@ export async function saveInterviewSlotAction(input: {
     actor: gate.email,
     action: "allocate",
     round: roundName,
-    detail: `interview slot ${course} · ${roundName} · ${cap} seats`,
+    detail: `interview slot ${course} · ${roundName}`,
   });
   return { success: true, slotId: result.slotId };
 }

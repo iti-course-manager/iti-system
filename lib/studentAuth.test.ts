@@ -67,6 +67,17 @@ describe("findStudentRegistration — National ID link (own data only)", () => {
     expect(findStudentRegistration(H, mixedPhones, "29812345678901", "01099999999")).toBeNull();
     expect(findStudentRegistration(H, mixedPhones, "29812345678901", "01055555555")?.name).toBe("NewWithPhone");
   });
+
+  it("prefers the latest non-empty email across multiple matching rows", () => {
+    const emailHeaders = ["Timestamp", "", "Name", "Name", "National ID", "Phone Number", "University", "Faculty", "", "Course", "Email"];
+    const multi = [
+      ["t1", "a", "Ali", "Ali", "29812345678901", "01012345678", "U", "F", "", "Python", "old@example.com"],
+      ["t2", "a", "Ali", "Ali", "29812345678901", "01012345678", "U", "F", "", "SQL", "latest@example.com"],
+      ["t3", "a", "Ali", "Ali", "29812345678901", "01012345678", "U", "F", "", "ML", ""],
+    ];
+    const found = findStudentRegistration(emailHeaders, multi, "29812345678901", "01012345678");
+    expect(found?.email).toBe("latest@example.com");
+  });
 });
 
 describe("student session — separate from staff auth", () => {

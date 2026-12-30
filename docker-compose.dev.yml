@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: iti-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: iti
+      POSTGRES_USER: iti
+      POSTGRES_PASSWORD: iti
+    ports:
+      - "5432:5432"
+    volumes:
+      - iti_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iti -d iti"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: iti-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - iti_redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: adobe/s3mock:latest
+    container_name: iti-minio
+    restart: unless-stopped
+    environment:
+      initialBuckets: iti-uploads
+      root: /data
+      retainFilesOnExit: "true"
+    ports:
+      - "9000:9090"
+    volumes:
+      - iti_minio_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:9090/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  iti_postgres_data:
+  iti_redis_data:
+  iti_minio_data:

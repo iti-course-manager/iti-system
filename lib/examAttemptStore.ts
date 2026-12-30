@@ -16,6 +16,7 @@ import {
   type ExamAttempt,
 } from "@/lib/examAttempts";
 import { getCollection, upsertExamAttemptInDb, saveDb } from "@/lib/db";
+import { listDocuments, pgDocumentsEnabled, upsertDocument } from "@/lib/server/db/documentStore";
 
 const cacheTtlMs = 5 * 60_000;
 let cacheBox: { data: ExamAttempt[]; ts: number } | null = null;
@@ -102,8 +103,9 @@ export async function fetchExamAttempts(throwOnError = false): Promise<ExamAttem
  */
 export async function getAllExamAttemptsFromDb(): Promise<ExamAttempt[]> {
   try {
-    const col = await getCollection("exam_attempts");
-    const docs = col.find() as Record<string, unknown>[];
+    const docs = pgDocumentsEnabled()
+      ? await listDocuments("exam_attempts")
+      : ((await getCollection("exam_attempts")).find() as Record<string, unknown>[]);
     return docs.map((doc) => ({
       attemptId: String(doc.attemptId || ""),
       quizId: String(doc.quizId || ""),
@@ -134,7 +136,7 @@ export async function getAllExamAttemptsFromDb(): Promise<ExamAttempt[]> {
 }
 
 async function getExamAttemptsCached(): Promise<ExamAttempt[]> {
-  if (cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
+  if (!pgDocumentsEnabled() && cacheBox && Date.now() - cacheBox.ts < cacheTtlMs) return cacheBox.data;
   // DB-primary (dual-written on every attempt); fall back to Sheets only when
   // the DB is empty, then populate the DB from what Sheets returned.
   const fromDb = await getAllExamAttemptsFromDb();
@@ -146,10 +148,16 @@ async function getExamAttemptsCached(): Promise<ExamAttempt[]> {
   if (data.length > 0) {
     void (async () => {
       try {
-        for (const attempt of data) {
-          await upsertExamAttemptInDb(attempt as unknown as Record<string, unknown>, false);
+        if (pgDocumentsEnabled()) {
+          for (const attempt of data) {
+            await upsertDocument("exam_attempts", attempt.attemptId, attempt as unknown as Record<string, unknown>);
+          }
+        } else {
+          for (const attempt of data) {
+            await upsertExamAttemptInDb(attempt as unknown as Record<string, unknown>, false);
+          }
+          await saveDb();
         }
-        await saveDb();
       } catch (e) {
         console.error("Failed to populate exam attempts DB from Sheets:", e);
       }
@@ -181,7 +189,11 @@ export async function appendExamAttempt(
   if (existing) return { created: false, attempt: existing };
 
   // DB first (primary), Sheets backup best-effort.
-  await upsertExamAttemptInDb(attempt as unknown as Record<string, unknown>);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("exam_attempts", attempt.attemptId, attempt as unknown as Record<string, unknown>);
+  } else {
+    await upsertExamAttemptInDb(attempt as unknown as Record<string, unknown>);
+  }
   invalidateExamAttemptCache();
 
   try {
@@ -224,7 +236,11 @@ export async function updateExamAttempt(
   const updated: ExamAttempt = { ...existing, ...patch, attemptId };
 
   // DB first (primary), Sheets backup best-effort.
-  await upsertExamAttemptInDb(updated as unknown as Record<string, unknown>);
+  if (pgDocumentsEnabled()) {
+    await upsertDocument("exam_attempts", updated.attemptId, updated as unknown as Record<string, unknown>);
+  } else {
+    await upsertExamAttemptInDb(updated as unknown as Record<string, unknown>);
+  }
   invalidateExamAttemptCache();
 
   try {
