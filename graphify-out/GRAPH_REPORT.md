@@ -1,4285 +1,714 @@
-# Graph Report - iti-system  (2026-10-30)
+# Graph Report - iti-system  (2026-12-31)
 
 ## Corpus Check
-- cluster-only mode — file stats not available
+- 1029 files · ~896,961 words
+- Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 15 file(s) not represented in the graph (top: .setting 6, (none) 3, .css 2)
 
 ## Summary
-- 96611 nodes · 138050 edges · 4944 communities (1601 shown, 3343 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 3949 edges (avg confidence: 0.85)
+- 12960 nodes · 23633 edges · 742 communities (705 shown, 37 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 847 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0bc0bdc3`
+- Built from commit: `20096d9a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- node_modules_googleapis_build_src_apis_0-br0ef._.js
-- node_modules_googleapis_build_src_apis_1dqlr3n._.js
-- .constructor
-- .constructor
-- .constructor
-- f
-- .constructor
-- f
-- h
-- g
-- h
-- g
-- node_modules_next_dist_0254xxt._.js
-- node_modules_next_dist_esm_1ivs2qn._.js
-- z
-- node_modules_next_0zy6_dr._.js
-- d
-- d
-- $
-- node_modules_next_0155gsv._.js
-- j
-- node_modules_13anq5z._.js
-- .constructor
-- k
-- .constructor
-- j
-- test_parse_instinct.py
-- c
-- c
-- node_modules_next_dist_client_0_90u2t._.js
-- k
-- $
-- m
-- i
-- i
-- "./src/next-devtools/dev-overlay-ux.ts"
-- m
-- node_modules_next_0j3bn2r._.js
-- node_modules_next_dist_0crjw4q._.js
-- ad
-- framework-666c53740fc261c8.js
-- node_modules_googleapis_build_src_apis_compute_alpha_1bstup0.js
-- node_modules_googleapis_build_src_apis_compute_alpha_1nbpylk.js
-- aa
-- l
-- 4bd1b696-8a4ab4fdf0ae305a.js
-- ap
-- at
-- l
-- json
-- node_modules_07_8boq._.js
-- node_modules_canvg_lib_index_cjs_0qqd9qz._.js
-- node_modules_googleapis_build_src_apis_compute_beta_1y79-qd.js
-- node_modules_googleapis_build_src_apis_compute_beta_0df394a.js
-- node_modules_motion-dom_dist_es_1dni864._.js
-- r
-- node_modules_next_dist_compiled_react-dom_096_9a-._.js
-- Resource$Customers$Reports
-- Resource$Customers$Reports
-- Resource$Services
-- .constructor
-- "./dist/compiled/react-dom/cjs/react-dom-client.production.js"
-- node_modules_1yvuy3r._.js
-- v
-- o
-- Resource$Accounts
-- node_modules_googleapis_build_src_apis_compute_v1_0xhfnu4.js
-- node_modules_googleapis_build_src_apis_compute_v1_0cajpli.js
-- math
-- .constructor
-- q
-- aw
-- p
-- ao
-- .constructor
-- o
-- Resource$Accounts
-- q
-- ah
-- .constructor
-- subprocess
-- .constructor
-- Resource$Relyingparty
-- .constructor
-- ah
-- y
-- u
-- bk
-- n
-- r
-- bk
-- classroom/actions.ts
-- .constructor
-- p
-- Resource$V1
-- n
-- Resource$Relyingparty
-- .constructor
-- .constructor
-- Resource$Users
-- node_modules_0ckel08._.js
-- 3257.js
-- Resource$Acl
-- h
-- Resource$Subscriptions
-- admin/page.js
-- data-manager-client.tsx
-- sp
-- w
-- beginWork
-- node_modules_next_1f68z_s._.js
-- w
-- bQ
-- numpy
-- Resource$Events
-- Resource$Bidders$Pretargetingconfigs
-- .constructor
-- Resource$Bidders$Pretargetingconfigs
-- Resource$Locations
-- Resource$V1
-- .constructor
-- .constructor
-- s
-- Element
-- s
-- ay
-- 6399-126db3d509e62c13.js
-- ay
-- Resource$Acl
-- aw
+- getRequiredSession
 - react
-- .constructor
-- .constructor
-- bw
-- Resource$Users
-- node_modules_1kajg2m._.js
-- ue
-- Resource$Events
+- chatStore.ts
+- pgDocumentsEnabled
+- getAuthClient
+- db.ts
+- student-portal/actions.ts
+- sidebar.tsx
+- announcementStore.ts
+- quizzes/actions.ts
+- migrate.ts
+- test_parse_instinct.py
+- Python Development Patterns
+- Security Checklist
+- CHANGELOG.md
+- Git Workflow Patterns
+- Autonomous Loops Skill
+- exam/actions.ts
+- Laravel Security Best Practices
+- Video Editing
+- theme-provider.tsx
+- Standard Operating Procedures (SOPs) — ITI Course Manager
+- appeal.ts
+- admin/page.tsx
+- Coding Standards & Best Practices
+- _make_project
+- instinct-cli.py
+- Examples
+- Vue.js Patterns and Best Practices
+- Windows Desktop E2E Testing
+- SYSTEM_FEATURES_REPORT.md
+- Orchestrator Pipeline (shared engine)
+- certificateStore.ts
+- minio
+- quizBank.ts
+- Quarkus Verification Loop
+- Examples
+- mobileTokens.ts
+- API Design Patterns
+- Generating Python Installer (Commercial-Grade)
+- Go Development Patterns
+- Rust Development Patterns
+- ECC - OpenCode Instructions
+- vitest
+- Django Security Best Practices
+- Kotlin Exposed Patterns
+- Code Examples
+- Rust Testing Patterns
+- Agentic OS
+- run_workflow
+- Modern Perl Development Patterns
+- Cloud Security Checklist
+- grade
+- permissions.ts
+- package.json
+- ClickHouse Analytics Patterns
+- Perl Testing Patterns
+- test_grader.py
+- manualTaskStore.ts
+- Data Scraper Agent
+- Database Migration Patterns
+- Eval Harness Skill
+- Go Testing Patterns
+- Kubernetes Patterns
+- Lead Intelligence
+- Perl Security Patterns
+- How it works
+- data-manager/actions.ts
+- sys
+- Django Testing with TDD
+- Flox Environments
+- Ktor Server Patterns
+- Laravel Testing with TDD
+- Code Examples
+- Redis Patterns
+- AI Development Session — ITI Course Manager
+- Deployment Patterns
+- Quality & Non-Conformance Management
+- Quarkus Development Patterns
+- taste-distillation/scripts/taste/timeline.py
+- subprocess
+- Django Development Patterns
+- Checklist
+- Timeline Editing Guide
+- Customs & Trade Compliance
+- Energy Procurement
+- Inventory Demand Planning
+- Java Coding Standards
+- Examples
+- React Patterns
+- MediaUtilitiesTests
+- classroom/actions.ts
+- data-manager-client.tsx
+- Carrier Relationship Management
+- Django + Celery Async Task Patterns
+- Production Scheduling
+- How It Works
+- Returns & Reverse Logistics
+- Recording Principles
+- Uncloud Cluster Management
+- Capture Reference
+- courseProfileStore.ts
+- courseProfile.ts
+- mobileError
+- Backend Development Patterns
+- Dart/Flutter Patterns
+- analyze-panel.tsx
+- Docker Patterns
+- Preset Catalog
+- GAN-Style Harness Skill
+- Laravel Plugin Discovery
+- Anti-Patterns
+- Best Practices
+- numpy
+- taste-distillation/scripts/taste/frames.py
+- angular-developer/SKILL.md
+- Jira Integration Skill
+- Liquid Glass Design System (iOS 26)
+- Logistics Exception Management
+- MASTER AGREEMENT: MUTUAL NON-DISCLOSURE, {{FEE_TITLE}} AND NON-CIRCUMVENTION
+- Plankton Code Quality Skill
+- PyTorch Development Patterns
+- RTStream Reference
+- Use Cases
+- courses/actions.ts
+- Android Clean Architecture
+- Code Tour
+- Compose Multiplatform Patterns
+- Token Budget Advisor (TBA)
+- Continuous Learning v2.1 - Instinct
+- admin-analytics.tsx
+- ECC Tools Cost Audit
+- Frontend Development Patterns
+- Hexagonal Architecture
+- Quarkus Security Review
+- React Testing
+- ObservationEvent
+- cv2
 - dashboardStats.ts
-- Resource$Orders
-- Resource$Orders
-- node_modules_0562e92._.js
-- .constructor
-- .constructor
-- commitMutationEffectsOnFiber
-- z
-- l
-- A
-- .constructor
-- Resource$Projects$Locations$Schemaregistries$Contexts$Subjects$Versions
-- Resource$Projects$Locations$Schemaregistries$Contexts$Subjects$Versions
+- Motion Patterns
+- quizImport.ts
+- Frontend Accessibility Patterns
+- Knowledge Operations
+- Kotlin Coroutines & Flows
+- Machine Learning Engineering Workflow
+- 龙虾灵魂锻造炉
+- React Performance
+- /search-first — Research Before You Code
+- How It Works
+- Test-Driven Development Workflow
+- Generative Media Guide
 - next
 - build_application_bundle
 - cli.py
-- renderRootConcurrent
-- bm
-- v
-- Resource$Subscriptions
-- node_modules_next_dist_compiled_1amofcm._.js
-- node_modules_next_1l3brjk._.js
-- node_modules_0l3ukh1._.js
-- node_modules_03dxoig._.js
-- y
-- Resource$Spaces
-- .constructor
-- Resource$Spaces
-- Resource$Enterprises
-- Resource$Enterprises
-- node_modules_next_dist_compiled_0d323sd._.js
-- E
-- N
-- getRequiredSession
-- .constructor
-- Resource$Customers
-- .constructor
-- a4
-- Resource$Products
-- Resource$Products
-- ih
-- node_modules_1ewo-uk._.js
-- node_modules_06c0ep5._.js
-- node_modules_next-auth_0lzj3vs._.js
-- e
-- ag
-- ag
-- 3794-6cecce02b123eb1f.js
-- Resource$Reasoningengines
-- Resource$Reasoningengines
-- sm
-- Resource$Projects$Locations$Products$Integrations$Versions
-- node_modules_framer-motion_dist_es_1onxvq_._.js
-- Resource$Projects$Locations$Products$Integrations$Versions
-- e
-- student/actions.ts
-- .constructor
-- Resource$Sites
-- .constructor
+- activityLog.ts
+- examToken.ts
+- Agent Self-Evaluation
+- Autonomous Agent Harness
+- C++ Testing (Agent Skill)
+- Intent-Driven Development
+- _FakeScenario
+- StylePack
+- taste-distillation/scripts/taste/plates.py
+- tasteforge/resolve.py
+- dispatch.ts
+- Agent Architecture Audit
+- Contract-First Collaboration
+- Frontend Slides
+- Open-Source Pipeline Skill
+- Phase 2: Cross-read, Match & Verdict (LLM Judgment)
+- SwiftUI Patterns
+- users.ts
+- dataManagerQuickFilter.ts
+- siteSettingsStore.ts
+- AI Regression Testing
+- /click-path-audit — Behavioural Flow Audit
+- Connections Optimizer
+- load_all_instincts
+- Django Verification Loop
+- F# Testing Patterns
+- GateGuard — Fact-Forcing Pre-Action Gate
+- Motion Foundations
+- X API
+- courseConfig.ts
+- courseQuiz.ts
+- Inputs
+- Accessibility (WCAG 2.2)
+- Signal Forms
+- Competitive Report Structure
+- _promote_auto
+- Flutter/Dart Code Review Best Practices
+- FoundationModels: On-Device LLM (iOS 26)
+- Homelab VLAN Segmentation
+- interviews/actions.ts
+- Writing Hookify Rules
+- Santa Method
+- Security Scan Skill
 - taste-application/scripts/taste/falapi.py
 - scripts/falapi.py
 - taste-distillation/scripts/taste/falapi.py
-- Resource$Sites
-- ssr/[turbopack]_runtime.js
-- chunks/[turbopack]_runtime.js
-- BoundingBox
-- Resource$Services
-- 6062.js
-- Resource$Projects$Locations$Datasets
-- Resource$Projects$Locations$Datasets
-- turbopack-_08bm286._.js
-- g
-- bg
-- Resource$Tables
-- Resource$Tables
-- Resource$Projects$Locations$Instances
-- Document
-- bw
-- cj
-- node_modules_googleapis_build_src_apis_aiplatform_v1beta1_055fr2z.js
-- node_modules_googleapis_build_src_apis_aiplatform_v1beta1_0am-5mn.js
-- i
-- Resource$Reports
-- setInitialProperties
-- 2008-3729fd5a55f47b30.js
-- ba
-- node_modules_google-auth-library_0hemw2c._.js
-- node_modules_googleapis_build_src_apis_aiplatform_v1_0so1he6.js
-- .constructor
-- node_modules_google-auth-library_1847661._.js
-- node_modules_googleapis_build_src_apis_aiplatform_v1_02pabp7.js
-- .constructor
+- workflow_graphs.py
+- Taste Distillation
+- notifications-client.tsx
+- dataManagerFilter.ts
+- manim_geo.py
+- Agent Eval Skill
+- Observer Agent
+- cmd_status
+- detect_project
+- Crosspost
+- E2E Testing Patterns
+- How It Works
+- MySQL Patterns
+- Plan Orchestrate
+- Core Concepts
+- remotion-video-creation/SKILL.md
+- Spring Boot Development Patterns
+- tasteforge/apply.py
+- Taste
+- Complete API Reference
+- Streaming & Playback
+- dependencies
+- Agent Payment Execution (x402)
+- Agent Sort
+- Content Engine
+- Council
+- os
+- .NET Development Patterns
+- ECC Guide
+- Error Handling Patterns
 - finalizedRounds.ts
-- Resource$Buyers$Userlists
-- Resource$Users$Settings
-- Resource$Projects$Locations$Reasoningengines
-- Resource$Buyers$Userlists
-- Resource$Users$Settings
-- Resource$Projects$Locations$Reasoningengines
-- E
-- IOBuffer
-- hydrateRoot
-- Resource$Projects$Locations$Repositories
-- Resource$Projects$Locations$Repositories
-- node_modules_next_dist_compiled_next-devtools_index_090k2jm.js
+- iOS Icon Generator
+- Production Audit
+- Rubric
+- Core Workflow
+- Spring Boot Security Review
+- Taste Application
+- Unified Notifications Ops
+- Search & Indexing Guide
+- ARCHITECTURE.md — ITI Course Manager
+- live-board-client.tsx
+- DB Migration Plan — ITI Course Manager
+- examGrading.ts
 - taste-application/scripts/taste/timeline.py
-- Resource$Projects$Apps$Testcases
-- Resource$Projects$Locations$Agents
-- Resource$Projects$Apps$Testcases
-- Resource$Projects$Locations$Agents
-- bu
-- Resource$Instances
-- Resource$Instances
-- Resource$Instances
-- Resource$Instances
-- fetchSegmentPrefetchesUsingDynamicRequest
-- fetchSegmentPrefetchesUsingDynamicRequest
-- p
+- roundMembership.ts
+- Eval Command
+- Architecture Decision Records
+- Raw
+- Raw
+- Codebase Onboarding
+- Code Health MCP (CodeScene)
+- _load_instincts_from_dir
+- How It Works
+- dmux Workflows
+- How It Works
+- Inherit Legacy Style
 - taste-application/scripts/taste/grade.py
 - taste-distillation/scripts/taste/grade.py
-- Resource$Projects$Sites
-- Resource$Projects$Sites
-- h
-- Resource$Datasets$Datasetversions
-- node_modules_jose_dist_node_cjs_1c1-4rp._.js
-- node_modules_jose_dist_node_cjs_1j9cyjs._.js
-- Resource$Datasets$Datasetversions
-- node_modules_jose_dist_node_cjs_0w-lk69._.js
-- page-d0a558374f2a780b.js
-- Resource$Projects$Locations$Featurestores$Entitytypes
-- Resource$Projects$Locations$Featurestores$Entitytypes
-- ao
+- Kotlin Development Patterns
+- 5. Re-render Optimization (MEDIUM)
+- Strategic Compact Skill
+- taste-application/scripts/taste/assemble.py
+- taste-distillation/scripts/taste/assemble.py
+- taste-application/scripts/mint.py
+- taste-distillation/scripts/mint.py
+- steps
+- API Connector Builder
+- Synthesis
+- C# Testing Patterns
+- Dashboard Builder
 - command
-- SimpleQueue
-- Resource$Projects$Locations$Catalogs$Catalogitems
-- SimpleQueue
-- Resource$Projects$Locations$Catalogs$Catalogitems
-- e
+- Deep Research
+- Dev Team
+- Exa Search
+- Homelab Pi-hole DNS
+- Iterative Retrieval Pattern
 - shared.mjs
-- Resource$Platforms$Accounts
-- Resource$Platforms$Accounts
-- d
-- .constructor
-- Resource$Projects$Tenants$Jobs
-- Resource$Projects$Tenants$Jobs
-- [root-of-the-server]__0xy5cq3._.js
-- dispatchEventForPluginEventSystem
-- k
-- o
-- tasteforge/resolve.py
+- Core Principles
+- Network Interface Health
+- Workflow
+- How It Works
+- Spring Boot Verification Loop
+- interviewSchedule.ts
+- quizBankWarnings.ts
+- studentReports.ts
+- Review Checklist
+- Refactor Clean Command
+- Timeline
 - export.py
-- Resource$Instances
-- Resource$Instances
-- u
-- 8297.js
-- .constructor
-- .constructor
-- d
-- Resource$Projects$Datasets
-- Resource$Projects$Locations$Keyrings$Cryptokeys$Cryptokeyversions
-- Resource$Projects$Locations$Metadatastores$Executions
-- .constructor
-- Resource$Projects$Datasets
-- Resource$Projects$Locations$Keyrings$Cryptokeys$Cryptokeyversions
-- Resource$Projects$Locations$Metadatastores$Executions
-- .constructor
-- VisualElement
-- b
-- Resource$Publishers$Models
-- Resource$Projects$Locations$Datasets
-- .constructor
-- Resource$Publishers$Models
-- Resource$Projects$Locations$Datasets
-- .constructor
-- fetchSegmentPrefetchesUsingDynamicRequest
-- webpack-runtime.js
-- eX
-- _
-- n
+- Next.js and Turbopack
+- Angular Developer Guidelines
+- Raw
+- Raw
+- Raw
+- migrate.mjs
+- Continuous Learning Skill - DEPRECATED
+- DeFi AMM Security
+- Documentation Lookup (Context7)
+- Email Ops
+- fal.ai Media Generation
+- How It Works
+- How It Works
+- Homelab WireGuard VPN
+- Itô Baskets
+- Action 1 — Write a loop (5 steps)
+- Operations
+- recsys-pipeline-architect
+- Regex vs LLM for Structured Text Parsing
+- Research Ops
+- certificatePdf.ts
+- dataManagerPdf.ts
+- Orchestrate Command
+- Review Checklist
+- 2. Advanced CSS Animations
+- validate
+- Automation Audit Ops
+- Benchmark Methodology
+- Blender Motion State Inspection
 - sheetsWriteQueue.ts
-- promiseRejectedWith
-- node_modules_0v9c808._.js
-- .constructor
-- promiseRejectedWith
-- .constructor
-- .constructor
-- node_modules_jspdf_dist_jspdf_node_min_1odbsl8.js
-- bc
-- bc
-- Resource$Billingaccounts
-- Resource$Admin$Projects$Locations$Subscriptions
-- Resource$Projects$Locations$Featuregroups
-- Resource$Billingaccounts
-- Resource$Projects$Locations$Featuregroups
-- th
-- tr
+- Blueprint — Construction Plan Generator
+- Raw
+- Brand Voice
+- Commands
+- Claude DevFleet Multi-Agent Orchestration
+- Competitive Platform Analysis
+- Content-Hash File Cache Pattern
+- Cost-Aware LLM Pipeline
+- Customer Billing Ops
+- ECC Recipes
+- Finance Billing Ops
+- log
+- Growth Log Skill
+- JPA/Hibernate Patterns
+- Laravel Verification Loop
+- Marketing Campaign
 - taste-application/scripts/taste/cadence.py
 - taste-distillation/scripts/taste/cadence.py
-- Resource$Partners$Devices
-- Resource$Projects$Histories$Executions$Steps
-- Resource$Projects$Locations$Endpoints
-- Resource$Partners$Devices
-- Resource$Projects$Histories$Executions$Steps
-- Resource$Projects$Locations$Endpoints
-- be
-- e
-- m
-- an
-- be
-- Resource$Pages
-- Resource$Pages
-- node_modules_openid-client_1hxsssh._.js
-- BaseClient
-- VisualElement
-- at
-- Resource$Projects$Locations$Collections$Engines$Servingconfigs
-- node_modules_next-auth_07a7ldt._.js
-- Resource$Projects$Locations$Collections$Engines$Servingconfigs
-- node_modules_next_dist_20wefz_._.js
-- m
-- 2915.js
-- ac
-- k
-- et
-- SetUpWritableStreamDefaultController
-- Resource$Documents
-- Resource$Projects$Locations$Deliverypipelines
-- node_modules_googleapis_build_src_apis_dialogflow_0pxh38y._.js
-- Resource$Projects$Agent
-- Resource$Projects$Locations$Agent
-- SetUpWritableStreamDefaultController
-- Resource$Documents
-- Resource$Projects$Locations$Deliverypipelines
-- node_modules_googleapis_build_src_apis_dialogflow_1iozoyn._.js
-- Resource$Projects$Agent
-- Resource$Projects$Locations$Agent
-- Property
-- a4
-- bo
-- GoogleAuth
-- Resource$Projects$Locations$Jobs
-- [root-of-the-server]__02he8e2._.js
-- GoogleAuth
-- Resource$Projects$Locations$Jobs
-- lr
-- promiseResolvedWith
-- .constructor
-- .constructor
-- .constructor
-- promiseResolvedWith
-- IOBuffer
-- node_modules_html2canvas_dist_html2canvas_esm_1n-0xws.js
-- .constructor
-- .constructor
-- .constructor
-- AsyncMotionValueAnimation
-- h
-- c
-- ReadableStream
-- ReadableStreamDefaultControllerEnqueue
-- Resource$Projects$Locations$Featureonlinestores$Featureviews
-- Resource$Projects$Locations$Models
-- Resource$Projects$Locations$Tensorboards
-- Resource$Projects$Locations$Featureonlinestores$Featureviews
-- Resource$Projects$Locations$Models
-- ReadableStream
-- ReadableStreamDefaultControllerEnqueue
-- Resource$Labels
-- Resource$Matters
-- Resource$Projects$Locations$Featureonlinestores$Featureviews
-- Resource$Projects$Locations$Models
-- Resource$Projects$Locations$Tensorboards
-- Resource$Projects$Locations$Featureonlinestores$Featureviews
-- Resource$Projects$Locations$Models
-- processFullStringRow
-- _132cm9k._.js
-- node_modules_html2canvas_dist_html2canvas_0xubu9l.js
-- restoreViewTransitionOnHostInstances
-- 4741.js
-- bI
-- u
-- Resource$Projects$Locations$Functions
-- Resource$Projects$Locations$Collections$Engines$Servingconfigs
-- _02xu_76._.js
-- Resource$Projects$Locations$Functions
-- Resource$Projects$Locations$Collections$Engines$Servingconfigs
-- [root-of-the-server]__0slmq6q._.js
-- ch
-- z
-- ch
-- m
-- ReadableStreamCancel
-- promiseResolvedWith
-- Resource$People
-- Resource$Matters
-- Resource$Projects$Locations
-- .constructor
-- Resource$Projects$Locations$Registrations
-- node_modules_googleapis_build_src_apis_logging_1g_4rj_._.js
-- JOSEError
-- JOSEError
-- node_modules_openid-client_0ayas6_._.js
-- [root-of-the-server]__0f7d3nd._.js
-- ReadableStreamCancel
-- promiseResolvedWith
-- Resource$People
-- Resource$Projects$Locations
-- .constructor
-- Resource$Projects$Locations$Registrations
-- node_modules_googleapis_build_src_apis_logging_0z7nm5p._.js
-- JOSEError
-- crc
-- FragmentInstance
-- aa
-- ReadableStreamCancel
-- ReadableStreamDefaultControllerEnqueue
-- Resource$Projects$Locations$Capools$Certificateauthorities
-- Resource$Projects$Locations$Featurestores$Entitytypes
-- Resource$Projects$Locations$Reasoningengines
-- node_modules_googleapis_build_src_apis_dfareporting_1mdkf1p._.js
-- .constructor
-- .constructor
-- PQueue
-- ReadableStreamCancel
-- ReadableStreamDefaultControllerEnqueue
-- Resource$Projects$Locations$Capools$Certificateauthorities
-- Resource$Projects$Locations$Featurestores$Entitytypes
-- Resource$Projects$Locations$Reasoningengines
-- node_modules_googleapis_build_src_apis_dfareporting_00h5e7g._.js
-- .constructor
-- .constructor
-- StagedRenderingController
-- StagedRenderingController
-- reconcileChildFibersImpl
-- q
-- e
-- .constructor
-- Resource$Curators$Curatedpackages
-- Resource$Projects$Locations$Endpoints
-- Resource$Projects$Locations$Collections$Datastores
-- .constructor
-- Resource$Projects$Locations$Instances
-- Resource$Instances
-- f
-- Resource$Curators$Curatedpackages
-- Resource$Admin$Projects$Locations$Subscriptions
-- Resource$Projects$Locations$Endpoints
-- Resource$Projects$Locations$Collections$Datastores
-- .constructor
-- Resource$Projects$Locations$Instances
-- Resource$Instances
-- i
-- o
-- .getAttribute
-- .constructor
-- Resource$Projects$Locations$Instances
-- Resource$Metadatastores$Artifacts$Operations
-- Resource$Tensorboards$Experiments$Operations
-- .constructor
-- Resource$Projects$Locations$Collections$Engines$Servingconfigs
-- node_modules_googleapis_build_src_apis_securitycenter_0rw00e_._.js
-- .constructor
-- .constructor
-- Resource$Metadatastores$Artifacts$Operations
-- Resource$Tensorboards$Experiments$Operations
-- .constructor
-- Resource$Projects$Locations$Collections$Engines$Servingconfigs
-- node_modules_googleapis_build_src_apis_securitycenter_1w5c3lt._.js
-- .constructor
-- cy
-- 2650.js
-- .constructor
-- BaseExternalAccountClient
-- Resource$Accounts$Customers
-- Resource$Projects$Locations$Environments
-- Resource$Projects$Locations$Registries
-- Resource$Projects$Locations$Agents$Flows
-- .constructor
-- TextElement
-- BaseExternalAccountClient
-- Resource$Accounts$Customers
-- Resource$Projects$Locations$Environments
-- Resource$Projects$Locations$Registries
-- Resource$Projects$Locations$Agents$Flows
-- .constructor
-- data-manager/page.js
-- 2430.js
-- tj
-- bash
+- Messages Ops
+- NestJS Development Patterns
+- Network Config Validation
+- Product Capability
+- skill-stocktake
+- Spring Boot TDD Workflow
+- Swift 6.2 Approachable Concurrency
+- provenance.py
+- Team Builder
+- Terminal Ops
+- UI To Vue
+- Unified Memory
+- Verification Phases
+- Visa Document Translator
+- ✅ Fully working (verified by tests / build passes)
+- examAttemptStore.ts
+- eligibility.ts
+- Common Rust Errors
+- Documentation Types
+- Verification Checklist
+- Agent Introspection Debugging
+- Evaluation Criteria — Detailed Scoring Guide
+- Angular Aria
+- Template-Driven Forms
+- Article Writing
+- Cisco IOS Patterns
+- _promote_specific
+- Council - External Review
+- C++ Coding Standards (C++ Core Guidelines)
+- Delivery Gate — Mechanical Quality Gate for Claude Code
+- Examples
+- FastAPI Patterns
+- How It Works
+- Homelab Network Readiness
+- Homelab Network Setup
+- Investor Materials
+- Investor Outreach
+- Outreach Drafter Agent
+- Examples
+- Manim Video
+- Market Research
+- Network BGP Diagnostics
+- Examples
+- Project Flow Ops
+- 6. Rendering Performance (MEDIUM)
+- USPTO Database
+- Core Pattern
+- 2. DaVinci Resolve
+- Workspace Surface Audit
+- quizImportValidation.ts
+- E2E Command
+- Go Build Command
+- TDD Cycle for Go
+- Instinct Export Command
+- Instinct Import Command
+- TDD Cycle for Rust
+- Setup Package Manager Command
+- Your Task
+- Test Coverage Command
+- Agent Harness Construction
+- Agent Output
+- Component Styling
+- Raw
+- How It Works
+- Claude Code: run the full conversational wizard
+- Dynamic Workflow Mode
+- Google Workspace Ops
+- How It Works
+- MCP Server Patterns
+- Code Examples
+- Netmiko SSH Automation
+- Using audio in Remotion
+- Local fonts with @remotion/fonts
+- Swift Actors for Thread-Safe Persistence
+- ECC reusable TasteForge engine
+- Families and members
+- Examples
+- tinystruct Development Patterns
+- examAnalytics.ts
+- noShowStatus.ts
+- roundPolicy.ts
+- Check Categories
+- Report Format
+- Update Codemaps Command
+- Components
+- Angular CLI MCP Server
+- Benchmark — Performance Baseline & Regression Detection
+- Brand Discovery
+- Bun Runtime
+- Canary Watch — Post-Deploy Monitoring
+- Config GC — Garbage Collection for Claude Code Setups
+- HTML Presentation Template
+- Enrichment Agent
+- 方案展示后：引导生成文件
+- Quick Reference
+- How It Works
+- transitions.md
+- Using videos in Remotion
+- repo-scan
+- How It Works
+- PubMed Database
+- gget
+- Security Bounty Hunter
+- test_offline_fixture.py
+- Item
+- TasteForge Video
+- TDD Workflow Steps
+- Team Agent Orchestration
+- Examples
+- Examples
+- scripts
+- ITI Course Manager — agent guide
+- guide/page.tsx
+- emitter.ts
+- Output Format
+- Output Format
+- Security Scan Command
+- Analysis Process
+- agent
+- Agentic Engineering
+- Angular CLI Guide for Agents
+- Define Routes
+- Reactive Forms
+- Manual Setup (Tailwind v4)
+- Cost Tracking
+- 7. Accessibility
+- Hermes Imports
+- HIPAA Compliance
+- ML Adoption Playbook
+- Step 5：头像风格 & 生图
+- 错误处理与降级策略
+- Examples
+- Plan Canvas
+- Review Gates
+- Ralphinho RFC Pipeline
+- Using Animated images in Remotion
+- Using images in Remotion
+- Spring animations
+- Social Graph Ranker
+- tinystruct Database Persistence
+- visa-doc-translate/SKILL.md
+- import-loki-to-pg.ts
+- pick
+- pad
+- Build Fix Command
+- Harness Audit Command
+- Creating and Using Services
+- Dependency Injection (DI) Fundamentals
+- Route Loading Strategies
+- Outputs (Custom Events)
+- Async Reactivity with `resource`
+- Setting Up for Router Testing
+- Angular Signals Overview
+- Design System — Generate & Audit Visual Systems
+- Itô Compute
+- Itô Inference
+- Itô Training
+- Mutual Mapper Agent
+- Mailtrap Email Integration
+- Python Testing Patterns
+- Fixtures
+- Mocking and Patching
+- Using calculateMetadata
+- skill-comply: Automated Compliance Measurement
+- Core Principles
+- tinystruct-patterns/SKILL.md
+- How It Works
+- Asset Types
+- RTStream Guide
+- ITI Course Manager
+- AGENT_RULES.md — Multi-Agent Handshake Protocol (MANDATORY)
+- backup-restore-runbook.md
+- Data sources
+- 5. Area-by-area plan
+- AI-First Engineering
+- Defining Dependency Providers
+- End-to-End (E2E) Testing
+- Navigate to Routes
+- Rendering Strategies
+- Route Guards
+- Show Routes with Outlets
+- Benchmark Optimization Loop
+- Data Throughput Accelerator
+- Enterprise Agent Ops
+- 4. State Management (Library-Agnostic)
+- Frontend Design Direction
+- Animation Patterns Reference
+- Latency Critical Systems
+- Signal Scorer Agent
+- edit
 - assets.py
-- Yallist
-- OAuth2Client
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Workstationclusters$Workstationconfigs$Workstations
-- Resource$Projects$Locations$Metadatastores$Artifacts
-- node_modules_googleapis_build_src_apis_discoveryengine_v1_0smd4cm.js
-- node_modules_googleapis_build_src_apis_discoveryengine_v1alpha_1htrxcw.js
-- node_modules_googleapis_build_src_apis_displayvideo_1pcrgug._.js
-- .constructor
-- .constructor
-- Yallist
-- OAuth2Client
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Workstationclusters$Workstationconfigs$Workstations
-- Resource$Projects$Locations$Metadatastores$Artifacts
-- node_modules_googleapis_build_src_apis_discoveryengine_v1_1srd6bw.js
-- node_modules_googleapis_build_src_apis_discoveryengine_v1alpha_0kuub-g.js
-- node_modules_googleapis_build_src_apis_displayvideo_1sy-8eq._.js
-- .constructor
-- .constructor
-- k
-- 4826.js
+- Nuxt 4 Patterns
+- openclaw-persona-forge/SKILL.md
+- Step 3：推导底线规则
+- How It Works
+- Parallel Execution Optimizer
+- 1. Eliminating Waterfalls (CRITICAL)
+- 2. Bundle Size Optimization (CRITICAL)
+- Recursive Decision Ledger
+- Using Three.js and React Three Fiber in Remotion
+- Importing assets in Remotion
+- Extracting frames from videos
+- Measuring text in Remotion
+- Common Testing Mistakes to Avoid
+- Examples
+- Enums & Constants
+- Capture Guide
+- eslint.config.mjs
+- Checkpoint Command
+- Loop Start Command
+- Loop Status Command
+- Model Route Command
+- Quality Gate Command
 - channels
-- SetUpWritableStreamDefaultController
-- Resource$Projects$Locations$Baremetalclusters
-- Resource$Projects$Locations$Dataexchanges
-- Resource$Projects$Locations$Namespaces$Services
-- Resource$Projects$Locations$Vmwareclusters
-- Resource$Projects$Locations$Studies$Trials
-- Resource$Projects$Locations$Studies$Trials
-- Resource$Projects$Locations$Tensorboards
-- Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries
-- node_modules_googleapis_build_src_apis_discoveryengine_v1beta_09t3w1-.js
-- .constructor
-- SetUpWritableStreamDefaultController
-- Resource$Projects$Locations$Baremetalclusters
-- Resource$Projects$Locations$Dataexchanges
-- Resource$Projects$Locations$Namespaces$Services
-- Resource$Projects$Locations$Vmwareclusters
-- Resource$Projects$Locations$Studies$Trials
-- Resource$Projects$Locations$Studies$Trials
-- Resource$Projects$Locations$Tensorboards
-- Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries
-- node_modules_googleapis_build_src_apis_discoveryengine_v1beta_06xj_a-.js
-- .constructor
-- CanvasRenderer
-- CanvasRenderer
-- k
-- n
-- Resource$Instancegroupmanagers
-- Resource$Instancegroupmanagers
-- .constructor
-- .constructor
-- InMemoryRequestInsightsStore
-- InMemoryRequestInsightsStore
-- Resource$Instancegroupmanagers
-- Resource$Instancegroupmanagers
-- .constructor
-- .constructor
-- ee
-- InMemoryRequestInsightsStore
-- NextURL
-- .next-verify/server/middleware.js
-- bl
+- bash
+- read
+- Low-Score Example: Adding Retry Logic
+- Side Effects with `effect` and `afterRenderEffect`
+- Component Host Elements
+- Router Lifecycle and Events
+- Continuous Agent Loop
+- Classes & Class Hierarchies (C.*)
+- Video Generation
+- 3. Widget Best Practices
+- 5. Performance
+- Prediction Market Oracle Research
+- Charts in Remotion
+- Displaying captions in Remotion
+- Getting audio duration with Mediabunny
+- Getting video dimensions with Mediabunny
+- Getting video duration with Mediabunny
+- sequencing.md
+- _redact_home_paths
+- How It Works
+- Examples
+- restore-uploads-backup.mjs
+- Evolve Command
+- code-reviewer
+- cpp-reviewer
+- java-build-resolver
+- java-reviewer
+- security-reviewer
+- e2e
+- orchestrate
+- security
+- tdd
+- Agent Self-Evaluation Report Template
+- Dependent State with `linkedSignal`
+- Testing Fundamentals
+- patch_globals
+- Functions (F.*)
+- Resource Management (R.*)
+- Concurrency & Parallelism (CP.*)
+- Source Files & Naming (SF.*, NL.*)
+- Image Generation
 - approval_claims.py
-- assertFunction
-- Resource$Accounttypes$Accounts$Userlists
-- Resource$Projects$Locations$Deployments
-- Resource$Projects$Locations$Repositories$Workspaces
-- Resource$Projects$Agent$Environments
-- Resource$Projects$Locations$Agent$Environments
-- Resource$Projects$Locations$Datasets$Fhirstores$Fhir
-- assertFunction
-- Resource$Accounttypes$Accounts$Userlists
-- Resource$Projects$Locations$Deployments
-- Resource$Projects$Locations$Repositories$Workspaces
-- Resource$Projects$Agent$Environments
-- Resource$Projects$Locations$Agent$Environments
-- Resource$Projects$Locations$Datasets$Fhirstores$Fhir
-- JSAnimation
-- TextPathElement
-- B
-- c
-- a
-- t8
-- Resource$Projects$Configs
-- Resource$Projects$Locations$Backupplans
-- Resource$Projects$Locations$Services
-- Resource$Projects$Locations$Featuregroups
-- Resource$Regioninstancegroupmanagers
-- Resource$Regioninstancegroupmanagers
-- Resource$Projects$Conversations$Participants$Suggestions
-- Resource$Projects$Locations$Collections$Datastores$Sitesearchengine
-- Resource$Projects$Sinks
-- .constructor
-- .constructor
-- AfterContext
-- Resource$Projects$Configs
-- Resource$Projects$Locations$Backupplans
-- Resource$Projects$Locations$Services
-- Resource$Projects$Locations$Featuregroups
-- Resource$Regioninstancegroupmanagers
-- Resource$Regioninstancegroupmanagers
-- Resource$Projects$Conversations$Participants$Suggestions
-- Resource$Projects$Locations$Collections$Datastores$Sitesearchengine
-- Resource$Projects$Sinks
-- .constructor
-- .constructor
-- f
+- 6. Testing
+- 9. Security
+- Core Principles
+- NanoClaw REPL
+- Nasiko CLI Lifecycle Bridge
+- Step 4：锻造名字
+- Parametrization
+- 8. Advanced Patterns (LOW)
+- Checking if a video can be decoded
+- compositions.md
+- Importing .srt subtitles into Remotion
+- Using Lottie Animations in Remotion
+- Terminal Opener
+- How It Works
+- Video Object
+- Collection RTStream Methods
+- RTStreamSceneIndex
+- Instinct Status Command
+- Hook Integration for Session-Stop Self-Evaluation
+- Expressions & Statements (ES.*)
+- Error Handling (E.*)
+- Templates & Generic Programming (T.*)
+- Performance (Per.*)
+- Philosophy & Interfaces (P.*, I.*)
+- 15. Static Analysis
+- Coroutines
+- 注意事项
+- Testing Async Code
+- Common Patterns
+- Markers and Test Selection
+- Testing Side Effects
+- Projects Command
+- Promote Command
+- eval
+- evolve
+- instinct-status
+- projects
+- promote
+- setup-pm
+- skill-create
+- verify
+- Scope Functions
+- DSL Builders
+- Delegation
 - envSettings.ts
 - ws_listener.py
-- DebugBackend
-- hash
-- Resource$Projects$Jobs
-- Resource$Projects$Locations$Backends
-- Resource$Projects$Locations$Clusters$Acls
-- Resource$Projects$Locations$Restoreplans
-- Resource$Reasoningengines
-- Resource$Projects$Locations$Conversations
-- Resource$V23
-- DebugBackend
-- Resource$Projects$Jobs
-- Resource$Projects$Locations$Backends
-- Resource$Projects$Locations$Clusters$Acls
-- Resource$Projects$Locations$Restoreplans
-- Resource$Reasoningengines
-- Resource$Projects$Locations$Conversations
-- Resource$V23
-- _16ghye-._.js
-- completeWork
-- interviews/page.js
-- a$
-- B
-- cs
-- main-f1fa8b4fe46db698.js
-- Resource$Domains
-- Resource$Projects$Locations$Authproviders
-- Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Collections$Engines
-- Resource$Projects$Locations$Collections$Engines$Assistants
-- Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites
-- Resource$Organizations$Sinks
-- node_modules_googleapis_build_src_apis_searchads360_0e7h941._.js
-- Resource$Customers
-- _1j7s3b9._.js
-- metadataAccessor
-- Resource$Domains
-- Resource$Projects$Locations$Authproviders
-- Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Collections$Engines
-- Resource$Projects$Locations$Collections$Engines$Assistants
-- Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites
-- Resource$Organizations$Sinks
-- node_modules_googleapis_build_src_apis_searchads360_0ogh7lj._.js
-- Resource$Customers
-- JSAnimation
-- node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-6._.js
-- c
-- g
-- 7882-1671d144bf460571.js
-- q
+- Sealed Classes and Interfaces
+- 对话语气指南
+- connect
+- pytest Fundamentals
+- Best Practices
+- Core Testing Philosophy
+- Test Organization
+- Testing Exceptions
+- overrides
+- smoke.mjs
+- Quick Reference: Kotlin Idioms
+- SOURCE.md
 - evaluate.py
 - taste-application/scripts/distill.py
 - taste-distillation/scripts/distill.py
 - resolve_ingest.py
-- Resource$Projects$Locations$Queues$Tasks
-- Resource$Projects$Locations$Reservations
-- Resource$Spreadsheets$Values
-- Resource$Featurestores$Entitytypes$Features$Operations
-- Resource$Projects$Locations$Ragcorpora
-- Resource$Projects$Locations$Ragcorpora
-- .constructor
-- .constructor
-- .constructor
-- .constructor
-- Resource$Folders$Sinks
-- NextURL
-- getServerUtils
-- NextURL
-- Resource$Projects$Locations$Queues$Tasks
-- Resource$Projects$Locations$Reservations
-- Resource$Spreadsheets$Values
-- Resource$Featurestores$Entitytypes$Features$Operations
-- Resource$Projects$Locations$Ragcorpora
-- Resource$Projects$Locations$Ragcorpora
-- .constructor
-- .constructor
-- .constructor
-- .constructor
-- Resource$Folders$Sinks
-- NextURL
-- loadServerReference
-- [turbopack]_browser_dev_hmr-client_hmr-client_ts_1mojsay._.js
-- eO
-- ce
 - StylePack
 - StylePack
 - projectGradeSync.ts
-- Resource$Projects$Locations$Integrations$Versions
-- .constructor
-- node_modules_googleapis_build_src_apis_androidpublisher_1n-j9_2._.js
-- Resource$Instancegroupmanagers
-- Resource$Projects$Locations$Batches$Sparkapplications
-- Resource$Projects$Locations$Agents$Environments
-- Resource$Projects$Locations$Datasets$Fhirstores
-- Resource$Billingaccounts$Locations$Buckets
-- Resource$Projects$Locations$Logscopes
-- .constructor
-- NextURL
-- _1n7qybg._.js
-- drawTable
-- Inflate
-- PngDecoder
-- node_modules_1uyyj30._.js
-- Resource$Projects$Locations$Integrations$Versions
-- .constructor
-- node_modules_googleapis_build_src_apis_androidpublisher_1w8p7qm._.js
-- Resource$Instancegroupmanagers
-- Resource$Projects$Locations$Batches$Sparkapplications
-- Resource$Projects$Locations$Agents$Environments
-- Resource$Projects$Locations$Datasets$Fhirstores
-- Resource$Billingaccounts$Locations$Buckets
-- Resource$Projects$Locations$Logscopes
-- .constructor
-- MotionValue
-- updateCacheNodeOnNavigation
-- InMemoryRequestInsightsStore
-- updateCacheNodeOnNavigation
-- Inflate
-- PngDecoder
-- updateCacheNodeOnNavigation
-- createDebugChannel
-- nc
-- forgot-password/page.js
-- l
-- h
-- h
-- th
-- l
-- LRUCache
-- Resource$Accounts$Adclients$Adunits
-- Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries
-- Resource$Disks
-- Resource$Firewallpolicies
-- Resource$Routers
-- Resource$Routers
-- Resource$Regioninstancegroupmanagers
-- Resource$Projects$Locations$Sessions$Sparkapplications
-- .constructor
-- BaseClient
-- Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries
-- Resource$Disks
-- Resource$Firewallpolicies
-- Resource$Routers
-- Resource$Routers
-- Resource$Regioninstancegroupmanagers
-- Resource$Projects$Locations$Sessions$Sparkapplications
-- .constructor
-- pingRootRouteTree
-- pingRootRouteTree
-- node_modules_pako_dist_pako_esm_mjs_19x-py5._.js
-- MotionValue
-- pingRootRouteTree
-- oz
-- aG
-- L
-- l
-- .constructor
-- NodeCrypto
-- Resource$Photo
-- Resource$Projects$Locations$Workflows
-- Resource$Projects$Locations
-- Resource$Purchases$Subscriptionsv2
-- Resource$Networkfirewallpolicies
-- Resource$Firewallpolicies
-- Resource$Routers
-- node_modules_googleapis_build_src_apis_dataplex_01khdrb._.js
-- .constructor
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Collections$Datastores$Branches$Documents
-- Resource$Projects$Locations$Datastores$Branches$Documents
-- .constructor
-- .constructor
-- NodeCrypto
-- Resource$Photo
-- Resource$Projects$Locations$Workflows
-- Resource$Projects$Locations
-- Resource$Purchases$Subscriptionsv2
-- Resource$Networkfirewallpolicies
-- Resource$Firewallpolicies
-- Resource$Routers
-- node_modules_googleapis_build_src_apis_dataplex_1-piq2m._.js
-- .constructor
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Collections$Datastores$Branches$Documents
-- Resource$Projects$Locations$Datastores$Branches$Documents
-- .constructor
-- navigateToKnownRoute
-- navigateToKnownRoute
-- node_modules_dompurify_dist_purify_es_mjs_0tleq3z._.js
-- navigateToKnownRoute
-- processFullStringRow
-- 1607.js
-- c
-- 6585.js
-- v
-- 8720.js
-- b
-- f
 - open-terminal.js
-- Resource$Indexing$Datasources$Items
-- SimpleQueue
-- assertRequiredArgument
-- typeIsObject
-- Resource$Projects$Scanconfigs
-- node_modules_googleapis_build_src_apis_backupdr_00vdv0u._.js
-- Resource$Networkfirewallpolicies
-- Resource$Networkfirewallpolicies
-- Resource$Projects$Locations$Qascorecards$Revisions
-- Resource$Projects$Locations$Entrygroups
-- Resource$Projects$Locations$Agents$Playbooks
-- Resource$Projects$Locations$Collections$Datastores
-- Resource$Organizations$Deidentifytemplates
-- Resource$Projects$Locations$Datasets$Consentstores
-- Resource$Billingaccounts$Sinks
-- Resource$Organizations$Locations$Logscopes
-- node_modules_googleapis_build_src_apis_networksecurity_112yf7s._.js
-- prefixedLog
-- SimpleQueue
-- assertRequiredArgument
-- typeIsObject
-- crc
-- Resource$Indexing$Datasources$Items
-- LRUCache
-- Resource$Projects$Scanconfigs
-- node_modules_googleapis_build_src_apis_backupdr_04spca0._.js
-- Resource$Networkfirewallpolicies
-- Resource$Networkfirewallpolicies
-- Resource$Projects$Locations$Qascorecards$Revisions
-- Resource$Projects$Locations$Entrygroups
-- Resource$Projects$Locations$Agents$Playbooks
-- Resource$Projects$Locations$Collections$Datastores
-- Resource$Organizations$Deidentifytemplates
-- Resource$Projects$Locations$Datasets$Consentstores
-- Resource$Billingaccounts$Sinks
-- Resource$Organizations$Locations$Logscopes
-- node_modules_googleapis_build_src_apis_networksecurity_12s5u3w._.js
-- createDebugChannel
-- createDebugChannel
-- jsxDEVImpl
-- s6
-- reportGlobalError
-- v
 - IconError
-- IsReadableStreamDefaultReader
-- Resource$Debugger$Debuggees$Breakpoints
-- Resource$Projects$Locations$Reasoningengines$Memories
-- Resource$Projects$Locations$Modelmonitors
-- .constructor
-- Resource$Properties$Datastreams$Eventcreaterules
-- Resource$Regiondisks
-- Resource$Disks
-- Resource$Disks
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Clusters
-- Resource$Projects$Locations$Datasets$Consentstores$Userdatamappings
-- Resource$Projects$Locations$Global$Domains
-- node_modules_googleapis_build_src_apis_merchantapi_0fpueme._.js
-- IsReadableStreamDefaultReader
-- Resource$Debugger$Debuggees$Breakpoints
-- .constructor
-- Resource$Projects$Locations$Reasoningengines$Memories
-- Resource$Projects$Locations$Modelmonitors
-- .constructor
-- Resource$Properties$Datastreams$Eventcreaterules
-- Resource$Regiondisks
-- Resource$Disks
-- Resource$Disks
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Clusters
-- Resource$Projects$Locations$Datasets$Consentstores$Userdatamappings
-- Resource$Projects$Locations$Global$Domains
-- node_modules_googleapis_build_src_apis_merchantapi_0ni_m_e._.js
-- createStaticPrerenderParams
-- users/page.js
-- bz
-- bz
-- j
 - CliTests
-- binb_sha1
-- promiseRejectedWith
-- Resource$Providers$Entitlements
-- Resource$Projects$Locations$Buckets$Datasets$Links
-- Resource$Projects$Locations$Documents
-- Resource$Projects$Locations$Transferconfigs
-- Resource$Projects$Transferconfigs
-- Resource$Accounts$Accessbindings
-- Resource$Monetization$Subscriptions$Baseplans$Offers
-- Resource$Projects
-- node_modules_googleapis_build_src_apis_contactcenterinsights_11yk622._.js
-- node_modules_googleapis_build_src_apis_dataproc_0uwg_vy._.js
-- Resource$Files
-- node_modules_googleapis_build_src_apis_healthcare_0v241e9._.js
-- Resource$Projects$Locations$Workloadidentitypools$Providers
-- Resource$Organizations$Sources
-- .constructor
-- StagedRenderingController
-- StagedRenderingController
-- StagedRenderingController
-- promiseRejectedWith
-- Row
-- PngEncoder
-- binb_sha1
-- hash
-- Resource$Providers$Entitlements
-- Resource$Accounts$Channelpartnerlinks$Customers
-- Resource$Projects$Locations$Buckets$Datasets$Links
-- Resource$Projects$Locations$Documents
-- Resource$Projects$Locations$Transferconfigs
-- Resource$Projects$Transferconfigs
-- Resource$Accounts$Accessbindings
-- Resource$Monetization$Subscriptions$Baseplans$Offers
-- Resource$Projects
-- node_modules_googleapis_build_src_apis_contactcenterinsights_1okvaur._.js
-- node_modules_googleapis_build_src_apis_dataproc_1p62z-6._.js
-- Resource$Files
-- node_modules_googleapis_build_src_apis_healthcare_0_usuud._.js
-- Resource$Projects$Locations$Workloadidentitypools$Providers
-- Resource$Organizations$Sources
-- .constructor
-- StagedRenderingController
-- StagedRenderingController
-- VisualElementDragControls
-- du
-- avatar/route.js
-- tO
+- sync/route.ts
 - _parse_stream_json
-- .constructor
-- ExternalAccountAuthorizedUserClient
-- Resource$Transferjobs
-- Resource$Projects$Locations$Apis
-- Resource$Projects$Locations$Processes
-- Resource$Properties
-- Resource$Monetization$Subscriptions
-- node_modules_googleapis_build_src_apis_apigeeregistry_0anq0kg._.js
-- Resource$Regionnetworkfirewallpolicies
-- Resource$Regiondisks
-- Resource$Regionnetworkfirewallpolicies
-- Resource$Firewallpolicies
-- Resource$Regiondisks
-- Resource$Projects$Locations$Authorizedviewsets$Authorizedviews
-- Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations
-- Resource$Projects$Zones$Clusters
-- Resource$Projects$Locations$Datataxonomies
-- Resource$Projects$Locations$Glossaries
-- Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks$Pushnotificationconfigs
-- Resource$Projects$Databases$Documents
-- Resource$Projects$Locations$Datasets$Annotationstores
-- Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities
-- Resource$Folders$Locations$Logscopes
-- Resource$Projects$Locations$Services
-- Resource$Projects$Instances$Databases$Sessions
-- HeadersAdapter
-- NextTracerImpl
-- HeadersAdapter
-- HeadersAdapter
-- NextTracerImpl
-- .constructor
-- jwsDecode
-- ExternalAccountAuthorizedUserClient
-- Resource$Transferjobs
-- Resource$Projects$Locations$Apis
-- Resource$Projects$Locations$Processes
-- Resource$Properties
-- Resource$Monetization$Subscriptions
-- node_modules_googleapis_build_src_apis_apigeeregistry_1jfm0b0._.js
-- Resource$Regionnetworkfirewallpolicies
-- Resource$Regiondisks
-- Resource$Regionnetworkfirewallpolicies
-- Resource$Firewallpolicies
-- Resource$Regiondisks
-- Resource$Projects$Locations$Authorizedviewsets$Authorizedviews
-- Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations
-- Resource$Projects$Zones$Clusters
-- Resource$Projects$Locations$Datataxonomies
-- Resource$Projects$Locations$Glossaries
-- Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks$Pushnotificationconfigs
-- Resource$Projects$Databases$Documents
-- Resource$Projects$Locations$Datasets$Annotationstores
-- Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities
-- Resource$Folders$Locations$Logscopes
-- Resource$Projects$Locations$Services
-- Resource$Projects$Instances$Databases$Sessions
-- ft
-- HeadersAdapter
-- createStaticPrerenderParams
-- resolveToJSON
-- close
-- PanSession
-- acquireResource
-- getChunkRelativeUrl
-- h
-- f
-- f
-- aj
-- tc
-- lk
 - StrictApplyTests
-- Resource$Projects$Locations$Evaluations
-- Resource$Projects$Locations$Volumes
-- Resource$Projects$Models
-- node_modules_googleapis_build_src_apis_admin_1dxmg1r._.js
-- Resource$Endpoints
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Indexendpoints
-- Resource$Projects$Locations$Metadatastores$Contexts
-- Resource$Projects$Locations$Featurestores
-- Resource$Projects$Locations$Indexendpoints
-- Resource$Projects$Locations$Metadatastores$Contexts
-- node_modules_googleapis_build_src_apis_analytics_1ofdz6y._.js
-- node_modules_googleapis_build_src_apis_beyondcorp_0rbrxz9._.js
-- Resource$Courses$Coursework$Addonattachments
-- Resource$Backendservices
-- Resource$Backendservices
-- Resource$Backendservices
-- Resource$Regionnetworkfirewallpolicies
-- .constructor
-- Resource$Projects$Locations$Issuemodels
-- Resource$Projects$Locations$Migrationjobs
-- Resource$Projects$Locations$Collections$Datastores
-- Resource$Billingaccounts$Locations$Savedqueries
-- Resource$Projects$Locations$Runtimes
-- node_modules_googleapis_build_src_apis_recommender_1_oeby3._.js
-- .constructor
-- Resource$Projects$Locations$Privateclouds$Hcxactivationkeys
-- NodeNextResponse
-- NodeNextResponse
-- PanSession
-- Resource$Projects$Locations$Evaluations
-- Resource$Projects$Locations$Volumes
-- Resource$Projects$Models
-- node_modules_googleapis_build_src_apis_admin_0bk0gsc._.js
-- Resource$Endpoints
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Indexendpoints
-- Resource$Projects$Locations$Metadatastores$Contexts
-- Resource$Projects$Locations$Featurestores
-- Resource$Projects$Locations$Indexendpoints
-- Resource$Projects$Locations$Metadatastores$Contexts
-- node_modules_googleapis_build_src_apis_analytics_0qbmsf1._.js
-- node_modules_googleapis_build_src_apis_beyondcorp_1x5jq3h._.js
-- Resource$Courses$Coursework$Addonattachments
-- Resource$Backendservices
-- Resource$Backendservices
-- Resource$Backendservices
-- Resource$Regionnetworkfirewallpolicies
-- .constructor
-- Resource$Projects$Locations$Issuemodels
-- Resource$Projects$Locations$Migrationjobs
-- Resource$Projects$Locations$Collections$Datastores
-- Resource$Billingaccounts$Locations$Savedqueries
-- Resource$Projects$Locations$Runtimes
-- node_modules_googleapis_build_src_apis_recommender_0ob7fa-._.js
-- .constructor
-- Resource$Projects$Locations$Privateclouds$Hcxactivationkeys
-- HeadersAdapter
-- NodeNextResponse
-- HeadersAdapter
-- "./src/next-devtools/dev-overlay/components/instant/instant-guidance.tsx"
-- resolveToJSON
-- j
-- c
-- n
-- y
-- 5902.b0e33ede5de3b13c.js
-- c
 - compilerOptions
-- Gaxios
-- ReadableStream
-- Resource$Agencies$Reports
-- .constructor
-- Resource$Forms
-- Resource$Projects$Alerts
-- Resource$Projects$Locations$Connectclusters$Connectors
-- Resource$Projects$Locations$Studies$Trials
-- Resource$Resources$Buildings
-- Resource$Models$Evaluations$Operations
-- Resource$Projects$Locations$Publishers$Models
-- Resource$Projects$Locations$Reasoningengines$Sessions
-- Resource$Ragcorpora$Operations
-- Resource$Studies$Operations
-- Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations
-- Resource$Projects$Locations$Examplestores
-- Resource$Projects$Locations$Notebookruntimes
-- Resource$Projects$Locations$Publishers$Models
-- Resource$Projects$Locations$Reasoningengines$Sessions
-- node_modules_googleapis_build_src_apis_cloudresourcemanager_19gaoeg._.js
-- Resource$Folders
-- Resource$Networks
-- Resource$Organizationsecuritypolicies
-- Resource$Projects
-- Resource$Organizationsecuritypolicies
-- Resource$Organizationsecuritypolicies
-- node_modules_googleapis_build_src_apis_container_1djgi86._.js
-- Resource$Projects$Locations$Tagtemplates
-- Resource$Projects$Locations$Dataproducts
-- Resource$Projects$Locations$Datascans
-- Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Samplequerysets$Samplequeries
-- Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Samplequerysets$Samplequeries
-- Resource$Custombiddingalgorithms
-- Resource$Projects$Locations$Datasets$Dicomstores
-- node_modules_googleapis_build_src_apis_iam_0v9ryxr._.js
-- Resource$Locations$Workforcepools$Providers
-- Resource$Locations$Workforcepools$Providers$Scimtenants
-- Resource$Locations$Buckets
-- node_modules_googleapis_build_src_apis_run_1-nkwfs._.js
-- Resource$Objects
-- .constructor
-- Resource$Projects$Locations$Privateclouds
-- continueFizzStream
-- continueFizzStream
-- NextTracerImpl
-- IncrementalCache
-- continueFizzStream
-- ReadableStream
-- Gaxios
-- VisualElementDragControls
-- Resource$Agencies$Reports
-- .constructor
-- Resource$Forms
-- Resource$Projects$Alerts
-- Resource$Projects$Locations$Connectclusters$Connectors
-- Resource$Projects$Locations$Studies$Trials
-- Resource$Resources$Buildings
-- Resource$Models$Evaluations$Operations
-- Resource$Projects$Locations$Publishers$Models
-- Resource$Projects$Locations$Reasoningengines$Sessions
-- Resource$Ragcorpora$Operations
-- Resource$Studies$Operations
-- Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations
-- Resource$Projects$Locations$Examplestores
-- Resource$Projects$Locations$Notebookruntimes
-- Resource$Projects$Locations$Publishers$Models
-- Resource$Projects$Locations$Reasoningengines$Sessions
-- node_modules_googleapis_build_src_apis_cloudresourcemanager_0535kq-._.js
-- Resource$Folders
-- Resource$Networks
-- Resource$Organizationsecuritypolicies
-- Resource$Projects
-- Resource$Organizationsecuritypolicies
-- Resource$Organizationsecuritypolicies
-- node_modules_googleapis_build_src_apis_container_08xrj7x._.js
-- Resource$Projects$Locations$Tagtemplates
-- Resource$Projects$Locations$Dataproducts
-- Resource$Projects$Locations$Datascans
-- Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Samplequerysets$Samplequeries
-- Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-- Resource$Projects$Locations$Samplequerysets$Samplequeries
-- Resource$Custombiddingalgorithms
-- Resource$Projects$Locations$Datasets$Dicomstores
-- node_modules_googleapis_build_src_apis_iam_1fpw7fg._.js
-- Resource$Locations$Workforcepools$Providers
-- Resource$Locations$Workforcepools$Providers$Scimtenants
-- Resource$Locations$Buckets
-- node_modules_googleapis_build_src_apis_run_0mygx3-._.js
-- Resource$Objects
-- .constructor
-- Resource$Projects$Locations$Privateclouds
-- Tokenizer
-- processQueueInMicrotask
-- continueFizzStream
-- NextTracerImpl
-- TokenSet
-- processQueueInMicrotask
-- continueFizzStream
-- NextTracerImpl
-- getImgProps
-- Tokenizer
-- processQueueInMicrotask
-- g
-- j
-- _not-found/page.js
-- reset-password/page.js
-- o
-- y
-- 5698.js
-- 5919.js
-- .constructor
-- a$
-- 8500-01a63dafd809e317.js
-- types/app/api/auth/[...nextauth]/route.ts
-- types/app/api/avatar/route.ts
-- types/app/api/avatar/[token]/route.ts
-- types/app/api/queue-summary/route.ts
-- types/app/api/search/route.ts
-- types/app/api/sheets-jobs/route.ts
-- types/app/api/stream/route.ts
 - review-with-codex.js
-- validate_effect_recipe
-- o
-- clone
-- JWT
-- Resource$Logicalproducts
-- Resource$Projects$Androidapps
-- Resource$Projects$Instances
-- Resource$Projects$Locations$Accountconnectors$Users
-- Resource$Projects$Locations$Observationjobs
-- Resource$Projects$Locations$Skills
-- Resource$Projects$Topics
-- Resource$Customers$Chrome$Printers
-- Resource$Projects$Locations$Modeldeploymentmonitoringjobs
-- Resource$Projects$Locations$Notebookruntimetemplates
-- Resource$Projects$Locations$Indexes
-- Resource$Projects$Locations$Metadatastores$Executions
-- Resource$Projects$Locations$Modeldeploymentmonitoringjobs
-- Resource$Projects$Locations$Notebookruntimetemplates
-- .constructor
-- node_modules_googleapis_build_src_apis_ces_1sfn-bl._.js
-- node_modules_googleapis_build_src_apis_cloudidentity_1apt5zb._.js
-- Resource$Nodegroups
-- Resource$Nodegroups
-- Resource$Projects
-- Resource$Nodegroups
-- Resource$Projects$Locations$Datasets$Conversations
-- Resource$Projects$Locations$Repositories
-- Resource$Projects$Locations$Conversionworkspaces
-- Resource$Projects$Knowledgebases$Documents
-- Resource$Projects$Locations$Knowledgebases$Documents
-- Resource$Projects$Locations$Collections$Datastores$Branches$Documents
-- Resource$Projects$Locations$Collections$Datastores$Branches$Documents
-- Resource$Locations$Buckets$Views
-- Resource$Projects$Locations$Global$Hubs$Groups
-- Resource$Projects$Locations$Spokes
-- .constructor
-- Resource$Projects$Locations$Services
-- Resource$Organizations
-- node_modules_googleapis_build_src_apis_spanner_056m5p5._.js
-- Resource$Projects$Instances$Backups
-- RemoteJWKSet
-- RemoteJWKSet
-- LRUCache
-- LRUCache
-- LRUCache
-- RPError
-- Deflate
-- DocHandler
-- clone
-- JWT
-- Resource$Logicalproducts
-- Resource$Projects$Androidapps
-- Resource$Projects$Instances
-- Resource$Projects$Locations$Accountconnectors$Users
-- Resource$Projects$Locations$Observationjobs
-- Resource$Projects$Locations$Skills
-- Resource$Projects$Topics
-- Resource$Customers$Chrome$Printers
-- Resource$Projects$Locations$Modeldeploymentmonitoringjobs
-- Resource$Projects$Locations$Notebookruntimetemplates
-- Resource$Projects$Locations$Indexes
-- Resource$Projects$Locations$Metadatastores$Executions
-- Resource$Projects$Locations$Modeldeploymentmonitoringjobs
-- Resource$Projects$Locations$Notebookruntimetemplates
-- .constructor
-- node_modules_googleapis_build_src_apis_ces_1w5_avb._.js
-- node_modules_googleapis_build_src_apis_cloudidentity_1rbxq7t._.js
-- Resource$Nodegroups
-- Resource$Nodegroups
-- Resource$Projects
-- Resource$Nodegroups
-- Resource$Projects$Locations$Datasets$Conversations
-- Resource$Projects$Locations$Repositories
-- Resource$Projects$Locations$Conversionworkspaces
-- Resource$Projects$Knowledgebases$Documents
-- Resource$Projects$Locations$Knowledgebases$Documents
-- Resource$Projects$Locations$Collections$Datastores$Branches$Documents
-- Resource$Projects$Locations$Collections$Datastores$Branches$Documents
-- Resource$Locations$Buckets$Views
-- Resource$Projects$Locations$Global$Hubs$Groups
-- Resource$Projects$Locations$Spokes
-- .constructor
-- Resource$Projects$Locations$Services
-- Resource$Organizations
-- node_modules_googleapis_build_src_apis_spanner_0ok9f-f._.js
-- Resource$Projects$Instances$Backups
-- DocumentCloner
-- RemoteJWKSet
-- NativeAnimation
-- LRUCache
-- accumulateMetadata
-- LRUCache
-- DocHandler
-- DocumentCloner
-- node_modules_next_dist_build_polyfills_polyfill-nomodule.js
-- configure
-- "./src/next-devtools/dev-overlay/components/errors/error-overlay-layout/error-overlay-layout.tsx"
-- e
-- 1396.js
-- y
-- U
-- tt
-- polyfills-42372ed130431b0a.js
-- charts-bar-chart.tsx
-- normalizeInput
-- Resource$Archivejobs
-- Resource$Achievementconfigurations
-- Resource$Projects$Locations$Baremetaladminclusters
-- Resource$Projects$Locations$Servers
-- Resource$Projects$Locations$Streams
-- Resource$Projects$Locations$Templates
-- Resource$Projects$Locations$Indexes
-- Resource$Projects$Locations$Notebookruntimes
-- Resource$Projects$Locations$Pipelinejobs
-- Resource$Projects$Locations$Schedules
-- Resource$Projects$Locations$Extensions
-- Resource$Projects$Locations$Pipelinejobs
-- Resource$Projects$Locations$Reasoningengines$Memories
-- Resource$Projects$Locations$Schedules
-- .constructor
-- node_modules_googleapis_build_src_apis_bigtableadmin_1bpflay._.js
-- Resource$Projects$Locations$Apps$Evaluations
-- Resource$Courses$Announcements
-- node_modules_googleapis_build_src_apis_cloudbuild_13leiw9._.js
-- Resource$Tagvalues
-- Resource$Backendbuckets
-- Resource$Backendbuckets
-- Resource$Networks
-- Resource$Backendbuckets
-- Resource$Projects
-- .constructor
-- node_modules_googleapis_build_src_apis_containeranalysis_0bf5ktw._.js
-- Resource$Projects$Locations$Datadomains
-- Resource$Projects$Locations$Lakes$Tasks
-- Resource$Reports
-- Resource$Projects$Locations$Agents$Testcases
-- Resource$Projects$Locations$Collections$Engines$Sessions
-- Resource$Projects$Locations$Userstores
-- Resource$Advertisers$Lineitems$Targetingtypes$Assignedtargetingoptions
-- node_modules_googleapis_build_src_apis_drive_1k5-_ij._.js
-- Resource$Projects$Locations$Datasets
-- Resource$Folders$Locations$Buckets
-- Resource$Organizations$Locations$Buckets
-- Resource$Projects$Locations$Buckets
-- .constructor
-- Resource$Projects$Locations$Catalogs
-- Resource$Folders
-- Resource$Folders$Eventthreatdetectionsettings$Custommodules
-- Resource$Folders$Securityhealthanalyticssettings$Custommodules
-- Resource$Organizations$Eventthreatdetectionsettings$Custommodules
-- Resource$Organizations$Securityhealthanalyticssettings$Custommodules
-- Resource$Projects$Eventthreatdetectionsettings$Custommodules
-- .constructor
-- node_modules_googleapis_build_src_apis_sqladmin_1tsl5bi._.js
-- Resource$Projects$Locations$Privateclouds$Clusters
-- createDOMPurify
-- normalizeInput
-- Resource$Archivejobs
-- Resource$Achievementconfigurations
-- Resource$Projects$Locations$Baremetaladminclusters
-- Resource$Projects$Locations$Servers
-- Resource$Projects$Locations$Streams
-- Resource$Projects$Locations$Templates
-- Resource$Projects$Locations$Indexes
-- Resource$Projects$Locations$Notebookruntimes
-- Resource$Projects$Locations$Pipelinejobs
-- Resource$Projects$Locations$Schedules
-- Resource$Projects$Locations$Extensions
-- Resource$Projects$Locations$Pipelinejobs
-- Resource$Projects$Locations$Reasoningengines$Memories
-- Resource$Projects$Locations$Schedules
-- .constructor
-- node_modules_googleapis_build_src_apis_bigtableadmin_0bhjv46._.js
-- Resource$Projects$Locations$Apps$Evaluations
-- Resource$Courses$Announcements
-- node_modules_googleapis_build_src_apis_cloudbuild_0nynyfx._.js
-- Resource$Tagvalues
-- Resource$Backendbuckets
-- Resource$Backendbuckets
-- Resource$Networks
-- Resource$Backendbuckets
-- Resource$Projects
-- .constructor
-- node_modules_googleapis_build_src_apis_containeranalysis_1r8_vrf._.js
-- Resource$Projects$Locations$Datadomains
-- Resource$Projects$Locations$Lakes$Tasks
-- Resource$Reports
-- Resource$Projects$Locations$Agents$Testcases
-- Resource$Projects$Locations$Collections$Engines$Sessions
-- Resource$Projects$Locations$Userstores
-- Resource$Advertisers$Lineitems$Targetingtypes$Assignedtargetingoptions
-- node_modules_googleapis_build_src_apis_drive_093jfyy._.js
-- Resource$Projects$Locations$Datasets
-- Resource$Folders$Locations$Buckets
-- Resource$Organizations$Locations$Buckets
-- Resource$Projects$Locations$Buckets
-- .constructor
-- Resource$Projects$Locations$Catalogs
-- Resource$Folders
-- Resource$Folders$Eventthreatdetectionsettings$Custommodules
-- Resource$Folders$Securityhealthanalyticssettings$Custommodules
-- Resource$Organizations$Eventthreatdetectionsettings$Custommodules
-- Resource$Organizations$Securityhealthanalyticssettings$Custommodules
-- Resource$Projects$Eventthreatdetectionsettings$Custommodules
-- .constructor
-- node_modules_googleapis_build_src_apis_sqladmin_1ficx40._.js
-- Resource$Projects$Locations$Privateclouds$Clusters
-- AsyncMotionValueAnimation
-- hydrate
-- "./src/next-devtools/dev-overlay/container/errors.tsx"
-- app/page.js
-- 1813.js
-- .recordSpan
-- 6910.js
-- 7217.js
-- e
-- admin/page.ts
-- settings/page.ts
-- users/page.ts
-- classroom/page.ts
-- coordinator/page.ts
-- data-manager/page.ts
-- grades/page.ts
-- instructor/page.ts
-- interviews/page.ts
-- profile/page.ts
-- forgot-password/page.ts
-- layout.ts
-- login/page.ts
-- app/page.ts
-- reset-password/page.ts
+- hashlib
+- ITI Course Manager — Spec Implementation Plan
 - write
 - build-agreement.js
-- taste-application/scripts/taste/render3d.py
+- pathlib
 - taste-distillation/scripts/taste/render3d.py
 - providers.py
-- Response
-- Resource$Projects$Catalogs
-- Resource$Projects$Keys
-- Resource$Projects$Locations$Parameters$Versions
-- Resource$Projects$Locations$Pipelines
-- Resource$Projects$Locations$Previews
-- Resource$Projects$Locations$Vmwareadminclusters
-- Resource$Projects$Locations$Deploymentresourcepools
-- Resource$Projects$Locations$Persistentresources
-- Resource$Projects$Locations$Deploymentresourcepools
-- Resource$Projects$Locations$Notebookexecutionjobs
-- Resource$Projects$Locations$Persistentresources
-- Resource$Monetization$Onetimeproducts$Purchaseoptions$Offers
-- .constructor
-- .constructor
-- Resource$Projects$Instances$Tables
-- Resource$Projects$Locations$Apps
-- .constructor
-- node_modules_googleapis_build_src_apis_classroom_0kpt5j1._.js
-- Resource$Courses$Courseworkmaterials
-- Resource$Devices$Deviceusers
-- Resource$Organizations
-- Resource$Regionnetworkpolicies
-- Resource$Securitypolicies
-- Resource$Targetpools
-- Resource$Regionnetworkpolicies
-- Resource$Securitypolicies
-- Resource$Targetpools
-- Resource$Networks
-- Resource$Targetpools
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations$Assessments
-- Resource$Projects$Locations$Conversations$Assessments
-- Resource$Projects$Agent$Knowledgebases$Documents
-- Resource$Projects$Locations$Agents$Tools
-- Resource$Projects$Locations$Datastores$Branches$Documents
-- Resource$Projects$Locations$Collections$Dataconnector
-- Resource$Projects$Locations$Datastores$Branches$Documents
-- Resource$Projects$Locations$Memberships$Bindings
-- Resource$Projects$Locations$Scopes$Namespaces
-- Resource$Projects$Locations$Oauthclients
-- Resource$Projects$Locations$Workloadidentitypools$Namespaces
-- Resource$Projects$Serviceaccounts
-- Resource$Projects$Locations$Importjobs
-- node_modules_googleapis_build_src_apis_netapp_04jgcc2._.js
-- Resource$Projects$Locations$Volumes$Quotarules
-- Resource$Projects$Locations$Global$Hubs
-- node_modules_googleapis_build_src_apis_notebooks_1v2nvdt._.js
-- Resource$Projects$Locations$Instances$Inventories
-- Resource$Projects$Locations$Catalogs$Branches$Products
-- Resource$Projects$Locations$Workerpools
-- Resource$Projects$Instanceconfigs$Operations
-- Resource$Projects$Instances$Databases
-- Resource$Buckets
-- Resource$Accounts$Permissions
-- node_modules_googleapis_build_src_apis_vmmigration_0h4oug8._.js
-- Resource$Projects$Locations$Networkpolicies
-- RenderResult
-- RenderResult
-- RenderResult
-- Response
-- Resource$Projects$Catalogs
-- Resource$Projects$Locations$Parameters$Versions
-- Resource$Projects$Locations$Pipelines
-- Resource$Projects$Locations$Previews
-- Resource$Projects$Locations$Vmwareadminclusters
-- Resource$Projects$Locations$Deploymentresourcepools
-- Resource$Projects$Locations$Persistentresources
-- Resource$Projects$Locations$Deploymentresourcepools
-- Resource$Projects$Locations$Notebookexecutionjobs
-- Resource$Projects$Locations$Persistentresources
-- Resource$Monetization$Onetimeproducts$Purchaseoptions$Offers
-- .constructor
-- .constructor
-- Resource$Projects$Instances$Tables
-- Resource$Projects$Locations$Apps
-- .constructor
-- node_modules_googleapis_build_src_apis_classroom_1sxrycj._.js
-- Resource$Courses$Courseworkmaterials
-- Resource$Devices$Deviceusers
-- Resource$Organizations
-- Resource$Regionnetworkpolicies
-- Resource$Securitypolicies
-- Resource$Targetpools
-- Resource$Regionnetworkpolicies
-- Resource$Securitypolicies
-- Resource$Targetpools
-- Resource$Networks
-- Resource$Targetpools
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations$Assessments
-- Resource$Projects$Locations$Conversations$Assessments
-- Resource$Projects$Agent$Knowledgebases$Documents
-- Resource$Projects$Locations$Agents$Tools
-- Resource$Projects$Locations$Datastores$Branches$Documents
-- Resource$Projects$Locations$Collections$Dataconnector
-- Resource$Projects$Locations$Datastores$Branches$Documents
-- Resource$Projects$Locations$Memberships$Bindings
-- Resource$Projects$Locations$Scopes$Namespaces
-- Resource$Projects$Locations$Oauthclients
-- Resource$Projects$Locations$Workloadidentitypools$Namespaces
-- Resource$Projects$Serviceaccounts
-- Resource$Projects$Locations$Importjobs
-- node_modules_googleapis_build_src_apis_netapp_11fy8tu._.js
-- Resource$Projects$Locations$Volumes$Quotarules
-- Resource$Projects$Locations$Global$Hubs
-- node_modules_googleapis_build_src_apis_notebooks_0awx_a7._.js
-- Resource$Projects$Locations$Instances$Inventories
-- Resource$Projects$Locations$Catalogs$Branches$Products
-- Resource$Projects$Locations$Workerpools
-- Resource$Projects$Instanceconfigs$Operations
-- Resource$Projects$Instances$Databases
-- Resource$Buckets
-- Resource$Accounts$Permissions
-- node_modules_googleapis_build_src_apis_vmmigration_21c5255._.js
-- Resource$Projects$Locations$Networkpolicies
-- KeyframeResolver
-- RenderResult
-- RenderResult
-- KeyframeResolver
-- describeNode
-- h
-- O
-- w
 - tdd_spec.yaml
-- Headers
-- Resource$Projects$Locations$Certificatemaps
-- Resource$Projects$Locations$Sfdcinstances
-- Resource$Projects$Platforms$Policies
-- Resource$Projects$Locations$Customjobs
-- Resource$Projects$Locations$Datalabelingjobs
-- Resource$Projects$Locations$Hyperparametertuningjobs
-- Resource$Projects$Locations$Specialistpools
-- Resource$Projects$Locations$Trainingpipelines
-- Resource$Projects$Locations$Customjobs
-- Resource$Projects$Locations$Datalabelingjobs
-- Resource$Projects$Locations$Hyperparametertuningjobs
-- Resource$Projects$Locations$Specialistpools
-- Resource$Projects$Locations$Trainingpipelines
-- Resource$Projects$Locations$Clusters
-- Resource$Projects$Locations$Apis$Versions$Specs
-- .constructor
-- node_modules_googleapis_build_src_apis_appengine_066ba9f._.js
-- Resource$Apps$Services$Versions
-- Resource$Projects$Locations
-- node_modules_googleapis_build_src_apis_assuredworkloads_0aj68s3._.js
-- Resource$Userprofiles$Guardianinvitations
-- Resource$Projects$Locations$Bitbucketserverconfigs
-- Resource$Interconnects
-- Resource$Regionbackendservices
-- Resource$Subnetworks
-- Resource$Targethttpsproxies
-- Resource$Regionbackendservices
-- Resource$Subnetworks
-- Resource$Targethttpsproxies
-- Resource$Regionbackendservices
-- Resource$Securitypolicies
-- Resource$Subnetworks
-- Resource$Projects$Locations$Dashboards
-- Resource$Projects$Locations$Datasets
-- Resource$Projects$Locations$Notes
-- Resource$Projects$Notes
-- Resource$Providers$Notes
-- Resource$Projects$Locations$Repositories$Workflowconfigs
-- Resource$Projects$Regions$Clusters
-- Resource$Projects$Agent$Entitytypes
-- Resource$Projects$Locations$Agent$Entitytypes
-- Resource$Projects$Locations$Agents$Sessions
-- Resource$Advertisers$Campaigns
-- Resource$Advertisers$Insertionorders
-- Resource$Advertisers$Negativekeywordlists
-- Resource$Partners
-- node_modules_googleapis_build_src_apis_firestore_1un3__q._.js
-- Resource$Projects$Locations$Memberships
-- Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances
-- Resource$Locations$Workforcepools$Providers$Keys
-- Resource$Projects$Locations$Workloadidentitypools
-- Resource$Accounts$Products$Localinventories
-- Resource$Projects$Locations$Backupvaults
-- Resource$Projects$Locations$Multiclouddatatransferconfigs
-- Resource$Projects$Locations$Addressgroups
-- Resource$Projects$Locations$Gatewaysecuritypolicies
-- Resource$Projects$Guestpolicies
-- Resource$Projects$Locations$Operations
-- Resource$Folders$Sources$Findings
-- Resource$Projects
-- Resource$Projects$Locations$Muteconfigs
-- Resource$Projects$Securityhealthanalyticssettings$Custommodules
-- Resource$Projects$Sources$Findings
-- .constructor
-- node_modules_googleapis_build_src_apis_translate_027c5j2._.js
-- parse
-- _callSuper
-- _callSuper
-- Headers
-- Resource$Projects$Locations$Certificatemaps
-- Resource$Projects$Locations$Sfdcinstances
-- Resource$Projects$Platforms$Policies
-- Resource$Projects$Locations$Customjobs
-- Resource$Projects$Locations$Datalabelingjobs
-- Resource$Projects$Locations$Hyperparametertuningjobs
-- Resource$Projects$Locations$Specialistpools
-- Resource$Projects$Locations$Trainingpipelines
-- Resource$Projects$Locations$Customjobs
-- Resource$Projects$Locations$Datalabelingjobs
-- Resource$Projects$Locations$Hyperparametertuningjobs
-- Resource$Projects$Locations$Specialistpools
-- Resource$Projects$Locations$Trainingpipelines
-- Resource$Projects$Locations$Clusters
-- Resource$Projects$Locations$Apis$Versions$Specs
-- .constructor
-- node_modules_googleapis_build_src_apis_appengine_19zqkcs._.js
-- Resource$Apps$Services$Versions
-- Resource$Projects$Locations
-- node_modules_googleapis_build_src_apis_assuredworkloads_11ssksq._.js
-- Resource$Userprofiles$Guardianinvitations
-- Resource$Projects$Locations$Bitbucketserverconfigs
-- Resource$Interconnects
-- Resource$Regionbackendservices
-- Resource$Subnetworks
-- Resource$Targethttpsproxies
-- Resource$Regionbackendservices
-- Resource$Subnetworks
-- Resource$Targethttpsproxies
-- Resource$Regionbackendservices
-- Resource$Securitypolicies
-- Resource$Subnetworks
-- Resource$Projects$Locations$Dashboards
-- Resource$Projects$Locations$Datasets
-- Resource$Projects$Locations$Notes
-- Resource$Projects$Notes
-- Resource$Providers$Notes
-- Resource$Projects$Locations$Repositories$Workflowconfigs
-- Resource$Projects$Regions$Clusters
-- Resource$Projects$Agent$Entitytypes
-- Resource$Projects$Locations$Agent$Entitytypes
-- Resource$Projects$Locations$Agents$Sessions
-- Resource$Advertisers$Campaigns
-- Resource$Advertisers$Insertionorders
-- Resource$Advertisers$Negativekeywordlists
-- Resource$Partners
-- node_modules_googleapis_build_src_apis_firestore_1hcn72b._.js
-- Resource$Projects$Locations$Memberships
-- Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances
-- Resource$Locations$Workforcepools$Providers$Keys
-- Resource$Projects$Locations$Workloadidentitypools
-- Resource$Accounts$Products$Localinventories
-- Resource$Projects$Locations$Backupvaults
-- Resource$Projects$Locations$Multiclouddatatransferconfigs
-- Resource$Projects$Locations$Addressgroups
-- Resource$Projects$Locations$Gatewaysecuritypolicies
-- Resource$Projects$Guestpolicies
-- Resource$Projects$Locations$Operations
-- Resource$Folders$Sources$Findings
-- Resource$Projects
-- Resource$Projects$Locations$Muteconfigs
-- Resource$Projects$Securityhealthanalyticssettings$Custommodules
-- Resource$Projects$Sources$Findings
-- .constructor
-- node_modules_googleapis_build_src_apis_translate_02ahyie._.js
-- Cache
-- prefixedLog
-- flushComponentPerformance
-- collectPrefetchHints
-- jsxDEVImpl
-- HTMLVisualElement
-- reviveModel
-- initializeModelChunk
-- dev/types/routes.d.ts
-- 2871.js
-- i
-- ax
-- 7097.js
-- d
-- I
-- O
-- 7645-1ca8d29f22f0cbd8.js
-- r
-- .next-verify/types/routes.d.ts
-- agent
+- build-error-resolver
 - observer-loop.sh
 - observe.sh
-- canTrustToString
-- Resource$Projects$Groups
-- Resource$Projects$Locations$Deploymentgroups
-- Resource$Projects$Locations$Productsets
-- Resource$Projects$Locations$Singletenanthsminstances$Proposals
-- Resource$Projects$Locations$Volumepools
-- Resource$Groups
-- Resource$Users$Aliases
-- Resource$Projects$Locations$Notebookexecutionjobs$Operations
-- Resource$Projects$Locations$Tuningjobs
-- Resource$Projects$Locations$Apis$Deployments
-- Resource$Projects$Locations$Apis
-- Resource$Projects$Locations$Plugins
-- Resource$Projects$Locations$Applications$Services$Versions
-- Resource$Projects$Locations$Repositories
-- Resource$Projects$Locations$Repositories$Packages$Tags
-- Resource$Projects$Locations$Apps$Versions
-- Resource$Invitations
-- Resource$Groups$Memberships
-- Resource$Inboundsamlssoprofiles
-- Resource$Images
-- Resource$Reservations
-- Resource$Snapshots
-- Resource$Storagepools
-- Resource$Images
-- Resource$Reservations
-- Resource$Snapshots
-- Resource$Images
-- Resource$Reservations
-- Resource$Targethttpsproxies
-- Resource$Projects$Locations$Connections$Entitytypes$Entities
-- Resource$Projects$Locations$Conversations
-- Resource$Projects$Locations$Clusters$Nodepools
-- Resource$Projects$Zones$Clusters$Nodepools
-- Resource$Projects$Locations$Occurrences
-- Resource$Projects$Occurrences
-- Resource$Projects$Locations$Entrygroups$Entries
-- Resource$Projects$Locations$Lakes
-- Resource$Projects$Locations$Lakes$Zones
-- Resource$Projects$Locations$Lakes$Zones$Assets
-- Resource$Projects$Locations$Lakes$Zones$Entities
-- Resource$Deployments
-- Resource$Projects$Locations$Agents$Environments$Sessions$Entitytypes
-- Resource$Projects$Locations$Conversationmodels
-- Resource$Projects$Locations$Generators
-- Resource$Projects$Locations$Collections$Engines$Assistants
-- Resource$Projects$Locations$Identitymappingstores
-- Resource$Projects$Locations$Identitymappingstores
-- Resource$Projects$Locations$Collections$Engines$Assistants
-- Resource$Projects$Locations$Identitymappingstores
-- Resource$Advertisers$Channels$Sites
-- Resource$Advertisers$Lineitems
-- Resource$Inventorysourcegroups
-- Resource$Partners$Channels$Sites
-- node_modules_googleapis_build_src_apis_dlp_1w82e9f._.js
-- Resource$Projects$Apps
-- Resource$Projects$Locations$Datasets$Dicomstores$Studies
-- Resource$Projects$Locations$Datasets$Hl7v2stores
-- Resource$Folders$Locations$Buckets$Views
-- Resource$Organizations$Locations$Buckets$Views
-- Resource$Projects$Locations$Buckets$Views
-- node_modules_googleapis_build_src_apis_networkmanagement_1-poor5._.js
-- Resource$Projects$Locations$Wasmplugins
-- Resource$Projects$Locations$Instances
-- node_modules_googleapis_build_src_apis_retail_11s74c0._.js
-- Resource$Projects$Instances$Instancepartitions
-- Resource$Projects$Locations$Nodes
-- .constructor
-- GeneralEncrypt
-- GeneralEncrypt
-- createPatchedFetcher
-- _classPrivateFieldGet
-- createPatchedFetcher
-- assertIssuerConfiguration
-- canTrustToString
-- Resource$Projects$Groups
-- Resource$Projects$Locations$Deploymentgroups
-- Resource$Projects$Locations$Productsets
-- Resource$Projects$Locations$Singletenanthsminstances$Proposals
-- Resource$Projects$Locations$Volumepools
-- Resource$Groups
-- Resource$Users$Aliases
-- Resource$Projects$Locations$Notebookexecutionjobs$Operations
-- Resource$Projects$Locations$Tuningjobs
-- Resource$Projects$Locations$Apis$Deployments
-- Resource$Projects$Locations$Apis
-- Resource$Projects$Locations$Plugins
-- Resource$Projects$Locations$Applications$Services$Versions
-- Resource$Projects$Locations$Repositories
-- Resource$Projects$Locations$Repositories$Packages$Tags
-- Resource$Projects$Locations$Apps$Versions
-- Resource$Invitations
-- Resource$Groups$Memberships
-- Resource$Inboundsamlssoprofiles
-- Resource$Images
-- Resource$Reservations
-- Resource$Snapshots
-- Resource$Storagepools
-- Resource$Images
-- Resource$Reservations
-- Resource$Snapshots
-- Resource$Images
-- Resource$Reservations
-- Resource$Targethttpsproxies
-- Resource$Projects$Locations$Connections$Entitytypes$Entities
-- Resource$Projects$Locations$Conversations
-- Resource$Projects$Locations$Clusters$Nodepools
-- Resource$Projects$Zones$Clusters$Nodepools
-- Resource$Projects$Locations$Occurrences
-- Resource$Projects$Occurrences
-- Resource$Projects$Locations$Entrygroups$Entries
-- Resource$Projects$Locations$Lakes
-- Resource$Projects$Locations$Lakes$Zones
-- Resource$Projects$Locations$Lakes$Zones$Assets
-- Resource$Projects$Locations$Lakes$Zones$Entities
-- Resource$Deployments
-- Resource$Projects$Locations$Agents$Environments$Sessions$Entitytypes
-- Resource$Projects$Locations$Conversationmodels
-- Resource$Projects$Locations$Generators
-- Resource$Projects$Locations$Collections$Engines$Assistants
-- Resource$Projects$Locations$Identitymappingstores
-- Resource$Projects$Locations$Identitymappingstores
-- Resource$Projects$Locations$Collections$Engines$Assistants
-- Resource$Projects$Locations$Identitymappingstores
-- Resource$Advertisers$Channels$Sites
-- Resource$Advertisers$Lineitems
-- Resource$Inventorysourcegroups
-- Resource$Partners$Channels$Sites
-- node_modules_googleapis_build_src_apis_dlp_15noict._.js
-- Resource$Projects$Apps
-- Resource$Projects$Locations$Datasets$Dicomstores$Studies
-- Resource$Projects$Locations$Datasets$Hl7v2stores
-- Resource$Folders$Locations$Buckets$Views
-- Resource$Organizations$Locations$Buckets$Views
-- Resource$Projects$Locations$Buckets$Views
-- node_modules_googleapis_build_src_apis_networkmanagement_0a8yps4._.js
-- Resource$Projects$Locations$Wasmplugins
-- Resource$Projects$Locations$Instances
-- node_modules_googleapis_build_src_apis_retail_17tfvp-._.js
-- Resource$Projects$Instances$Instancepartitions
-- Resource$Projects$Locations$Nodes
-- .constructor
-- GeneralEncrypt
-- createPatchedFetcher
-- cookies
-- node_modules_next_dist_12ih88g._.js
-- TraceStateImpl
-- createPatchedFetcher
-- applyInternal
-- applyInternal
-- applyInternal
-- sheets-jobs/route.js
-- k
-- c
-- b7
-- j
-- bm
-- tw
-- nm
-- a
 - session-start.mjs
-- CertificateSubjectTokenSupplier
-- Resource$Shelves$Books
-- Resource$Projects$Brands$Identityawareproxyclients
-- Resource$Projects$Locations$Odbnetworks
-- Resource$Projects$Locations$Privateconnections
-- Resource$Projects$Subscribers
-- Resource$Users
-- Resource$Publishers$Models
-- Resource$Projects$Locations$Clusters$Instances
-- node_modules_googleapis_build_src_apis_analyticsadmin_1ptn11z._.js
-- Resource$Projects$Locations$Apis$Versions$Specs$Artifacts
-- node_modules_googleapis_build_src_apis_apihub_00f4347._.js
-- node_modules_googleapis_build_src_apis_artifactregistry_02f-djc._.js
-- Resource$Projects$Locations$Appconnectors
-- Resource$Projects$Locations$Apps$Deployments
-- .constructor
-- Resource$Instancegroups
-- Resource$Interconnectattachmentgroups
-- Resource$Interconnectattachments
-- Resource$Interconnectgroups
-- Resource$Regionsecuritypolicies
-- Resource$Sslpolicies
-- Resource$Targetsslproxies
-- Resource$Urlmaps
-- Resource$Instancegroups
-- Resource$Interconnectgroups
-- Resource$Regionsecuritypolicies
-- Resource$Sslpolicies
-- Resource$Storagepools
-- Resource$Targetsslproxies
-- Resource$Urlmaps
-- Resource$Instancegroups
-- Resource$Interconnectgroups
-- Resource$Regionsecuritypolicies
-- Resource$Storagepools
-- Resource$Targetsslproxies
-- Resource$Urlmaps
-- Resource$Projects$Locations$Global$Customconnectors
-- Resource$Projects$Locations$Taxonomies
-- Resource$Projects$Locations$Folders
-- Resource$Projects$Locations$Teamfolders
-- Resource$Projects$Locations$Workflowtemplates
-- Resource$Projects$Regions$Jobs
-- Resource$Projects$Regions$Workflowtemplates
-- Resource$Projects$Conversationmodels
-- Resource$Projects$Locations$Datastores$Servingconfigs
-- Resource$Projects$Locations$Collections$Datastores$Servingconfigs
-- Resource$Projects$Locations$Datastores$Servingconfigs
-- Resource$Advertisers$Locationlists
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Processors$Dataset
-- Resource$Projects$Databases$Collectiongroups$Indexes
-- Resource$Projects$Locations$Datasets$Consentstores$Consents
-- Resource$Accounts$Programs
-- Resource$Projects$Locations$Reportconfigs
-- Resource$Projects$Locations$Volumes$Replications
-- Resource$Organizations$Locations$Addressgroups
-- Resource$Organizations$Locations$Firewallendpoints
-- Resource$Projects$Locations$Firewallendpoints
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Ospolicyassignments
-- Resource$Billingaccounts$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Clusters$Tokenauthusers
-- Resource$Projects$Locations$Catalogs$Servingconfigs
-- Resource$Projects$Locations$Instances
-- Resource$Projects$Locations$Jobs$Executions
-- Resource$Projects$Locations$Secrets
-- Resource$Projects$Secrets
-- Resource$Accounts$Containers$Versions
-- Resource$Accounts$Containers$Workspaces
-- Resource$Projects$Locations
-- node_modules_googleapis_build_src_apis_walletobjects_1n-h-nz._.js
-- createServerModuleMap
-- makeHangingPromiseWithError
-- makeHangingPromiseWithError
-- createServerModuleMap
-- makeHangingPromiseWithError
-- CertificateSubjectTokenSupplier
-- Resource$Shelves$Books
-- Resource$Projects$Brands$Identityawareproxyclients
-- Resource$Projects$Locations$Odbnetworks
-- Resource$Projects$Locations$Privateconnections
-- Resource$Projects$Subscribers
-- Resource$Users
-- Resource$Publishers$Models
-- Resource$Projects$Locations$Clusters$Instances
-- node_modules_googleapis_build_src_apis_analyticsadmin_1e8ll00._.js
-- Resource$Projects$Locations$Apis$Versions$Specs$Artifacts
-- node_modules_googleapis_build_src_apis_apihub_09j31uf._.js
-- node_modules_googleapis_build_src_apis_artifactregistry_1olqru6._.js
-- Resource$Projects$Locations$Appconnectors
-- Resource$Projects$Locations$Apps$Deployments
-- .constructor
-- Resource$Instancegroups
-- Resource$Interconnectattachmentgroups
-- Resource$Interconnectattachments
-- Resource$Interconnectgroups
-- Resource$Regionsecuritypolicies
-- Resource$Sslpolicies
-- Resource$Targetsslproxies
-- Resource$Urlmaps
-- Resource$Instancegroups
-- Resource$Interconnectgroups
-- Resource$Regionsecuritypolicies
-- Resource$Sslpolicies
-- Resource$Storagepools
-- Resource$Targetsslproxies
-- Resource$Urlmaps
-- Resource$Instancegroups
-- Resource$Interconnectgroups
-- Resource$Regionsecuritypolicies
-- Resource$Storagepools
-- Resource$Targetsslproxies
-- Resource$Urlmaps
-- Resource$Projects$Locations$Global$Customconnectors
-- Resource$Projects$Locations$Taxonomies
-- Resource$Projects$Locations$Folders
-- Resource$Projects$Locations$Teamfolders
-- Resource$Projects$Locations$Workflowtemplates
-- Resource$Projects$Regions$Jobs
-- Resource$Projects$Regions$Workflowtemplates
-- Resource$Projects$Conversationmodels
-- Resource$Projects$Locations$Datastores$Servingconfigs
-- Resource$Projects$Locations$Collections$Datastores$Servingconfigs
-- Resource$Projects$Locations$Datastores$Servingconfigs
-- Resource$Advertisers$Locationlists
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Processors$Dataset
-- Resource$Projects$Databases$Collectiongroups$Indexes
-- Resource$Projects$Locations$Datasets$Consentstores$Consents
-- Resource$Accounts$Programs
-- Resource$Projects$Locations$Reportconfigs
-- Resource$Projects$Locations$Volumes$Replications
-- Resource$Organizations$Locations$Addressgroups
-- Resource$Organizations$Locations$Firewallendpoints
-- Resource$Projects$Locations$Firewallendpoints
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Ospolicyassignments
-- Resource$Billingaccounts$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Clusters$Tokenauthusers
-- Resource$Projects$Locations$Catalogs$Servingconfigs
-- Resource$Projects$Locations$Instances
-- Resource$Projects$Locations$Jobs$Executions
-- Resource$Projects$Locations$Secrets
-- Resource$Projects$Secrets
-- Resource$Accounts$Containers$Versions
-- Resource$Accounts$Containers$Workspaces
-- Resource$Projects$Locations
-- node_modules_googleapis_build_src_apis_walletobjects_1jbfibc._.js
-- makeHangingPromiseWithError
-- makeHangingPromiseWithError
-- makeHangingPromiseWithError
-- registerBoundServerReference
-- createServerModuleMap
-- makeHangingPromiseWithError
-- "./dist/compiled/react/cjs/react.production.js"
-- flushComponentPerformance
-- settings/page.js
-- i
-- O
-- ti
-- Q
 - init.mjs
-- Body
-- GoogleApis
-- Request
-- BrowserCrypto
-- GdchClient
-- GoogleToken
-- Resource$Licenseassignments
-- Resource$Places
-- Resource$Presentations
-- Resource$Projects$Locations$Backupchannels
-- Resource$Projects$Locations$Exadbvmclusters
-- Resource$Projects$Locations$Insightsconfigs
-- Resource$Projects$Locations$Messagebuses
-- Resource$Projects$Locations$Replays
-- Resource$Projects$Locations$Restorechannels
-- Resource$Webresource
-- Resource$Projects$Locations$Nasjobs
-- Resource$Projects$Locations$Tuningjobs
-- Resource$Properties$Accessbindings
-- Resource$Properties$Datastreams
-- Resource$Inappproducts
-- Resource$Projects$Locations$Apis$Artifacts
-- Resource$Projects$Locations$Apis$Versions$Artifacts
-- Resource$Projects$Locations$Artifacts
-- Resource$Projects$Locations$Apis$Versions$Operations
-- Resource$Projects$Locations$Plugins$Instances
-- Resource$Projects$Locations$Applications$Authorizedcertificates
-- .constructor
-- Resource$Organizations$Locations$Workloads
-- Resource$Projects$Locations$Autoprotectionpolicies$Bindings
-- Resource$Projects$Locations$Backupplans
-- Resource$Projects$Locations$Appconnections
-- Resource$Projects$Locations$Connectors
-- Resource$Projects$Instances$Clusters$Backups
-- Resource$Projects$Instances$Tables$Schemabundles
-- Resource$Courses$Studentgroups
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Connections$Repositories
-- Resource$Groups
-- Resource$Tagkeys
-- Resource$Addresses
-- Resource$Forwardingrules
-- Resource$Instantsnapshots
-- Resource$Networkattachments
-- Resource$Networkendpointgroups
-- Resource$Regionbackendbuckets
-- Resource$Regioncommitments
-- Resource$Regionsnapshots
-- Resource$Regionsslpolicies
-- Resource$Regionurlmaps
-- Resource$Resourcepolicies
-- Resource$Serviceattachments
-- Resource$Forwardingrules
-- Resource$Instantsnapshots
-- Resource$Interconnectattachmentgroups
-- Resource$Interconnects
-- Resource$Networkattachments
-- Resource$Networkendpointgroups
-- Resource$Regionbackendbuckets
-- Resource$Regionsnapshots
-- Resource$Regionsslpolicies
-- Resource$Regionurlmaps
-- Resource$Resourcepolicies
-- Resource$Serviceattachments
-- Resource$Instantsnapshots
-- Resource$Interconnectattachmentgroups
-- Resource$Networkattachments
-- Resource$Networkendpointgroups
-- Resource$Regionbackendbuckets
-- Resource$Regionsnapshots
-- Resource$Resourcepolicies
-- Resource$Serviceattachments
-- Resource$Snapshots
-- node_modules_googleapis_build_src_apis_connectors_0hklq_f._.js
-- Resource$Projects$Locations$Global$Managedzones
-- Resource$Projects$Locations$Providers
-- node_modules_googleapis_build_src_apis_datacatalog_1mcx32n._.js
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Taxonomies$Policytags
-- node_modules_googleapis_build_src_apis_dataform_0i7bngn._.js
-- Resource$Projects$Locations$Changerequests
-- node_modules_googleapis_build_src_apis_deploymentmanager_15c_70l._.js
-- Resource$Projects$Locations$Collections$Datastores$Schemas
-- Resource$Projects$Locations$Userstores
-- Resource$Projects$Locations$Collections$Datastores$Schemas
-- Resource$Projects$Locations$Collections$Datastores$Schemas
-- Resource$Projects$Locations$Collections$Engines
-- Resource$Projects$Locations$Userstores
-- Resource$Advertisers
-- Resource$Advertisers$Youtubeadgroups
-- Resource$Managedzones
-- Resource$Projects$Locations$Processors
-- Resource$Projects$Locations$Processors$Processorversions
-- .constructor
-- Resource$Projects$Databases
-- node_modules_googleapis_build_src_apis_gkehub_1p-ammu._.js
-- Resource$Projects$Locations$Scopes
-- Resource$Locations$Workforcepools
-- Resource$Projects$Roles
-- node_modules_googleapis_build_src_apis_managedidentities_0pywvsy._.js
-- Resource$Accounts$Omnichannelsettings
-- .constructor
-- Resource$Projects$Locations$Sources
-- Resource$Projects$Locations$Volumes
-- Resource$Projects$Locations$Global$Connectivitytests
-- Resource$Projects$Locations$Gateways
-- Resource$Projects$Locations$Meshes
-- node_modules_googleapis_build_src_apis_osconfig_10vdw6d._.js
-- Resource$Projects$Locations$Global$Policyorchestrators
-- Resource$Projects$Locations$Aclpolicies
-- Resource$Projects$Instances$Databases$Operations
-- node_modules_googleapis_build_src_apis_storage_1lx2pzo._.js
-- Resource$Projects$Locations$Datasets
-- Resource$Projects$Locations$Imageimports
-- Resource$Projects$Locations$Sources$Migratingvms
-- Resource$Projects$Locations$Sources$Migratingvms$Cutoverjobs
-- IndividualSignature
-- IndividualSignature
-- NonRecordingSpan
-- NonRecordingSpan
-- NonRecordingSpan
-- setup
-- ensureTab
-- getCsrfToken
-- Body
-- Request
-- BrowserCrypto
-- GdchClient
-- GoogleToken
-- Resource$Licenseassignments
-- Resource$Presentations
-- Resource$Projects$Locations$Backupchannels
-- Resource$Projects$Locations$Exadbvmclusters
-- Resource$Projects$Locations$Insightsconfigs
-- Resource$Projects$Locations$Messagebuses
-- Resource$Projects$Locations$Replays
-- Resource$Projects$Locations$Restorechannels
-- Resource$Webresource
-- Resource$Projects$Locations$Nasjobs
-- Resource$Projects$Locations$Tuningjobs
-- Resource$Properties$Accessbindings
-- Resource$Properties$Datastreams
-- Resource$Inappproducts
-- Resource$Projects$Locations$Apis$Artifacts
-- Resource$Projects$Locations$Apis$Versions$Artifacts
-- Resource$Projects$Locations$Artifacts
-- Resource$Projects$Locations$Apis$Versions$Operations
-- Resource$Projects$Locations$Plugins$Instances
-- Resource$Projects$Locations$Applications$Authorizedcertificates
-- .constructor
-- Resource$Organizations$Locations$Workloads
-- Resource$Projects$Locations$Autoprotectionpolicies$Bindings
-- Resource$Projects$Locations$Backupplans
-- Resource$Projects$Locations$Appconnections
-- Resource$Projects$Locations$Connectors
-- Resource$Projects$Instances$Clusters$Backups
-- Resource$Projects$Instances$Tables$Schemabundles
-- Resource$Courses$Studentgroups
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Connections$Repositories
-- Resource$Groups
-- Resource$Tagkeys
-- Resource$Addresses
-- Resource$Forwardingrules
-- Resource$Instantsnapshots
-- Resource$Networkattachments
-- Resource$Networkendpointgroups
-- Resource$Regionbackendbuckets
-- Resource$Regioncommitments
-- Resource$Regionsnapshots
-- Resource$Regionsslpolicies
-- Resource$Regionurlmaps
-- Resource$Resourcepolicies
-- Resource$Serviceattachments
-- Resource$Forwardingrules
-- Resource$Instantsnapshots
-- Resource$Interconnectattachmentgroups
-- Resource$Interconnects
-- Resource$Networkattachments
-- Resource$Networkendpointgroups
-- Resource$Regionbackendbuckets
-- Resource$Regionsnapshots
-- Resource$Regionsslpolicies
-- Resource$Regionurlmaps
-- Resource$Resourcepolicies
-- Resource$Serviceattachments
-- Resource$Instantsnapshots
-- Resource$Interconnectattachmentgroups
-- Resource$Networkattachments
-- Resource$Networkendpointgroups
-- Resource$Regionbackendbuckets
-- Resource$Regionsnapshots
-- Resource$Resourcepolicies
-- Resource$Serviceattachments
-- Resource$Snapshots
-- node_modules_googleapis_build_src_apis_connectors_15_5ghw._.js
-- Resource$Projects$Locations$Global$Managedzones
-- Resource$Projects$Locations$Providers
-- node_modules_googleapis_build_src_apis_datacatalog_1-zit4-._.js
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Taxonomies$Policytags
-- node_modules_googleapis_build_src_apis_dataform_1r0fzuu._.js
-- Resource$Projects$Locations$Changerequests
-- node_modules_googleapis_build_src_apis_deploymentmanager_15grjb1._.js
-- Resource$Projects$Locations$Collections$Datastores$Schemas
-- Resource$Projects$Locations$Userstores
-- Resource$Projects$Locations$Collections$Datastores$Schemas
-- Resource$Projects$Locations$Collections$Datastores$Schemas
-- Resource$Projects$Locations$Collections$Engines
-- Resource$Projects$Locations$Userstores
-- Resource$Advertisers
-- Resource$Advertisers$Youtubeadgroups
-- Resource$Managedzones
-- Resource$Projects$Locations$Processors
-- Resource$Projects$Locations$Processors$Processorversions
-- .constructor
-- Resource$Projects$Databases
-- node_modules_googleapis_build_src_apis_gkehub_0f2krm-._.js
-- Resource$Projects$Locations$Scopes
-- Resource$Locations$Workforcepools
-- Resource$Projects$Roles
-- node_modules_googleapis_build_src_apis_managedidentities_1ttt2o-._.js
-- Resource$Accounts$Omnichannelsettings
-- .constructor
-- Resource$Projects$Locations$Sources
-- Resource$Projects$Locations$Volumes
-- Resource$Projects$Locations$Global$Connectivitytests
-- Resource$Projects$Locations$Gateways
-- Resource$Projects$Locations$Meshes
-- node_modules_googleapis_build_src_apis_osconfig_0jcdvft._.js
-- Resource$Projects$Locations$Global$Policyorchestrators
-- Resource$Projects$Locations$Aclpolicies
-- Resource$Projects$Instances$Databases$Operations
-- node_modules_googleapis_build_src_apis_storage_0izkquk._.js
-- Resource$Projects$Locations$Datasets
-- Resource$Projects$Locations$Imageimports
-- Resource$Projects$Locations$Sources$Migratingvms
-- Resource$Projects$Locations$Sources$Migratingvms$Cutoverjobs
-- IndividualSignature
-- .constructor
-- NonRecordingSpan
-- DeviceFlowHandle
-- SubscriptionManager
-- processMessage
-- V
-- 1992.66f86732dbcf2e52.js
-- v
-- 9221-ab592750a904276d.js
-- tk
 - ito-baskets.js
-- _SafeOutput
-- TokenHandler
-- Resource$Companies
-- Resource$Projects$Locations$Certificateauthorities
-- Resource$Projects$Locations$Channels
-- Resource$Projects$Locations$Cloudexadatainfrastructures
-- Resource$Projects$Locations$Enrollments
-- Resource$Projects$Locations$Googleapisources
-- Resource$Projects$Locations$Operations
-- .constructor
-- Resource$Projects$Locations$Apis
-- Resource$Projects$Locations$Apis$Versions
-- Resource$Projects$Locations$Apis$Versions$Specs
-- Resource$Organizations$Locations$Workloads$Violations
-- Resource$Projects$Locations$Backupvaults$Datasources
-- Resource$Projects$Locations$Managementservers
-- .constructor
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Securitygateways
-- Resource$Projects$Locations$Securitygateways$Applications
-- Resource$Projects$Instances
-- Resource$Projects$Instances$Logicalviews
-- Resource$Projects$Instances$Materializedviews
-- Resource$Projects$Instances$Tables$Authorizedviews
-- Resource$Autoscalers
-- Resource$Folderglobalvmextensionpolicies
-- Resource$Globaladdresses
-- Resource$Globalforwardingrules
-- Resource$Globalvmextensionpolicies
-- Resource$Healthchecks
-- Resource$Instancetemplates
-- Resource$Licenses
-- Resource$Machineimages
-- Resource$Nodetemplates
-- Resource$Organizationglobalvmextensionpolicies
-- Resource$Publicdelegatedprefixes
-- Resource$Recoverablesnapshots
-- Resource$Regioncompositehealthchecks
-- Resource$Regionhealthsources
-- Resource$Regioninstantsnapshots
-- Resource$Regiontargethttpsproxies
-- Resource$Targethttpproxies
-- Resource$Targettcpproxies
-- Resource$Vpngateways
-- Resource$Addresses
-- Resource$Autoscalers
-- Resource$Globalforwardingrules
-- Resource$Healthchecks
-- Resource$Instancetemplates
-- Resource$Interconnectattachments
-- Resource$Licenses
-- Resource$Machineimages
-- Resource$Nodetemplates
-- Resource$Publicdelegatedprefixes
-- Resource$Regioncompositehealthchecks
-- Resource$Regionhealthsources
-- Resource$Regioninstantsnapshots
-- Resource$Regiontargethttpsproxies
-- Resource$Reservationsubblocks
-- Resource$Targethttpproxies
-- Resource$Targettcpproxies
-- Resource$Vpngateways
-- Resource$Addresses
-- Resource$Autoscalers
-- Resource$Forwardingrules
-- Resource$Healthchecks
-- Resource$Instancetemplates
-- Resource$Interconnects
-- Resource$Licenses
-- Resource$Machineimages
-- Resource$Nodetemplates
-- Resource$Publicdelegatedprefixes
-- Resource$Regioncompositehealthchecks
-- Resource$Regionhealthsources
-- Resource$Regioninstantsnapshots
-- Resource$Reservationsubblocks
-- Resource$Targettcpproxies
-- Resource$Vpngateways
-- node_modules_googleapis_build_src_apis_datamigration_18l7mi7._.js
-- Resource$Projects$Locations$Connectionprofiles
-- Resource$Projects$Locations$Aspecttypes
-- Resource$Projects$Locations$Dataattributebindings
-- Resource$Projects$Locations$Entrytypes
-- Resource$Projects$Locations$Glossaries$Terms
-- Resource$Projects$Locations$Autoscalingpolicies
-- Resource$Projects$Regions$Autoscalingpolicies
-- Resource$Projects$Regions$Operations
-- Resource$Typeproviders
-- Resource$Projects$Locations$Collections$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Engines$Sessions
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Datastores$Sessions
-- Resource$Projects$Locations$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Engines$Sessions
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Datastores$Sessions
-- node_modules_googleapis_build_src_apis_dns_0ap4o5n._.js
-- Resource$Approvals
-- Resource$Drives
-- Resource$Permissions
-- .constructor
-- Resource$Projects$Locations$Features
-- Resource$Projects$Locations$Datasets$Hl7v2stores$Messages
-- Resource$Policies
-- Resource$Projects$Serviceaccounts$Keys
-- Resource$Projects$Locations$Global$Domains$Backups
-- Resource$Projects$Locations$Global$Peerings
-- Resource$Accounts$Regions
-- Resource$Accounts$Users
-- Resource$Projects$Locations$Federations
-- Resource$Projects$Locations$Services$Databases
-- node_modules_googleapis_build_src_apis_migrationcenter_069i6tl._.js
-- Resource$Projects$Locations$Assets
-- Resource$Projects$Locations$Storagepools
-- Resource$Projects$Locations$Storagepools$Ontap
-- Resource$Projects$Locations$Global$Policybasedroutes
-- Resource$Projects$Locations$Internalranges
-- Resource$Projects$Locations$Authorizationpolicies
-- Resource$Projects$Locations$Authzpolicies
-- Resource$Projects$Locations$Clienttlspolicies
-- Resource$Projects$Locations$Servertlspolicies
-- .constructor
-- Resource$Billingaccounts$Locations$Insighttypes$Insights
-- Resource$Folders$Locations$Insighttypes$Insights
-- Resource$Folders$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Clusters
-- Resource$Projects
-- Resource$Projects$Locations$Catalogs$Models
-- Resource$Projects$Locations$Jobs
-- Resource$Projects$Instances
-- Resource$Projects$Instances$Databases$Backupschedules
-- Resource$Managedfolders
-- node_modules_googleapis_build_src_apis_tagmanager_0byy8kb._.js
-- Resource$Accounts$Containers
-- Resource$Accounts$Containers$Folders
-- Resource$Accounts$Containers$Workspaces$Folders
-- Resource$Projects$Locations$Adaptivemtdatasets
-- Resource$Projects$Locations$Networkpeerings
-- Resource$Projects$Locations$Privateconnections
-- DumbAsn1Encoder
-- FlattenedEncrypt
-- DumbAsn1Encoder
-- FlattenedEncrypt
-- parseSetCookie
-- NoopMeter
-- parseSetCookie
-- DiagComponentLogger
-- prefixedLog
-- NoopMeter
-- parseSetCookie
-- NoopMeter
-- _regenerator
-- _typeof
-- Table
-- _regenerator
-- TokenHandler
-- Resource$Divisions
-- Resource$Projects$Locations$Certificateauthorities
-- Resource$Projects$Locations$Certificatetemplates
-- Resource$Projects$Locations$Cloudexadatainfrastructures
-- Resource$Projects$Locations$Ekmconnections
-- Resource$Projects$Locations$Gateways
-- Resource$Projects$Locations$Googleapisources
-- Resource$Projects$Locations$Ipamadminscopes
-- Resource$Services$Projects$Global$Networks$Peereddnsdomains
-- Resource$Projects$Locations$Operations
-- .constructor
-- Resource$Projects$Locations$Apis
-- Resource$Projects$Locations$Apis$Versions
-- Resource$Projects$Locations$Apis$Versions$Specs
-- Resource$Organizations$Locations$Workloads$Violations
-- Resource$Projects$Locations$Backupvaults$Datasources
-- Resource$Projects$Locations$Managementservers
-- .constructor
-- Resource$Projects$Locations$Connections
-- Resource$Projects$Locations$Securitygateways
-- Resource$Projects$Locations$Securitygateways$Applications
-- Resource$Projects$Instances
-- Resource$Projects$Instances$Logicalviews
-- Resource$Projects$Instances$Materializedviews
-- Resource$Projects$Instances$Tables$Authorizedviews
-- Resource$Autoscalers
-- Resource$Folderglobalvmextensionpolicies
-- Resource$Globaladdresses
-- Resource$Globalforwardingrules
-- Resource$Globalvmextensionpolicies
-- Resource$Healthchecks
-- Resource$Instancetemplates
-- Resource$Licenses
-- Resource$Machineimages
-- Resource$Nodetemplates
-- Resource$Organizationglobalvmextensionpolicies
-- Resource$Publicdelegatedprefixes
-- Resource$Recoverablesnapshots
-- Resource$Regioncompositehealthchecks
-- Resource$Regionhealthsources
-- Resource$Regioninstantsnapshots
-- Resource$Regiontargethttpsproxies
-- Resource$Targethttpproxies
-- Resource$Targettcpproxies
-- Resource$Vpngateways
-- Resource$Addresses
-- Resource$Autoscalers
-- Resource$Globalforwardingrules
-- Resource$Healthchecks
-- Resource$Instancetemplates
-- Resource$Interconnectattachments
-- Resource$Licenses
-- Resource$Machineimages
-- Resource$Nodetemplates
-- Resource$Publicdelegatedprefixes
-- Resource$Regioncompositehealthchecks
-- Resource$Regionhealthsources
-- Resource$Regioninstantsnapshots
-- Resource$Regiontargethttpsproxies
-- Resource$Reservationsubblocks
-- Resource$Targethttpproxies
-- Resource$Targettcpproxies
-- Resource$Vpngateways
-- Resource$Addresses
-- Resource$Autoscalers
-- Resource$Forwardingrules
-- Resource$Healthchecks
-- Resource$Instancetemplates
-- Resource$Interconnects
-- Resource$Licenses
-- Resource$Machineimages
-- Resource$Nodetemplates
-- Resource$Publicdelegatedprefixes
-- Resource$Regioncompositehealthchecks
-- Resource$Regionhealthsources
-- Resource$Regioninstantsnapshots
-- Resource$Reservationsubblocks
-- Resource$Targettcpproxies
-- Resource$Vpngateways
-- node_modules_googleapis_build_src_apis_datamigration_1jd8npn._.js
-- Resource$Projects$Locations$Connectionprofiles
-- Resource$Projects$Locations$Aspecttypes
-- Resource$Projects$Locations$Dataattributebindings
-- Resource$Projects$Locations$Entrytypes
-- Resource$Projects$Locations$Glossaries$Terms
-- Resource$Projects$Locations$Autoscalingpolicies
-- Resource$Projects$Regions$Autoscalingpolicies
-- Resource$Projects$Regions$Operations
-- Resource$Typeproviders
-- Resource$Projects$Locations$Collections$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Engines$Sessions
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Datastores$Sessions
-- Resource$Projects$Locations$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Datastores$Sessions
-- Resource$Projects$Locations$Collections$Engines$Sessions
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Datastores$Sessions
-- node_modules_googleapis_build_src_apis_dns_02cxo0k._.js
-- Resource$Approvals
-- Resource$Drives
-- Resource$Permissions
-- .constructor
-- Resource$Projects$Locations$Features
-- Resource$Projects$Locations$Datasets$Hl7v2stores$Messages
-- Resource$Policies
-- Resource$Projects$Serviceaccounts$Keys
-- Resource$Projects$Locations$Global$Domains$Backups
-- Resource$Projects$Locations$Global$Peerings
-- Resource$Accounts$Regions
-- Resource$Accounts$Users
-- Resource$Projects$Locations$Federations
-- Resource$Projects$Locations$Services$Databases
-- node_modules_googleapis_build_src_apis_migrationcenter_1scin4o._.js
-- Resource$Projects$Locations$Assets
-- Resource$Projects$Locations$Storagepools
-- Resource$Projects$Locations$Storagepools$Ontap
-- Resource$Projects$Locations$Global$Policybasedroutes
-- Resource$Projects$Locations$Internalranges
-- Resource$Projects$Locations$Authorizationpolicies
-- Resource$Projects$Locations$Authzpolicies
-- Resource$Projects$Locations$Clienttlspolicies
-- Resource$Projects$Locations$Servertlspolicies
-- .constructor
-- Resource$Billingaccounts$Locations$Insighttypes$Insights
-- Resource$Folders$Locations$Insighttypes$Insights
-- Resource$Folders$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Clusters
-- Resource$Projects
-- Resource$Projects$Locations$Catalogs$Models
-- Resource$Projects$Locations$Jobs
-- Resource$Projects$Instances
-- Resource$Projects$Instances$Databases$Backupschedules
-- Resource$Managedfolders
-- node_modules_googleapis_build_src_apis_tagmanager_0ifexu7._.js
-- Resource$Accounts$Containers
-- Resource$Accounts$Containers$Folders
-- Resource$Accounts$Containers$Workspaces$Folders
-- Resource$Projects$Locations$Adaptivemtdatasets
-- Resource$Projects$Locations$Networkpeerings
-- Resource$Projects$Locations$Privateconnections
-- CSSParsedDeclaration
-- DumbAsn1Encoder
-- FlattenedEncrypt
-- createDetachedRouteCacheEntry
-- discoverKnownRoutePart
-- getEntryWithFallbackImpl
-- VaryParamsAccumulator
-- createDetachedRouteCacheEntry
-- discoverKnownRoutePart
-- getEntryWithFallbackImpl
-- NoopMeter
-- VaryParamsAccumulator
-- prefixedLog
-- _regenerator
-- _typeof
-- Transform
-- Table
-- CSSParsedDeclaration
-- Router
-- discoverKnownRoutePart
-- getEntryWithFallbackImpl
-- TurbopackHmr
-- performWorkUntilDeadline
-- "./dist/compiled/zod/index.cjs"
-- profile/page.js
-- i
-- P
-- 2f0b94e8.c640c86c6c16f5bc.js
-- ef
 - LocalDistillTests
 - ValidatorTests
-- DefaultAwsSecurityCredentialsSupplier
-- Resource$Pipelines
-- Resource$Projects$Locations$Cloudvmclusters
-- Resource$Projects$Locations$Deploypolicies
-- Resource$Projects$Locations$Publishers$Models
-- Resource$Projects$Locations$Workloadidentitypools
-- Resource$Customers$Chrome$Printservers
-- Resource$Members
-- Resource$Resources$Features
-- Resource$Deploymentresourcepools$Operations
-- Resource$Hyperparametertuningjobs$Operations
-- Resource$Indexendpoints$Operations
-- Resource$Modeldeploymentmonitoringjobs$Operations
-- Resource$Notebookexecutionjobs$Operations
-- Resource$Notebookruntimes$Operations
-- Resource$Notebookruntimetemplates$Operations
-- Resource$Persistentresources$Operations
-- Resource$Pipelinejobs$Operations
-- Resource$Skills$Operations
-- Resource$Specialistpools$Operations
-- Resource$Trainingpipelines$Operations
-- Resource$Projects$Locations$Apis$Deployments$Artifacts
-- Resource$Projects$Locations$Applications
-- node_modules_googleapis_build_src_apis_authorizedbuyersmarketplace_02ahhzm._.js
-- Resource$Curators$Curatedpackages
-- Resource$Projects$Locations$Backupplanassociations
-- Resource$Projects$Locations$Backupvaults
-- Resource$Projects$Locations$Backupvaults$Datasources$Backups
-- Resource$Projects$Locations$Appgateways
-- Resource$Projects$Instances$Clusters
-- Resource$Courses
-- Resource$Courses$Coursework
-- Resource$Courses$Coursework$Studentsubmissions
-- Resource$Projects$Githubenterpriseconfigs
-- .constructor
-- Resource$Projects$Locations$Triggers
-- Resource$Projects$Triggers
-- Resource$Locations$Tagbindingcollections
-- Resource$Firewalls
-- Resource$Folderzonevmextensionpolicies
-- Resource$Futurereservations
-- Resource$Globalnetworkendpointgroups
-- Resource$Hacontrollers
-- Resource$Httphealthchecks
-- Resource$Httpshealthchecks
-- Resource$Instantsnapshotgroups
-- Resource$Organizationrollouts
-- Resource$Packetmirrorings
-- Resource$Publicadvertisedprefixes
-- Resource$Regionautoscalers
-- Resource$Regionhealthaggregationpolicies
-- Resource$Regionhealthchecks
-- Resource$Regionhealthcheckservices
-- Resource$Regioninstantsnapshotgroups
-- Resource$Regionnetworkendpointgroups
-- Resource$Regionrecoverablesnapshots
-- Resource$Rollouts
-- Resource$Snapshotgroups
-- Resource$Targetinstances
-- Resource$Targetvpngateways
-- Resource$Vpntunnels
-- Resource$Zonevmextensionpolicies
-- Resource$Firewalls
-- Resource$Futurereservations
-- Resource$Globaladdresses
-- Resource$Globalnetworkendpointgroups
-- Resource$Httphealthchecks
-- Resource$Instantsnapshotgroups
-- Resource$Organizationrollouts
-- Resource$Packetmirrorings
-- Resource$Publicadvertisedprefixes
-- Resource$Recoverablesnapshots
-- Resource$Regionautoscalers
-- Resource$Regioncommitments
-- Resource$Regionhealthaggregationpolicies
-- Resource$Regionhealthchecks
-- Resource$Regionhealthcheckservices
-- Resource$Regionnetworkendpointgroups
-- Resource$Rollouts
-- Resource$Snapshotgroups
-- Resource$Targetinstances
-- Resource$Targetvpngateways
-- Resource$Vpntunnels
-- Resource$Firewalls
-- Resource$Futurereservations
-- Resource$Globaladdresses
-- Resource$Globalforwardingrules
-- Resource$Globalnetworkendpointgroups
-- Resource$Httphealthchecks
-- Resource$Httpshealthchecks
-- Resource$Instantsnapshotgroups
-- Resource$Interconnectattachments
-- Resource$Packetmirrorings
-- Resource$Publicadvertisedprefixes
-- Resource$Regionhealthaggregationpolicies
-- Resource$Regionhealthchecks
-- Resource$Regionhealthcheckservices
-- Resource$Regioninstantsnapshotgroups
-- Resource$Regionnetworkendpointgroups
-- Resource$Regiontargethttpsproxies
-- Resource$Regionurlmaps
-- Resource$Rollouts
-- Resource$Sslpolicies
-- Resource$Targethttpproxies
-- Resource$Targetinstances
-- Resource$Projects$Locations$Providers$Connectors$Versions
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Entrygroups
-- Resource$Projects$Locations$Migrationjobs$Objects
-- Resource$Projects$Locations$Privateconnections
-- Resource$Projects$Locations
-- Resource$Floodlightactivities
-- Resource$Projects$Conversationprofiles
-- Resource$Projects$Locations$Evaluations
-- Resource$Projects$Locations$Evaluations
-- Resource$Advertisers$Adgroups
-- Resource$Projects$Locations$Dlpjobs
-- Resource$Projects$Locations$Jobtriggers
-- .constructor
-- Resource$Comments
-- Resource$Replies
-- Resource$Projects$Databases$Usercreds
-- Resource$Projects$Locations$Rollouts
-- Resource$Organizations$Roles
-- node_modules_googleapis_build_src_apis_metastore_1_-4u93._.js
-- Resource$Projects$Locations$Services$Backups
-- Resource$Projects$Locations$Groups
-- Resource$Projects$Locations$Kmsconfigs
-- node_modules_googleapis_build_src_apis_networkconnectivity_0okk-g9._.js
-- Resource$Organizations$Locations$Global$Operations
-- Resource$Projects$Locations$Global$Operations
-- Resource$Projects$Locations$Networkmonitoringproviders$Networkpaths
-- Resource$Projects$Locations$Vpcflowlogsconfigs
-- node_modules_googleapis_build_src_apis_networkservices_0rnl0hc._.js
-- Resource$Folders$Locations$Operations
-- Resource$Folders$Locations$Global$Policyorchestrators
-- Resource$Projects$Patchdeployments
-- Resource$Projects$Patchjobs
-- Resource$Organizations$Locations$Insighttypes$Insights
-- Resource$Projects$Locations$Insighttypes$Insights
-- node_modules_googleapis_build_src_apis_redis_1sfxuke._.js
-- Resource$Namespaces$Instances
-- node_modules_googleapis_build_src_apis_secretmanager_0d5kf5q._.js
-- Resource$Projects$Locations$Secrets$Versions
-- Resource$Projects$Secrets$Versions
-- Resource$Projects$Instances
-- Resource$Anywherecaches
-- Resource$Accounts$Containers$Workspaces$Templates
-- node_modules_googleapis_build_src_apis_tpu_0b5smlb._.js
-- Resource$Projects$Locations$Queuedresources
-- Resource$Projects$Locations$Groups
-- Resource$Projects$Locations$Sources$Diskmigrationjobs
-- node_modules_googleapis_build_src_apis_vmwareengine_0lwrgac._.js
-- Resource$Eventticketobject
-- Resource$Loyaltyobject
-- EncryptJWT
-- ProduceJWT
-- EncryptJWT
-- ProduceJWT
-- addErrorContext
-- FakeAsyncLocalStorage
-- PropagationAPI
-- addErrorContext
-- FakeAsyncLocalStorage
-- PropagationAPI
-- TraceStateImpl
-- addErrorContext
-- FakeAsyncLocalStorage
-- PropagationAPI
-- TraceStateImpl
-- _next
-- DefaultAwsSecurityCredentialsSupplier
-- Resource$Projects$Locations$Channelconnections
-- Resource$Projects$Locations$Cloudvmclusters
-- Resource$Projects$Locations$Keys
-- Resource$Projects$Locations$Publishers$Models
-- Resource$Projects$Locations$Workloadidentitypools
-- Resource$Customers$Chrome$Printservers
-- Resource$Members
-- Resource$Resources$Features
-- Resource$Deploymentresourcepools$Operations
-- Resource$Hyperparametertuningjobs$Operations
-- Resource$Indexendpoints$Operations
-- Resource$Modeldeploymentmonitoringjobs$Operations
-- Resource$Notebookexecutionjobs$Operations
-- Resource$Notebookruntimes$Operations
-- Resource$Notebookruntimetemplates$Operations
-- Resource$Persistentresources$Operations
-- Resource$Pipelinejobs$Operations
-- Resource$Skills$Operations
-- Resource$Specialistpools$Operations
-- Resource$Trainingpipelines$Operations
-- Resource$Projects$Locations$Apis$Deployments$Artifacts
-- Resource$Projects$Locations$Applications
-- node_modules_googleapis_build_src_apis_authorizedbuyersmarketplace_11dz559._.js
-- Resource$Curators$Curatedpackages
-- Resource$Projects$Locations$Backupplanassociations
-- Resource$Projects$Locations$Backupvaults
-- Resource$Projects$Locations$Backupvaults$Datasources$Backups
-- Resource$Projects$Locations$Appgateways
-- Resource$Projects$Instances$Clusters
-- Resource$Courses
-- Resource$Courses$Coursework
-- Resource$Courses$Coursework$Studentsubmissions
-- Resource$Projects$Githubenterpriseconfigs
-- .constructor
-- Resource$Projects$Locations$Triggers
-- Resource$Projects$Triggers
-- Resource$Locations$Tagbindingcollections
-- Resource$Firewalls
-- Resource$Folderzonevmextensionpolicies
-- Resource$Futurereservations
-- Resource$Globalnetworkendpointgroups
-- Resource$Hacontrollers
-- Resource$Httphealthchecks
-- Resource$Httpshealthchecks
-- Resource$Instantsnapshotgroups
-- Resource$Organizationrollouts
-- Resource$Packetmirrorings
-- Resource$Publicadvertisedprefixes
-- Resource$Regionautoscalers
-- Resource$Regionhealthaggregationpolicies
-- Resource$Regionhealthchecks
-- Resource$Regionhealthcheckservices
-- Resource$Regioninstantsnapshotgroups
-- Resource$Regionnetworkendpointgroups
-- Resource$Regionrecoverablesnapshots
-- Resource$Rollouts
-- Resource$Snapshotgroups
-- Resource$Targetinstances
-- Resource$Targetvpngateways
-- Resource$Vpntunnels
-- Resource$Zonevmextensionpolicies
-- Resource$Firewalls
-- Resource$Futurereservations
-- Resource$Globaladdresses
-- Resource$Globalnetworkendpointgroups
-- Resource$Httphealthchecks
-- Resource$Instantsnapshotgroups
-- Resource$Organizationrollouts
-- Resource$Packetmirrorings
-- Resource$Publicadvertisedprefixes
-- Resource$Recoverablesnapshots
-- Resource$Regionautoscalers
-- Resource$Regioncommitments
-- Resource$Regionhealthaggregationpolicies
-- Resource$Regionhealthchecks
-- Resource$Regionhealthcheckservices
-- Resource$Regionnetworkendpointgroups
-- Resource$Rollouts
-- Resource$Snapshotgroups
-- Resource$Targetinstances
-- Resource$Targetvpngateways
-- Resource$Vpntunnels
-- Resource$Firewalls
-- Resource$Futurereservations
-- Resource$Globaladdresses
-- Resource$Globalforwardingrules
-- Resource$Globalnetworkendpointgroups
-- Resource$Httphealthchecks
-- Resource$Httpshealthchecks
-- Resource$Instantsnapshotgroups
-- Resource$Interconnectattachments
-- Resource$Packetmirrorings
-- Resource$Publicadvertisedprefixes
-- Resource$Regionhealthaggregationpolicies
-- Resource$Regionhealthchecks
-- Resource$Regionhealthcheckservices
-- Resource$Regioninstantsnapshotgroups
-- Resource$Regionnetworkendpointgroups
-- Resource$Regiontargethttpsproxies
-- Resource$Regionurlmaps
-- Resource$Rollouts
-- Resource$Sslpolicies
-- Resource$Targethttpproxies
-- Resource$Targetinstances
-- Resource$Projects$Locations$Providers$Connectors$Versions
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Entrygroups
-- Resource$Projects$Locations$Migrationjobs$Objects
-- Resource$Projects$Locations$Privateconnections
-- Resource$Projects$Locations
-- Resource$Floodlightactivities
-- Resource$Projects$Conversationprofiles
-- Resource$Projects$Locations$Evaluations
-- Resource$Projects$Locations$Evaluations
-- Resource$Advertisers$Adgroups
-- Resource$Projects$Locations$Dlpjobs
-- Resource$Projects$Locations$Jobtriggers
-- .constructor
-- Resource$Comments
-- Resource$Replies
-- Resource$Projects$Databases$Usercreds
-- Resource$Projects$Locations$Rollouts
-- Resource$Organizations$Roles
-- node_modules_googleapis_build_src_apis_metastore_0kttbrv._.js
-- Resource$Projects$Locations$Services$Backups
-- Resource$Projects$Locations$Groups
-- Resource$Projects$Locations$Kmsconfigs
-- node_modules_googleapis_build_src_apis_networkconnectivity_193tz-l._.js
-- Resource$Organizations$Locations$Global$Operations
-- Resource$Projects$Locations$Global$Operations
-- Resource$Projects$Locations$Networkmonitoringproviders$Networkpaths
-- Resource$Projects$Locations$Vpcflowlogsconfigs
-- node_modules_googleapis_build_src_apis_networkservices_04p6jzb._.js
-- Resource$Folders$Locations$Operations
-- Resource$Folders$Locations$Global$Policyorchestrators
-- Resource$Projects$Patchdeployments
-- Resource$Projects$Patchjobs
-- Resource$Organizations$Locations$Insighttypes$Insights
-- Resource$Projects$Locations$Insighttypes$Insights
-- node_modules_googleapis_build_src_apis_redis_15kb10b._.js
-- Resource$Namespaces$Instances
-- node_modules_googleapis_build_src_apis_secretmanager_19jo4mo._.js
-- Resource$Projects$Locations$Secrets$Versions
-- Resource$Projects$Secrets$Versions
-- Resource$Projects$Instances
-- Resource$Anywherecaches
-- Resource$Accounts$Containers$Workspaces$Templates
-- node_modules_googleapis_build_src_apis_tpu_04-cnp2._.js
-- Resource$Projects$Locations$Queuedresources
-- Resource$Projects$Locations$Groups
-- Resource$Projects$Locations$Sources$Diskmigrationjobs
-- node_modules_googleapis_build_src_apis_vmwareengine_1gtux-2._.js
-- Resource$Eventticketobject
-- Resource$Loyaltyobject
-- EncryptJWT
-- ProduceJWT
-- ar
-- applyAxisDelta
-- NodeStack
-- addErrorContext
-- FakeAsyncLocalStorage
-- UrlNode
-- addErrorContext
-- addErrorContext
-- parseSetCookie
-- OuterLayoutRouter
-- ContextAPI
-- PropagationAPI
-- addErrorContext
-- FakeAsyncLocalStorage
-- collectMetadata
-- wrapDeps
-- wrapDeps
-- _objectSpread
-- _next
-- applyAxisDelta
-- NodeStack
-- getValueDescriptorExpectingObjectForWarning
-- wrapDeps
-- bq
-- L
-- bq
-- coordinator/page-6deb01f5ddff5747.js
-- instructor/page-6deb01f5ddff5747.js
 - iconify_gen.sh
-- UrlTemplate
-- DownscopedClient
-- JWTAccess
-- Resource$Flights
-- Resource$Projects$Locations$Connectionprofiles
-- Resource$Topics
-- Resource$Chromeosdevices
-- Resource$Orgunits
-- Resource$Roles
-- node_modules_googleapis_build_src_apis_alloydb_1wuu4hf._.js
-- Resource$Projects$Locations$Clusters$Users
-- Resource$Management$Experiments
-- Resource$Management$Filters
-- Resource$Management$Profilefilterlinks
-- Resource$Management$Profiles
-- Resource$Management$Remarketingaudience
-- Resource$Management$Webpropertyadwordslinks
-- Resource$Properties$Datastreams$Eventeditrules
-- Resource$Properties$Displayvideo360advertiserlinkproposals
-- Resource$Appstoreappsreview
-- Resource$Edits$Listings
-- Resource$Systemapks$Variants
-- Resource$Projects$Locations$Instances
-- Resource$Projects$Locations$Discoveredapiobservations
-- Resource$Apps$Firewall$Ingressrules
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Applications$Services
-- Resource$Projects$Locations$Repositories$Files
-- .constructor
-- .constructor
-- Resource$Bidders$Finalizeddeals
-- Resource$Buyers$Auctionpackages
-- Resource$Buyers$Clients
-- Resource$Buyers$Clients$Users
-- Resource$Buyers$Datasegments
-- Resource$Buyers$Finalizeddeals
-- Resource$Buyers$Proposals
-- Resource$Curators$Datasegments
-- Resource$Organizations$Locations$Subscriptions
-- Resource$Projects$Instances$Appprofiles
-- Resource$Projects$Locations$Apps$Toolsets
-- Resource$Projects$Builds
-- Resource$Projects$Locations$Builds
-- Resource$Devices
-- Resource$Dhcpoptionsconfigs
-- Resource$Externalvpngateways
-- Resource$Organizationzonevmextensionpolicies
-- Resource$Regionnotificationendpoints
-- Resource$Regiontargethttpproxies
-- Resource$Reservationsubblocks
-- Resource$Sslcertificates
-- Resource$Targetgrpcproxies
-- Resource$Dhcpoptionsconfigs
-- Resource$Externalvpngateways
-- Resource$Regiontargethttpproxies
-- Resource$Reservationblocks
-- Resource$Sslcertificates
-- Resource$Targetgrpcproxies
-- Resource$Globalvmextensionpolicies
-- Resource$Regionnotificationendpoints
-- Resource$Regionsslpolicies
-- Resource$Reservationblocks
-- Resource$Vpntunnels
-- Resource$Projects$Locations$Entrygroups$Entries$Tags
-- Resource$Projects$Locations$Repositories$Workflowinvocations
-- Resource$Projects$Locations$Conversionworkspaces$Mappingrules
-- Resource$Compositetypes
-- Resource$Advertisergroups
-- Resource$Contentcategories
-- Resource$Creativefields
-- Resource$Creativefieldvalues
-- Resource$Eventtags
-- Resource$Placements
-- Resource$Placementstrategies
-- Resource$Userroles
-- Resource$Projects$Locations$Collections$Datastores$Conversations
-- Resource$Projects$Locations$Datastores$Conversations
-- Resource$Projects$Locations$Datastores$Conversations
-- Resource$Advertisers$Manualtriggers
-- Resource$Advertisers$Targetingtypes$Assignedtargetingoptions
-- Resource$Floodlightgroups
-- Resource$Users
-- Resource$Organizations$Locations$Connections
-- Resource$Projects$Locations$Connections
-- Resource$Policies
-- Resource$Responsepolicies
-- Resource$Responsepolicyrules
-- Resource$Projects$Locations$Schemas$Schemaversions
-- Resource$Properties
-- Resource$Teamdrives
-- node_modules_googleapis_build_src_apis_firebaseappcheck_0a4bbhn._.js
-- Resource$Projects$Services$Resourcepolicies
-- .constructor
-- Resource$Projects$Locations$Memberships$Rbacrolebindings
-- Resource$Projects$Locations$Rolloutsequences
-- Resource$Accounts
-- Resource$Accounts$Conversionsources
-- Resource$Accounts$Datasources
-- Resource$Projects$Locations$Discoveryclients
-- Resource$Organizations$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Catalogs$Userevents
-- Resource$Namespaces$Jobs
-- Resource$Customers$Experiments
-- Resource$Databases
-- Resource$Bucketaccesscontrols
-- Resource$Defaultobjectaccesscontrols
-- Resource$Folders
-- Resource$Objectaccesscontrols
-- Resource$Accounts$Containers$Workspaces$Clients
-- Resource$Accounts$Containers$Workspaces$Tags
-- Resource$Accounts$Containers$Workspaces$Transformations
-- Resource$Accounts$Containers$Workspaces$Triggers
-- Resource$Accounts$Containers$Workspaces$Variables
-- Resource$Accounts$Containers$Workspaces$Zones
-- .constructor
-- Resource$Projects$Locations$Adaptivemtdatasets$Adaptivemtfiles
-- Resource$Projects$Locations$Sources
-- Resource$Projects$Locations$Privateclouds$Managementdnszonebindings
-- Resource$Eventticketclass
-- Resource$Flightclass
-- Resource$Flightobject
-- Resource$Genericclass
-- Resource$Genericobject
-- Resource$Giftcardclass
-- Resource$Giftcardobject
-- Resource$Loyaltyclass
-- Resource$Offerclass
-- Resource$Offerobject
-- Resource$Transitclass
-- Resource$Transitobject
-- BaggageImpl
-- ResponseCache
-- draftMode
-- stringifyCookie
-- DiagComponentLogger
-- NextRequest
-- BaggageImpl
-- stringifyCookie
-- BaggageImpl
-- ResponseCache
-- stringifyCookie
-- DiagComponentLogger
-- NextRequest
-- issuer
-- _typeof
-- UrlTemplate
-- DownscopedClient
-- JWTAccess
-- Resource$Flights
-- Resource$Projects$Locations$Connectionprofiles
-- Resource$Chromeosdevices
-- Resource$Orgunits
-- Resource$Roles
-- node_modules_googleapis_build_src_apis_alloydb_1ltlfrr._.js
-- Resource$Projects$Locations$Clusters$Users
-- Resource$Management$Experiments
-- Resource$Management$Filters
-- Resource$Management$Profilefilterlinks
-- Resource$Management$Profiles
-- Resource$Management$Remarketingaudience
-- Resource$Management$Webpropertyadwordslinks
-- Resource$Properties$Datastreams$Eventeditrules
-- Resource$Properties$Displayvideo360advertiserlinkproposals
-- Resource$Appstoreappsreview
-- Resource$Edits$Listings
-- Resource$Systemapks$Variants
-- Resource$Projects$Locations$Instances
-- Resource$Projects$Locations$Discoveredapiobservations
-- Resource$Apps$Firewall$Ingressrules
-- Resource$Projects$Locations
-- Resource$Projects$Locations$Applications$Services
-- Resource$Projects$Locations$Repositories$Files
-- .constructor
-- .constructor
-- Resource$Bidders$Finalizeddeals
-- Resource$Buyers$Auctionpackages
-- Resource$Buyers$Clients
-- Resource$Buyers$Clients$Users
-- Resource$Buyers$Datasegments
-- Resource$Buyers$Finalizeddeals
-- Resource$Buyers$Proposals
-- Resource$Curators$Datasegments
-- Resource$Organizations$Locations$Subscriptions
-- Resource$Projects$Instances$Appprofiles
-- Resource$Projects$Locations$Apps$Toolsets
-- Resource$Projects$Builds
-- Resource$Projects$Locations$Builds
-- Resource$Devices
-- Resource$Dhcpoptionsconfigs
-- Resource$Externalvpngateways
-- Resource$Organizationzonevmextensionpolicies
-- Resource$Regionnotificationendpoints
-- Resource$Regiontargethttpproxies
-- Resource$Reservationsubblocks
-- Resource$Sslcertificates
-- Resource$Targetgrpcproxies
-- Resource$Dhcpoptionsconfigs
-- Resource$Externalvpngateways
-- Resource$Regiontargethttpproxies
-- Resource$Reservationblocks
-- Resource$Sslcertificates
-- Resource$Targetgrpcproxies
-- Resource$Globalvmextensionpolicies
-- Resource$Regionnotificationendpoints
-- Resource$Regionsslpolicies
-- Resource$Reservationblocks
-- Resource$Vpntunnels
-- Resource$Projects$Locations$Entrygroups$Entries$Tags
-- Resource$Projects$Locations$Repositories$Workflowinvocations
-- Resource$Projects$Locations$Conversionworkspaces$Mappingrules
-- Resource$Compositetypes
-- Resource$Advertisergroups
-- Resource$Contentcategories
-- Resource$Creativefields
-- Resource$Creativefieldvalues
-- Resource$Eventtags
-- Resource$Placements
-- Resource$Placementstrategies
-- Resource$Userroles
-- Resource$Projects$Locations$Collections$Datastores$Conversations
-- Resource$Projects$Locations$Datastores$Conversations
-- Resource$Projects$Locations$Datastores$Conversations
-- Resource$Advertisers$Manualtriggers
-- Resource$Advertisers$Targetingtypes$Assignedtargetingoptions
-- Resource$Floodlightgroups
-- Resource$Users
-- Resource$Organizations$Locations$Connections
-- Resource$Projects$Locations$Connections
-- Resource$Policies
-- Resource$Responsepolicies
-- Resource$Responsepolicyrules
-- Resource$Projects$Locations$Schemas$Schemaversions
-- Resource$Properties
-- Resource$Teamdrives
-- node_modules_googleapis_build_src_apis_firebaseappcheck_20n5jph._.js
-- Resource$Projects$Services$Resourcepolicies
-- .constructor
-- Resource$Projects$Locations$Memberships$Rbacrolebindings
-- Resource$Projects$Locations$Rolloutsequences
-- Resource$Accounts
-- Resource$Accounts$Conversionsources
-- Resource$Accounts$Datasources
-- Resource$Projects$Locations$Discoveryclients
-- Resource$Organizations$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Recommenders$Recommendations
-- Resource$Projects$Locations$Catalogs$Userevents
-- Resource$Namespaces$Jobs
-- Resource$Customers$Experiments
-- Resource$Databases
-- Resource$Bucketaccesscontrols
-- Resource$Defaultobjectaccesscontrols
-- Resource$Folders
-- Resource$Objectaccesscontrols
-- Resource$Accounts$Containers$Workspaces$Clients
-- Resource$Accounts$Containers$Workspaces$Tags
-- Resource$Accounts$Containers$Workspaces$Transformations
-- Resource$Accounts$Containers$Workspaces$Triggers
-- Resource$Accounts$Containers$Workspaces$Variables
-- Resource$Accounts$Containers$Workspaces$Zones
-- .constructor
-- Resource$Projects$Locations$Adaptivemtdatasets$Adaptivemtfiles
-- Resource$Projects$Locations$Sources
-- Resource$Projects$Locations$Privateclouds$Managementdnszonebindings
-- Resource$Eventticketclass
-- Resource$Flightclass
-- Resource$Flightobject
-- Resource$Genericclass
-- Resource$Genericobject
-- Resource$Giftcardclass
-- Resource$Giftcardobject
-- Resource$Loyaltyclass
-- Resource$Offerclass
-- Resource$Offerobject
-- Resource$Transitclass
-- Resource$Transitobject
-- Parser
-- createAnimationState
-- HTMLVisualElement
-- ResponseCache
-- NextRequest
-- draftMode
-- BaggageImpl
-- DiagComponentLogger
-- ResponseCache
-- getSocialImageMetadataBaseFallback
-- NextRequest
-- issuer
-- createAnimationState
-- Cache
-- Parser
-- createDetachedRouteCacheEntry
-- "./src/next-devtools/dev-overlay/components/instant-navs/instant-nav-cookie.ts"
-- 3999.js
-- cj
-- iZ
-- ip
-- 3899.d4d0ae202f418161.js
-- 7338-847065ac50747637.js
-- g
 - opencode.json
 - scan_dir_to_json
-- Endpoint
-- PluggableAuthHandler
-- UserRefreshClient
-- Resource$V3
-- Resource$Challenge
-- Resource$Projects$Locations$Discoveredprofiles
-- Resource$Projects$Locations$Instances$Shares
-- Resource$Projects$Locations$Instances$Snapshots
-- Resource$Projects$Locations$Backups
-- Resource$Projects$Locations$Endpoints
-- Resource$Management$Customdimensions
-- Resource$Management$Custommetrics
-- Resource$Management$Goals
-- Resource$Management$Webproperties
-- Resource$Properties$Audiences
-- Resource$Properties$Bigquerylinks
-- Resource$Properties$Calculatedmetrics
-- Resource$Properties$Channelgroups
-- Resource$Properties$Conversionevents
-- Resource$Properties$Customdimensions
-- Resource$Properties$Custommetrics
-- Resource$Properties$Displayvideo360advertiserlinks
-- Resource$Properties$Expandeddatasets
-- Resource$Properties$Keyevents
-- Resource$Properties$Reportingdataannotations
-- Resource$Properties$Searchads360links
-- Resource$Properties$Subpropertyeventfilters
-- Resource$Edits$Tracks
-- Resource$Projects$Locations$Apihubinstances
-- Resource$Projects$Locations$Attributes
-- Resource$Projects$Locations$Curations
-- Resource$Projects$Locations$Dependencies
-- Resource$Projects$Locations$Deployments
-- Resource$Projects$Locations$Externalapis
-- Resource$Apps$Authorizedcertificates
-- Resource$Apps$Domainmappings
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Applications$Domainmappings
-- Resource$Projects$Locations$Applications$Workloads
-- Resource$Projects$Locations$Repositories$Packages$Versions
-- Resource$Projects$Locations$Repositories$Rules
-- Resource$Folders$Locations$Dbframeworkcompliancereports
-- Resource$Organizations$Locations$Dbframeworkcompliancereports
-- Resource$Projects$Locations$Dbframeworkcompliancereports
-- Resource$Buyers$Proposals$Deals
-- .constructor
-- Resource$Projects$Locations$Apps$Agents
-- Resource$Projects$Locations$Apps$Conversations
-- Resource$Projects$Locations$Apps$Evaluationdatasets
-- Resource$Projects$Locations$Apps$Evaluationexpectations
-- Resource$Projects$Locations$Apps$Examples
-- Resource$Projects$Locations$Apps$Guardrails
-- Resource$Projects$Locations$Apps$Scheduledevaluationruns
-- Resource$Projects$Locations$Apps$Tools
-- Resource$Courses$Topics
-- Resource$Projects$Locations$Githubenterpriseconfigs
-- Resource$Projects$Locations$Workerpools
-- Resource$Projects$Workerpools
-- Resource$Customers$Userinvitations
-- Resource$Inboundoidcssoprofiles
-- Resource$Inboundssoassignments
-- Resource$Policies
-- Resource$Acceleratorpodcontrollers
-- Resource$Crosssitenetworks
-- Resource$Globaloperations
-- Resource$Globalpublicdelegatedprefixes
-- Resource$Instancegroupmanagerresizerequests
-- Resource$Regionsslcertificates
-- Resource$Reservationslots
-- Resource$Wiregroups
-- Resource$Crosssitenetworks
-- Resource$Globalpublicdelegatedprefixes
-- Resource$Instancegroupmanagerresizerequests
-- Resource$Networkedgesecurityservices
-- Resource$Regioninstancegroupmanagerresizerequests
-- Resource$Regioninstancegroups
-- Resource$Regionsslcertificates
-- Resource$Reservationslots
-- Resource$Routes
-- Resource$Wiregroups
-- Resource$Zonevmextensionpolicies
-- Resource$Crosssitenetworks
-- Resource$Globaloperations
-- Resource$Instancegroupmanagerresizerequests
-- Resource$Networkedgesecurityservices
-- Resource$Regioninstancegroupmanagerresizerequests
-- Resource$Regioninstancegroups
-- Resource$Regiontargethttpproxies
-- Resource$Reservationslots
-- Resource$Routes
-- Resource$Sslcertificates
-- Resource$Targetgrpcproxies
-- Resource$Wiregroups
-- Resource$Zonevmextensionpolicies
-- Resource$Projects$Locations$Connections$Connectionschemametadata
-- Resource$Projects$Locations$Connections$Enduserauthentications
-- Resource$Projects$Locations$Endpointattachments
-- Resource$Projects$Locations$Assessmentrules
-- Resource$Projects$Locations$Phrasematchers
-- Resource$Projects$Locations$Qaquestiontags
-- Resource$Projects$Locations$Views
-- Resource$Projects$Locations$Entrygroups$Tags
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Repositories$Releaseconfigs
-- Resource$Projects$Locations$Batches
-- Resource$Projects$Locations$Sessions
-- Resource$Projects$Regions$Clusters$Nodegroups
-- Resource$Accountuserprofiles
-- Resource$Ads
-- Resource$Advertiserlandingpages
-- Resource$Advertisers
-- Resource$Campaigns
-- Resource$Creativegroups
-- Resource$Creatives
-- Resource$Dynamicprofiles
-- Resource$Floodlightactivitygroups
-- Resource$Placementgroups
-- Resource$Remarketinglists
-- Resource$Sites
-- Resource$Subaccounts
-- Resource$Targetingtemplates
-- Resource$Projects$Locations$Siptrunks
-- Resource$Projects$Locations$Tools
-- Resource$Projects$Locations$Collections$Datastores$Controls
-- Resource$Projects$Locations$Collections$Datastores$Controls
-- Resource$Projects$Locations$Datastores$Controls
-- Resource$Advertisers$Reachforecast
-- Resource$Firstpartyandpartneraudiences
-- Resource$Inventorysources
-- Resource$Organizations$Locations$Discoveryconfigs
-- Resource$Organizations$Locations$Inspecttemplates
-- Resource$Organizations$Locations$Jobtriggers
-- Resource$Organizations$Locations$Storedinfotypes
-- Resource$Projects$Deidentifytemplates
-- Resource$Projects$Dlpjobs
-- Resource$Projects$Locations$Deidentifytemplates
-- Resource$Projects$Locations$Discoveryconfigs
-- Resource$Projects$Locations$Inspecttemplates
-- Resource$Projects$Locations$Storedinfotypes
-- Resource$Projects$Storedinfotypes
-- Resource$Resourcerecordsets
-- node_modules_googleapis_build_src_apis_documentai_0-bjy7q._.js
-- Resource$Projects$Locations$Schemas
-- Resource$Revisions
-- Resource$Projects$Apps$Debugtokens
-- Resource$Projects$Services
-- Resource$Projects$Databases$Backupschedules
-- Resource$Projects$Locations$Fleets
-- Resource$Accounts$Notificationsubscriptions
-- Resource$Accounts$Onlinereturnpolicies
-- Resource$Accounts$Services
-- Resource$Projects$Locations$Assetsexportjobs
-- Resource$Projects$Locations$Preferencesets
-- Resource$Projects$Locations$Reportconfigs$Reports$Reportexportjobs
-- Resource$Projects$Locations$Activedirectories
-- Resource$Projects$Locations$Backuppolicies
-- Resource$Projects$Locations$Hostgroups
-- Resource$Projects$Locations$Serviceconnectionmaps
-- Resource$Projects$Locations$Serviceconnectionpolicies
-- Resource$Projects$Locations$Transports
-- Resource$Organizations$Locations$Vpcflowlogsconfigs
-- Resource$Projects$Locations$Networkmonitoringproviders
-- Resource$Projects$Locations$Networkmonitoringproviders$Monitoringpoints
-- Resource$Organizations$Locations$Securityprofiles
-- Resource$Projects$Locations$Backendauthenticationconfigs
-- Resource$Projects$Locations$Dnsthreatdetectors
-- Resource$Projects$Locations$Firewallendpointassociations
-- Resource$Projects$Locations$Interceptdeploymentgroups
-- Resource$Projects$Locations$Interceptdeployments
-- Resource$Projects$Locations$Interceptendpointgroupassociations
-- Resource$Projects$Locations$Interceptendpointgroups
-- Resource$Projects$Locations$Mirroringdeploymentgroups
-- Resource$Projects$Locations$Mirroringdeployments
-- Resource$Projects$Locations$Mirroringendpointgroupassociations
-- Resource$Projects$Locations$Mirroringendpointgroups
-- Resource$Projects$Locations$Securityprofilegroups
-- Resource$Projects$Locations$Securityprofiles
-- Resource$Projects$Locations$Tlsinspectionpolicies
-- Resource$Projects$Locations$Urllists
-- Resource$Projects$Locations$Agentconnectivitytemplates
-- Resource$Projects$Locations$Agentgateways
-- Resource$Projects$Locations$Authzextensions
-- Resource$Projects$Locations$Cdnedgeextensions
-- Resource$Projects$Locations$Endpointpolicies
-- Resource$Projects$Locations$Extensionbindings
-- Resource$Projects$Locations$Grpcroutes
-- Resource$Projects$Locations$Httproutes
-- Resource$Projects$Locations$Lbedgeextensions
-- Resource$Projects$Locations$Lbrouteextensions
-- Resource$Projects$Locations$Lbtcpextensions
-- Resource$Projects$Locations$Lbtrafficextensions
-- Resource$Projects$Locations$Multicastconsumerassociations
-- Resource$Projects$Locations$Multicastgroupconsumeractivations
-- Resource$Projects$Locations$Servicebindings
-- Resource$Projects$Locations$Servicelbpolicies
-- Resource$Projects$Locations$Tcproutes
-- Resource$Projects$Locations$Tlsroutes
-- Resource$Projects$Locations$Schedules
-- Resource$Organizations$Locations$Global$Policyorchestrators
-- Resource$Organizations$Locations$Recommenders
-- Resource$Projects$Locations$Recommenders
-- Resource$Projects$Locations$Backupcollections$Backups
-- Resource$Projects$Locations$Catalogs$Controls
-- Resource$Namespaces$Workerpools
-- Resource$Projects$Locations$Flagattributes
-- Resource$Projects$Locations$Flagreleases
-- Resource$Projects$Locations$Flagrevisions
-- Resource$Projects$Locations$Flags
-- Resource$Projects$Locations$Releases
-- Resource$Projects$Locations$Rolloutkinds
-- Resource$Projects$Locations$Rollouts
-- Resource$Projects$Locations$Saas
-- Resource$Projects$Locations$Saasreleases
-- Resource$Projects$Locations$Tenants
-- Resource$Projects$Locations$Unitgroupoperations
-- Resource$Projects$Locations$Unitgroups
-- Resource$Projects$Locations$Unitkinds
-- Resource$Projects$Locations$Unitoperations
-- Resource$Projects$Locations$Units
-- Resource$Folders$Notificationconfigs
-- Resource$Organizations$Bigqueryexports
-- Resource$Organizations$Resourcevalueconfigs
-- Resource$Projects$Bigqueryexports
-- Resource$Projects$Notificationconfigs
-- Resource$Backups
-- Resource$Bluegreendeployments
-- Resource$Sslcerts
-- Resource$Users
-- Resource$Projects$Hmackeys
-- Resource$Rapidcaches
-- Resource$Accounts$Containers$Tags
-- Resource$Accounts$Containers$Triggers
-- Resource$Accounts$Containers$Variables
-- Resource$Projects$Locations$Models
-- Resource$Projects$Locations$Glossaries
-- Resource$Projects$Locations$Glossaries$Glossaryentries
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Sources$Utilizationreports
-- Resource$Projects$Locations$Sources$Datacenterconnectors
-- Resource$Projects$Locations$Targetprojects
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Privateclouds$Externaladdresses
-- Resource$Projects$Locations$Privateclouds$Loggingservers
-- Resource$Projects$Locations$Vmwareenginenetworks
-- Resource$Issuer
-- checkSigCryptoKey
-- CompactEncrypt
-- checkSigCryptoKey
-- CompactEncrypt
-- NoopMetric
-- TraceAPI
-- getNamedParametrizedRoute
-- webstreamToUint8Array
-- FileSystemCache
-- NoopMetric
-- TraceAPI
-- webstreamToUint8Array
-- NoopMetric
-- TraceAPI
-- .constructor
-- .secretForAlg
-- Endpoint
-- Scale
-- InViewFeature
-- MeasureLayoutWithContext
-- PanGesture
-- PluggableAuthHandler
-- UserRefreshClient
-- Resource$Challenge
-- Resource$Projects$Locations$Backups
-- Resource$Projects$Locations$Endpoints
-- Resource$Management$Customdimensions
-- Resource$Management$Custommetrics
-- Resource$Management$Goals
-- Resource$Management$Webproperties
-- Resource$Properties$Audiences
-- Resource$Properties$Bigquerylinks
-- Resource$Properties$Calculatedmetrics
-- Resource$Properties$Channelgroups
-- Resource$Properties$Conversionevents
-- Resource$Properties$Customdimensions
-- Resource$Properties$Custommetrics
-- Resource$Properties$Displayvideo360advertiserlinks
-- Resource$Properties$Expandeddatasets
-- Resource$Properties$Keyevents
-- Resource$Properties$Reportingdataannotations
-- Resource$Properties$Searchads360links
-- Resource$Properties$Subpropertyeventfilters
-- Resource$Edits$Tracks
-- Resource$Projects$Locations$Apihubinstances
-- Resource$Projects$Locations$Attributes
-- Resource$Projects$Locations$Curations
-- Resource$Projects$Locations$Dependencies
-- Resource$Projects$Locations$Deployments
-- Resource$Projects$Locations$Externalapis
-- Resource$Apps$Authorizedcertificates
-- Resource$Apps$Domainmappings
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Applications$Domainmappings
-- Resource$Projects$Locations$Applications$Workloads
-- Resource$Projects$Locations$Repositories$Packages$Versions
-- Resource$Projects$Locations$Repositories$Rules
-- Resource$Folders$Locations$Dbframeworkcompliancereports
-- Resource$Organizations$Locations$Dbframeworkcompliancereports
-- Resource$Projects$Locations$Dbframeworkcompliancereports
-- Resource$Buyers$Proposals$Deals
-- .constructor
-- Resource$Projects$Locations$Apps$Agents
-- Resource$Projects$Locations$Apps$Conversations
-- Resource$Projects$Locations$Apps$Evaluationdatasets
-- Resource$Projects$Locations$Apps$Evaluationexpectations
-- Resource$Projects$Locations$Apps$Examples
-- Resource$Projects$Locations$Apps$Guardrails
-- Resource$Projects$Locations$Apps$Scheduledevaluationruns
-- Resource$Projects$Locations$Apps$Tools
-- Resource$Courses$Topics
-- Resource$Projects$Locations$Githubenterpriseconfigs
-- Resource$Projects$Locations$Workerpools
-- Resource$Projects$Workerpools
-- Resource$Customers$Userinvitations
-- Resource$Inboundoidcssoprofiles
-- Resource$Inboundssoassignments
-- Resource$Policies
-- Resource$Acceleratorpodcontrollers
-- Resource$Crosssitenetworks
-- Resource$Globaloperations
-- Resource$Globalpublicdelegatedprefixes
-- Resource$Instancegroupmanagerresizerequests
-- Resource$Regionsslcertificates
-- Resource$Reservationslots
-- Resource$Wiregroups
-- Resource$Crosssitenetworks
-- Resource$Globalpublicdelegatedprefixes
-- Resource$Instancegroupmanagerresizerequests
-- Resource$Networkedgesecurityservices
-- Resource$Regioninstancegroupmanagerresizerequests
-- Resource$Regioninstancegroups
-- Resource$Regionsslcertificates
-- Resource$Reservationslots
-- Resource$Routes
-- Resource$Wiregroups
-- Resource$Zonevmextensionpolicies
-- Resource$Crosssitenetworks
-- Resource$Globaloperations
-- Resource$Instancegroupmanagerresizerequests
-- Resource$Networkedgesecurityservices
-- Resource$Regioninstancegroupmanagerresizerequests
-- Resource$Regioninstancegroups
-- Resource$Regiontargethttpproxies
-- Resource$Reservationslots
-- Resource$Routes
-- Resource$Sslcertificates
-- Resource$Targetgrpcproxies
-- Resource$Wiregroups
-- Resource$Zonevmextensionpolicies
-- Resource$Projects$Locations$Connections$Connectionschemametadata
-- Resource$Projects$Locations$Connections$Enduserauthentications
-- Resource$Projects$Locations$Endpointattachments
-- Resource$Projects$Locations$Assessmentrules
-- Resource$Projects$Locations$Phrasematchers
-- Resource$Projects$Locations$Qaquestiontags
-- Resource$Projects$Locations$Views
-- Resource$Projects$Locations$Entrygroups$Tags
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Repositories$Releaseconfigs
-- Resource$Projects$Locations$Batches
-- Resource$Projects$Locations$Sessions
-- Resource$Projects$Regions$Clusters$Nodegroups
-- Resource$Accountuserprofiles
-- Resource$Ads
-- Resource$Advertiserlandingpages
-- Resource$Advertisers
-- Resource$Campaigns
-- Resource$Creativegroups
-- Resource$Creatives
-- Resource$Dynamicprofiles
-- Resource$Floodlightactivitygroups
-- Resource$Placementgroups
-- Resource$Remarketinglists
-- Resource$Sites
-- Resource$Subaccounts
-- Resource$Targetingtemplates
-- Resource$Projects$Locations$Siptrunks
-- Resource$Projects$Locations$Tools
-- Resource$Projects$Locations$Collections$Datastores$Controls
-- Resource$Projects$Locations$Collections$Datastores$Controls
-- Resource$Projects$Locations$Datastores$Controls
-- Resource$Advertisers$Reachforecast
-- Resource$Firstpartyandpartneraudiences
-- Resource$Inventorysources
-- Resource$Organizations$Locations$Discoveryconfigs
-- Resource$Organizations$Locations$Inspecttemplates
-- Resource$Organizations$Locations$Jobtriggers
-- Resource$Organizations$Locations$Storedinfotypes
-- Resource$Projects$Deidentifytemplates
-- Resource$Projects$Dlpjobs
-- Resource$Projects$Locations$Deidentifytemplates
-- Resource$Projects$Locations$Discoveryconfigs
-- Resource$Projects$Locations$Inspecttemplates
-- Resource$Projects$Locations$Storedinfotypes
-- Resource$Projects$Storedinfotypes
-- Resource$Resourcerecordsets
-- node_modules_googleapis_build_src_apis_documentai_1wsh_jg._.js
-- Resource$Projects$Locations$Schemas
-- Resource$Revisions
-- Resource$Projects$Apps$Debugtokens
-- Resource$Projects$Services
-- Resource$Projects$Databases$Backupschedules
-- Resource$Projects$Locations$Fleets
-- Resource$Accounts$Notificationsubscriptions
-- Resource$Accounts$Onlinereturnpolicies
-- Resource$Accounts$Services
-- Resource$Projects$Locations$Assetsexportjobs
-- Resource$Projects$Locations$Preferencesets
-- Resource$Projects$Locations$Reportconfigs$Reports$Reportexportjobs
-- Resource$Projects$Locations$Activedirectories
-- Resource$Projects$Locations$Backuppolicies
-- Resource$Projects$Locations$Hostgroups
-- Resource$Projects$Locations$Serviceconnectionmaps
-- Resource$Projects$Locations$Serviceconnectionpolicies
-- Resource$Projects$Locations$Transports
-- Resource$Organizations$Locations$Vpcflowlogsconfigs
-- Resource$Projects$Locations$Networkmonitoringproviders
-- Resource$Projects$Locations$Networkmonitoringproviders$Monitoringpoints
-- Resource$Organizations$Locations$Securityprofiles
-- Resource$Projects$Locations$Backendauthenticationconfigs
-- Resource$Projects$Locations$Dnsthreatdetectors
-- Resource$Projects$Locations$Firewallendpointassociations
-- Resource$Projects$Locations$Interceptdeploymentgroups
-- Resource$Projects$Locations$Interceptdeployments
-- Resource$Projects$Locations$Interceptendpointgroupassociations
-- Resource$Projects$Locations$Interceptendpointgroups
-- Resource$Projects$Locations$Mirroringdeploymentgroups
-- Resource$Projects$Locations$Mirroringdeployments
-- Resource$Projects$Locations$Mirroringendpointgroupassociations
-- Resource$Projects$Locations$Mirroringendpointgroups
-- Resource$Projects$Locations$Securityprofilegroups
-- Resource$Projects$Locations$Securityprofiles
-- Resource$Projects$Locations$Tlsinspectionpolicies
-- Resource$Projects$Locations$Urllists
-- Resource$Projects$Locations$Agentconnectivitytemplates
-- Resource$Projects$Locations$Agentgateways
-- Resource$Projects$Locations$Authzextensions
-- Resource$Projects$Locations$Cdnedgeextensions
-- Resource$Projects$Locations$Endpointpolicies
-- Resource$Projects$Locations$Extensionbindings
-- Resource$Projects$Locations$Grpcroutes
-- Resource$Projects$Locations$Httproutes
-- Resource$Projects$Locations$Lbedgeextensions
-- Resource$Projects$Locations$Lbrouteextensions
-- Resource$Projects$Locations$Lbtcpextensions
-- Resource$Projects$Locations$Lbtrafficextensions
-- Resource$Projects$Locations$Multicastconsumerassociations
-- Resource$Projects$Locations$Multicastgroupconsumeractivations
-- Resource$Projects$Locations$Servicebindings
-- Resource$Projects$Locations$Servicelbpolicies
-- Resource$Projects$Locations$Tcproutes
-- Resource$Projects$Locations$Tlsroutes
-- Resource$Projects$Locations$Schedules
-- Resource$Organizations$Locations$Global$Policyorchestrators
-- Resource$Organizations$Locations$Recommenders
-- Resource$Projects$Locations$Recommenders
-- Resource$Projects$Locations$Backupcollections$Backups
-- Resource$Projects$Locations$Catalogs$Controls
-- Resource$Namespaces$Workerpools
-- Resource$Projects$Locations$Flagattributes
-- Resource$Projects$Locations$Flagreleases
-- Resource$Projects$Locations$Flagrevisions
-- Resource$Projects$Locations$Flags
-- Resource$Projects$Locations$Releases
-- Resource$Projects$Locations$Rolloutkinds
-- Resource$Projects$Locations$Rollouts
-- Resource$Projects$Locations$Saas
-- Resource$Projects$Locations$Saasreleases
-- Resource$Projects$Locations$Tenants
-- Resource$Projects$Locations$Unitgroupoperations
-- Resource$Projects$Locations$Unitgroups
-- Resource$Projects$Locations$Unitkinds
-- Resource$Projects$Locations$Unitoperations
-- Resource$Projects$Locations$Units
-- Resource$Folders$Notificationconfigs
-- Resource$Organizations$Bigqueryexports
-- Resource$Organizations$Resourcevalueconfigs
-- Resource$Projects$Bigqueryexports
-- Resource$Projects$Notificationconfigs
-- Resource$Backups
-- Resource$Bluegreendeployments
-- Resource$Sslcerts
-- Resource$Users
-- Resource$Projects$Hmackeys
-- Resource$Rapidcaches
-- Resource$Accounts$Containers$Tags
-- Resource$Accounts$Containers$Triggers
-- Resource$Accounts$Containers$Variables
-- Resource$Projects$Locations$Models
-- Resource$Projects$Locations$Glossaries
-- Resource$Projects$Locations$Glossaries$Glossaryentries
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Sources$Utilizationreports
-- Resource$Projects$Locations$Sources$Datacenterconnectors
-- Resource$Projects$Locations$Targetprojects
-- Resource$Projects$Locations$Datastores
-- Resource$Projects$Locations$Privateclouds$Externaladdresses
-- Resource$Projects$Locations$Privateclouds$Loggingservers
-- Resource$Projects$Locations$Vmwareenginenetworks
-- Resource$Issuer
-- checkSigCryptoKey
-- CompactEncrypt
-- Qt
-- calcLength
-- DOMKeyframesResolver
-- getImgProps
-- ReadonlyURLSearchParamsError
-- ReadonlyURLSearchParamsError
-- SegmentBoundaryTriggerNode
-- ReadonlyURLSearchParamsError
-- MetricsAPI
-- NoopMetric
-- TraceAPI
-- webstreamToUint8Array
-- getCsrfToken
-- calcLength
-- DOMKeyframesResolver
-- InViewFeature
-- MeasureLayoutWithContext
-- PanGesture
-- Logger
-- SegmentBoundaryTriggerNode
-- ReadonlyURLSearchParamsError
-- n
-- "./src/next-devtools/dev-overlay.browser.tsx"
-- "./src/next-devtools/dev-overlay/components/copy-button/index.tsx"
-- "./src/next-devtools/dev-overlay/icons/file.tsx"
-- "./src/next-devtools/shared/stack-frame.ts"
-- createBoundServerReference
-- bm
-- 4582.js
-- eY
-- eH
-- g
 - detect-project.sh
-- ApplyLocalTests
-- MultipartParser
-- Impersonated
-- LoginTicket
-- LRUCache
-- Resource$Projects$Locations$Instances$Backups
-- .constructor
-- Resource$Projects$Locations$Instances$Namespaces
-- Resource$Domainaliases
-- Resource$Domains
-- Resource$Mobiledevices
-- Resource$Roleassignments
-- Resource$Management$Accountuserlinks
-- Resource$Management$Profileuserlinks
-- Resource$Management$Unsampledreports
-- Resource$Management$Webpropertyuserlinks
-- Resource$Properties$Adsenselinks
-- Resource$Edits
-- Resource$Edits$Images
-- Resource$Users
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Runtimeprojectattachments
-- Resource$Projects$Locations$Discoveredservices
-- Resource$Projects$Locations$Discoveredworkloads
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Serviceprojectattachments
-- Resource$Projects$Locations$Repositories$Attachments
-- Resource$Projects$Locations$Autoprotectionpolicies
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Operations
-- Resource$Courses$Teachers
-- Resource$Licensecodes
-- Resource$Regioninstancetemplates
-- Resource$Rolloutplans
-- Resource$Zoneoperations
-- Resource$Organizationrolloutplans
-- Resource$Regioninstancetemplates
-- Resource$Regionmultimigs
-- Resource$Regionoperations
-- Resource$Rolloutplans
-- Resource$Zoneoperations
-- Resource$Regionsslcertificates
-- Resource$Regiontargettcpproxies
-- Resource$Zoneoperations
-- Resource$Projects$Locations$Assistantsessions
-- Resource$Organizations$Locations
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Metadatajobs
-- Resource$Accounts
-- Resource$Dynamicfeeds
-- Resource$Floodlightconfigurations
-- Resource$Projects$Locations$Collections$Datastores$Userevents
-- Resource$Sdfdownloadtasks
-- Resource$Changes
-- Resource$Children
-- Resource$Parents
-- Resource$Oauthclients
-- Resource$Projects$Databases$Indexes
-- Resource$Projects$Databases$Operations
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Global$Operations
-- Resource$Accounts$Developerregistration
-- Resource$Accounts$Homepage
-- Resource$Accounts$Lfpstores
-- Resource$Accounts$Merchantreviews
-- Resource$Accounts$Productreviews
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Services$Databases$Tables
-- Resource$Projects$Locations$Services$Metadataimports
-- Resource$Projects$Locations$Automateddnsrecords
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Pscauthorizationpolicies
-- Resource$Projects$Locations$Regionalendpoints
-- Resource$Projects$Locations$Serviceclasses
-- Resource$Projects$Locations$Sacattachments
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Producerextensions
-- Resource$Projects$Locations$Environments
-- Resource$Projects$Locations$Operations
-- Resource$Organizations$Locations$Operations
-- Resource$Projects$Locations$Catalogs$Attributesconfig
-- Resource$Namespaces$Domainmappings
-- Resource$Namespaces$Executions
-- Resource$Projects$Locations$Domainmappings
-- Resource$Customers$Batchjobs
-- Resource$Organizations$Assets
-- Resource$Organizations$Operations
-- Resource$Backupruns
-- Resource$Notifications
-- Resource$Operations
-- Resource$Projects$Locations$Operations
-- Resource$Projects
-- Resource$Projects$Locations$Sources$Migratingvms$Clonejobs
-- NoopContextManager
-- NoopObservableMetric
-- handleFetch
-- CacheHandler
-- createCacheBustingSearchParamInput
-- NoopContextManager
-- NoopObservableMetric
-- PriorityQueue
-- NoopContextManager
-- NoopObservableMetric
-- matchesInterviewFilters
-- createInterviewAssignment
-- numberedColumns
-- MultipartParser
-- AnimationFeature
-- FocusGesture
-- Impersonated
-- LoginTicket
-- LRUCache
-- Resource$Domainaliases
-- Resource$Domains
-- Resource$Mobiledevices
-- Resource$Roleassignments
-- Resource$Management$Accountuserlinks
-- Resource$Management$Profileuserlinks
-- Resource$Management$Unsampledreports
-- Resource$Management$Webpropertyuserlinks
-- Resource$Properties$Adsenselinks
-- Resource$Edits
-- Resource$Edits$Images
-- Resource$Users
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Runtimeprojectattachments
-- Resource$Projects$Locations$Discoveredservices
-- Resource$Projects$Locations$Discoveredworkloads
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Serviceprojectattachments
-- Resource$Projects$Locations$Repositories$Attachments
-- Resource$Projects$Locations$Autoprotectionpolicies
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Operations
-- Resource$Courses$Teachers
-- Resource$Licensecodes
-- Resource$Regioninstancetemplates
-- Resource$Rolloutplans
-- Resource$Zoneoperations
-- Resource$Organizationrolloutplans
-- Resource$Regioninstancetemplates
-- Resource$Regionmultimigs
-- Resource$Regionoperations
-- Resource$Rolloutplans
-- Resource$Zoneoperations
-- Resource$Regionsslcertificates
-- Resource$Regiontargettcpproxies
-- Resource$Zoneoperations
-- Resource$Projects$Locations$Assistantsessions
-- Resource$Organizations$Locations
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Metadatajobs
-- Resource$Accounts
-- Resource$Dynamicfeeds
-- Resource$Floodlightconfigurations
-- Resource$Projects$Locations$Collections$Datastores$Userevents
-- Resource$Sdfdownloadtasks
-- Resource$Changes
-- Resource$Children
-- Resource$Parents
-- Resource$Oauthclients
-- Resource$Projects$Databases$Indexes
-- Resource$Projects$Databases$Operations
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Global$Operations
-- Resource$Accounts$Developerregistration
-- Resource$Accounts$Homepage
-- Resource$Accounts$Lfpstores
-- Resource$Accounts$Merchantreviews
-- Resource$Accounts$Productreviews
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Services$Databases$Tables
-- Resource$Projects$Locations$Services$Metadataimports
-- Resource$Projects$Locations$Automateddnsrecords
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Pscauthorizationpolicies
-- Resource$Projects$Locations$Regionalendpoints
-- Resource$Projects$Locations$Serviceclasses
-- Resource$Projects$Locations$Sacattachments
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Producerextensions
-- Resource$Projects$Locations$Environments
-- Resource$Projects$Locations$Operations
-- Resource$Organizations$Locations$Operations
-- Resource$Projects$Locations$Catalogs$Attributesconfig
-- Resource$Namespaces$Domainmappings
-- Resource$Namespaces$Executions
-- Resource$Projects$Locations$Domainmappings
-- Resource$Customers$Batchjobs
-- Resource$Organizations$Assets
-- Resource$Organizations$Operations
-- Resource$Backupruns
-- Resource$Notifications
-- Resource$Operations
-- Resource$Projects$Locations$Operations
-- Resource$Projects
-- Resource$Projects$Locations$Sources$Migratingvms$Clonejobs
-- spring
-- FlatTree
-- postponeWithTracking
-- createCacheBustingSearchParamInput
-- postponeWithTracking
-- postponeWithTracking
-- createCacheBustingSearchParamInput
-- stringifyCookie
-- HTTPAccessFallbackErrorBoundary
-- ReflectAdapter
-- NoopContextManager
-- filterStackFrameDEV
-- createCacheBustingSearchParamInput
-- ReflectAdapter
-- installCompressedModuleFactories
-- installCompressedModuleFactories
-- AnimationFeature
-- FocusGesture
-- AppDevOverlayErrorBoundary
-- createCacheBustingSearchParamInput
-- coercePrefetchableUrl
-- GracefulDegradeBoundary
-- HTTPAccessFallbackErrorBoundary
-- recursivelyFlushAsyncActWork
-- addValueToProperties
-- l
-- l
-- as
-- 4003-e58a7a66a1a23b6e.js
 - export-pdf.sh
 - scan_dir_to_json
 - ConductTests
 - BrokenPackTests
-- LineageTests
+- test_provenance.py
 - RegistryFailClosedTests
-- TimebaseTests
-- GaxiosError
-- BlobDataItem
-- BlobDataItem
-- Compute
-- Resource$Asps
-- Resource$Tokens
-- Resource$Transfers
-- Resource$Verificationcodes
-- Resource$Edits$Details
-- Resource$Externaltransactions
-- Resource$Grants
-- Resource$Projects$Locations$Documents
-- .constructor
-- .constructor
-- Resource$Projects$Locations$Datasourcereferences
-- Resource$Projects$Locations$Applicationdomains
-- Resource$Projects$Locations$Applications
-- Resource$Projects$Locations$Apps$Sessions
-- Resource$Folders$Capabilities
-- Resource$Tagbindings
-- Resource$Acceleratortypes
-- Resource$Storagepooltypes
-- Resource$Hosts
-- Resource$Projects$Locations$Connections$Actions
-- Resource$Projects$Locations$Resources
-- Resource$Billingprofiles
-- Resource$Dynamictargetingkeys
-- Resource$Remarketinglistshares
-- Resource$Sizes
-- Resource$Studiocreatives
-- Resource$Organizations$Locations$Filestoredataprofiles
-- Resource$Projects$Locations$Tabledataprofiles
-- Resource$Changes
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Processors$Processorversions$Evaluations
-- Resource$Accessproposals
-- Resource$Projects$Apps$Appattestconfig
-- Resource$Projects$Apps$Playintegrityconfig
-- Resource$Projects$Apps$Recaptchaconfig
-- Resource$Projects$Apps$Recaptchav3config
-- Resource$Projects$Locations$Global$Domains$Sqlintegrations
-- Resource$Accounts$Productinputs
-- Resource$Accounts$Promotions
-- Resource$Accounts$Relationships
-- Resource$Projects$Locations$Edgecacheservices
-- Resource$Projects$Locations$Catalogs$Merchantcenteraccountlinks
-- Resource$Namespaces$Revisions
-- Resource$Projects$Locations$Revisions
-- .constructor
-- Resource$Customers$Campaigndrafts
-- Resource$Customers$Datalinks
-- Resource$Customers$Offlineuserdatajobs
-- Resource$Customers$Productlinkinvitations
-- Resource$Customers$Recommendations
-- Resource$Connect
-- Asn1SequenceDecoder
-- FlattenedSign
-- Asn1SequenceDecoder
-- FlattenedSign
-- ReadonlyRequestCookiesError
-- createWriterFromResponse
-- ProxyTracer
-- ProxyTracerProvider
-- ReflectAdapter
-- ReadonlyRequestCookiesError
-- parseDestination
-- createWriterFromResponse
-- DraftModeProvider
-- MultiFileWriter
-- parseAppRouteImpl
-- ProxyTracer
-- ProxyTracerProvider
-- ReflectAdapter
-- createWriterFromResponse
-- ProxyTracer
-- ProxyTracerProvider
-- ReflectAdapter
-- readRoundHeaders
-- BlobDataItem
-- BlobDataItem
-- GaxiosError
-- ExitAnimationFeature
-- Compute
-- Resource$Asps
-- Resource$Tokens
-- Resource$Transfers
-- Resource$Verificationcodes
-- Resource$Edits$Details
-- Resource$Externaltransactions
-- Resource$Grants
-- Resource$Projects$Locations$Documents
-- .constructor
-- .constructor
-- Resource$Projects$Locations$Datasourcereferences
-- Resource$Projects$Locations$Applicationdomains
-- Resource$Projects$Locations$Applications
-- Resource$Projects$Locations$Apps$Sessions
-- Resource$Folders$Capabilities
-- Resource$Tagbindings
-- Resource$Acceleratortypes
-- Resource$Storagepooltypes
-- Resource$Hosts
-- Resource$Projects$Locations$Connections$Actions
-- Resource$Projects$Locations$Resources
-- Resource$Billingprofiles
-- Resource$Dynamictargetingkeys
-- Resource$Remarketinglistshares
-- Resource$Sizes
-- Resource$Studiocreatives
-- Resource$Organizations$Locations$Filestoredataprofiles
-- Resource$Projects$Locations$Tabledataprofiles
-- Resource$Changes
-- Resource$Projects$Locations$Operations
-- Resource$Projects$Locations$Processors$Processorversions$Evaluations
-- Resource$Accessproposals
-- Resource$Projects$Apps$Appattestconfig
-- Resource$Projects$Apps$Playintegrityconfig
-- Resource$Projects$Apps$Recaptchaconfig
-- Resource$Projects$Apps$Recaptchav3config
-- Resource$Projects$Locations$Global$Domains$Sqlintegrations
-- Resource$Accounts$Productinputs
-- Resource$Accounts$Promotions
-- Resource$Accounts$Relationships
-- Resource$Projects$Locations$Edgecacheservices
-- Resource$Projects$Locations$Catalogs$Merchantcenteraccountlinks
-- Resource$Namespaces$Revisions
-- Resource$Projects$Locations$Revisions
-- .constructor
-- Resource$Customers$Campaigndrafts
-- Resource$Customers$Datalinks
-- Resource$Customers$Offlineuserdatajobs
-- Resource$Customers$Productlinkinvitations
-- Resource$Customers$Recommendations
-- Resource$Connect
-- Asn1SequenceDecoder
-- FlattenedSign
-- analyseComplexValue
-- has2DTranslate
-- observeVisibility
-- reduceComponents
-- defaultLoader
-- createWriterFromResponse
-- ReadonlyRequestCookiesError
-- ReflectAdapter
-- ReadonlyRequestCookiesError
-- observeVisibility
-- ErrorBoundaryHandler
-- RedirectErrorBoundary
-- ProxyTracer
-- ProxyTracerProvider
-- ReadonlyRequestCookiesError
-- createWriterFromResponse
-- parseAppRouteImpl
-- [root-of-the-server]__0mkjsj5._.js
-- I
-- Row
-- analyseComplexValue
-- MotionDOMComponent
-- defaultLoader
-- DragGesture
-- ExitAnimationFeature
-- FlatTree
-- has2DTranslate
-- DeferredEmit
-- runAction
-- ErrorBoundaryHandler
-- RedirectErrorBoundary
-- pingInvalidationListeners
-- "./src/next-devtools/dev-overlay/components/errors/error-overlay-footer/error-overlay-footer.tsx"
-- "./src/next-devtools/dev-overlay/components/errors/error-overlay-pagination/error-overlay-pagination.tsx"
-- "./src/next-devtools/dev-overlay/components/instant/unrendered-segment-info.tsx"
-- c
-- iv
+- test_timeline_export.py
 - cpp-build-resolver
 - database-reviewer
 - doc-updater
@@ -4308,1192 +737,829 @@
 - interface
 - interface
 - quick-diff.sh
-- FixturePackTests
 - interface
-- defaultErrorRedactor
-- FetchBaseError
-- Resource$Activities
-- Resource$Internalappsharingartifacts
-- Resource$Apps$Locations
-- node_modules_googleapis_build_src_apis_apphub_0pffmqk._.js
-- Resource$Projects$Locations$Repositories$Googetartifacts
-- Resource$Projects$Locations$Repositories$Mavenartifacts
-- Resource$Projects$Locations$Repositories$Npmpackages
-- Resource$Projects$Locations$Repositories$Pythonpackages
-- Resource$Projects$Locations$Repositories$Yumartifacts
-- Resource$Projects$Locations$Connections$Resources
-- Resource$Projects$Locations$Clusters$WellKnown
-- Resource$Projects$Operations
-- Resource$Operations
-- Resource$Types
-- Resource$Accountpermissiongroups
-- Resource$Accountpermissions
-- Resource$Billingassignments
-- Resource$Campaigncreativeassociations
-- Resource$Changelogs
-- Resource$Connectiontypes
-- Resource$Conversions
-- Resource$Countries
-- Resource$Files
-- Resource$Mobileapps
-- Resource$Mobilecarriers
-- Resource$Operatingsystems
-- Resource$Operatingsystemversions
-- Resource$Orderdocuments
-- Resource$Orders
-- Resource$Platformtypes
-- Resource$Projects
-- Resource$Targetableremarketinglists
-- Resource$Videoformats
-- Resource$Managedzoneoperations
-- Resource$Accounts$Autofeedsettings
-- Resource$Accounts$Automaticimprovements
-- Resource$Accounts$Businessinfo
-- Resource$Accounts$Emailpreferences
-- Resource$Accounts$Gbpaccounts
-- Resource$Accounts$Limits
-- Resource$Accounts$Shippingsettings
-- Resource$Projects$Locations$Configurations
-- node_modules_googleapis_build_src_apis_saasservicemgmt_064exy5._.js
-- Resource$Customers$Accountlinks
-- Resource$Customers$Adgroupads
-- Resource$Customers$Campaigns
-- Resource$Customers$Customcolumns
-- Resource$Customers$Customermanagerlinks
-- Resource$Customers$Productlinks
-- Resource$Customers$Searchads360
-- Resource$Customers$Smartcampaignsettings
-- Resource$Projects$Locations$Acceleratortypes
-- Resource$Projects$Locations$Tensorflowversions
-- CompactSign
-- CompactSign
-- abortOnSynchronousDynamicDataAccess
-- Batcher
-- ResponseAborted
-- NoopTracer
-- NextRequestAdapter
-- NodeNextRequest
-- NoopTextMapPropagator
-- addRequestMeta
-- Batcher
-- ResponseAborted
-- NoopTracer
-- NextRequestAdapter
-- NoopTextMapPropagator
-- abortOnSynchronousDynamicDataAccess
-- Batcher
-- ResponseAborted
-- NoopTracer
-- NextRequestAdapter
-- NodeNextRequest
-- NoopTextMapPropagator
-- buildGradeMap
-- findHeader
-- FetchBaseError
-- defaultErrorRedactor
-- Resource$Activities
-- Resource$Internalappsharingartifacts
-- Resource$Apps$Locations
-- node_modules_googleapis_build_src_apis_apphub_03385cs._.js
-- Resource$Projects$Locations$Repositories$Googetartifacts
-- Resource$Projects$Locations$Repositories$Mavenartifacts
-- Resource$Projects$Locations$Repositories$Npmpackages
-- Resource$Projects$Locations$Repositories$Pythonpackages
-- Resource$Projects$Locations$Repositories$Yumartifacts
-- Resource$Projects$Locations$Connections$Resources
-- Resource$Projects$Locations$Clusters$WellKnown
-- Resource$Projects$Operations
-- Resource$Operations
-- Resource$Types
-- Resource$Accountpermissiongroups
-- Resource$Accountpermissions
-- Resource$Billingassignments
-- Resource$Campaigncreativeassociations
-- Resource$Changelogs
-- Resource$Connectiontypes
-- Resource$Conversions
-- Resource$Countries
-- Resource$Files
-- Resource$Mobileapps
-- Resource$Mobilecarriers
-- Resource$Operatingsystems
-- Resource$Operatingsystemversions
-- Resource$Orderdocuments
-- Resource$Orders
-- Resource$Platformtypes
-- Resource$Projects
-- Resource$Targetableremarketinglists
-- Resource$Videoformats
-- Resource$Managedzoneoperations
-- Resource$Accounts$Autofeedsettings
-- Resource$Accounts$Automaticimprovements
-- Resource$Accounts$Businessinfo
-- Resource$Accounts$Emailpreferences
-- Resource$Accounts$Gbpaccounts
-- Resource$Accounts$Limits
-- Resource$Accounts$Shippingsettings
-- Resource$Projects$Locations$Configurations
-- node_modules_googleapis_build_src_apis_saasservicemgmt_1gcfda6._.js
-- Resource$Customers$Accountlinks
-- Resource$Customers$Adgroupads
-- Resource$Customers$Campaigns
-- Resource$Customers$Customcolumns
-- Resource$Customers$Customermanagerlinks
-- Resource$Customers$Productlinks
-- Resource$Customers$Searchads360
-- Resource$Customers$Smartcampaignsettings
-- Resource$Projects$Locations$Acceleratortypes
-- Resource$Projects$Locations$Tensorflowversions
-- BezierCurve
-- CompactSign
-- createResizeObserver
-- removeAxisDelta
-- abortOnSynchronousDynamicDataAccess
-- computeChangedPathImpl
-- LinkComponent
-- Batcher
-- ResponseAborted
-- NextRequestAdapter
-- splitCookiesString
-- abortOnSynchronousDynamicDataAccess
-- abortOnSynchronousDynamicDataAccess
-- trackMissingSampleError
-- computeChangedPathImpl
-- getBotType
-- DiagAPI
-- NoopTracer
-- NoopTextMapPropagator
-- abortOnSynchronousDynamicDataAccess
-- trackMissingSampleError
-- Batcher
-- ResponseAborted
-- createPrerenderPathname
-- getBotType
-- resolveImages
-- NextRequestAdapter
-- NodeNextRequest
-- splitCookiesString
-- Deflate$1
-- Inflate$1
-- createResizeObserver
-- HoverGesture
-- PressGesture
-- removeAxisDelta
-- BezierCurve
-- decorateDevError
-- getBotType
-- handleGlobalErrors
-- computeChangedPathImpl
-- d9
-- "./dist/compiled/react-dom/cjs/react-dom.production.js"
-- "./src/build/webpack/loaders/devtool/devtool-style-inject.js"
-- "./src/next-devtools/dev-overlay/components/code-frame/code-frame.tsx"
-- "./src/next-devtools/dev-overlay/components/code-frame/parse-code-frame.ts"
-- a
-- "./src/next-devtools/dev-overlay/container/runtime-error/error-aggregate-errors.tsx"
-- "./src/next-devtools/shared/react-19-hydration-error.ts"
-- node_modules_@swc_helpers_cjs_1r9vbqw._.js
-- 1966.b8f83f7ba376c962.js
-- ca
-- r2
-- page-94f97857d02c4d0e.js
-- tz
 - start-observer.sh
 - install_ito_production_v1.lua
 - install_ito_v28.lua
-- AuthPlus
-- Colours
-- _regeneratorRuntime
-- Resource$Customers$Adgroupassets
-- Resource$Customers$Adgroupbidmodifiers
-- Resource$Customers$Adgroupcriteria
-- Resource$Customers$Adgroupcriterioncustomizers
-- Resource$Customers$Adgroupcriterionlabels
-- Resource$Customers$Adgrouplabels
-- Resource$Customers$Adgroups
-- Resource$Customers$Adparameters
-- Resource$Customers$Ads
-- Resource$Customers$Assetgroupassets
-- Resource$Customers$Assetgroups
-- Resource$Customers$Assetgroupsignals
-- Resource$Customers$Assets
-- Resource$Customers$Assetsetassets
-- Resource$Customers$Assetsets
-- Resource$Customers$Biddingdataexclusions
-- Resource$Customers$Biddingseasonalityadjustments
-- Resource$Customers$Billingsetups
-- Resource$Customers$Campaignassets
-- Resource$Customers$Campaignassetsets
-- Resource$Customers$Campaignbidmodifiers
-- Resource$Customers$Campaignbudgets
-- Resource$Customers$Campaignconversiongoals
-- Resource$Customers$Campaigncriteria
-- Resource$Customers$Campaigncustomizers
-- Resource$Customers$Campaigngoalconfigs
-- Resource$Customers$Campaigngroups
-- Resource$Customers$Campaignlabels
-- Resource$Customers$Campaignlifecyclegoal
-- Resource$Customers$Campaignsharedsets
-- Resource$Customers$Conversioncustomvariables
-- Resource$Customers$Conversionvaluerules
-- Resource$Customers$Conversionvaluerulesets
-- Resource$Customers$Customconversiongoals
-- Resource$Customers$Customerassetsets
-- Resource$Customers$Customerclientlinks
-- Resource$Customers$Customercustomizers
-- Resource$Customers$Customerlabels
-- Resource$Customers$Customernegativecriteria
-- Resource$Customers$Customerskadnetworkconversionvalueschemas
-- Resource$Customers$Customeruseraccesses
-- Resource$Customers$Customeruseraccessinvitations
-- Resource$Customers$Custominterests
-- Resource$Customers$Experimentarms
-- Resource$Customers$Incentives
-- Resource$Customers$Keywordplanadgroupkeywords
-- Resource$Customers$Keywordplancampaigns
-- Resource$Customers$Keywordplans
-- Resource$Customers$Labels
-- Resource$Customers$Localservices
-- Resource$Customers$Paymentsaccounts
-- Resource$Customers$Recommendationsubscriptions
-- Resource$Customers$Remarketingactions
-- Resource$Customers$Sharedcriteria
-- Resource$Customers$Sharedsets
-- Resource$Customers$Thirdpartyappanalyticslinks
-- Resource$Customers$Userlistcustomertypes
-- Resource$Customers$Userlists
-- JWSInvalid
-- JWSSignatureVerificationFailed
-- JWTInvalid
-- SignJWT
-- UnsecuredJWT
-- JWSInvalid
-- JWSSignatureVerificationFailed
-- JWTInvalid
-- SignJWT
-- UnsecuredJWT
-- BaseNextRequest
-- DiagConsoleLogger
-- _makeCompatibilityCheck
-- ReadonlyHeadersError
-- RequestCookiesAdapter
-- DiagConsoleLogger
-- logDisallowedDynamicError
-- _makeCompatibilityCheck
-- ReadonlyHeadersError
-- RequestCookiesAdapter
-- toInternalRequest
-- getDerivedEncryptionKey
-- NextAuth
-- BaseNextRequest
-- DiagConsoleLogger
-- _makeCompatibilityCheck
-- ReadonlyHeadersError
-- blockCount
-- invalidateFinalizedRoundsCache
-- resume
-- Decompress
-- AuthPlus
-- Colours
-- _regeneratorRuntime
-- Resource$Customers$Adgroupassets
-- Resource$Customers$Adgroupbidmodifiers
-- Resource$Customers$Adgroupcriteria
-- Resource$Customers$Adgroupcriterioncustomizers
-- Resource$Customers$Adgroupcriterionlabels
-- Resource$Customers$Adgrouplabels
-- Resource$Customers$Adgroups
-- Resource$Customers$Adparameters
-- Resource$Customers$Ads
-- Resource$Customers$Assetgroupassets
-- Resource$Customers$Assetgroups
-- Resource$Customers$Assetgroupsignals
-- Resource$Customers$Assets
-- Resource$Customers$Assetsetassets
-- Resource$Customers$Assetsets
-- Resource$Customers$Biddingdataexclusions
-- Resource$Customers$Biddingseasonalityadjustments
-- Resource$Customers$Billingsetups
-- Resource$Customers$Campaignassets
-- Resource$Customers$Campaignassetsets
-- Resource$Customers$Campaignbidmodifiers
-- Resource$Customers$Campaignbudgets
-- Resource$Customers$Campaignconversiongoals
-- Resource$Customers$Campaigncriteria
-- Resource$Customers$Campaigncustomizers
-- Resource$Customers$Campaigngoalconfigs
-- Resource$Customers$Campaigngroups
-- Resource$Customers$Campaignlabels
-- Resource$Customers$Campaignlifecyclegoal
-- Resource$Customers$Campaignsharedsets
-- Resource$Customers$Conversioncustomvariables
-- Resource$Customers$Conversionvaluerules
-- Resource$Customers$Conversionvaluerulesets
-- Resource$Customers$Customconversiongoals
-- Resource$Customers$Customerassetsets
-- Resource$Customers$Customerclientlinks
-- Resource$Customers$Customercustomizers
-- Resource$Customers$Customerlabels
-- Resource$Customers$Customernegativecriteria
-- Resource$Customers$Customerskadnetworkconversionvalueschemas
-- Resource$Customers$Customeruseraccesses
-- Resource$Customers$Customeruseraccessinvitations
-- Resource$Customers$Custominterests
-- Resource$Customers$Experimentarms
-- Resource$Customers$Incentives
-- Resource$Customers$Keywordplanadgroupkeywords
-- Resource$Customers$Keywordplancampaigns
-- Resource$Customers$Keywordplans
-- Resource$Customers$Labels
-- Resource$Customers$Localservices
-- Resource$Customers$Paymentsaccounts
-- Resource$Customers$Recommendationsubscriptions
-- Resource$Customers$Remarketingactions
-- Resource$Customers$Sharedcriteria
-- Resource$Customers$Sharedsets
-- Resource$Customers$Thirdpartyappanalyticslinks
-- Resource$Customers$Userlistcustomertypes
-- Resource$Customers$Userlists
-- FontMetrics
-- JWSInvalid
-- JWSSignatureVerificationFailed
-- JWTInvalid
-- SignJWT
-- UnsecuredJWT
-- Feature
-- fillInFallbackFlightRouterStateImpl
-- loadGetInitialProps
-- logDisallowedDynamicError
-- stripClientOnlyDataFromFlightRouterState
-- logDisallowedDynamicError
-- ReadonlyHeadersError
-- RequestCookiesAdapter
-- fillInFallbackFlightRouterStateImpl
-- logDisallowedDynamicError
-- stripClientOnlyDataFromFlightRouterState
-- ReadonlyHeadersError
-- RequestCookiesAdapter
-- DiagConsoleLogger
-- _makeCompatibilityCheck
-- BaseNextRequest
-- loadGetInitialProps
-- logDisallowedDynamicError
-- ReadonlyHeadersError
-- RequestCookiesAdapter
-- moduleContext
-- moduleContext
-- Feature
-- loadGetInitialProps
-- FontMetrics
-- encodeToFilesystemAndURLSafeString
-- formatWebpackMessages
-- getProperError
-- visit
-- convertFlightRouterStateToRouteTree
-- fillInFallbackFlightRouterStateImpl
-- stripClientOnlyDataFromFlightRouterState
-- "./dist/compiled/anser/index.js"
-- "../../node_modules/.pnpm/style-loader@4.0.0_webpack@5.98.0_@swc+core@1.11.24_@swc+helpers@0.5.23__esbuild@0.25.9_/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js"
-- "./src/next-devtools/dev-overlay/components/call-stack/call-stack.tsx"
-- "./src/next-devtools/dev-overlay/components/instant/instant-guidance-data.ts"
-- "./src/next-devtools/dev-overlay/components/version-staleness-info/version-staleness-info.tsx"
-- "./src/next-devtools/dev-overlay/container/runtime-error/component-stack-pseudo-html.tsx"
-- "./src/next-devtools/dev-overlay/container/runtime-error/error-cause.tsx"
-- "./src/next-devtools/dev-overlay/container/runtime-error/index.tsx"
-- "./src/next-devtools/dev-overlay/segment-explorer-trie.ts"
-- "./src/next-devtools/dev-overlay/utils/use-open-in-editor.ts"
-- "./src/shared/lib/request-insights.ts"
-- page-e1efcfee79097411.js
-- page-78f17fe4e9f464f0.js
-- c
 - session-guardian.sh
 - homunculus-dir.sh
 - scan-rules.sh
-- dev/package.json
-- _wrapNativeSuper
-- ApiError
-- BaseContext
-- BubbledError
-- createLogLevelDiagLogger
-- InvariantError
-- NoopMeterProvider
-- PageSignatureError
-- StaticGenBailoutError
-- ApiError
-- BailoutToCSRError
-- BubbledError
-- ClientHookDynamicError
-- createLogLevelDiagLogger
-- createTieredCacheHandler
-- getSelectedLayoutSegmentPath
-- InvariantError
-- MissingStaticPage
-- MutableRequestCookiesAdapter
-- NoopMeterProvider
-- PageNotFoundError
-- PageSignatureError
-- ProxyMissingExportError
-- RemovedUAError
-- StaticGenBailoutError
-- TimeoutError
-- create
-- eventsErrorHandler
-- formatError
-- hexToRgba
-- merge
-- renderPage
-- ClientHookDynamicError
-- isActivityAction
-- formatError
-- _wrapNativeSuper
-- _wrapNativeSuper
-- createRenderStep
-- BailoutToCSRError
-- ClientHookDynamicError
-- DynamicServerError
-- extractSourcePageSegmentsFromFlightRouterState
-- getSelectedLayoutSegmentPath
-- InvariantError
-- MiddlewareNotFoundError
-- MissingStaticPage
-- PageNotFoundError
-- SideEffect
-- StaticGenBailoutError
-- UnrecognizedActionError
-- DetachedPromise
-- getSelectedLayoutSegmentPath
-- RemovedUAError
-- BailoutToCSRError
-- ClientHookDynamicError
-- DynamicServerError
-- InvariantError
-- MutableRequestCookiesAdapter
-- StaticGenBailoutError
-- BailoutToCSRError
-- ClientHookDynamicError
-- DynamicServerError
-- extractSourcePageSegmentsFromFlightRouterState
-- getSelectedLayoutSegmentPath
-- InstantValidationError
-- InvariantError
-- MutableRequestCookiesAdapter
-- StaticGenBailoutError
-- ApiError
-- BailoutToCSRError
-- BubbledError
-- ClientHookDynamicError
-- createRuntimePrefetchTransformStream
-- DetachedPromise
-- DynamicServerError
-- getSelectedLayoutSegmentPath
-- InstantValidationError
-- InvariantError
-- MiddlewareNotFoundError
-- MissingStaticPage
-- MutableRequestCookiesAdapter
-- PageNotFoundError
-- PageSignatureError
-- RemovedPageError
-- RemovedUAError
-- StaticGenBailoutError
-- _wrapNativeSuper
-- createRenderStep
-- getVariableValue
-- MiddlewareNotFoundError
-- MissingStaticPage
-- PageNotFoundError
-- BailoutToCSRError
-- djb2Hash
-- drainVaryParams
-- getAssetToken
-- getDeploymentId
-- getIsTerminalLoggingEnabled
-- getObjectClassLabel
-- getSelectedLayoutSegmentPath
-- InvariantError
-- readSsrError
-- extractSourcePageSegmentsFromFlightRouterState
-- findHeadInCacheImpl
-- formatObject
-- UnrecognizedActionError
-- .next-verify/package.json
-- nJ
-- c
-- types/package.json
 - evaluate-session.sh
 - migrate-homunculus.sh
 - gacha.sh script
 - save-results.sh
 - postcss.config.mjs
-- _getPrototypeOf
-- convertRouteTreeToFlightRouterState
-- getSelectedParams
-- getShellSegmentVaryPath
-- unstable_rethrow
-- unstable_rethrow
-- convertRouteTreeToFlightRouterState
-- unstable_rethrow
-- preLogSerializationClone
-- getFulfilledSegmentVaryPath
-- getSelectedParams
-- getShellSegmentVaryPath
-- hasInterceptionRouteInCurrentTree
-- unstable_rethrow
-- unstable_cacheLife
-- unstable_cacheTag
-- unstable_cacheLife
-- unstable_cacheTag
 - ecc-tasteforge
 - skill-comply
 
 ## God Nodes (most connected - your core abstractions)
-1. `f` - 468 edges
-2. `h` - 448 edges
-3. `f` - 444 edges
-4. `g` - 440 edges
-5. `h` - 425 edges
-6. `g` - 409 edges
-7. `"./dist/compiled/react-dom/cjs/react-dom-client.production.js"()` - 363 edges
-8. `d` - 328 edges
-9. `d` - 312 edges
-10. `k` - 306 edges
+1. `pgDocumentsEnabled()` - 159 edges
+2. `getCollection()` - 135 edges
+3. `getAuthClient()` - 118 edges
+4. `logActivity()` - 115 edges
+5. `getRequiredSession()` - 113 edges
+6. `saveDb()` - 111 edges
+7. `next` - 110 edges
+8. `react` - 103 edges
+9. `upsertDocument()` - 96 edges
+10. `getSettingsSpreadsheetId()` - 94 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `JWT` --references--> `UserRole`  [EXTRACTED]
-  types/next-auth.d.ts → lib/types.ts
-- `Session` --references--> `UserRole`  [EXTRACTED]
-  types/next-auth.d.ts → lib/types.ts
-- `User` --references--> `UserRole`  [EXTRACTED]
-  types/next-auth.d.ts → lib/types.ts
-- `SUPPORT_CORS_IMAGES()` --indirect_call--> `du()`  [INFERRED]
-  .next-verify/server/chunks/3257.js → .next-verify/dev/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jm.js
-- `SUPPORT_CORS_XHR()` --indirect_call--> `du()`  [INFERRED]
-  .next-verify/server/chunks/3257.js → .next-verify/dev/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jm.js
+- `Command Center Cockpit Overhaul — Login, Admin Tabs, Classroom/Grades/Interviews (2026-12-17)` --references--> `verify()`  [INFERRED]
+  .ai-sync/CHANGELOG.md → .opencode/skills/taste-application/scripts/verify.py
+- `Voice-note cross-check (2026-12-02) — all 9 original recordings transcribed` --references--> `kickStudentFromRoundAction()`  [INFERRED]
+  .ai-sync/CHANGELOG.md → app/(dashboard)/classroom/actions.ts
+- `UI/UX Polish Pass — Modern Dynamic Dark & Light Parity (2026-12-17)` --references--> `AddRecordModal()`  [INFERRED]
+  .ai-sync/CHANGELOG.md → app/(dashboard)/data-manager/data-manager-client.tsx
+- `Area 4 — Round allocation` --references--> `allocateToRoundAction()`  [INFERRED]
+  docs/spec-implementation-plan.md → app/(dashboard)/interviews/actions.ts
+- `Persist sidebar scroll position (2026-12-24)` --references--> `DashboardShell()`  [INFERRED]
+  .ai-sync/CHANGELOG.md → components/layout/dashboard-shell.tsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (4944 total, 3343 thin omitted)
+## Communities (742 total, 37 thin omitted)
 
-### Community 0 - "node_modules_googleapis_build_src_apis_0-br0ef._.js"
-Cohesion: 0.00
-Nodes (241): acceleratedmobilepageurl(), accessapproval(), acmedns(), advisorynotifications(), agentidentity(), agentidentitycredentials(), agentregistry(), analyticshub() (+233 more)
+### Community 0 - "getRequiredSession"
+Cohesion: 0.05
+Nodes (137): Clickable User Profiles & Bidirectional Dual-Identity (Staff + Student) Profiles/Reports (2026-12-17), GET(), GET(), LiveBoardPage(), norm(), ActivityLogsPage(), metadata, OperationsPage() (+129 more)
 
-### Community 1 - "node_modules_googleapis_build_src_apis_1dqlr3n._.js"
-Cohesion: 0.00
-Nodes (240): acceleratedmobilepageurl(), accessapproval(), acmedns(), advisorynotifications(), agentidentity(), agentidentitycredentials(), agentregistry(), analyticshub() (+232 more)
+### Community 1 - "react"
+Cohesion: 0.05
+Nodes (92): Student Monitor — COMPLETE (2026-12-14), ESLint Zero-Warning Cleanup, Unit Tests & Production Build Green (2026-12-17), Excel/Word-Style Drag-to-Resize Column Widths (2026-12-17), Modern Dynamic Shell, Live Operations Hub, Universal Page Reporting & Student Profiles (2026-12-17), Portal Trapped Modals to `document.body` (2026-12-17), formatSafeDate(), StaffProfileView, StatusBadge() (+84 more)
 
-### Community 2 - ".constructor"
-Cohesion: 0.00
-Nodes (107): Resource$Projects$Locations$Accesssummaries, Resource$Projects$Locations$Agents, Resource$Projects$Locations$Aiapplications, Resource$Projects$Locations$Annotations, Resource$Projects$Locations$Appsscriptprojects, Resource$Projects$Locations$Auditreports, Resource$Projects$Locations$Auditscopereports, Resource$Projects$Locations$Authconfigs (+99 more)
+### Community 2 - "chatStore.ts"
+Cohesion: 0.06
+Nodes (93): 2026-12-25 — Chat profile pics, members popup, read ticks, custom-group member management, 2026-12-25 — Review fixes (chat/announcements/unread-counts), archiveCustomGroupAction(), archiveDmAction, createCustomGroupAction(), deleteDmAction(), exportChatArchiveAction(), isAdminRole() (+85 more)
 
-### Community 3 - ".constructor"
-Cohesion: 0.00
-Nodes (106): Resource$Projects$Locations$Accesssummaries, Resource$Projects$Locations$Agents, Resource$Projects$Locations$Aiapplications, Resource$Projects$Locations$Annotations, Resource$Projects$Locations$Appsscriptprojects, Resource$Projects$Locations$Auditreports, Resource$Projects$Locations$Auditscopereports, Resource$Projects$Locations$Authconfigs (+98 more)
+### Community 3 - "pgDocumentsEnabled"
+Cohesion: 0.09
+Nodes (78): DB Migration — COMPLETE (2026-12-15), readCollectionRows(), getAllActivityFromDb(), getAllCertificatesFromDb(), markChannelDelivered(), upsertMessage(), getAllCourseQuizzesFromDb(), createInterviewAssignmentInDb() (+70 more)
 
-### Community 4 - ".constructor"
-Cohesion: 0.00
-Nodes (73): Resource$Projects$Agentpools, Resource$Projects$Alertpolicies, Resource$Projects$Annotationspecsets, Resource$Projects$Approvalrequests, Resource$Projects$Assessments, Resource$Projects$Attestors, Resource$Projects$Availablelocations, Resource$Projects$Buckets (+65 more)
+### Community 4 - "getAuthClient"
+Cohesion: 0.07
+Nodes (73): 3.4 New pure modules and IO modules, ensureTab(), fetchActivity(), parseExamAppealRow(), serializeExamAppeal(), archiveCourseConfig(), ensureTab(), fetchAllCourseConfigs() (+65 more)
 
-### Community 6 - ".constructor"
-Cohesion: 0.00
-Nodes (72): Resource$Projects$Agentpools, Resource$Projects$Alertpolicies, Resource$Projects$Annotationspecsets, Resource$Projects$Approvalrequests, Resource$Projects$Assessments, Resource$Projects$Attestors, Resource$Projects$Availablelocations, Resource$Projects$Buckets (+64 more)
+### Community 5 - "db.ts"
+Cohesion: 0.06
+Nodes (48): ⚠️ Working-tree status, 2026-12-30 — Full-system review remediation (Batches 1–4), 2026-12-30 — Navigation performance optimization, DB Migration — Layer 1: embedded database (2026-12-15), DB-primary flip: Sheets becomes the backup (2026-12-24), cloneRows(), closeDb(), collectionNames (+40 more)
 
-### Community 12 - "node_modules_next_dist_0254xxt._.js"
-Cohesion: 0.01
-Nodes (53): appendMutableCookies(), appendSegmentRequestKeyPart(), canonicalizeURLPart(), createPathnameFromRouteAndSampleParams(), createRelativeURLFromSamples(), createSegmentRequestKeyPart(), createURLSearchParamsFromSample(), djb2Hash() (+45 more)
+### Community 6 - "student-portal/actions.ts"
+Cohesion: 0.08
+Nodes (47): Activity Logs tab: session & download auditing (2026-12-21), ALLOWED_KINDS, logDownloadAction(), findCol(), issueStudentSession(), otpIdentityKey(), secret(), sendOtpEmail() (+39 more)
 
-### Community 13 - "node_modules_next_dist_esm_1ivs2qn._.js"
-Cohesion: 0.01
-Nodes (101): RFC-7232, appendMutableCookies(), appendSegmentRequestKeyPart(), assertPostpone(), buildDynamicSegmentPlaceholder(), chainStreams(), createDedupeFetch(), createDocumentClosingStream() (+93 more)
+### Community 7 - "sidebar.tsx"
+Cohesion: 0.06
+Nodes (48): Dual-Audit Security, Authorization, PII & UI/UX Hardening Pass (2026-12-17), Light Theme Parity & Header Uniformity Overhaul (2026-12-17), Security, Data-Integrity & UI Remodel Hardening Pass (2026-12-17), actionBadge(), ActiveRoundSummary, formatDateTime(), OperationsClient(), OpsTab (+40 more)
 
-### Community 14 - "z"
-Cohesion: 0.01
-Nodes (6): A(), e(), u(), x(), z(), n()
+### Community 8 - "announcementStore.ts"
+Cohesion: 0.08
+Nodes (52): Fix DB Sync Button Styling (2026-12-17), archiveAnnouncementAction(), canManage(), createAnnouncementAction(), markAnnouncementReadAction(), AnnouncementsClient(), archive(), markRead() (+44 more)
 
-### Community 15 - "node_modules_next_0zy6_dr._.js"
-Cohesion: 0.01
-Nodes (96): abortAndThrowOnSynchronousRequestDataAccess(), abortOnSynchronousDynamicDataAccess(), abortOnSynchronousPlatformIOAccess(), appendMutableCookies(), assertPostpone(), BaseContext, chainStreams(), clearPreviewData() (+88 more)
+### Community 9 - "quizzes/actions.ts"
+Cohesion: 0.10
+Nodes (50): P8 — Exam Integrity, Eligibility, Notifications, Round Scheduling — COMPLETE, P8 — Exam Integrity, Eligibility, Notifications, Round Scheduling (2026-12-13) — committed as `ecc46b7` (lead merge) on `main`, archiveQuestionAction(), archiveQuizAction(), archiveVariantAction(), CourseBindingInput, importQuizQuestionsAction(), QuizDefinitionInput (+42 more)
 
-### Community 18 - "$"
-Cohesion: 0.01
-Nodes (39): $, all(), b4, b5, b6, b7, b8, b9 (+31 more)
+### Community 10 - "migrate.ts"
+Cohesion: 0.09
+Nodes (51): 2026-12-25 review/fix pass (Codex), Current task (2026-12-30) — multi-instance cutover hardening ("fix everything" pass), 2026-12-30 — "Fix everything" PG cutover hardening + durable cron queue, DB Migration — Complete (2026-12-15), Full Review Remediation — Batches A + B + C (2026-12-18), exportDbBackupAction(), migrateFromSheetsAction(), pullFromSheetsAction() (+43 more)
 
-### Community 19 - "node_modules_next_0155gsv._.js"
-Cohesion: 0.01
-Nodes (53): appendSegmentRequestKeyPart(), applyRef(), canonicalizeURLPart(), createSegmentRequestKeyPart(), DecodeError, djb2Hash(), encodeToFilesystemAndURLSafeString(), ensureCleanupIsScheduled() (+45 more)
+### Community 11 - "test_parse_instinct.py"
+Cohesion: 0.06
+Nodes (39): cmd_prune(), _normalize_remote_url(), parse_instinct_file(), _update_registry(), _validate_file_path(), _pending_item(), test_cmd_prune_deletes_only_expired(), test_cmd_prune_dry_run_keeps_files() (+31 more)
 
-### Community 21 - "node_modules_13anq5z._.js"
-Cohesion: 0.01
-Nodes (107): animateChildren(), animateTarget(), animateVariant(), applyRef(), axisEquals(), axisEqualsRounded(), binarySubdivide(), boxEquals() (+99 more)
+### Community 12 - "Python Development Patterns"
+Cohesion: 0.04
+Nodes (48): 1. Readability Counts, 2. Explicit is Better Than Implicit, 3. EAFP - Easier to Ask Forgiveness Than Permission, Anti-Patterns to Avoid, Async/Await for Concurrent I/O, Avoid String Concatenation in Loops, Basic Type Annotations, Class-Based Decorators (+40 more)
 
-### Community 22 - ".constructor"
-Cohesion: 0.01
-Nodes (60): Resource$Accounts$Adclients, Resource$Accounts$Adclients$Adunits, Resource$Accounts$Adclients$Customchannels, Resource$Accounts$Adclients$Urlchannels, Resource$Accounts$Admins, Resource$Accounts$Adsources, Resource$Accounts$Adsources$Adapters, Resource$Accounts$Adunitmappings (+52 more)
+### Community 13 - "Security Checklist"
+Cohesion: 0.04
+Nodes (48): 10. Dependency Security, 1. Secrets Management, 2. Input Validation, 3. SQL Injection Prevention, 4. Authentication & Authorization, 5. XSS Prevention, 6. CSRF Protection, 7. Rate Limiting (+40 more)
 
-### Community 24 - ".constructor"
-Cohesion: 0.01
-Nodes (59): Resource$Accounts$Admins, Resource$Accounts$Adsources, Resource$Accounts$Adsources$Adapters, Resource$Accounts$Adunitmappings, Resource$Accounts$Adunits, Resource$Accounts$Adunits$Adunitmappings, Resource$Accounts$Adunits$Customchannels, Resource$Accounts$Alerts (+51 more)
+### Community 14 - "CHANGELOG.md"
+Cohesion: 0.04
+Nodes (47): 2026-12-25 — Admin users filters/report + guide refresh + avatar-save fix, 2026-12-25 — API route auth/role-matrix regression tests, 2026-12-25 — Audit residuals / drill hardening, 2026-12-25 — Course/schedule mutation audit logging, 2026-12-25 — DB sync mutation audit logging, 2026-12-25 — Follow-up: hide-test persistence + avatar-reset/save + live-board links, 2026-12-25 — Grades finalize stale-row guard, 2026-12-25 — Quiz mutation audit logging (+39 more)
 
-### Community 26 - "test_parse_instinct.py"
-Cohesion: 0.01
-Nodes (164): _append_observations(), _assign_unique_slugs(), _cluster_by_keyword_overlap(), cmd_evolve(), cmd_export(), cmd_import(), cmd_projects(), _cmd_projects_delete() (+156 more)
+### Community 15 - "Git Workflow Patterns"
+Cohesion: 0.04
+Nodes (47): Anti-Patterns, Branch Cleanup, Branch Management, Branching Strategies, Changelog Generation, Code Review Checklist, Commit Message Template, Commit Messages (+39 more)
 
-### Community 29 - "node_modules_next_dist_client_0_90u2t._.js"
-Cohesion: 0.01
-Nodes (55): AppRouterAnnouncer(), bailOnRootNotFound(), callHooks(), canonicalizeURLPart(), clientReducer(), convertRouteTreeToFlightRouterState(), DevRootHTTPAccessFallbackBoundary(), dispatchNavigateAction() (+47 more)
+### Community 16 - "Autonomous Loops Skill"
+Cohesion: 0.04
+Nodes (46): 1. Sequential Pipeline (`claude -p`), 2. NanoClaw REPL, 3. Infinite Agentic Loop, 4. Continuous Claude PR Loop, 5. The De-Sloppify Pattern, 6. Ralphinho / RFC-Driven DAG Orchestration, Anti-Patterns, Architecture Overview (+38 more)
 
-### Community 31 - "$"
-Cohesion: 0.01
-Nodes (33): $, b0, b1, b2, b3, b4, b5, b6 (+25 more)
+### Community 17 - "exam/actions.ts"
+Cohesion: 0.10
+Nodes (36): P8 — Exam Kiosk UI + Student Monitor (2026-12-14), v10 Full Review Remediation — Batches 1 + 2 + 3 + 4 (2026-12-24), startExamForApplicantAction(), submitExamAttemptAction(), Answer, ExamKiosk(), Question, ExamStartForm() (+28 more)
 
-### Community 35 - ""./src/next-devtools/dev-overlay-ux.ts""
-Cohesion: 0.02
-Nodes (210): e8(), ow(), r1(), "./src/next-devtools/dev-overlay-ux.ts"(), a0(), a1(), a2(), a4() (+202 more)
+### Community 18 - "Laravel Security Best Practices"
+Cohesion: 0.04
+Nodes (45): API Authentication — Sanctum vs Passport, API Security, Attribute Casting, Authentication, Authorization, Blade Templating Security, Composer Security, CORS Configuration (+37 more)
 
-### Community 37 - "node_modules_next_0j3bn2r._.js"
-Cohesion: 0.01
-Nodes (71): appendMutableCookies(), assertPostpone(), BailoutToCSRError, chainStreams(), clearPreviewData(), ClientHookDynamicError, computeCacheBustingSearchParam(), computeCacheBustingSearchParamFromInput() (+63 more)
+### Community 19 - "Video Editing"
+Cohesion: 0.05
+Nodes (42): Import and connect, Install, ITO Production v1 native Fusion presets, Presets, Import and wire, Install on macOS, ITO V28 Fusion compatibility examples, Scope and correction (+34 more)
 
-### Community 38 - "node_modules_next_dist_0crjw4q._.js"
-Cohesion: 0.01
-Nodes (76): ApiError, assertPostpone(), BailoutToCSRError, BaseContext, BubbledError, chainStreams(), clearPreviewData(), computeCacheBustingSearchParam() (+68 more)
+### Community 20 - "theme-provider.tsx"
+Cohesion: 0.09
+Nodes (37): Full-Height Column Wall Dragging Across Every Table (2026-12-17), Universal Drag-to-Resize Columns Across Every Table (2026-12-17), geistMono, geistSans, metadata, RootLayout(), getServerSystemDark(), getServerTheme() (+29 more)
 
-### Community 39 - "ad"
-Cohesion: 0.01
-Nodes (6): ab, ac, ad, ae, af, ai
+### Community 21 - "Standard Operating Procedures (SOPs) — ITI Course Manager"
+Cohesion: 0.05
+Nodes (42): Agent Rules, AI Agent Guide for SOP-Driven Development — ITI Course Manager, AI Agent Responsibilities, Checkpoint Procedure, Checkpoint System (Drift Prevention), Execution Steps, Iterative SOP Execution, Key Rules (+34 more)
 
-### Community 40 - "framework-666c53740fc261c8.js"
-Cohesion: 0.03
-Nodes (207): ij(), a0(), a1(), a2(), a3(), a4(), a5(), a6() (+199 more)
+### Community 22 - "appeal.ts"
+Cohesion: 0.08
+Nodes (39): APPEAL_OUTCOMES, AppealAttemptLike, appealAttemptPatch(), AppealDecision, AppealEligibility, AppealEvidence, AppealOutcome, AppealOutcomeCheck (+31 more)
 
-### Community 41 - "node_modules_googleapis_build_src_apis_compute_alpha_1bstup0.js"
-Cohesion: 0.01
-Nodes (46): Compute, Resource$Advice, Resource$Disksettings, Resource$Disktypes, Resource$Globalfolderoperations, Resource$Globalfrontendsettings, Resource$Globalorganizationoperations, Resource$Hosts (+38 more)
+### Community 23 - "admin/page.tsx"
+Cohesion: 0.15
+Nodes (34): AdminDashboardPage(), CoordinatorDashboardPage(), InstructorDashboardPage(), AdminCockpitTabs(), CockpitTabId, DashboardLiveRefresh(), ActionItem, ActionList() (+26 more)
 
-### Community 42 - "node_modules_googleapis_build_src_apis_compute_alpha_1nbpylk.js"
-Cohesion: 0.01
-Nodes (46): Compute, Resource$Advice, Resource$Disksettings, Resource$Disktypes, Resource$Globalfolderoperations, Resource$Globalfrontendsettings, Resource$Globalorganizationoperations, Resource$Hosts (+38 more)
+### Community 24 - "Coding Standards & Best Practices"
+Cohesion: 0.05
+Nodes (41): 1. Long Functions, 1. Readability First, 2. Deep Nesting, 2. KISS (Keep It Simple, Stupid), 3. DRY (Don't Repeat Yourself), 3. Magic Numbers, 4. YAGNI (You Aren't Gonna Need It), API Design Standards (+33 more)
 
-### Community 43 - "aa"
-Cohesion: 0.01
-Nodes (6): aa, ab, ad, ae, af, ai
+### Community 25 - "_make_project"
+Cohesion: 0.07
+Nodes (34): cmd_projects(), _cmd_projects_delete(), _cmd_projects_gc(), _cmd_projects_merge(), load_registry(), _project_counts(), _registry_lock(), _remove_project_storage() (+26 more)
 
-### Community 45 - "4bd1b696-8a4ab4fdf0ae305a.js"
-Cohesion: 0.02
-Nodes (183): uF(), a_(), a0(), a1(), a2(), a3(), a4(), a5() (+175 more)
+### Community 26 - "instinct-cli.py"
+Cohesion: 0.05
+Nodes (33): _append_observations(), _assign_unique_slugs(), _cluster_by_keyword_overlap(), cmd_evolve(), cmd_import(), cmd_promote(), _collect_pending_dirs(), _collect_pending_instincts() (+25 more)
 
-### Community 46 - "ap"
-Cohesion: 0.01
-Nodes (6): am, ap, aq, ar, as, au
+### Community 27 - "Examples"
+Cohesion: 0.05
+Nodes (41): Argument Capture, Basic Mocking, BeforeTest / AfterTest, BehaviorSpec (BDD Style), Best Practices, Core Matchers, Coroutine Mocking, Coroutine Testing (+33 more)
 
-### Community 47 - "at"
-Cohesion: 0.01
-Nodes (6): am, aq, ar, as, at, au
+### Community 28 - "Vue.js Patterns and Best Practices"
+Cohesion: 0.05
+Nodes (41): 10. Vue 3.5+ New APIs, 1. Project Structure, 2. Component Architecture, 3. Composables (Reusable Logic), 4. State Management, 5. Vue Router, 6. Template Patterns, 7. Performance (+33 more)
 
-### Community 49 - "json"
-Cohesion: 0.02
-Nodes (55): check_disk(), check_stale_libs(), count_edits(), get_project_memory_dir(), main(), extract_pptx(), ContractError, _is_finite_real() (+47 more)
+### Community 29 - "Windows Desktop E2E Testing"
+Cohesion: 0.05
+Nodes (41): Add Stable Identifiers to Qt Widgets, Anti-Patterns, Artifact Management, base_page.py, Caveats, CI/CD Integration, config.py, conftest.py (+33 more)
 
-### Community 50 - "node_modules_07_8boq._.js"
-Cohesion: 0.01
-Nodes (113): ./list.d.ts, applyDefaults(), base64Url(), bulk(), byteLength(), closeSession(), collectionOf(), countPadding() (+105 more)
+### Community 30 - "SYSTEM_FEATURES_REPORT.md"
+Cohesion: 0.05
+Nodes (41): 10. Tests (inventory), 11. Known follow-ups / boundaries (from current state), 13. Review status (2026-12-24), 15. Communication + Live Board (2026-12-25), 16. Verification status (2026-12-25), 1. System overview, 2026-12-25 follow-up (this pass), 2. Roles, auth, and access control (+33 more)
 
-### Community 51 - "node_modules_canvg_lib_index_cjs_0qqd9qz._.js"
-Cohesion: 0.01
-Nodes (117): AnimateElement(), _arrayLikeToArray(), _arrayLikeToArray$1(), c(), Canvg(), compressSpaces(), _createForOfIteratorHelper(), _createForOfIteratorHelper$1() (+109 more)
+### Community 31 - "Orchestrator Pipeline (shared engine)"
+Cohesion: 0.05
+Nodes (35): Example, How It Works, Operation settings, orch-add-feature, When to Use, Example, How It Works, Operation settings (+27 more)
 
-### Community 52 - "node_modules_googleapis_build_src_apis_compute_beta_1y79-qd.js"
-Cohesion: 0.01
-Nodes (38): Compute, Resource$Acceleratortypes, Resource$Advice, Resource$Disksettings, Resource$Disktypes, Resource$Globalfrontendsettings, Resource$Globaloperations, Resource$Globalorganizationoperations (+30 more)
+### Community 32 - "certificateStore.ts"
+Cohesion: 0.12
+Nodes (36): dynamic, lookup(), metadata, buildCertificateId(), cell(), CERTIFICATE_HEADERS, CertificateEligibility, CertificateEligibilityInput (+28 more)
 
-### Community 53 - "node_modules_googleapis_build_src_apis_compute_beta_0df394a.js"
-Cohesion: 0.01
-Nodes (38): Compute, Resource$Acceleratortypes, Resource$Advice, Resource$Disksettings, Resource$Disktypes, Resource$Globalfrontendsettings, Resource$Globaloperations, Resource$Globalorganizationoperations (+30 more)
+### Community 33 - "minio"
+Cohesion: 0.06
+Nodes (39): initialBuckets, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, retainFilesOnExit, root, interval, retries (+31 more)
 
-### Community 54 - "node_modules_motion-dom_dist_es_1dni864._.js"
-Cohesion: 0.01
-Nodes (60): animateChildren(), animateTarget(), animateVariant(), axisEquals(), axisEqualsRounded(), boxEquals(), boxEqualsRounded(), calcGeneratorVelocity() (+52 more)
+### Community 34 - "quizBank.ts"
+Cohesion: 0.10
+Nodes (37): asBlanks(), asBoolean(), asCategories(), asStringArray(), ClientQuizQuestion, computeCategoryMarks(), COURSE_QUIZ_HEADERS, COURSE_QUIZZES_TAB (+29 more)
 
-### Community 55 - "r"
-Cohesion: 0.01
-Nodes (3): b, d(), r
+### Community 35 - "Quarkus Verification Loop"
+Cohesion: 0.05
+Nodes (39): API Tests, Automated Verification Script, Best Practices, Checkstyle, PMD, SpotBugs (Maven), CI/CD Integration, Code Quality, Common Issues to Address, Common Security Checks (+31 more)
 
-### Community 56 - "node_modules_next_dist_compiled_react-dom_096_9a-._.js"
-Cohesion: 0.02
-Nodes (140): actionStateReducer(), areHookInputsEqual(), attachSuspenseRetryListeners(), basicStateReducer(), checkIfFullyUnsuspended(), checkIfUseWrappedInAsyncCatch(), claimQueuedTransitionTypes(), commitRoot() (+132 more)
+### Community 36 - "Examples"
+Cohesion: 0.05
+Nodes (39): Anti-Patterns, Authoring Custom Plugins, Avoid Barrel Files, Basic Config, Be Explicit with Import Extensions, Build Optimization, Client-Side Access, Common Pitfalls (+31 more)
 
-### Community 57 - "Resource$Customers$Reports"
-Cohesion: 0.01
-Nodes (32): Resource$Customers$Apps, Resource$Customers$Apps$Android, Resource$Customers$Apps$Chrome, Resource$Customers$Apps$Web, Resource$Customers$Certificateprovisioningprocesses, Resource$Customers$Certificateprovisioningprocesses$Operations, Resource$Customers$Configurations, Resource$Customers$Connectorconfigs (+24 more)
+### Community 37 - "mobileTokens.ts"
+Cohesion: 0.11
+Nodes (31): asIso(), authenticateMobileToken(), createMobileToken(), hashToken(), listMobileTokensForUser(), makeId(), makeRawToken(), MOBILE_TOKEN_TTL_DAYS (+23 more)
 
-### Community 58 - "Resource$Customers$Reports"
-Cohesion: 0.01
-Nodes (32): Resource$Customers$Apps, Resource$Customers$Apps$Android, Resource$Customers$Apps$Chrome, Resource$Customers$Apps$Web, Resource$Customers$Certificateprovisioningprocesses, Resource$Customers$Certificateprovisioningprocesses$Operations, Resource$Customers$Configurations, Resource$Customers$Connectorconfigs (+24 more)
+### Community 38 - "API Design Patterns"
+Cohesion: 0.05
+Nodes (38): API Design Checklist, API Design Patterns, Authentication and Authorization, Authorization Patterns, Collection Response (with Pagination), Common Mistakes, Cursor-Based (Scalable), Error Response (+30 more)
 
-### Community 59 - "Resource$Services"
-Cohesion: 0.01
-Nodes (37): accesscontextmanager(), baremetalsolution(), cloudbilling(), firebaseml(), genomics(), monitoring(), Resource$Accesspolicies, Resource$Accesspolicies$Accesslevels (+29 more)
+### Community 39 - "Generating Python Installer (Commercial-Grade)"
+Cohesion: 0.05
+Nodes (37): Examples, Generating Python Installer (Commercial-Grade), How It Works, Inno Setup 脚本模板（商业终极版）, Nuitka 极限优化编译（基于 参考项目经验）, PyQt5 / PySide2 优化, Q1: 安装后双击程序无反应？, Q2: 安装包体积过大？ (+29 more)
 
-### Community 60 - ".constructor"
-Cohesion: 0.01
-Nodes (9): a1, a2, a5, a6, a7, bb, bq, br (+1 more)
+### Community 40 - "Go Development Patterns"
+Cohesion: 0.05
+Nodes (37): 1. Simplicity and Clarity, 2. Make the Zero Value Useful, 3. Accept Interfaces, Return Structs, Anti-Patterns to Avoid, Avoid Package-Level State, Avoid String Concatenation in Loops, Avoiding Goroutine Leaks, Concurrency Patterns (+29 more)
 
-### Community 61 - ""./dist/compiled/react-dom/cjs/react-dom-client.production.js""
-Cohesion: 0.03
-Nodes (158): "./dist/compiled/react-dom/cjs/react-dom-client.production.js"(), a_(), a1(), a2(), a4(), a5(), a6(), a7() (+150 more)
+### Community 41 - "Rust Development Patterns"
+Cohesion: 0.05
+Nodes (36): 1. Ownership and Borrowing, Accept Generics, Return Concrete Types, Anti-Patterns to Avoid, `Arc<Mutex<T>>` for Shared Mutable State, Async with Tokio, Builder Pattern for Complex Construction, Channels for Message Passing, Concurrency (+28 more)
 
-### Community 62 - "node_modules_1yvuy3r._.js"
-Cohesion: 0.02
-Nodes (77): ./list.d.ts, applyDefaults(), base64Url(), byteLength(), closeSession(), collectionOf(), countPadding(), derToJose() (+69 more)
+### Community 42 - "ECC - OpenCode Instructions"
+Cohesion: 0.06
+Nodes (35): After Writing/Editing Code, Agent Orchestration, API Response Format, Available Agents, Before Committing, Build Troubleshooting, Code Quality Checklist, Coding Style (+27 more)
 
-### Community 65 - "Resource$Accounts"
-Cohesion: 0.01
-Nodes (39): admob(), adsense(), adsensehost(), alertcenter(), businessprofileperformance(), css(), manufacturers(), mybusinessaccountmanagement() (+31 more)
+### Community 43 - "vitest"
+Cohesion: 0.11
+Nodes (26): Delimiter, detectDelimiter(), parseDelimited(), rowsFromUpload(), RFC-4180, BASE_STUDENT, OPEN_FILTERS, attr() (+18 more)
 
-### Community 66 - "node_modules_googleapis_build_src_apis_compute_v1_0xhfnu4.js"
-Cohesion: 0.02
-Nodes (32): Compute, Resource$Acceleratortypes, Resource$Advice, Resource$Disktypes, Resource$Externalvpngateways, Resource$Globalorganizationoperations, Resource$Globalpublicdelegatedprefixes, Resource$Imagefamilyviews (+24 more)
+### Community 44 - "Django Security Best Practices"
+Cohesion: 0.06
+Nodes (33): API Security, Authentication, Authentication for APIs, Authorization, Content Security Policy, Core Security Settings, CSRF Protection, Custom Permissions (+25 more)
 
-### Community 67 - "node_modules_googleapis_build_src_apis_compute_v1_0cajpli.js"
-Cohesion: 0.02
-Nodes (32): Compute, Resource$Acceleratortypes, Resource$Advice, Resource$Disktypes, Resource$Externalvpngateways, Resource$Globalorganizationoperations, Resource$Globalpublicdelegatedprefixes, Resource$Imagefamilyviews (+24 more)
+### Community 45 - "Kotlin Exposed Patterns"
+Cohesion: 0.06
+Nodes (34): Advanced Queries, Basic CRUD, Batch Operations, Composite Tables, DAO Entity Usage, DAO Operations, DAO Pattern, Database Setup (+26 more)
 
-### Community 68 - "math"
-Cohesion: 0.02
-Nodes (49): apply(), build_prompt(), _generate(), main(), ShotPlan, _spec_line(), _take_line(), _argv() (+41 more)
+### Community 46 - "Code Examples"
+Cohesion: 0.06
+Nodes (34): Acceptable vs unacceptable callbacks, Anti-Patterns, Background job shape, Background jobs, Best Practices, Callback chains, Code Examples, Core Concepts (+26 more)
 
-### Community 69 - ".constructor"
-Cohesion: 0.01
-Nodes (36): appsactivity(), plus(), Resource$Abusereports, Resource$Activities, Resource$Captions, Resource$Channelbanners, Resource$Channelsections, Resource$Comments (+28 more)
+### Community 47 - "Rust Testing Patterns"
+Cohesion: 0.06
+Nodes (34): Assertion Macros, Async Tests, Basic Property Tests, Benchmarking with Criterion, Best Practices, CI Integration, Coverage Targets, Custom Strategies (+26 more)
 
-### Community 71 - "aw"
-Cohesion: 0.01
-Nodes (8): av, aw, cd, ce, cr, cs, ct, cu
+### Community 48 - "Agentic OS"
+Cohesion: 0.06
+Nodes (33): Activating Commands, Agent Definition Format, Agentic OS, Anti-Patterns, Architecture Overview, Auto-Reflection Pattern, Best Practices, Command Structure (+25 more)
 
-### Community 73 - "ao"
-Cohesion: 0.01
-Nodes (3): an, ao, ap
+### Community 49 - "run_workflow"
+Cohesion: 0.05
+Nodes (22): Subscriptions & disposal:, validate_bundle(), _build_effect_recipe(), _canonical_bytes(), _finite_real(), _hash_descriptor(), MediaToolUnavailable, parse_feature_output() (+14 more)
 
-### Community 74 - ".constructor"
-Cohesion: 0.01
-Nodes (8): a0, a5, a6, a7, a8, a9, ba, da
+### Community 50 - "Modern Perl Development Patterns"
+Cohesion: 0.06
+Nodes (33): 1. Use `v5.36` Pragma, 2. Subroutine Signatures, 3. Context Sensitivity, 4. Postfix Dereferencing, 5. The `isa` Operator (5.32+), Anti-Patterns, Core Principles, Data Structures (+25 more)
 
-### Community 76 - "Resource$Accounts"
-Cohesion: 0.01
-Nodes (34): admob(), adsense(), adsensehost(), analyticsreporting(), css(), doubleclickbidmanager(), doubleclicksearch(), groupssettings() (+26 more)
+### Community 51 - "Cloud Security Checklist"
+Cohesion: 0.06
+Nodes (33): 1. IAM & Access Control, 2. Secrets Management, 3. Network Security, 4. Logging & Monitoring, 5. CI/CD Pipeline Security, 6. Cloudflare & CDN Security, 7. Backup & Disaster Recovery, Automated Backups (+25 more)
 
-### Community 78 - "ah"
-Cohesion: 0.01
-Nodes (4): ah, aj, ak, al
+### Community 52 - "grade"
+Cohesion: 0.14
+Nodes (7): _check_temporal_order(), grade(), Detector, Step, TestGradeCompliant, TestGradeEdgeCases, TestGradeNoncompliant
 
-### Community 79 - ".constructor"
-Cohesion: 0.01
-Nodes (33): appsactivity(), plus(), Resource$Abusereports, Resource$Activities, Resource$Captions, Resource$Channelbanners, Resource$Channelsections, Resource$Comments (+25 more)
+### Community 53 - "permissions.ts"
+Cohesion: 0.15
+Nodes (26): assignCustomRoleAction(), createRoleAction(), deleteRoleAction(), requireRoleManager(), updateRoleAction(), PermissionCheckboxes(), RolesClient(), UserOption (+18 more)
+
+### Community 54 - "package.json"
+Cohesion: 0.09
+Nodes (31): devDependencies, cross-env@^10.1.0, drizzle-kit@^0.31.4, localtunnel@^2.0.2, tailwindcss@^4, @tailwindcss/postcss@^4, @types/bcryptjs@^2.4.6, @types/lokijs@^1.5.14 (+23 more)
+
+### Community 55 - "ClickHouse Analytics Patterns"
+Cohesion: 0.06
+Nodes (32): 1. Partitioning Strategy, 2. Ordering Key, 3. Data Types, 4. Avoid, 5. Monitoring, AggregatingMergeTree (Pre-aggregation), Aggregations, Best Practices (+24 more)
+
+### Community 56 - "Perl Testing Patterns"
+Cohesion: 0.06
+Nodes (32): Basic Assertions, Best Practices, Common Pitfalls, Coverage with Devel::Cover, Deep Comparison with Builders, Directory Structure, DO, DON'T (+24 more)
+
+### Community 57 - "test_grader.py"
+Cohesion: 0.10
+Nodes (9): parse_spec(), parse_trace(), compliant_trace(), _mock_compliant_classification(), _mock_noncompliant_classification(), noncompliant_trace(), tdd_spec(), TestParseSpec (+1 more)
+
+### Community 58 - "manualTaskStore.ts"
+Cohesion: 0.16
+Nodes (27): MANUAL_TASK_HEADERS, MANUAL_TASKS_TAB, ManualTask, ManualTaskStatus, normalizeManualTaskStatus(), parseManualTaskRow(), serializeManualTask(), deleteManualTask() (+19 more)
+
+### Community 59 - "Data Scraper Agent"
+Cohesion: 0.06
+Nodes (31): AI Model Fallback Chain, Anti-Patterns to Avoid, Batch API Calls for Efficiency, Common Scraping Patterns, Core Concepts, Data Scraper Agent, Free Stack, Free Tier Limits Reference (+23 more)
+
+### Community 60 - "Database Migration Patterns"
+Cohesion: 0.06
+Nodes (31): Adding a Column Safely, Adding an Index Without Downtime, Anti-Patterns, Core Principles, Custom SQL Migration, Data Migration, Database Migration Patterns, Django (Python) (+23 more)
+
+### Community 61 - "Eval Harness Skill"
+Cohesion: 0.06
+Nodes (31): 1. Code-Based Grader, 1. Define (Before Coding), 2. Implement, 2. Model-Based Grader, 3. Evaluate, 3. Human Grader, 4. Report, Best Practices (+23 more)
+
+### Community 62 - "Go Testing Patterns"
+Cohesion: 0.06
+Nodes (31): Basic Benchmarks, Basic Fuzz Test, Benchmark with Different Sizes, Benchmarks, Best Practices, Coverage Targets, Excluding Generated Code from Coverage, Fuzz Test with Multiple Inputs (+23 more)
+
+### Community 63 - "Kubernetes Patterns"
+Cohesion: 0.06
+Nodes (31): Anti-Patterns, Best Practices Checklist, ConfigMap — Non-sensitive configuration, ConfigMaps and Secrets, Core Workload Patterns, Deployment — Production Template, Diagnosing Common Errors, Examples (+23 more)
+
+### Community 64 - "Lead Intelligence"
+Cohesion: 0.06
+Nodes (31): Agents, Anti-Patterns, Channel Rules, Channel Selection Heuristic, Configuration, Direct Cold Outreach (to target), Email, Enrichment Sources (+23 more)
+
+### Community 65 - "Perl Security Patterns"
+Cohesion: 0.06
+Nodes (31): Allowlist Over Blocklist, Anti-Patterns, CPAN Module Security, CSRF Protection, DBI Placeholders, DBIx::Class (ORM Safety), Dynamic Column Allowlists, Enabling Taint Mode (+23 more)
+
+### Community 66 - "How it works"
+Cohesion: 0.06
+Nodes (32): 1. Install SDK, 2. Configure API key, Additional docs, Canonical prompts, Common inputs, Common outputs, Common pitfalls, Desktop Perception (+24 more)
+
+### Community 67 - "data-manager/actions.ts"
+Cohesion: 0.15
+Nodes (25): P1 Foundations complete (2026-12-03) — committed as `ba3a1eb` on `main`, addRowAction(), bulkDeleteRowsAction(), BulkUpdate, bulkUpdateRowsAction(), deleteRowAction(), readOnlyError(), requireSystemAdmin() (+17 more)
+
+### Community 68 - "sys"
+Cohesion: 0.04
+Nodes (25): main(), apply(), build_prompt(), _generate(), main(), ShotPlan, _spec_line(), _take_line() (+17 more)
+
+### Community 69 - "Django Testing with TDD"
+Cohesion: 0.06
+Nodes (30): API ViewSet Testing, conftest.py, Coverage, Coverage Configuration, Coverage Goals, Django Testing with TDD, Django View Testing, DO (+22 more)
+
+### Community 70 - "Flox Environments"
+Cohesion: 0.06
+Nodes (30): Absolute Paths, AI-Assisted and Vibe Coding, Anti-Patterns, Basic Installation, C/C++, Core Concepts, Debugging, Environment Sharing (+22 more)
+
+### Community 71 - "Ktor Server Patterns"
+Cohesion: 0.06
+Nodes (30): Application Entry Point, Application Structure, application.yaml, Auth Routes, Authentication, Basic Route Testing, Basic Routes, Configuration (+22 more)
+
+### Community 72 - "Laravel Testing with TDD"
+Cohesion: 0.06
+Nodes (30): Artisan Command Tests, Authorization Tests, Base TestCase Setup, Coverage, Coverage Goals, DO, DON'T, Event Fake (+22 more)
+
+### Community 73 - "Code Examples"
+Cohesion: 0.06
+Nodes (30): Anti-Patterns, Button loading state, Choosing the right advanced API, Code Examples, Constraints / Non-Goals, Core Concepts, Cursor follower, Decision Guidance (+22 more)
+
+### Community 74 - "Redis Patterns"
+Cohesion: 0.06
+Nodes (30): Anti-Patterns, Cache-Aside (Lazy Loading), Cache Invalidation, Cache Miss Stampede Prevention, Cluster Mode, Connection Management, Connection Pooling, Core Patterns (+22 more)
+
+### Community 75 - "AI Development Session — ITI Course Manager"
+Cohesion: 0.06
+Nodes (30): Active SOP, 🤖 AI Agent Instructions, AI Development Session — ITI Course Manager, Cached Decisions, Cached File Locations, �️ Checkpoint Tracker, 📦 Context Cache, Context Files to Read (+22 more)
+
+### Community 76 - "Deployment Patterns"
+Cohesion: 0.07
+Nodes (29): Application, Blue-Green Deployment, Canary Deployment, CI/CD Pipeline, Configuration Validation, Deployment Patterns, Deployment Strategies, Docker (+21 more)
+
+### Community 77 - "Quality & Non-Conformance Management"
+Cohesion: 0.07
+Nodes (29): Additional Resources, Automatic Escalation Triggers, CAPA Effectiveness Verification, CAPA System, Communication Patterns, Core Knowledge, Cost of Quality, Decision Frameworks (+21 more)
+
+### Community 78 - "Quarkus Development Patterns"
+Cohesion: 0.07
+Nodes (29): Architecture, Async Operations, Best Practices, Caching, Camel Bean Invocation, Camel Direct Routes (In-Memory), Camel File Processing, Camel Message Publishing (RabbitMQ) (+21 more)
+
+### Community 79 - "taste-distillation/scripts/taste/timeline.py"
+Cohesion: 0.14
+Nodes (14): build_edl(), build_fcpxml(), _file_uri(), _format_name(), fps_fraction(), frame_duration(), frames_to_rational(), frames_to_timecode() (+6 more)
 
 ### Community 80 - "subprocess"
-Cohesion: 0.03
-Nodes (41): classify_events(), _parse_classification(), _check_temporal_order(), ComplianceResult, _demote_steps_resting_on_failures(), grade(), StepResult, ComplianceSpec (+33 more)
+Cohesion: 0.12
+Nodes (9): main(), run_scenario(), _safe_sandbox_dir(), ScenarioRun, _setup_sandbox(), generate_scenarios(), Scenario, generate_spec() (+1 more)
 
-### Community 81 - ".constructor"
-Cohesion: 0.01
-Nodes (28): Resource$Users$Assets, Resource$Users$Availability, Resource$Users$Dataset, Resource$Users$Datasources, Resource$Users$Datasources$Datapointchanges, Resource$Users$Datasources$Datasets, Resource$Users$Datatypes, Resource$Users$Datatypes$Datapoints (+20 more)
+### Community 81 - "Django Development Patterns"
+Cohesion: 0.07
+Nodes (28): Bulk Operations, Caching Strategies, Custom Actions, Custom Middleware, Database Indexing, Django Development Patterns, Django REST Framework Patterns, Low-Level Caching (+20 more)
 
-### Community 82 - "Resource$Relyingparty"
-Cohesion: 0.01
-Nodes (31): checks(), chromepolicy(), chromewebstore(), cloudsupport(), identitytoolkit(), jobs(), keep(), remotebuildexecution() (+23 more)
+### Community 82 - "Checklist"
+Cohesion: 0.07
+Nodes (27): 1. Reconfirm The Release Surface, 2. Choose The Patch Version And Confirm It Is Unused, 3. Prepare The Patch-Release PR, 4. Wait For Exact Main To Turn Green Again, 5. Create And Push The Signed Tag, 6. Watch The Release Workflow, 7. Perform Mandatory Public Readback And Canaries, 8. Verify Announcement Delivery (+19 more)
 
-### Community 83 - ".constructor"
-Cohesion: 0.01
-Nodes (28): Resource$Users$Assets, Resource$Users$Availability, Resource$Users$Dataset, Resource$Users$Datasources, Resource$Users$Datasources$Datapointchanges, Resource$Users$Datasources$Datasets, Resource$Users$Datatypes, Resource$Users$Datatypes$Datapoints (+20 more)
+### Community 83 - "Timeline Editing Guide"
+Cohesion: 0.07
+Nodes (29): Add Video Clips Inline, Assets, Audio Overlays, AudioAsset Parameters, Building a Timeline, Caption Overlays, CaptionAsset Parameters, Compiling & Streaming (+21 more)
 
-### Community 84 - "ah"
-Cohesion: 0.01
-Nodes (4): ah, aj, ak, al
+### Community 84 - "Customs & Trade Compliance"
+Cohesion: 0.07
+Nodes (27): Additional Resources, Automatic Escalation Triggers, Classification Decision Logic, Communication Patterns, Core Knowledge, Customs & Trade Compliance, Decision Frameworks, Documentation Requirements (+19 more)
 
-### Community 85 - "y"
-Cohesion: 0.01
-Nodes (4): e(), x, y, o()
+### Community 85 - "Energy Procurement"
+Cohesion: 0.07
+Nodes (27): Additional Resources, Communication Patterns, Core Knowledge, Decision Frameworks, Demand Charge Management, Demand Charge Mitigation ROI, Energy Procurement, Escalation Chain (+19 more)
 
-### Community 87 - "bk"
-Cohesion: 0.01
-Nodes (6): bi, bj, bk, bl, bm, bn
+### Community 86 - "Inventory Demand Planning"
+Cohesion: 0.07
+Nodes (27): ABC/XYZ Classification, Additional Resources, Automatic Escalation Triggers, Communication Patterns, Core Knowledge, Decision Frameworks, Escalation Chain, Escalation Protocols (+19 more)
 
-### Community 90 - "bk"
-Cohesion: 0.01
-Nodes (6): bg, bh, bi, bj, bk, bl
+### Community 87 - "Java Coding Standards"
+Cohesion: 0.07
+Nodes (27): Centralised Exception Handling, Code Smells to Avoid, Configuration, Core Principles, Dependency Injection, Examples, Exceptions, Formatting and Style (+19 more)
+
+### Community 88 - "Examples"
+Cohesion: 0.07
+Nodes (27): API Resources, Caching, Configuration and Environments, Controllers -> Services -> Actions, Custom Casts and Value Objects, Eager Loading to Avoid N+1, Eloquent Model Patterns, Events, Jobs, and Queues (+19 more)
+
+### Community 89 - "React Patterns"
+Cohesion: 0.07
+Nodes (28): 1. Render is a Pure Function of Props and State, 2. Side Effects Outside Render, 3. Composition Over Inheritance, Accessibility-First Composition, Complex forms, Composition Recipes, Compound components (shared state via Context), Controlled inputs (+20 more)
 
 ### Community 91 - "classroom/actions.ts"
-Cohesion: 0.05
-Nodes (117): addRoundColumnAction(), deleteRoundAction(), disqualifyStudentInRoundAction(), generateStructureAction(), getRoundSettingsAction(), kickStudentFromRoundAction(), normPhone(), ProjectSyncReport (+109 more)
+Cohesion: 0.06
+Nodes (113): Current task (2026-12-28) — security hardening + i18n removal, 5. Auth & roles, Security, Data-Integrity & Business-Logic Hardening Pass 2 (2026-12-17), Security, PII, Exam Kiosk & Logic Hardening Pass 3 (2026-12-17), v8 Full Review Remediation — Batches 1 + 2 + 3 + 4 (2026-12-19), addRoundColumnAction(), deleteRoundAction(), disqualifyStudentInRoundAction() (+105 more)
 
-### Community 92 - ".constructor"
-Cohesion: 0.01
-Nodes (8): bq, br, bs, bt, bu, bv, cr, cs
+### Community 92 - "data-manager-client.tsx"
+Cohesion: 0.17
+Nodes (22): AddRecordModal(), CategoricalPicker(), ColumnFilterPopover(), DataManagerClient(), normalizeTabRows(), RowData, TabState, PresetManager() (+14 more)
 
-### Community 94 - "Resource$V1"
-Cohesion: 0.01
-Nodes (29): addressvalidation(), alertcenter(), areainsights(), cloudasset(), domainsrdap(), firebasedynamiclinks(), iap(), playintegrity() (+21 more)
-
-### Community 96 - "Resource$Relyingparty"
-Cohesion: 0.01
-Nodes (28): checks(), chromepolicy(), chromewebstore(), cloudsupport(), identitytoolkit(), keep(), remotebuildexecution(), Resource$Actionresults (+20 more)
-
-### Community 97 - ".constructor"
-Cohesion: 0.01
-Nodes (33): Resource$Organizations$Locations$Accesspolicysimulations, Resource$Organizations$Locations$Accesspolicysimulations$Operations, Resource$Organizations$Locations$Activitytypes, Resource$Organizations$Locations$Activitytypes$Activities, Resource$Organizations$Locations$Auditreports, Resource$Organizations$Locations$Auditscopereports, Resource$Organizations$Locations$Configstoresettings, Resource$Organizations$Locations$Customers (+25 more)
-
-### Community 98 - ".constructor"
-Cohesion: 0.01
-Nodes (33): Resource$Organizations$Locations$Accesspolicysimulations, Resource$Organizations$Locations$Accesspolicysimulations$Operations, Resource$Organizations$Locations$Activitytypes, Resource$Organizations$Locations$Activitytypes$Activities, Resource$Organizations$Locations$Auditreports, Resource$Organizations$Locations$Auditscopereports, Resource$Organizations$Locations$Configstoresettings, Resource$Organizations$Locations$Customers (+25 more)
-
-### Community 99 - "Resource$Users"
-Cohesion: 0.02
-Nodes (22): drivelabels(), fitness(), gmail(), readerrevenuesubscriptionlinking(), Resource$Backupruns, Resource$Databases, Resource$Flags, Resource$Instances (+14 more)
-
-### Community 100 - "node_modules_0ckel08._.js"
-Cohesion: 0.03
-Nodes (82): addPage(), addTableBorder(), applyColSpans(), applyPlugin(), applyRowSpans(), assign(), autoTable(), autoTableText() (+74 more)
-
-### Community 101 - "3257.js"
-Cohesion: 0.04
-Nodes (109): aW(), bV(), bW(), bX(), bY(), bZ(), A(), a0() (+101 more)
-
-### Community 102 - "Resource$Acl"
-Cohesion: 0.02
-Nodes (30): calendar(), cloudsearch(), Resource$Acl, Resource$Calendarlist, Resource$Calendars, Resource$Channels, Resource$Colors, Resource$Debug (+22 more)
-
-### Community 103 - "h"
+### Community 93 - "Carrier Relationship Management"
 Cohesion: 0.07
-Nodes (83): A(), aa(), ab(), ac(), l(), ad(), ae(), af() (+75 more)
+Nodes (26): Additional Resources, Automatic Escalation Triggers, Carrier Exit Criteria, Carrier Relationship Management, Carrier Scorecarding, Carrier Selection for New Lanes, Communication Patterns, Core Knowledge (+18 more)
 
-### Community 104 - "Resource$Subscriptions"
-Cohesion: 0.02
-Nodes (21): chromemanagement(), prod_tt_sasportal(), pubsub(), reseller(), Resource$Customers, Resource$Deployments, Resource$Deployments$Devices, Resource$Installer (+13 more)
-
-### Community 105 - "admin/page.js"
-Cohesion: 0.03
-Nodes (67): a0(), a1(), a2(), a3(), a4(), ah(), ak(), bc() (+59 more)
-
-### Community 106 - "data-manager-client.tsx"
-Cohesion: 0.04
-Nodes (97): addRowAction(), deleteRowAction(), updateRowAction(), AnalyzePanel(), fmtMetric(), MiniStat(), AddRecordModal(), CategoricalPicker() (+89 more)
-
-### Community 107 - "sp"
-Cohesion: 0.04
-Nodes (118): al(), c(), c3(), cz(), d(), d3(), d4(), d6() (+110 more)
-
-### Community 109 - "beginWork"
-Cohesion: 0.04
-Nodes (118): applyDerivedStateFromProps(), attemptEarlyBailoutIfNoScheduledUpdate(), bailoutHooks(), bailoutOffscreenComponent(), bailoutOnAlreadyFinishedWork(), beginWork(), buildHydrationDiffNode(), callComponentWillReceiveProps() (+110 more)
-
-### Community 110 - "node_modules_next_1f68z_s._.js"
-Cohesion: 0.02
-Nodes (45): BubbledError, cacheNewResult(), chainStreams(), clearRequestInsightsForTest(), computeCacheBustingSearchParam(), computeCacheBustingSearchParamFromInput(), computeLegacyCacheBustingSearchParam(), concatUint8Arrays() (+37 more)
-
-### Community 112 - "bQ"
+### Community 94 - "Django + Celery Async Task Patterns"
 Cohesion: 0.07
-Nodes (108): bQ(), A(), a0(), a1(), a2(), a3(), a4(), a6() (+100 more)
+Nodes (26): Anti-Patterns, Basic Task, Beat Scheduling (Periodic Tasks), Calling Tasks, Canvas: Chaining and Grouping Tasks, `celery.py` — App Entrypoint, Code-Defined Schedule, Database-Defined Schedule (via django-celery-beat) (+18 more)
+
+### Community 95 - "Production Scheduling"
+Cohesion: 0.07
+Nodes (26): Additional Resources, Automatic Escalation Triggers, Bottleneck Identification, Bottleneck Management, Changeover Optimization, Changeover Sequence Optimization, Communication Patterns, Core Knowledge (+18 more)
+
+### Community 96 - "How It Works"
+Cohesion: 0.07
+Nodes (26): Analysis Pipeline, By Intent Type, By Tech Stack, Do Not Use When, Example 1: Vague Chinese Prompt (Project Detected), Example 2: Moderate English Prompt, Example 3: EPIC Project, Examples (+18 more)
+
+### Community 97 - "Returns & Reverse Logistics"
+Cohesion: 0.07
+Nodes (26): Additional Resources, Automatic Escalation Triggers, Communication Patterns, Core Knowledge, Decision Frameworks, Disposition Decision Trees, Disposition Routing by Category and Condition, Escalation Chain (+18 more)
+
+### Community 98 - "Recording Principles"
+Cohesion: 0.07
+Nodes (26): 1. Storytelling Flow, 2. Pacing, 3. Cursor Overlay, 4. Mouse Movement, 5. Typing, 6. Scrolling, 7. Dashboard Panning, 8. Subtitles (+18 more)
+
+### Community 99 - "Uncloud Cluster Management"
+Cohesion: 0.07
+Nodes (26): Caddy, CLI Quick Reference, Common Mistakes, Common Workflows, Compose File Extensions, Core Concepts, DNS & Context, Examples (+18 more)
+
+### Community 100 - "Capture Reference"
+Cohesion: 0.07
+Nodes (27): Capture Reference, CaptureClient, CaptureClient Methods, CaptureSession, CaptureSession Methods, CaptureSession Properties, Channel Groups, Channel Properties (+19 more)
+
+### Community 101 - "courseProfileStore.ts"
+Cohesion: 0.23
+Nodes (25): 2026-12-27 — Curriculum, audit metadata, sync bookkeeping, exam appeals, soft-delete, CourseProfile, emptyCourseProfile(), normalizeModules(), normalizeOutcomes(), addCourseResource(), clampText(), COURSE_UPLOADS_DIR (+17 more)
+
+### Community 102 - "courseProfile.ts"
+Cohesion: 0.16
+Nodes (22): ALLOWED_ROLES, DELETE(), POST(), ALLOWED_COURSE_FILE_EXT_SET, ALLOWED_COURSE_FILE_EXTS, COURSE_PROFILE_LIMITS, CourseResource, formatFileSize() (+14 more)
+
+### Community 103 - "mobileError"
+Cohesion: 0.21
+Nodes (18): GET(), POST(), GET(), GET(), POST(), GET(), POST(), GET() (+10 more)
+
+### Community 104 - "Backend Development Patterns"
+Cohesion: 0.08
+Nodes (25): API Design Patterns, Authentication & Authorization, Backend Development Patterns, Background Jobs & Queues, Cache-Aside Pattern, Caching Strategies, Centralized Error Handler, Database Patterns (+17 more)
+
+### Community 105 - "Dart/Flutter Patterns"
+Cohesion: 0.08
+Nodes (25): 10. Testing Quick Reference, 1. Null Safety Fundamentals, 2. Immutable State, 3. Async Composition, 4. Widget Architecture, 5. State Management: BLoC/Cubit, 6. State Management: Riverpod, 7. Navigation with GoRouter (+17 more)
+
+### Community 106 - "analyze-panel.tsx"
+Cohesion: 0.10
+Nodes (38): AnalyzePanel(), fmtMetric(), MiniStat(), PreviewReport, ReportPreviewModal(), ReportTemplates(), analyzeColumn(), AnalyzerStats (+30 more)
+
+### Community 107 - "Docker Patterns"
+Cohesion: 0.08
+Nodes (25): Anti-Patterns, Common Commands, Common Patterns, Compose Security, Container Security, Custom Networks, Debugging, Debugging Network Issues (+17 more)
+
+### Community 108 - "Preset Catalog"
+Cohesion: 0.08
+Nodes (25): 10. Terminal Green, 11. Swiss Modern, 12. Paper & Ink, 1. Bold Signal, 2. Electric Studio, 3. Creative Voltage, 4. Dark Botanical, 5. Notebook Tabs (+17 more)
+
+### Community 109 - "GAN-Style Harness Skill"
+Cohesion: 0.08
+Nodes (25): 1. Planner Agent, 2. Generator Agent, 3. Evaluator Agent, Anti-Patterns, Architecture, Configuration, Core Insight, Environment Variables (+17 more)
+
+### Community 110 - "Laravel Plugin Discovery"
+Cohesion: 0.08
+Nodes (25): Best Practices, By Health Score, By Laravel Version, Checking Compatibility, Combining Filters, Common Use Cases, Evaluating Packages, Example: Find Authentication Packages (+17 more)
+
+### Community 111 - "Anti-Patterns"
+Cohesion: 0.08
+Nodes (25): Anti-Patterns, Best Practices, Breaking schema changes require multi-step migration, Code Examples, Connection Pool — Serverless, Core Concepts, Cursor Pagination (preferred for feeds and large datasets), `deleteMany` without `where` deletes every row (+17 more)
+
+### Community 112 - "Best Practices"
+Cohesion: 0.08
+Nodes (25): Assertions, Best Practices, Camel Route Testing, Coverage with JaCoCo, Event-Driven Testing, Integration Tests with Real Database, Key Testing Patterns, Maven Configuration (Complete) (+17 more)
 
 ### Community 113 - "numpy"
-Cohesion: 0.04
-Nodes (49): NetworkGraphExplainer, apply_mask(), content_mask(), crop_fractions(), export_stills(), ffprobe_json(), mask_bbox(), _prep() (+41 more)
+Cohesion: 0.15
+Nodes (11): apply_mask(), content_mask(), crop_fractions(), export_stills(), ffprobe_json(), mask_bbox(), _prep(), reject_outliers() (+3 more)
 
-### Community 114 - "Resource$Events"
-Cohesion: 0.02
-Nodes (19): datamanager(), games(), gamesManagement(), Resource$Accesstokens, Resource$Achievementdefinitions, Resource$Achievements, Resource$Adevents, Resource$Applications (+11 more)
+### Community 114 - "taste-distillation/scripts/taste/frames.py"
+Cohesion: 0.12
+Nodes (12): apply_mask(), content_mask(), crop_fractions(), export_stills(), ffprobe_json(), mask_bbox(), _prep(), reject_outliers() (+4 more)
 
-### Community 115 - "Resource$Bidders$Pretargetingconfigs"
-Cohesion: 0.02
-Nodes (28): Resource$Bidders$Accounts, Resource$Bidders$Accounts$Filtersets, Resource$Bidders$Accounts$Filtersets$Bidmetrics, Resource$Bidders$Accounts$Filtersets$Bidresponseerrors, Resource$Bidders$Accounts$Filtersets$Bidresponseswithoutbids, Resource$Bidders$Accounts$Filtersets$Filteredbidrequests, Resource$Bidders$Accounts$Filtersets$Filteredbids, Resource$Bidders$Accounts$Filtersets$Filteredbids$Creatives (+20 more)
-
-### Community 116 - ".constructor"
-Cohesion: 0.02
-Nodes (21): Resource$Services$Configs, Resource$Services$Connections, Resource$Services$Consumerquotametrics, Resource$Services$Consumerquotametrics$Limits, Resource$Services$Consumerquotametrics$Limits$Adminoverrides, Resource$Services$Consumerquotametrics$Limits$Consumeroverrides, Resource$Services$Consumerquotametrics$Limits$Produceroverrides, Resource$Services$Consumerquotametrics$Limits$Producerquotapolicies (+13 more)
-
-### Community 117 - "Resource$Bidders$Pretargetingconfigs"
-Cohesion: 0.02
-Nodes (28): Resource$Bidders$Accounts, Resource$Bidders$Accounts$Filtersets, Resource$Bidders$Accounts$Filtersets$Bidmetrics, Resource$Bidders$Accounts$Filtersets$Bidresponseerrors, Resource$Bidders$Accounts$Filtersets$Bidresponseswithoutbids, Resource$Bidders$Accounts$Filtersets$Filteredbidrequests, Resource$Bidders$Accounts$Filtersets$Filteredbids, Resource$Bidders$Accounts$Filtersets$Filteredbids$Creatives (+20 more)
-
-### Community 118 - "Resource$Locations"
-Cohesion: 0.02
-Nodes (29): businessprofileperformance(), iamcredentials(), mybusinessaccountmanagement(), mybusinessbusinesscalls(), mybusinessbusinessinformation(), mybusinesslodging(), mybusinessplaceactions(), mybusinessqanda() (+21 more)
-
-### Community 119 - "Resource$V1"
-Cohesion: 0.02
-Nodes (24): addressvalidation(), areainsights(), cloudasset(), domainsrdap(), firebasedynamiclinks(), playintegrity(), poly(), Resource$Assets (+16 more)
-
-### Community 120 - ".constructor"
-Cohesion: 0.02
-Nodes (26): Resource$Folders$Approvalrequests, Resource$Folders$Constraints, Resource$Folders$Contacts, Resource$Folders$Locations, Resource$Folders$Locations$Accesspolicysimulations, Resource$Folders$Locations$Accesspolicysimulations$Operations, Resource$Folders$Locations$Activitytypes, Resource$Folders$Locations$Activitytypes$Activities (+18 more)
-
-### Community 121 - ".constructor"
-Cohesion: 0.02
-Nodes (26): Resource$Folders$Approvalrequests, Resource$Folders$Constraints, Resource$Folders$Contacts, Resource$Folders$Locations, Resource$Folders$Locations$Accesspolicysimulations, Resource$Folders$Locations$Accesspolicysimulations$Operations, Resource$Folders$Locations$Activitytypes, Resource$Folders$Locations$Activitytypes$Activities (+18 more)
-
-### Community 123 - "Element"
-Cohesion: 0.03
-Nodes (27): AnimateColorElement, AnimateElement, DefsElement, DescElement, Element, FeCompositeElement, FeDropShadowElement, FeMorphologyElement (+19 more)
-
-### Community 125 - "ay"
-Cohesion: 0.02
-Nodes (3): ax, ay, az
-
-### Community 126 - "6399-126db3d509e62c13.js"
-Cohesion: 0.02
-Nodes (50): rR(), tM(), addCase(), cancel(), constructor(), copy(), displayable(), e0() (+42 more)
-
-### Community 127 - "ay"
-Cohesion: 0.02
-Nodes (3): ax, ay, az
-
-### Community 128 - "Resource$Acl"
-Cohesion: 0.02
-Nodes (23): calendar(), cloudsearch(), Resource$Acl, Resource$Calendarlist, Resource$Calendars, Resource$Channels, Resource$Colors, Resource$Freebusy (+15 more)
-
-### Community 130 - "react"
-Cohesion: 0.03
-Nodes (91): AdminAnalytics(), hexToRgb(), shade(), toHex(), useAccentHex(), withAlpha(), RegistrationTrends(), BentoTile() (+83 more)
-
-### Community 131 - ".constructor"
-Cohesion: 0.02
-Nodes (26): books(), Resource$Bookshelves, Resource$Bookshelves$Volumes, Resource$Cloudloading, Resource$Dictionary, Resource$Familysharing, Resource$Layers, Resource$Layers$Annotationdata (+18 more)
-
-### Community 132 - ".constructor"
-Cohesion: 0.02
-Nodes (26): books(), Resource$Bookshelves, Resource$Bookshelves$Volumes, Resource$Cloudloading, Resource$Dictionary, Resource$Familysharing, Resource$Layers, Resource$Layers$Annotationdata (+18 more)
-
-### Community 133 - "bw"
-Cohesion: 0.02
-Nodes (8): b0, b1, b2, b3, bw, bx, by, bz
-
-### Community 134 - "Resource$Users"
-Cohesion: 0.02
-Nodes (18): cloudshell(), fitness(), gmail(), oslogin(), poly(), readerrevenuesubscriptionlinking(), Resource$Assets, Resource$Backupruns (+10 more)
-
-### Community 135 - "node_modules_1kajg2m._.js"
-Cohesion: 0.03
-Nodes (60): a(), applyColSpans(), applyRowSpans(), AsyncDecompress(), calculate(), calculateAllColumnsCanFitInPage(), calculateWidths(), checkDataSize() (+52 more)
-
-### Community 136 - "ue"
+### Community 115 - "angular-developer/SKILL.md"
 Cohesion: 0.08
-Nodes (98): ue(), a(), ae(), ar(), at(), b(), be(), br() (+90 more)
+Nodes (20): Example: Testing with a `MatButtonHarness`, Key Concepts, Testing with Component Harnesses, Using a Harness in a Unit Test, Why Use Harnesses?, Hierarchical Injectors, `providers` vs `viewProviders`, Resolution Modifiers (+12 more)
 
-### Community 137 - "Resource$Events"
-Cohesion: 0.02
-Nodes (15): games(), gamesManagement(), Resource$Accesstokens, Resource$Achievementdefinitions, Resource$Achievements, Resource$Applications, Resource$Events, Resource$Gamestats (+7 more)
+### Community 116 - "Jira Integration Skill"
+Cohesion: 0.08
+Nodes (24): 1. Testable Requirements, 2. Test Types Needed, 3. Edge Cases & Error Scenarios, 4. Structured Analysis Output, Add a Comment, Analyzing a Ticket, Best Practices, Comment Templates (+16 more)
+
+### Community 117 - "Liquid Glass Design System (iOS 26)"
+Cohesion: 0.08
+Nodes (24): Accent Groups for Visual Hierarchy, Anti-Patterns to Avoid, Basic Glass Effect, Basic UIGlassEffect, Best Practices, Container Background, Core Pattern — SwiftUI, Core Pattern — UIKit (+16 more)
+
+### Community 118 - "Logistics Exception Management"
+Cohesion: 0.08
+Nodes (24): Additional Resources, Automatic Escalation Triggers, Carrier Behaviour by Mode, Claims Process Fundamentals, Communication Patterns, Core Knowledge, Decision Frameworks, Eat-the-Cost vs Fight-the-Claim (+16 more)
+
+### Community 119 - "MASTER AGREEMENT: MUTUAL NON-DISCLOSURE, {{FEE_TITLE}} AND NON-CIRCUMVENTION"
+Cohesion: 0.08
+Nodes (23): 1. Definitions, 2. Standing arrangement, 3. Fee, 4. Non-circumvention, both directions, 5. Mutual non-disclosure, 6. No commitment; term, 7. General, MASTER AGREEMENT: MUTUAL NON-DISCLOSURE, {{FEE_TITLE}} AND NON-CIRCUMVENTION (+15 more)
+
+### Community 120 - "Plankton Code Quality Skill"
+Cohesion: 0.08
+Nodes (24): Avoiding Hook Conflicts, CI Integration Pattern, Complementary, Not Overlapping, Config Protection (Defense Against Rule-Gaming), Config Tamper Guard, Configuration Reference, Copyable Hook Profile, ECC v1.8 Additions (+16 more)
+
+### Community 121 - "PyTorch Development Patterns"
+Cohesion: 0.08
+Nodes (24): 1. Device-Agnostic Code, 2. Reproducibility First, 3. Explicit Shape Management, Anti-Patterns to Avoid, Checkpointing Patterns, Clean nn.Module Structure, Core Principles, Custom Collate for Variable-Length Data (+16 more)
+
+### Community 122 - "RTStream Reference"
+Cohesion: 0.08
+Nodes (25): AI Pipelines, Alert Delivery, Alerts, Audio Indexing, Batch Config Summary, Complete Workflow, Connection Event Methods, Creating an Alert (+17 more)
+
+### Community 123 - "Use Cases"
+Cohesion: 0.08
+Nodes (25): Add Professional Polish, AI-Enhanced Content, Automated Content Review, Build Searchable Video Libraries, Connect External Streams, Content Moderation & Safety, Create Highlight Reels, Extract Specific Clips (+17 more)
+
+### Community 124 - "courses/actions.ts"
+Cohesion: 0.19
+Nodes (21): addCourseLinkResourceAction(), archiveCourseConfigAction(), canEditCourses(), isAdminRole(), removeCourseResourceAction(), restoreCourseConfigAction(), saveCourseProfileAction(), setCourseAdmissionSettingsAction() (+13 more)
+
+### Community 125 - "Android Clean Architecture"
+Cohesion: 0.08
+Nodes (23): Android Clean Architecture, Anti-Patterns to Avoid, Convention Plugins (Gradle), Data Layer, Dependency Injection, Dependency Rules, Domain Layer, Domain Models (+15 more)
+
+### Community 126 - "Code Tour"
+Cohesion: 0.08
+Nodes (23): 1. Discover, 2. Infer the reader, 3. Read and verify anchors, 4. Write the `.tour`, 5. Validate, Anti-Patterns, Best Practices, Code Tour (+15 more)
+
+### Community 127 - "Compose Multiplatform Patterns"
+Cohesion: 0.08
+Nodes (23): Anti-Patterns to Avoid, Avoid Allocations in Recomposition, Collecting State in Compose, Composable Design, Compose Multiplatform Patterns, Defer Reads with `derivedStateOf`, Dialog and Bottom Sheet Navigation, Event Sink Pattern (+15 more)
+
+### Community 128 - "Token Budget Advisor (TBA)"
+Cohesion: 0.08
+Nodes (22): Best Practices, Context Budget, Examples, How It Works, Phase 1: Inventory, Phase 2: Classify, Phase 3: Detect Issues, Phase 4: Report (+14 more)
+
+### Community 129 - "Continuous Learning v2.1 - Instinct"
+Cohesion: 0.08
+Nodes (23): 1. Enable Observation Hooks, 2. Initialize Directory Structure, 3. Use the Instinct Commands, Backward Compatibility, Commands, Confidence Scoring, Configuration, Continuous Learning v2.1 - Instinct (+15 more)
+
+### Community 130 - "admin-analytics.tsx"
+Cohesion: 0.10
+Nodes (31): Conventions & hard-won gotchas, 8. Theming engine (ITI brand), High-Tech Command Center Redesign (2026-12-17), AdminAnalytics(), AnalyticsApplicantSummary, hexToRgb(), shade(), toHex() (+23 more)
+
+### Community 131 - "ECC Tools Cost Audit"
+Cohesion: 0.08
+Nodes (23): 1. Freeze repo scope, 1. One queue type for all triggers, 2. Post-enqueue usage reservation, 2. Trace ingress before theorizing, 3. Free tier on premium path, 3. Trace the worker and side effects, 4. App-generated branches re-enter the webhook, 4. Audit the high-signal burn paths (+15 more)
+
+### Community 132 - "Frontend Development Patterns"
+Cohesion: 0.08
+Nodes (24): Accessibility Patterns, Animation Patterns, Async Data Fetching Hook, Code Splitting & Lazy Loading, Component Patterns, Composition Over Inheritance, Compound Components, Context + Reducer Pattern (+16 more)
+
+### Community 133 - "Hexagonal Architecture"
+Cohesion: 0.08
+Nodes (23): Anti-Patterns to Avoid, Architecture Diagram, Best Practices Checklist, Composition root, Core Concepts, Hexagonal Architecture, How It Works, Migration Playbook (+15 more)
+
+### Community 134 - "Quarkus Security Review"
+Cohesion: 0.08
+Nodes (23): Audit Logging, Authentication, Authorization, Bean Validation, Best Practices, CORS Configuration, Custom Authentication Filter, Custom Validators (+15 more)
+
+### Community 135 - "React Testing"
+Cohesion: 0.08
+Nodes (24): Accessibility Assertions, Anti-Patterns, Async Patterns, Core Principle, Coverage Targets, Custom Hook Testing, Examples, Form submission with MSW and userEvent (+16 more)
+
+### Community 136 - "ObservationEvent"
+Cohesion: 0.19
+Nodes (11): classify_events(), _parse_classification(), ComplianceResult, _demote_steps_resting_on_failures(), StepResult, ComplianceSpec, ObservationEvent, generate_report() (+3 more)
+
+### Community 137 - "cv2"
+Cohesion: 0.21
+Nodes (10): _energy(), glow_plate(), grain_plate(), _lab(), mint_plates(), plate_coverage(), _selection(), streak_plate() (+2 more)
 
 ### Community 138 - "dashboardStats.ts"
-Cohesion: 0.06
-Nodes (80): AdminDashboardPage(), CoordinatorDashboardPage(), InstructorDashboardPage(), getStudentCareerAction(), DashboardLiveRefresh(), ActionItem, ActionList(), ActivityFeed() (+72 more)
+Cohesion: 0.11
+Nodes (37): 6. Business logic — single implementations, DashboardOverview, emptyFunnel, OverviewRound, AssignmentScore, AssignmentUrgency, AtRiskStudent, AttendanceDayRate (+29 more)
 
-### Community 139 - "Resource$Orders"
-Cohesion: 0.02
-Nodes (13): content(), Resource$Accountstatuses, Resource$Accounttax, Resource$Datafeeds, Resource$Datafeedstatuses, Resource$Liasettings, Resource$Orderinvoices, Resource$Orderreports (+5 more)
+### Community 139 - "Motion Patterns"
+Cohesion: 0.10
+Nodes (22): 4. Schema (canonical, one table per Sheets tab), key(), AnimatePresence contract, Anti-Patterns, Choosing the right pattern, Constraints / Non-Goals, Core Concepts, Decision Guidance (+14 more)
 
-### Community 140 - "Resource$Orders"
-Cohesion: 0.02
-Nodes (13): content(), Resource$Accountstatuses, Resource$Accounttax, Resource$Datafeeds, Resource$Datafeedstatuses, Resource$Liasettings, Resource$Orderinvoices, Resource$Orderreports (+5 more)
+### Community 140 - "quizImport.ts"
+Cohesion: 0.17
+Nodes (18): ImportValidationResult, norm(), parseBool(), parseCorrectIndex(), ParsedImportRow, parseQuestionBankImportRows(), QuizOptionDraft, QuizQuestionDraft (+10 more)
 
-### Community 141 - "node_modules_0562e92._.js"
-Cohesion: 0.04
-Nodes (58): a(), AElement, asyncGeneratorStep(), _asyncToGenerator(), _next(), _throw(), c(), CB1() (+50 more)
+### Community 141 - "Frontend Accessibility Patterns"
+Cohesion: 0.09
+Nodes (22): Anti-Patterns, ARIA Attributes, aria-describedby, aria-expanded and aria-controls, aria-label vs aria-labelledby, aria-live for Dynamic Content, Checklist, Complete Accessible Form (+14 more)
 
-### Community 142 - ".constructor"
-Cohesion: 0.02
-Nodes (16): Resource$Organizations$Analyticsaccountlinks, Resource$Organizations$Approvalrequests, Resource$Organizations$Billingaccounts, Resource$Organizations$Constraints, Resource$Organizations$Contacts, Resource$Organizations$Customconstraints, Resource$Organizations$Gcpuseraccessbindings, Resource$Organizations$Locations (+8 more)
+### Community 142 - "Knowledge Operations"
+Cohesion: 0.09
+Nodes (22): 1. Classify, 2. Deduplicate, 3. Store, 4. Index, Best Practices, Conversation Sync, Cross-Source Knowledge Sync, GitHub / Linear Sync (+14 more)
 
-### Community 143 - ".constructor"
-Cohesion: 0.02
-Nodes (16): Resource$Organizations$Analyticsaccountlinks, Resource$Organizations$Approvalrequests, Resource$Organizations$Billingaccounts, Resource$Organizations$Constraints, Resource$Organizations$Contacts, Resource$Organizations$Customconstraints, Resource$Organizations$Gcpuseraccessbindings, Resource$Organizations$Locations (+8 more)
+### Community 143 - "Kotlin Coroutines & Flows"
+Cohesion: 0.09
+Nodes (22): Anti-Patterns to Avoid, Cancellation, Cleanup with try/finally, Cold Flow — One-Shot to Stream Conversion, Combining Multiple Flows, Cooperative Cancellation, Dispatchers, Faking Flows (+14 more)
 
-### Community 144 - "commitMutationEffectsOnFiber"
-Cohesion: 0.07
-Nodes (95): addFragmentHandleToFiber(), addFragmentHandleToInstance(), bubbleNestedEffectDurations(), callCallback(), callGetSnapshotBeforeUpdates(), captureCommitPhaseError(), commitActivityHydrationCallbacks(), commitAttachRef() (+87 more)
+### Community 144 - "Machine Learning Engineering Workflow"
+Cohesion: 0.09
+Nodes (22): 1. Define the Prediction Contract, 2. Lock the Data Contract, 3. Build a Reproducible Pipeline, 4. Evaluate Before Promotion, 5. Package for Serving, 6. Operate the Model, Anti-Patterns, Core Workflow (+14 more)
 
-### Community 146 - "l"
-Cohesion: 0.05
-Nodes (23): A(), B(), l(), c(), d(), e(), f(), g() (+15 more)
+### Community 145 - "龙虾灵魂锻造炉"
+Cohesion: 0.09
+Nodes (23): Avoid when, Examples, How It Works, Skill 目录约定, Step 1-B：抽卡模式, Step 1：选方向（引导模式）, Step 2：锻造身份张力, Step 3：推导底线规则 (+15 more)
 
-### Community 147 - "A"
-Cohesion: 0.02
-Nodes (13): A, a(), f(), h, c(), p(), u, e() (+5 more)
+### Community 146 - "React Performance"
+Cohesion: 0.09
+Nodes (23): 3. Server-Side Performance (HIGH), 4. Client-Side Data Fetching (MEDIUM-HIGH), 7. JavaScript Performance (LOW-MEDIUM), Attribution, Authenticate Server Actions like API routes, Automated Tools, Avoid duplicate serialization in RSC props, Deduplicate global event listeners (+15 more)
 
-### Community 148 - ".constructor"
-Cohesion: 0.02
-Nodes (16): Resource$Services$Configs, Resource$Services$Connections, Resource$Services$Consumerquotametrics, Resource$Services$Consumerquotametrics$Limits, Resource$Services$Consumerquotametrics$Limits$Adminoverrides, Resource$Services$Consumerquotametrics$Limits$Consumeroverrides, Resource$Services$Consumerquotametrics$Limits$Produceroverrides, Resource$Services$Consumerquotametrics$Limits$Producerquotapolicies (+8 more)
+### Community 147 - "/search-first — Research Before You Code"
+Cohesion: 0.09
+Nodes (22): AI/LLM Integration, Anti-Patterns, Content & Publishing, Data & APIs, Decision Matrix, Development Tooling, Example 1: "Add dead link checking", Example 2: "Add HTTP client wrapper" (+14 more)
 
-### Community 149 - "Resource$Projects$Locations$Schemaregistries$Contexts$Subjects$Versions"
-Cohesion: 0.02
-Nodes (22): Resource$Projects$Locations$Schemaregistries, Resource$Projects$Locations$Schemaregistries$Compatibility, Resource$Projects$Locations$Schemaregistries$Config, Resource$Projects$Locations$Schemaregistries$Contexts, Resource$Projects$Locations$Schemaregistries$Contexts$Compatibility, Resource$Projects$Locations$Schemaregistries$Contexts$Config, Resource$Projects$Locations$Schemaregistries$Contexts$Mode, Resource$Projects$Locations$Schemaregistries$Contexts$Schemas (+14 more)
+### Community 148 - "How It Works"
+Cohesion: 0.09
+Nodes (22): Anti-Patterns, Audit output shape, Crawlability, Examples, Heading structure, How It Works, Indexability, Internal linking (+14 more)
 
-### Community 150 - "Resource$Projects$Locations$Schemaregistries$Contexts$Subjects$Versions"
-Cohesion: 0.02
-Nodes (22): Resource$Projects$Locations$Schemaregistries, Resource$Projects$Locations$Schemaregistries$Compatibility, Resource$Projects$Locations$Schemaregistries$Config, Resource$Projects$Locations$Schemaregistries$Contexts, Resource$Projects$Locations$Schemaregistries$Contexts$Compatibility, Resource$Projects$Locations$Schemaregistries$Contexts$Config, Resource$Projects$Locations$Schemaregistries$Contexts$Mode, Resource$Projects$Locations$Schemaregistries$Contexts$Schemas (+14 more)
+### Community 149 - "Test-Driven Development Workflow"
+Cohesion: 0.09
+Nodes (22): API Integration Test Pattern, Best Practices, Bun Native Test Pattern (`bun:test`), CI/CD Integration, Continuous Testing, Coverage Thresholds, E2E Test Pattern (Playwright), Mocking External Services (+14 more)
+
+### Community 150 - "Generative Media Guide"
+Cohesion: 0.09
+Nodes (23): Add Generated Music to Video, Analyze Scenes with LLM, Audio Generation, Complete Workflow Examples, Dub a Video, dub_video Parameters, Dubbing and Translation, generate_image Parameters (+15 more)
 
 ### Community 151 - "next"
-Cohesion: 0.04
-Nodes (57): handler, dynamic, dynamic, SearchResult, dynamic, dynamic, AdminSettingsPage(), DataManagerPage() (+49 more)
+Cohesion: 0.06
+Nodes (46): 2026-12-30 — Interview schedule: auto people count (no manual capacity), handler, POST(), GET(), ALLOWED_ROLES, dynamic, GET(), dynamic (+38 more)
 
 ### Community 152 - "build_application_bundle"
-Cohesion: 0.06
-Nodes (33): _artifact(), _binding(), build_application_bundle(), _candidates(), _canonical(), _check_clip(), _digest(), _identity() (+25 more)
+Cohesion: 0.08
+Nodes (24): _artifact(), _binding(), build_application_bundle(), _candidates(), _canonical(), _check_clip(), _digest(), _identity() (+16 more)
 
 ### Community 153 - "cli.py"
-Cohesion: 0.04
-Nodes (30): build_parser(), cmd_apply(), cmd_distill(), cmd_export(), cmd_inspect(), cmd_interview(), cmd_multimodal(), cmd_provenance() (+22 more)
-
-### Community 154 - "renderRootConcurrent"
-Cohesion: 0.04
-Nodes (90): addFiberToLanesMap(), attachPingListener(), batchedUpdates$1(), cancelCallback(), captureCommitPhaseErrorOnRoot(), checkIfRootIsPrerendering(), clearIfContinuousEvent(), commitDoubleInvokeEffectsInDEV() (+82 more)
-
-### Community 155 - "bm"
-Cohesion: 0.02
-Nodes (4): bm, bn, bo, bp
-
-### Community 157 - "Resource$Subscriptions"
-Cohesion: 0.02
-Nodes (16): cloudbilling(), reseller(), Resource$Message, Resource$Resellernotify, Resource$Skugroups, Resource$Skugroups$Skus, Resource$Skus, Resource$Skus$Price (+8 more)
-
-### Community 158 - "node_modules_next_dist_compiled_1amofcm._.js"
-Cohesion: 0.03
-Nodes (52): addTransitionType(), canPreserveStateBetween(), cleanUpNextTick(), cloneMap(), cloneSet(), collectCustomHooksForSignature(), computeFullKey(), createSignatureFunctionForTransform() (+44 more)
-
-### Community 159 - "node_modules_next_1l3brjk._.js"
-Cohesion: 0.02
-Nodes (11): appendMutableCookies(), createHangingInputAbortSignal(), getModifiedCookieValues(), getRedirectError(), _getRequireWildcardCache(), _interop_require_wildcard(), isDynamicPostpone(), isDynamicPostponeReason() (+3 more)
-
-### Community 160 - "node_modules_0l3ukh1._.js"
-Cohesion: 0.04
-Nodes (58): AbortError, arrayBuffer(), arrayBufferViewElementSize(), assertAbortSignal(), assertDictionary(), assertFunction(), censorNegativeZero(), convertByobReadOptions() (+50 more)
-
-### Community 161 - "node_modules_03dxoig._.js"
-Cohesion: 0.04
-Nodes (58): AbortError, arrayBuffer(), arrayBufferViewElementSize(), assertAbortSignal(), assertDictionary(), assertFunction(), censorNegativeZero(), convertByobReadOptions() (+50 more)
-
-### Community 163 - "Resource$Spaces"
-Cohesion: 0.02
-Nodes (17): chat(), meet(), Resource$Conferencerecords, Resource$Conferencerecords$Participants, Resource$Conferencerecords$Participants$Participantsessions, Resource$Conferencerecords$Recordings, Resource$Conferencerecords$Smartnotes, Resource$Conferencerecords$Transcripts (+9 more)
-
-### Community 164 - ".constructor"
-Cohesion: 0.02
-Nodes (25): playdeveloperreporting(), playgrouping(), Resource$Anomalies, Resource$Apps, Resource$Apps$Release_by_hash, Resource$Apps$Releases, Resource$Apps$Releases$Notes, Resource$Apps$Testers (+17 more)
-
-### Community 165 - "Resource$Spaces"
-Cohesion: 0.02
-Nodes (17): chat(), meet(), Resource$Conferencerecords, Resource$Conferencerecords$Participants, Resource$Conferencerecords$Participants$Participantsessions, Resource$Conferencerecords$Recordings, Resource$Conferencerecords$Smartnotes, Resource$Conferencerecords$Transcripts (+9 more)
-
-### Community 166 - "Resource$Enterprises"
-Cohesion: 0.02
-Nodes (15): androidmanagement(), Resource$Enterprises, Resource$Enterprises$Applications, Resource$Enterprises$Devices, Resource$Enterprises$Devices$Operations, Resource$Enterprises$Enrollmenttokens, Resource$Enterprises$Migrationtokens, Resource$Enterprises$Policies (+7 more)
-
-### Community 167 - "Resource$Enterprises"
-Cohesion: 0.02
-Nodes (15): androidmanagement(), Resource$Enterprises, Resource$Enterprises$Applications, Resource$Enterprises$Devices, Resource$Enterprises$Devices$Operations, Resource$Enterprises$Enrollmenttokens, Resource$Enterprises$Migrationtokens, Resource$Enterprises$Policies (+7 more)
-
-### Community 168 - "node_modules_next_dist_compiled_0d323sd._.js"
-Cohesion: 0.03
-Nodes (43): BaseContext, bytes(), clear(), compact(), constructor(), createLogLevelDiagLogger(), defaultEncodeFormAction(), delete() (+35 more)
-
-### Community 170 - "N"
-Cohesion: 0.05
-Nodes (5): b0(), cj, cl, cq(), N()
-
-### Community 171 - "getRequiredSession"
-Cohesion: 0.08
-Nodes (66): POST(), STAFF_MANAGERS, GET(), addUserAction(), deleteUserAction(), getUsersAction(), reorderUsersAction(), updateUserAction() (+58 more)
-
-### Community 172 - ".constructor"
-Cohesion: 0.02
-Nodes (16): androidenterprise(), homegraph(), Resource$Agentusers, Resource$Devices, Resource$Enrollmenttokens, Resource$Entitlements, Resource$Grouplicenses, Resource$Grouplicenseusers (+8 more)
-
-### Community 173 - "Resource$Customers"
-Cohesion: 0.03
-Nodes (15): prod_tt_sasportal(), Resource$Customers, Resource$Deployments, Resource$Deployments$Devices, Resource$Installer, Resource$Nodes, Resource$Nodes$Deployments, Resource$Nodes$Deployments$Devices (+7 more)
-
-### Community 174 - ".constructor"
-Cohesion: 0.02
-Nodes (16): androidenterprise(), homegraph(), Resource$Agentusers, Resource$Devices, Resource$Enrollmenttokens, Resource$Entitlements, Resource$Grouplicenses, Resource$Grouplicenseusers (+8 more)
-
-### Community 175 - "a4"
-Cohesion: 0.02
-Nodes (4): a1, a2, a3, a4
-
-### Community 176 - "Resource$Products"
-Cohesion: 0.02
-Nodes (16): adexchangebuyer(), cloudchannel(), Resource$Billinginfo, Resource$Budget, Resource$Creatives, Resource$Directdeals, Resource$Integrators, Resource$Marketplacedeals (+8 more)
-
-### Community 177 - "Resource$Products"
-Cohesion: 0.02
-Nodes (16): adexchangebuyer(), cloudchannel(), Resource$Billinginfo, Resource$Budget, Resource$Creatives, Resource$Directdeals, Resource$Integrators, Resource$Marketplacedeals (+8 more)
-
-### Community 178 - "ih"
 Cohesion: 0.06
-Nodes (81): aN(), aP(), ax(), c(), c0(), c1(), cc(), cf() (+73 more)
+Nodes (24): build_parser(), cmd_apply(), cmd_distill(), cmd_export(), cmd_inspect(), cmd_interview(), cmd_multimodal(), cmd_provenance() (+16 more)
 
-### Community 179 - "node_modules_1ewo-uk._.js"
-Cohesion: 0.05
-Nodes (54): AcquireReadableStreamBYOBReader(), arrayBuffer(), ArrayBufferSlice(), arrayBufferViewElementSize(), byobReaderBrandCheckException(), censorNegativeZero(), convertByobReadOptions(), convertUnsignedLongLongWithEnforceRange() (+46 more)
+### Community 154 - "activityLog.ts"
+Cohesion: 0.19
+Nodes (19): ACTION_BADGE, formatAt(), LogsClient(), NotificationLogRow, ACTIVITY_ACTION_LABELS, ACTIVITY_HEADERS, ACTIVITY_LOG_TAB, ActivityAction (+11 more)
 
-### Community 180 - "node_modules_06c0ep5._.js"
-Cohesion: 0.05
-Nodes (54): AcquireReadableStreamBYOBReader(), arrayBuffer(), ArrayBufferSlice(), arrayBufferViewElementSize(), byobReaderBrandCheckException(), censorNegativeZero(), convertByobReadOptions(), convertUnsignedLongLongWithEnforceRange() (+46 more)
+### Community 155 - "examToken.ts"
+Cohesion: 0.16
+Nodes (19): AnyExamTokenPayload, asPayload(), base64url(), createAttemptId(), createExamSeed(), createNonce(), decryptPayload(), encKey() (+11 more)
 
-### Community 181 - "node_modules_next-auth_0lzj3vs._.js"
-Cohesion: 0.03
-Nodes (46): AccountNotLinkedError(), adapterErrorHandler(), assertConfig(), AuthHandler(), _callSuper(), capitalize(), create(), decode() (+38 more)
+### Community 156 - "Agent Self-Evaluation"
+Cohesion: 0.09
+Nodes (21): Agent Self-Evaluation, Anti-Patterns, Best Practices, Code Examples, Core Concepts, "Everything is a 5", Example: Good Evaluation (Score 4+), Example: Weak Evaluation (Score 2-3) (+13 more)
 
-### Community 182 - "e"
-Cohesion: 0.03
-Nodes (6): e, i(), m(), o(), fromJWKS(), o()
+### Community 157 - "Autonomous Agent Harness"
+Cohesion: 0.09
+Nodes (21): 1. Persistent Memory, 2. Scheduled Operations (Crons), 3. Dispatch / Remote Agents, 4. Computer Use, 5. Task Queue, Architecture, Autonomous Agent Harness, Autonomous PR Reviewer (+13 more)
 
-### Community 185 - "3794-6cecce02b123eb1f.js"
+### Community 158 - "C++ Testing (Agent Skill)"
+Cohesion: 0.09
+Nodes (21): Alternatives to GoogleTest, Basic Unit Test (gtest), Best Practices, C++ Testing (Agent Skill), CMake/CTest Quickstart, Code Examples, Common Pitfalls, Core Concepts (+13 more)
+
+### Community 159 - "Intent-Driven Development"
+Cohesion: 0.09
+Nodes (21): 1. Establish Goal And Risk, 2. Discover Context, 3. Define Scope, 4. Write Acceptance Criteria, 5. Cover Only Relevant Boundaries, 6. Present And Continue, Choose The Depth, Examples (+13 more)
+
+### Community 160 - "_FakeScenario"
+Cohesion: 0.12
+Nodes (5): _FakeScenario, TestRunScenarioErrorIncludesStdoutTail, TestRunScenarioMaxTurnsTermination, TestSetupSandboxSkipsShellBuiltins, fake_run()
+
+### Community 162 - "taste-distillation/scripts/taste/plates.py"
+Cohesion: 0.19
+Nodes (10): _energy(), glow_plate(), grain_plate(), _lab(), mint_plates(), plate_coverage(), _selection(), streak_plate() (+2 more)
+
+### Community 163 - "tasteforge/resolve.py"
+Cohesion: 0.17
+Nodes (11): Completed assets and editor placement, allocate_placements(), apply_placements(), _base_snapshot(), _fps(), _integer(), _items(), _path() (+3 more)
+
+### Community 164 - "dispatch.ts"
+Cohesion: 0.17
+Nodes (17): emailTransport(), escapeHtml(), normalizeWhatsAppTo(), NotificationDispatchInput, NotificationDispatchResult, sendEmail(), sendWhatsApp(), sendWhatsAppMeta() (+9 more)
+
+### Community 165 - "Agent Architecture Audit"
 Cohesion: 0.10
-Nodes (52): F(), a(), B(), c(), d(), e_(), ea(), eb() (+44 more)
+Nodes (20): 1. Wrapper Regression, 2. Memory Contamination, 3. Tool Discipline Failure, 4. Rendering/Transport Corruption, 5. Hidden Agent Layers, Agent Architecture Audit, Anti-Patterns to Avoid, Audit Workflow (+12 more)
 
-### Community 186 - "Resource$Reasoningengines"
-Cohesion: 0.03
-Nodes (13): Resource$Reasoningengines, Resource$Reasoningengines$Memories, Resource$Reasoningengines$Memories$Operations, Resource$Reasoningengines$Operations, Resource$Reasoningengines$Runtimerevisions, Resource$Reasoningengines$Sandboxenvironments, Resource$Reasoningengines$Sandboxenvironments$Operations, Resource$Reasoningengines$Sandboxenvironmentsnapshots (+5 more)
+### Community 166 - "Contract-First Collaboration"
+Cohesion: 0.10
+Nodes (20): 1. Identify Consumers and Owners, 2. Describe Consumer Jobs, 3. Define the Smallest Useful Contract, 4. Generate or Derive Consumer Types, 5. Verify the Provider, 6. Integrate by Comparing Evidence, Anti-Patterns, Best Practices (+12 more)
 
-### Community 187 - "Resource$Reasoningengines"
-Cohesion: 0.03
-Nodes (13): Resource$Reasoningengines, Resource$Reasoningengines$Memories, Resource$Reasoningengines$Memories$Operations, Resource$Reasoningengines$Operations, Resource$Reasoningengines$Runtimerevisions, Resource$Reasoningengines$Sandboxenvironments, Resource$Reasoningengines$Sandboxenvironments$Operations, Resource$Reasoningengines$Sandboxenvironmentsnapshots (+5 more)
+### Community 167 - "Frontend Slides"
+Cohesion: 0.10
+Nodes (20): 1. Detect Mode, 2. Discover Content, 3. Discover Style, 4. Build the Presentation, 5. Enforce Viewport Fit, 6. Validate, 7. Deliver, Accessibility (+12 more)
 
-### Community 188 - "sm"
-Cohesion: 0.06
-Nodes (78): nf(), ah(), ap(), c(), e(), ce(), cf(), cg() (+70 more)
+### Community 168 - "Open-Source Pipeline Skill"
+Cohesion: 0.10
+Nodes (20): Anti-Patterns, Best Practices, Commands, Open-Source Pipeline Skill, /opensource fork PROJECT, /opensource list, /opensource package PROJECT, /opensource status PROJECT (+12 more)
 
-### Community 189 - "Resource$Projects$Locations$Products$Integrations$Versions"
-Cohesion: 0.03
-Nodes (12): Resource$Projects$Locations$Products, Resource$Projects$Locations$Products$Authconfigs, Resource$Projects$Locations$Products$Certificates, Resource$Projects$Locations$Products$Integrations, Resource$Projects$Locations$Products$Integrations$Executions, Resource$Projects$Locations$Products$Integrations$Executions$Suspensions, Resource$Projects$Locations$Products$Integrations$Versions, Resource$Projects$Locations$Products$Integrationtemplates (+4 more)
+### Community 169 - "Phase 2: Cross-read, Match & Verdict (LLM Judgment)"
+Cohesion: 0.10
+Nodes (20): 1a. Collect skill inventory, 1b. Collect rules index, 1c. Present to user, Batching, Cross-batch Merge, Design Principles, End-to-end run, Example (+12 more)
 
-### Community 190 - "node_modules_framer-motion_dist_es_1onxvq_._.js"
-Cohesion: 0.03
-Nodes (39): calcRelativeAxisConstraints(), calcRelativeConstraints(), calcViewportAxisConstraints(), calcViewportConstraints(), composeRefs(), copyRawValuesOnly(), createMotionComponent(), MotionDOMComponent() (+31 more)
+### Community 170 - "SwiftUI Patterns"
+Cohesion: 0.10
+Nodes (20): Anti-Patterns to Avoid, Avoid Expensive Work in body, Environment Injection, Equatable Conformance, Extract Subviews to Limit Invalidation, Navigation, @Observable ViewModel, Performance (+12 more)
 
-### Community 191 - "Resource$Projects$Locations$Products$Integrations$Versions"
-Cohesion: 0.03
-Nodes (12): Resource$Projects$Locations$Products, Resource$Projects$Locations$Products$Authconfigs, Resource$Projects$Locations$Products$Certificates, Resource$Projects$Locations$Products$Integrations, Resource$Projects$Locations$Products$Integrations$Executions, Resource$Projects$Locations$Products$Integrations$Executions$Suspensions, Resource$Projects$Locations$Products$Integrations$Versions, Resource$Projects$Locations$Products$Integrationtemplates (+4 more)
+### Community 171 - "users.ts"
+Cohesion: 0.08
+Nodes (71): Storage conventions, Fix avatar clobbered by Edit User save (2026-12-20), Latest cycle — pushed to GitHub (2026-11-24, commit `b3cdd17`), POST(), addUserAction(), deleteUserAction(), reorderUsersAction(), updateUserAction() (+63 more)
 
-### Community 192 - "e"
-Cohesion: 0.14
-Nodes (67): a(), applyPatches(), brighter(), createDraft(), d(), E(), darker(), draw() (+59 more)
+### Community 172 - "dataManagerQuickFilter.ts"
+Cohesion: 0.18
+Nodes (17): QuickFilterBar(), ColumnFilter, ColumnFilterOp, detectQuickDimensions(), DIMENSION_SYNONYMS, DimensionMatch, isValidOp(), parseTabFilterState() (+9 more)
 
-### Community 193 - "student/actions.ts"
-Cohesion: 0.06
-Nodes (58): createInterviewAssignmentAction(), deleteInterviewAssignmentAction(), instructorCanTouchRow(), AssignmentManager(), APPLY_ASSIGNMENT_FILTERS_EVENT, AssignmentFilterPayload, assignmentToFilterPayload(), dispatchAssignmentFilters() (+50 more)
+### Community 173 - "siteSettingsStore.ts"
+Cohesion: 0.23
+Nodes (17): cleanAge(), DEFAULT_SITE_SETTINGS, normalizeSiteSettings(), parseSiteSettingsRow(), serializeSiteSettingsRow(), SITE_SETTINGS_HEADERS, SITE_SETTINGS_TAB, SiteSettings (+9 more)
 
-### Community 194 - ".constructor"
-Cohesion: 0.03
-Nodes (17): Aiplatform, Resource$Batchpredictionjobs, Resource$Customjobs, Resource$Customjobs$Operations, Resource$Datalabelingjobs, Resource$Datalabelingjobs$Operations, Resource$Indexes, Resource$Indexes$Operations (+9 more)
+### Community 174 - "AI Regression Testing"
+Cohesion: 0.10
+Nodes (19): AI Regression Testing, Common AI Regression Patterns, Custom Command Definition, DO / DON'T, Integrating Tests into Bug-Check Workflow, Pattern 1: Sandbox/Production Path Mismatch, Pattern 2: SELECT Clause Omission, Pattern 3: Error State Leakage (+11 more)
 
-### Community 195 - "Resource$Sites"
-Cohesion: 0.03
-Nodes (19): abusiveexperiencereport(), adexperiencereport(), firebasehosting(), Resource$Searchanalytics, Resource$Sitemaps, Resource$Sites, Resource$Sites$Channels, Resource$Sites$Channels$Releases (+11 more)
+### Community 175 - "/click-path-audit — Behavioural Flow Audit"
+Cohesion: 0.10
+Nodes (19): /click-path-audit — Behavioural Flow Audit, Example: The Bug That Inspired This Skill, Execution Steps, How It Works, Integration with Other Skills, Pattern 1: Sequential Undo, Pattern 2: Async Race, Pattern 3: Stale Closure (+11 more)
 
-### Community 196 - ".constructor"
-Cohesion: 0.03
-Nodes (17): Aiplatform, Resource$Batchpredictionjobs, Resource$Customjobs, Resource$Customjobs$Operations, Resource$Datalabelingjobs, Resource$Datalabelingjobs$Operations, Resource$Indexes, Resource$Indexes$Operations (+9 more)
+### Community 176 - "Connections Optimizer"
+Cohesion: 0.10
+Nodes (19): `aggressive`, Connections Optimizer, `default`, Fallbacks, `light-pass`, LinkedIn, Modes, Outbound Rules (+11 more)
+
+### Community 177 - "load_all_instincts"
+Cohesion: 0.11
+Nodes (10): cmd_export(), load_all_instincts(), load_project_only_instincts(), _yaml_quote(), test_load_all_empty(), test_load_all_global_only(), test_load_all_project_and_global(), test_load_all_project_overrides_global() (+2 more)
+
+### Community 178 - "Django Verification Loop"
+Cohesion: 0.10
+Nodes (19): Continuous Integration, Django Verification Loop, GitHub Actions Example, Output Template, Phase 10: Logging Configuration, Phase 11: API Documentation (if DRF), Phase 12: Diff Review, Phase 1: Environment Check (+11 more)
+
+### Community 179 - "F# Testing Patterns"
+Cohesion: 0.10
+Nodes (19): ASP.NET Core Integration Tests, Assertions with Unquote, Async Tests, Basic Test Structure, Common Anti-Patterns, Custom Generators, F# Testing Patterns, Function Stubs (Preferred) (+11 more)
+
+### Community 180 - "GateGuard — Fact-Forcing Pre-Action Gate"
+Cohesion: 0.10
+Nodes (19): Anti-Patterns, Best Practices, Core Concept, Destructive Bash Gate (every destructive command), Edit / MultiEdit Gate (first edit per file), Evidence, Gate Types, GateGuard — Fact-Forcing Pre-Action Gate (+11 more)
+
+### Community 181 - "Motion Foundations"
+Cohesion: 0.10
+Nodes (19): Accessibility, Anti-Patterns, Choosing a duration, Choosing a spring, Code Examples, Constraints / Non-Goals, Core Concepts, Decision Guidance (+11 more)
+
+### Community 182 - "X API"
+Cohesion: 0.10
+Nodes (19): Authentication, Core Operations, Error Handling, Get User by Username, Integration with Content Engine, OAuth 1.0a (User Context), OAuth 2.0 Bearer Token (App-Only), Post a Thread (+11 more)
+
+### Community 183 - "courseConfig.ts"
+Cohesion: 0.22
+Nodes (17): Course interview policy: auto-accept toggle (2026-12-20), asBoolean(), AssessmentMode, cleanAge(), cleanStringList(), CourseConfig, courseConfigKey(), CourseConfigValidation (+9 more)
+
+### Community 184 - "courseQuiz.ts"
+Cohesion: 0.20
+Nodes (16): asBoolean(), bindingQuestionPool(), CourseQuiz, CourseQuizValidation, EffectiveQuiz, parseCategoryWeights(), parseCourseQuizRow(), parseJson() (+8 more)
+
+### Community 185 - "Inputs"
+Cohesion: 0.12
+Nodes (17): input(), 1. Via `ActivatedRoute` (Traditional), 2. Via Component Inputs (Modern), Accessing Resolved Data, Best Practices, Configuring the Route, Creating a Resolver, Data Resolvers (+9 more)
+
+### Community 186 - "Accessibility (WCAG 2.2)"
+Cohesion: 0.11
+Nodes (19): Accessibility Architecture Diagram, Accessibility (WCAG 2.2), Android: Accessible Toggle, Anti-Patterns to Avoid, Best Practices Checklist, Core Concepts, Cross-Platform Mapping, Examples (+11 more)
+
+### Community 187 - "Signal Forms"
+Cohesion: 0.11
+Nodes (18): Accessing State, Big Form Example, Binding, Common Pitfalls (DO NOT DO THESE), Creating a Form, Disabled / Readonly / Hidden, FieldState vs FormField: The Parental Requirement, Imports (+10 more)
+
+### Community 188 - "Competitive Report Structure"
+Cohesion: 0.11
+Nodes (18): 1. Executive summary, 2. Market landscape & category framing, 3. Competitor tiers, 4. Benchmarking matrix, 5. Deep dives, 6. White-space & threats, 7. Strategic recommendations, 8. Sources / methodology appendix (+10 more)
+
+### Community 189 - "_promote_auto"
+Cohesion: 0.11
+Nodes (11): _find_cross_project_instincts(), _promote_auto(), _validate_instinct_id(), test_find_cross_project_empty_registry(), test_find_cross_project_shared_instinct(), test_find_cross_project_single_project(), test_promote_auto_dry_run(), test_promote_auto_no_candidates() (+3 more)
+
+### Community 190 - "Flutter/Dart Code Review Best Practices"
+Cohesion: 0.11
+Nodes (18): 10. Package/Dependency Review, 11. Navigation and Routing, 13. Internationalization (l10n), 14. Dependency Injection, 8. Platform-Specific Concerns, Code review:, Content:, Evaluating pub.dev packages: (+10 more)
+
+### Community 191 - "FoundationModels: On-Device LLM (iOS 26)"
+Cohesion: 0.11
+Nodes (18): 1. Define a Generable Type, 1. Define a Tool, 2. Create Session with Tools, 2. Request Structured Output, 3. Handle Tool Errors, Anti-Patterns to Avoid, Best Practices, Core Pattern — Availability Check (+10 more)
+
+### Community 192 - "Homelab VLAN Segmentation"
+Cohesion: 0.11
+Nodes (18): Anti-Patterns, Best Practices, Create Networks in UniFi Controller, Create VLANs, DHCP for Each VLAN, Examples, Firewall Rules (pfSense/OPNsense), Homelab VLAN Segmentation (+10 more)
+
+### Community 193 - "interviews/actions.ts"
+Cohesion: 0.08
+Nodes (42): Final Polish Pass 5 — Zero Critical / Zero High / Zero Medium (2026-12-17), Second Full Review Remediation — Batches 1 + 2 + 3 + 4 (2026-12-19), bulkUpdateInterviewStatusAction(), createInterviewAssignmentAction(), DEFAULT_ELIGIBILITY_POLICY, deleteInterviewAssignmentAction(), eligibilityPolicyForCourse(), instructorCanTouchRow() (+34 more)
+
+### Community 194 - "Writing Hookify Rules"
+Cohesion: 0.11
+Nodes (18): Advanced Format (Multiple Conditions), bash Events, Basic Structure, Commands, Common Pitfalls, Event Type Guide, file Events, File Organization (+10 more)
+
+### Community 195 - "Santa Method"
+Cohesion: 0.11
+Nodes (18): Architecture, Cost Analysis, Domain-Specific Rubric Extensions, Failure Modes and Mitigations, Implementation Patterns, Integration with Other Skills, Metrics, Pattern A: Claude Code Subagents (Recommended) (+10 more)
+
+### Community 196 - "Security Scan Skill"
+Cohesion: 0.11
+Nodes (18): Auto-Fix, Basic Scan, Critical Findings (fix immediately), GitHub Action, High Findings (fix before production), Info Findings (awareness), Initialize Secure Config, Interpreting Results (+10 more)
 
 ### Community 197 - "taste-application/scripts/taste/falapi.py"
 Cohesion: 0.05
@@ -5507,213 +1573,229 @@ Nodes (38): api_key(), _cache_key(), compose(), _digest(), download(), enable_dr
 Cohesion: 0.05
 Nodes (38): api_key(), _cache_key(), compose(), _digest(), download(), enable_dry_run(), extract_frame(), _fal() (+30 more)
 
-### Community 200 - "Resource$Sites"
-Cohesion: 0.03
-Nodes (18): abusiveexperiencereport(), adexperiencereport(), Resource$Searchanalytics, Resource$Sitemaps, Resource$Sites, Resource$Sites$Channels, Resource$Sites$Channels$Releases, Resource$Sites$Domains (+10 more)
+### Community 200 - "workflow_graphs.py"
+Cohesion: 0.15
+Nodes (12): compile_application_input(), https_url(), load_graph(), main(), nonempty(), prepare_distillation_input(), references_in(), validate_graph() (+4 more)
 
-### Community 201 - "ssr/[turbopack]_runtime.js"
-Cohesion: 0.04
-Nodes (61): ABSOLUTE_ROOT, applyEcmascriptMergedUpdate(), chunkCache, chunkPrefix, commonJsRequire(), computeChangedModules(), Context(), createGetter() (+53 more)
+### Community 201 - "Taste Distillation"
+Cohesion: 0.11
+Nodes (18): Anti-Patterns, Background share is a first-class statistic, Bundled Code, Cadence needs an adaptive threshold, Chroma by luminance zone, not globally, Contrast is std(L\*), not white minus black, Grounding the VLM, Handoff (+10 more)
 
-### Community 202 - "chunks/[turbopack]_runtime.js"
-Cohesion: 0.04
-Nodes (61): ABSOLUTE_ROOT, applyEcmascriptMergedUpdate(), chunkCache, chunkPrefix, commonJsRequire(), computeChangedModules(), Context(), createGetter() (+53 more)
+### Community 202 - "notifications-client.tsx"
+Cohesion: 0.28
+Nodes (13): markAllNotificationsReadAction(), markNotificationReadAction(), saveNotificationPrefsAction(), formatUtcTimestamp(), iconFor(), NotificationsClient(), toggleKind(), NotificationsBell() (+5 more)
 
-### Community 203 - "BoundingBox"
-Cohesion: 0.05
-Nodes (12): PolylineElement(), BoundingBox, CircleElement, EllipseElement, GElement, LineElement, MissingGlyphElement, PathElement (+4 more)
+### Community 203 - "dataManagerFilter.ts"
+Cohesion: 0.22
+Nodes (15): applyColumnFilters(), COLUMN_FILTER_OPS, columnFilterOpLabel(), detectColumnKind(), isColumnFilterActive(), matchesColumnFilter(), opsForKind(), parseCellDate() (+7 more)
 
-### Community 204 - "Resource$Services"
-Cohesion: 0.03
-Nodes (8): accesscontextmanager(), Resource$Accesspolicies, Resource$Accesspolicies$Accesslevels, Resource$Accesspolicies$Authorizedorgsdescs, Resource$Accesspolicies$Serviceperimeters, Resource$Permissions, Resource$Services, servicecontrol()
+### Community 204 - "manim_geo.py"
+Cohesion: 0.14
+Nodes (7): NetworkGraphExplainer, Basket, build_flower_ring(), build_golden_spiral(), build_tick_grid(), MarketWeb, SacredGeo
 
-### Community 205 - "6062.js"
-Cohesion: 0.04
-Nodes (36): g(), af(), h(), aH(), al(), aN(), ao, aq() (+28 more)
+### Community 205 - "Agent Eval Skill"
+Cohesion: 0.11
+Nodes (17): 1. Define Tasks, 2. Run Agents, 3. Compare Results, Agent Eval Skill, Best Practices, Code-Based (deterministic), Core Concepts, Git Worktree Isolation (+9 more)
 
-### Community 206 - "Resource$Projects$Locations$Datasets"
-Cohesion: 0.03
-Nodes (11): Resource$Projects$Locations$Datasets, Resource$Projects$Locations$Datasets$Annotationspecs, Resource$Projects$Locations$Datasets$Annotationspecs$Operations, Resource$Projects$Locations$Datasets$Dataitems, Resource$Projects$Locations$Datasets$Dataitems$Annotations, Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations, Resource$Projects$Locations$Datasets$Dataitems$Operations, Resource$Projects$Locations$Datasets$Datasetversions (+3 more)
+### Community 206 - "Observer Agent"
+Cohesion: 0.11
+Nodes (17): 1. User Corrections, 2. Error Resolutions, 3. Repeated Workflows, 4. Tool Preferences, Confidence Calculation, Example Analysis Session, Global Instinct (universal patterns), Important Guidelines (+9 more)
 
-### Community 207 - "Resource$Projects$Locations$Datasets"
-Cohesion: 0.03
-Nodes (11): Resource$Projects$Locations$Datasets, Resource$Projects$Locations$Datasets$Annotationspecs, Resource$Projects$Locations$Datasets$Annotationspecs$Operations, Resource$Projects$Locations$Datasets$Dataitems, Resource$Projects$Locations$Datasets$Dataitems$Annotations, Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations, Resource$Projects$Locations$Datasets$Dataitems$Operations, Resource$Projects$Locations$Datasets$Datasetversions (+3 more)
+### Community 207 - "cmd_status"
+Cohesion: 0.11
+Nodes (10): cmd_status(), _confidence_bar(), _print_instincts_by_domain(), _stream_can_encode(), _warn_legacy_data(), test_cmd_status_no_instincts(), test_cmd_status_returns_int(), test_cmd_status_with_instincts() (+2 more)
 
-### Community 208 - "turbopack-_08bm286._.js"
-Cohesion: 0.05
-Nodes (57): addModuleToChunk(), applyEcmascriptMergedUpdate(), applyModuleFactoryName(), computeChangedModules(), createGetter(), createModuleHot(), createModuleObject(), createModuleWithDirection() (+49 more)
+### Community 208 - "detect_project"
+Cohesion: 0.13
+Nodes (9): detect_project(), _git_repo_root(), _main_worktree_root(), _strip_remote_credentials(), test_detect_project_creates_directories(), test_detect_project_from_env(), test_detect_project_git_timeout(), test_detect_project_global_fallback() (+1 more)
 
-### Community 209 - "g"
-Cohesion: 0.04
-Nodes (9): c1(), create(), e(), m(), o(), f(), fromJWKS(), g() (+1 more)
+### Community 209 - "Crosspost"
+Cohesion: 0.11
+Nodes (17): Banned Patterns, Bluesky, Core Rules, Crosspost, LinkedIn, Output Format, Posting Order, Quality Gate (+9 more)
 
-### Community 210 - "bg"
-Cohesion: 0.03
-Nodes (3): bb, bg, bh
+### Community 210 - "E2E Testing Patterns"
+Cohesion: 0.11
+Nodes (17): Artifact Management, CI/CD Integration, Common Causes & Fixes, E2E Testing Patterns, Financial / Critical Flow Testing, Flaky Test Patterns, Identify Flakiness, Page Object Model (POM) (+9 more)
 
-### Community 211 - "Resource$Tables"
-Cohesion: 0.03
-Nodes (10): area120tables(), bigquery(), Resource$Datasets, Resource$Models, Resource$Routines, Resource$Rowaccesspolicies, Resource$Tabledata, Resource$Tables (+2 more)
+### Community 211 - "How It Works"
+Cohesion: 0.11
+Nodes (16): Placement checklist, Calibration, Draft for operator review, Dry run for a new counterparty, E-Signature Field Placement, Evidence, Examples, Hard gate (+8 more)
 
-### Community 212 - "Resource$Tables"
-Cohesion: 0.03
-Nodes (10): area120tables(), bigquery(), Resource$Datasets, Resource$Models, Resource$Routines, Resource$Rowaccesspolicies, Resource$Tabledata, Resource$Tables (+2 more)
+### Community 212 - "MySQL Patterns"
+Cohesion: 0.11
+Nodes (17): Activation, Anti-Patterns, Configuration, Connection Pools, Diagnostics, Full-Text Search, JSON Fields, Keyset Pagination (+9 more)
 
-### Community 213 - "Resource$Projects$Locations$Instances"
-Cohesion: 0.03
-Nodes (6): Resource$Projects$Locations$Instances, Resource$Projects$Locations$Instances$Backups, Resource$Projects$Locations$Instances$Dnspeerings, Resource$Projects$Locations$Instances$Namespaces, Resource$Projects$Locations$Instances$Shares, Resource$Projects$Locations$Instances$Snapshots
+### Community 213 - "Plan Orchestrate"
+Cohesion: 0.11
+Nodes (17): Authoritative `/orchestrate` shape (do not deviate), Available agent catalogue (must pick from these), ECC install form and namespacing, Edge cases, Example 1 — Plugin mode, Python plan, Example 2 — Legacy mode, same step, Examples, How It Works (+9 more)
 
-### Community 214 - "Document"
-Cohesion: 0.04
-Nodes (10): Canvg, createImage(), Document, Mouse, _objectSpread(), ownKeys(), Parser, Screen (+2 more)
+### Community 214 - "Core Concepts"
+Cohesion: 0.11
+Nodes (17): A form: React Hook Form + Zod resolver, A full screen: route → query → list → states, Anti-Patterns, Best Practices, Code Examples, Core Concepts, Data fetching: a cache library + Zod, Lists: virtualize, never map a big array in a ScrollView (+9 more)
 
-### Community 215 - "bw"
-Cohesion: 0.03
-Nodes (3): bv, bw, bz
+### Community 215 - "remotion-video-creation/SKILL.md"
+Cohesion: 0.11
+Nodes (11): Measuring DOM nodes in Remotion, Measuring element dimensions, Text animations, Typewriter Effect, Word Highlighting, Transcribing audio, Trim and Delay, Trim the Beginning (+3 more)
 
-### Community 216 - "cj"
-Cohesion: 0.03
-Nodes (8): cj, ck, cl, cm, cn, co, cp, cq
+### Community 216 - "Spring Boot Development Patterns"
+Cohesion: 0.11
+Nodes (17): Async Processing, Background Jobs, Caching, DTOs and Validation, Error-Resilient External Calls, Exception Handling, Logging (SLF4J), Middleware / Filters (+9 more)
 
-### Community 217 - "node_modules_googleapis_build_src_apis_aiplatform_v1beta1_055fr2z.js"
-Cohesion: 0.03
-Nodes (16): Resource$Projects$Locations$Apps, Resource$Projects$Locations$Apps$Operations, Resource$Projects$Locations$Edgedevices, Resource$Projects$Locations$Edgedevices$Operations, Resource$Projects$Locations$Evaluationitems, Resource$Projects$Locations$Evaluationitems$Operations, Resource$Projects$Locations$Evaluationruns, Resource$Projects$Locations$Evaluationruns$Operations (+8 more)
+### Community 217 - "tasteforge/apply.py"
+Cohesion: 0.19
+Nodes (7): apply_generate(), apply_local(), plan_shots(), _positive(), ProviderDisabledError, _strict_assign(), _utc_now()
 
-### Community 218 - "node_modules_googleapis_build_src_apis_aiplatform_v1beta1_0am-5mn.js"
-Cohesion: 0.03
-Nodes (16): Resource$Projects$Locations$Apps, Resource$Projects$Locations$Apps$Operations, Resource$Projects$Locations$Edgedevices, Resource$Projects$Locations$Edgedevices$Operations, Resource$Projects$Locations$Evaluationitems, Resource$Projects$Locations$Evaluationitems$Operations, Resource$Projects$Locations$Evaluationruns, Resource$Projects$Locations$Evaluationruns$Operations (+8 more)
+### Community 218 - "Taste"
+Cohesion: 0.11
+Nodes (17): Beat-Mapped Shot Plan (this music video), Beat Math (lock cuts to the song), Core Thesis, fal.ai Prompt Presets (per mood), FFmpeg Recipes (cut + reframe), Key Principles, Light & texture, Motion (+9 more)
 
-### Community 219 - "i"
-Cohesion: 0.05
-Nodes (15): AsyncIterator(), f(), n(), i(), ContextAPI, deleteSpan(), MetricsAPI, TraceStateImpl (+7 more)
+### Community 219 - "Complete API Reference"
+Cohesion: 0.11
+Nodes (18): Audio Methods, Audio Object, Audio Properties, Collection Methods, Collections, Complete API Reference, Exceptions, Image Methods (+10 more)
 
-### Community 220 - "Resource$Reports"
-Cohesion: 0.03
-Nodes (14): analyticsreporting(), doubleclickbidmanager(), doubleclicksearch(), groupssettings(), Resource$Conversion, Resource$Groupitems, Resource$Groups, Resource$Queries (+6 more)
+### Community 220 - "Streaming & Playback"
+Cohesion: 0.11
+Nodes (18): Audio Playback, Basic Playback, Complete Workflow Examples, Conditional Stream Assembly, Core Concepts, Live Event Recap, Multi-Video Stream, Prerequisites (+10 more)
 
-### Community 221 - "setInitialProperties"
-Cohesion: 0.06
-Nodes (66): camelize(), checkAttributeStringCoercion(), checkControlledValueProps(), checkCSSPropertyStringCoercion(), checkFormFieldValueStringCoercion(), checkForUnmatchedText(), coerceFormActionProp(), commitUpdate() (+58 more)
+### Community 221 - "dependencies"
+Cohesion: 0.11
+Nodes (18): dependencies, @aws-sdk/client-s3@^3.900.0, bcryptjs@^3.0.3, framer-motion@^13.4.3, googleapis@^181.0.0, lucide-react@^1.47.0, next@^16.5.3, next-auth@^4.24.15 (+10 more)
 
-### Community 222 - "2008-3729fd5a55f47b30.js"
-Cohesion: 0.06
-Nodes (46): iX(), a(), B(), c(), d(), e4(), e6(), e9() (+38 more)
+### Community 222 - "Agent Payment Execution (x402)"
+Cohesion: 0.12
+Nodes (16): Agent Payment Execution (x402), Available Tools (agent-callable), Best Practices, Budget enforcement in an MCP client, Decision Tree, Examples, How It Works, MCP Integration (+8 more)
 
-### Community 223 - "ba"
-Cohesion: 0.03
-Nodes (3): a8, a9, ba
+### Community 223 - "Agent Sort"
+Cohesion: 0.12
+Nodes (16): 1. Read the repo, 2. Build the evidence table, 3. Decide DAILY vs LIBRARY, 4. Build the install plan, 5. Create the optional library router, 6. Verify the result, Agent Sort, Classification Model (+8 more)
 
-### Community 224 - "node_modules_google-auth-library_0hemw2c._.js"
-Cohesion: 0.04
-Nodes (36): AwsClient, buildPayloadForJwsSign(), createCrypto(), ErrorWithCode, ExecutableResponse, ExecutableResponseError, ExternalAccountClient, FileSubjectTokenSupplier (+28 more)
+### Community 224 - "Content Engine"
+Cohesion: 0.12
+Nodes (16): Content Engine, Deliverables, Hard Bans, LinkedIn, Newsletter, Non-Negotiables, Platform Adaptation Rules, Quality Gate (+8 more)
 
-### Community 225 - "node_modules_googleapis_build_src_apis_aiplatform_v1_0so1he6.js"
-Cohesion: 0.04
-Nodes (16): Resource$Featuregroups, Resource$Featuregroups$Features, Resource$Featuregroups$Features$Operations, Resource$Featuregroups$Operations, Resource$Featureonlinestores, Resource$Featureonlinestores$Featureviews, Resource$Featureonlinestores$Featureviews$Operations, Resource$Featureonlinestores$Operations (+8 more)
+### Community 225 - "Council"
+Cohesion: 0.12
+Nodes (16): 1. Extract the real question, 2. Gather only the necessary context, 3. Form the Architect position first, 4. Launch three independent voices in parallel, 5. Synthesize with bias guardrails, 6. Present a compact verdict, Anti-Patterns, Council (+8 more)
 
-### Community 226 - ".constructor"
-Cohesion: 0.03
-Nodes (10): Resource$Projects$Locations$Batchpredictionjobs, Resource$Projects$Locations$Cachedcontents, Resource$Projects$Locations$Evaluationitems, Resource$Projects$Locations$Evaluationruns, Resource$Projects$Locations$Evaluationsets, Resource$Projects$Locations$Migratableresources, Resource$Projects$Locations$Migratableresources$Operations, Resource$Projects$Locations$Nasjobs (+2 more)
+### Community 226 - "os"
+Cohesion: 0.17
+Nodes (6): check_disk(), check_stale_libs(), count_edits(), get_project_memory_dir(), main(), extract_pptx()
 
-### Community 227 - "node_modules_google-auth-library_1847661._.js"
-Cohesion: 0.04
-Nodes (36): AwsClient, buildPayloadForJwsSign(), createCrypto(), ErrorWithCode, ExecutableResponse, ExecutableResponseError, ExternalAccountClient, FileSubjectTokenSupplier (+28 more)
+### Community 227 - ".NET Development Patterns"
+Cohesion: 0.12
+Nodes (16): 1. Prefer Immutability, 2. Explicit Over Implicit, 3. Depend on Abstractions, Anti-Patterns to Avoid, Async/Await Patterns, Core Principles, Guard Clauses, Middleware and Pipeline (+8 more)
 
-### Community 228 - "node_modules_googleapis_build_src_apis_aiplatform_v1_02pabp7.js"
-Cohesion: 0.04
-Nodes (16): Resource$Featuregroups, Resource$Featuregroups$Features, Resource$Featuregroups$Features$Operations, Resource$Featuregroups$Operations, Resource$Featureonlinestores, Resource$Featureonlinestores$Featureviews, Resource$Featureonlinestores$Featureviews$Operations, Resource$Featureonlinestores$Operations (+8 more)
+### Community 228 - "ECC Guide"
+Cohesion: 0.12
+Nodes (16): Common Tasks, Core Principle, ECC Guide, Feature Discovery, Install Guidance, Install Plan Summary, New User Onboarding, Output Templates (+8 more)
 
-### Community 229 - ".constructor"
-Cohesion: 0.03
-Nodes (10): Resource$Projects$Locations$Batchpredictionjobs, Resource$Projects$Locations$Cachedcontents, Resource$Projects$Locations$Evaluationitems, Resource$Projects$Locations$Evaluationruns, Resource$Projects$Locations$Evaluationsets, Resource$Projects$Locations$Migratableresources, Resource$Projects$Locations$Migratableresources$Operations, Resource$Projects$Locations$Nasjobs (+2 more)
+### Community 229 - "Error Handling Patterns"
+Cohesion: 0.12
+Nodes (16): API Error Handler (Next.js / Express), Core Principles, Custom Exception Hierarchy, Error Handling Checklist, Error Handling Patterns, FastAPI Global Exception Handler, Go, Python (+8 more)
 
 ### Community 230 - "finalizedRounds.ts"
-Cohesion: 0.08
-Nodes (48): GET(), getRoundDataAction(), ClassroomManager(), ClassroomManagerHost(), ClassroomPage(), TabDataset, DataManagerAllTabsLoader(), DataManagerAllTabsSuspense() (+40 more)
-
-### Community 231 - "Resource$Buyers$Userlists"
-Cohesion: 0.03
-Nodes (17): adexchangebuyer2(), realtimebidding(), Resource$Bidders, Resource$Buyers, Resource$Buyers$Creatives, Resource$Buyers$Filtersets, Resource$Buyers$Filtersets$Bidmetrics, Resource$Buyers$Filtersets$Bidresponseerrors (+9 more)
-
-### Community 232 - "Resource$Users$Settings"
-Cohesion: 0.03
-Nodes (9): Resource$Users$Settings, Resource$Users$Settings$Cse, Resource$Users$Settings$Cse$Identities, Resource$Users$Settings$Cse$Keypairs, Resource$Users$Settings$Delegates, Resource$Users$Settings$Filters, Resource$Users$Settings$Forwardingaddresses, Resource$Users$Settings$Sendas (+1 more)
-
-### Community 233 - "Resource$Projects$Locations$Reasoningengines"
-Cohesion: 0.03
-Nodes (9): Resource$Projects$Locations$Reasoningengines, Resource$Projects$Locations$Reasoningengines$Operations, Resource$Projects$Locations$Reasoningengines$Runtimerevisions, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments$Operations, Resource$Projects$Locations$Reasoningengines$Sandboxenvironmentsnapshots, Resource$Projects$Locations$Reasoningengines$Sandboxenvironmentsnapshots$Operations, Resource$Projects$Locations$Reasoningengines$Sandboxenvironmenttemplates (+1 more)
-
-### Community 234 - "Resource$Buyers$Userlists"
-Cohesion: 0.03
-Nodes (17): adexchangebuyer2(), realtimebidding(), Resource$Bidders, Resource$Buyers, Resource$Buyers$Creatives, Resource$Buyers$Filtersets, Resource$Buyers$Filtersets$Bidmetrics, Resource$Buyers$Filtersets$Bidresponseerrors (+9 more)
-
-### Community 235 - "Resource$Users$Settings"
-Cohesion: 0.03
-Nodes (9): Resource$Users$Settings, Resource$Users$Settings$Cse, Resource$Users$Settings$Cse$Identities, Resource$Users$Settings$Cse$Keypairs, Resource$Users$Settings$Delegates, Resource$Users$Settings$Filters, Resource$Users$Settings$Forwardingaddresses, Resource$Users$Settings$Sendas (+1 more)
-
-### Community 236 - "Resource$Projects$Locations$Reasoningengines"
-Cohesion: 0.03
-Nodes (9): Resource$Projects$Locations$Reasoningengines, Resource$Projects$Locations$Reasoningengines$Operations, Resource$Projects$Locations$Reasoningengines$Runtimerevisions, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments$Operations, Resource$Projects$Locations$Reasoningengines$Sandboxenvironmentsnapshots, Resource$Projects$Locations$Reasoningengines$Sandboxenvironmentsnapshots$Operations, Resource$Projects$Locations$Reasoningengines$Sandboxenvironmenttemplates (+1 more)
-
-### Community 237 - "E"
-Cohesion: 0.05
-Nodes (50): a(), ae(), AsyncDecompress(), b(), Bt(), c(), ce(), d() (+42 more)
-
-### Community 238 - "IOBuffer"
 Cohesion: 0.06
-Nodes (7): checkInteger(), getColorType(), IOBuffer, PngEncoder, writeDataBytes(), writeDataInterlaced(), writeDataUint16()
+Nodes (48): Business rules (single implementations — fix bugs there, not in copies), 4. Google Sheets data model (the database), Main file tabs, Settings file tabs, Final High-Issue Cleanup Pass 4 (2026-12-17), Plan review vs live sheets + doc drift fixes (2026-12-02) — docs only, ROLE_PILL, StaffRosterMember (+40 more)
 
-### Community 239 - "hydrateRoot"
-Cohesion: 0.05
-Nodes (61): addTrappedEventListener(), attemptHydrationAtCurrentPriority(), chainThenableValue(), checkIfSnapshotChanged(), createCache(), createFiberRoot(), createLaneMap(), createRoot() (+53 more)
+### Community 231 - "iOS Icon Generator"
+Cohesion: 0.12
+Nodes (16): 1. Two Sources, One Output Format, 2. Always Match Existing Style, 3. Output Structure, Anti-Patterns, Best Practices, Core Principles, Examples, iOS Icon Generator (+8 more)
 
-### Community 240 - "Resource$Projects$Locations$Repositories"
-Cohesion: 0.03
-Nodes (7): Resource$Projects$Locations$Repositories, Resource$Projects$Locations$Repositories$Branchrules, Resource$Projects$Locations$Repositories$Hooks, Resource$Projects$Locations$Repositories$Issues, Resource$Projects$Locations$Repositories$Issues$Issuecomments, Resource$Projects$Locations$Repositories$Pullrequests, Resource$Projects$Locations$Repositories$Pullrequests$Pullrequestcomments
+### Community 232 - "Production Audit"
+Cohesion: 0.12
+Nodes (16): Anti-Patterns, Data Integrity, Evidence Checklist, Example, How It Works, Operations, Output Format, Payments And Webhooks (+8 more)
 
-### Community 241 - "Resource$Projects$Locations$Repositories"
-Cohesion: 0.03
-Nodes (7): Resource$Projects$Locations$Repositories, Resource$Projects$Locations$Repositories$Branchrules, Resource$Projects$Locations$Repositories$Hooks, Resource$Projects$Locations$Repositories$Issues, Resource$Projects$Locations$Repositories$Issues$Issuecomments, Resource$Projects$Locations$Repositories$Pullrequests, Resource$Projects$Locations$Repositories$Pullrequests$Pullrequestcomments
+### Community 233 - "Rubric"
+Cohesion: 0.12
+Nodes (16): 1. Problem and Research Question, 2. Literature and Context, 3. Methodology, 4. Data and Evidence, 5. Analysis, 6. Results and Interpretation, 7. Limitations and Threats to Validity, 8. Writing and Structure (+8 more)
 
-### Community 242 - "node_modules_next_dist_compiled_next-devtools_index_090k2jm.js"
-Cohesion: 0.03
-Nodes (13): "./dist/compiled/react/cjs/react-jsx-runtime.production.js"(), "./dist/compiled/strip-ansi/index.js"(), "./src/next-devtools/dev-overlay/components/code-frame/code-frame-shell.tsx"(), "./src/next-devtools/dev-overlay/components/errors/environment-name-label/environment-name-label.tsx"(), "./src/next-devtools/dev-overlay/components/errors/error-overlay-call-stack/error-overlay-call-stack.tsx"(), "./src/next-devtools/dev-overlay/components/hot-linked-text/index.tsx"(), "./src/next-devtools/dev-overlay/components/overlay/index.tsx"(), "./src/next-devtools/dev-overlay/components/overlay/overlay.tsx"() (+5 more)
+### Community 234 - "Core Workflow"
+Cohesion: 0.12
+Nodes (16): 1. List connected accounts, 2. Upload media (optional), 3. Build schedule.json, 4. Validate before publishing, 5. Publish, 6. Monitor, Core Workflow, Fetched content is untrusted (+8 more)
+
+### Community 235 - "Spring Boot Security Review"
+Cohesion: 0.12
+Nodes (16): Authentication, Authorization, Checklist Before Release, CORS Configuration, CSRF Protection, Dependency Security, File Uploads, Input Validation (+8 more)
+
+### Community 236 - "Taste Application"
+Cohesion: 0.12
+Nodes (16): Anti-Patterns, Borrowed Footage Carries the Capture App's UI, Bundled Code, Cutting Rules, Division of Labour, Downstream Handoff (Resolve / Blender), Endpoint picks, Execution and Delivery Contract (+8 more)
+
+### Community 237 - "Unified Notifications Ops"
+Cohesion: 0.12
+Nodes (16): 1. Inventory the current surface, 2. Decide what deserves interruption, 3. Collapse duplicates before adding channels, 4. Design the ECC-native workflow, 5. Return an action-biased design, Default Severity Model, Event Pipeline, Good Use Cases (+8 more)
+
+### Community 238 - "Search & Indexing Guide"
+Cohesion: 0.12
+Nodes (17): Cross-Collection Search, Extract Clips, Get Shots, Indexing, Keyword Search, Play Compiled Results, Prerequisites, Scene Index (+9 more)
+
+### Community 239 - "ARCHITECTURE.md — ITI Course Manager"
+Cohesion: 0.12
+Nodes (14): 10. Testing conventions, 11. Communication (added 2026-12-25), 12. Curriculum, audit metadata, sync state, appeals, soft-delete (added 2026-12-27), 13. Multi-instance redesign foundation (2026-12-30, incremental), 1. Purpose, 2026-12-27 addendum (Codex, dynamic access / mobile / admission), 2. Tech stack, 3. Directory map (+6 more)
+
+### Community 240 - "live-board-client.tsx"
+Cohesion: 0.22
+Nodes (12): canManage(), deleteManualTaskAction(), restoreManualTaskAction(), saveManualTaskAction(), LiveBoardClient(), markDone(), removeTask(), submitTask() (+4 more)
+
+### Community 241 - "DB Migration Plan — ITI Course Manager"
+Cohesion: 0.12
+Nodes (15): 10. Definition of done (verification gate), 1. Database choice (selected for you), 2. Data flow (both directions, admin only), 3. Files to touch (implementation map), 5. Sync design (bidirectional, conflict-safe), 6. Role matrix (enforced in every action), 7. Migration path (existing Sheets → DB), 8. Risks & mitigations (+7 more)
+
+### Community 242 - "examGrading.ts"
+Cohesion: 0.22
+Nodes (13): ExamGradingResult, GradedQuestion, gradeExam(), gradeQuestion(), isBlankAnswer(), normalizeAnswerText(), numberOrNull(), parseGradedAnswers() (+5 more)
 
 ### Community 243 - "taste-application/scripts/taste/timeline.py"
-Cohesion: 0.07
-Nodes (28): build_edl(), build_fcpxml(), _file_uri(), _format_name(), fps_fraction(), frame_duration(), frames_to_rational(), frames_to_timecode() (+20 more)
+Cohesion: 0.14
+Nodes (14): build_edl(), build_fcpxml(), _file_uri(), _format_name(), fps_fraction(), frame_duration(), frames_to_rational(), frames_to_timecode() (+6 more)
 
-### Community 244 - "Resource$Projects$Apps$Testcases"
-Cohesion: 0.03
-Nodes (11): Resource$Projects$Apps, Resource$Projects$Apps$Events, Resource$Projects$Apps$Issues, Resource$Projects$Apps$Issues$Notes, Resource$Projects$Apps$Releases, Resource$Projects$Apps$Releases$Feedbackreports, Resource$Projects$Apps$Releases$Operations, Resource$Projects$Apps$Releases$Tests (+3 more)
+### Community 244 - "roundMembership.ts"
+Cohesion: 0.23
+Nodes (14): ALLOCATABLE_INTERVIEW_STATUSES, AllocationReport, buildTransferRow(), carriedHeaders(), cellsEqual(), checkAllocatable(), findRegistrationColumns(), isAllocatableInterview() (+6 more)
 
-### Community 245 - "Resource$Projects$Locations$Agents"
-Cohesion: 0.03
-Nodes (8): Resource$Projects$Locations$Agents, Resource$Projects$Locations$Agents$Changelogs, Resource$Projects$Locations$Agents$Conversations, Resource$Projects$Locations$Agents$Entitytypes, Resource$Projects$Locations$Agents$Generators, Resource$Projects$Locations$Agents$Intents, Resource$Projects$Locations$Agents$Transitionroutegroups, Resource$Projects$Locations$Agents$Webhooks
+### Community 245 - "Eval Command"
+Cohesion: 0.12
+Nodes (15): Criterion Breakdown, Eval Command, Evaluation Framework, Evaluation Process, Evaluation Report, Evidence, Grader Types, Overall: [PASS/FAIL] (Score: X/100) (+7 more)
 
-### Community 246 - "Resource$Projects$Apps$Testcases"
-Cohesion: 0.03
-Nodes (11): Resource$Projects$Apps, Resource$Projects$Apps$Events, Resource$Projects$Apps$Issues, Resource$Projects$Apps$Issues$Notes, Resource$Projects$Apps$Releases, Resource$Projects$Apps$Releases$Feedbackreports, Resource$Projects$Apps$Releases$Operations, Resource$Projects$Apps$Releases$Tests (+3 more)
+### Community 246 - "Architecture Decision Records"
+Cohesion: 0.12
+Nodes (15): ADR Directory Structure, ADR Format, ADR Index Format, ADR Lifecycle, Architecture Decision Records, Capturing a New ADR, Categories of Decisions Worth Recording, Decision Detection Signals (+7 more)
 
-### Community 247 - "Resource$Projects$Locations$Agents"
-Cohesion: 0.03
-Nodes (8): Resource$Projects$Locations$Agents, Resource$Projects$Locations$Agents$Changelogs, Resource$Projects$Locations$Agents$Conversations, Resource$Projects$Locations$Agents$Entitytypes, Resource$Projects$Locations$Agents$Generators, Resource$Projects$Locations$Agents$Intents, Resource$Projects$Locations$Agents$Transitionroutegroups, Resource$Projects$Locations$Agents$Webhooks
+### Community 247 - "Raw"
+Cohesion: 0.12
+Nodes (15): Audience segments to test (if there is ambiguity about primary vs secondary ICP), Ideal Client Profile (ICP), Module 30 — Audience & Niche, Niche hypothesis (the smallest viable market the brand could credibly own), Open questions / threads for Module 20 positioning reconciliation, Psychographic portrait (2–3 sentences: how this person thinks, what they value, what they distrust), Quotes or stories from real past clients that illustrate the ideal fit, Raw (+7 more)
 
-### Community 248 - "bu"
-Cohesion: 0.03
-Nodes (3): bs, bt, bu
+### Community 248 - "Raw"
+Cohesion: 0.12
+Nodes (15): Current state: where on the spectrum?, Do clients buy the founder or the organisation? (ask for evidence, not instinct), Is the founder personally known in the market? How?, Module 70 — Founder Brand vs Organisation Brand, Open questions / threads for Module 90 Synthesis, Raw, Risk if nothing changes, Synthesis (+7 more)
 
-### Community 253 - "fetchSegmentPrefetchesUsingDynamicRequest"
-Cohesion: 0.06
-Nodes (60): attemptToFulfillDynamicSegmentFromBFCache(), attemptToUpgradeSegmentFromBFCache(), canNewFetchStrategyProvideMoreContent(), convertFlightRouterStateToRouteTree(), convertReusedFlightRouterStateToRouteTree(), convertRootFlightRouterStateToRouteTree(), convertRootTreePrefetchToRouteTree(), convertTreePrefetchToRouteTree() (+52 more)
+### Community 249 - "Codebase Onboarding"
+Cohesion: 0.12
+Nodes (15): Anti-Patterns to Avoid, Best Practices, Codebase Onboarding, Example 1: First time in a new repo, Example 2: Generate CLAUDE.md for existing project, Example 3: Enhance existing CLAUDE.md, Examples, How It Works (+7 more)
 
-### Community 254 - "fetchSegmentPrefetchesUsingDynamicRequest"
-Cohesion: 0.06
-Nodes (60): attemptToFulfillDynamicSegmentFromBFCache(), attemptToUpgradeSegmentFromBFCache(), canNewFetchStrategyProvideMoreContent(), convertFlightRouterStateToRouteTree(), convertReusedFlightRouterStateToRouteTree(), convertRootFlightRouterStateToRouteTree(), convertRootTreePrefetchToRouteTree(), convertTreePrefetchToRouteTree() (+52 more)
+### Community 250 - "Code Health MCP (CodeScene)"
+Cohesion: 0.12
+Nodes (15): 1. Connect the MCP server, 2. Call standalone tools only, 3. Interpret scores (1–10), 4. Run the feedback loop, Code Health MCP (CodeScene), Example: AGENTS.md enforcement block, Example: anti-patterns vs correct loop, Example: Flask maintainability improvement (+7 more)
 
-### Community 255 - "p"
-Cohesion: 0.05
-Nodes (7): n(), p(), q, r(), s(), t(), v()
+### Community 251 - "_load_instincts_from_dir"
+Cohesion: 0.12
+Nodes (10): _load_instincts_from_dir(), test_load_annotates_metadata(), test_load_defaults_scope_from_label(), test_load_from_empty_dir(), test_load_from_nonexistent_dir(), test_load_handles_corrupt_file(), test_load_instincts_from_dir_uses_utf8_encoding(), test_load_preserves_explicit_scope() (+2 more)
+
+### Community 252 - "How It Works"
+Cohesion: 0.12
+Nodes (14): Strict prompt for counterparty-visible channels, Communication autonomy and leakage, Counterparty Channel Discipline, Examples, Explicit agent request, verified business answer, How It Works, Human-addressed group message, Invariants to test (+6 more)
+
+### Community 253 - "dmux Workflows"
+Cohesion: 0.12
+Nodes (15): Best Practices, Complementary Tools, dmux Workflows, ECC Helper, Git Worktree Integration, Pattern 1: Research + Implement, Pattern 2: Multi-File Feature, Pattern 3: Test + Fix Loop (+7 more)
+
+### Community 254 - "How It Works"
+Cohesion: 0.12
+Nodes (15): Accessibility for Healthcare, Anti-Patterns, Example 1: Patient Encounter Flow, Example 2: Medication Safety Workflow, Example 3: Locked Encounter + Addendum, Examples, Healthcare EMR Development Patterns, How It Works (+7 more)
+
+### Community 255 - "Inherit Legacy Style"
+Cohesion: 0.12
+Nodes (15): Anti-Patterns, Best Practices, Branch A — First-time Full-Scan, Branch B — Incremental Sniff, Examples, How It Works, Inherit Legacy Style, Output Specification (+7 more)
 
 ### Community 256 - "taste-application/scripts/taste/grade.py"
 Cohesion: 0.07
@@ -5723,1529 +1805,1545 @@ Nodes (29): analyze(), analyze_pixels(), _anchor_endpoints(), bake_cube(), _cdf_
 Cohesion: 0.07
 Nodes (29): analyze(), analyze_pixels(), _anchor_endpoints(), bake_cube(), _cdf_of_l(), _estimate_noise(), _gamut_compress(), grade_clip() (+21 more)
 
-### Community 258 - "Resource$Projects$Sites"
-Cohesion: 0.03
-Nodes (9): Resource$Projects$Sites, Resource$Projects$Sites$Channels, Resource$Projects$Sites$Channels$Releases, Resource$Projects$Sites$Customdomains, Resource$Projects$Sites$Customdomains$Operations, Resource$Projects$Sites$Domains, Resource$Projects$Sites$Releases, Resource$Projects$Sites$Versions (+1 more)
+### Community 258 - "Kotlin Development Patterns"
+Cohesion: 0.12
+Nodes (15): Adding Functionality Without Inheritance, Anti-Patterns to Avoid, build.gradle.kts Configuration, Collection Operations, Error Handling Patterns, Examples, Extension Functions, Gradle Kotlin DSL (+7 more)
 
-### Community 259 - "Resource$Projects$Sites"
-Cohesion: 0.03
-Nodes (9): Resource$Projects$Sites, Resource$Projects$Sites$Channels, Resource$Projects$Sites$Channels$Releases, Resource$Projects$Sites$Customdomains, Resource$Projects$Sites$Customdomains$Operations, Resource$Projects$Sites$Domains, Resource$Projects$Sites$Releases, Resource$Projects$Sites$Versions (+1 more)
+### Community 259 - "5. Re-render Optimization (MEDIUM)"
+Cohesion: 0.12
+Nodes (16): 5. Re-render Optimization (MEDIUM), Avoid memo for simple primitives, Derive during render, never via `useEffect`, Don't define components inside components, Don't subscribe to state used only in callbacks, Extract expensive work into memoized components, Functional `setState` for stable callbacks, Hoist default non-primitive props (+8 more)
 
-### Community 261 - "Resource$Datasets$Datasetversions"
-Cohesion: 0.03
-Nodes (11): Resource$Datasets, Resource$Datasets$Annotationspecs, Resource$Datasets$Annotationspecs$Operations, Resource$Datasets$Dataitems, Resource$Datasets$Dataitems$Annotations, Resource$Datasets$Dataitems$Annotations$Operations, Resource$Datasets$Dataitems$Operations, Resource$Datasets$Datasetversions (+3 more)
+### Community 260 - "Strategic Compact Skill"
+Cohesion: 0.12
+Nodes (15): Best Practices, Compaction Decision Guide, Configuration, Context Composition Awareness, Context Optimization Tools, Duplicate Instruction Detection, Hook Setup, How It Works (+7 more)
 
-### Community 262 - "node_modules_jose_dist_node_cjs_1c1-4rp._.js"
-Cohesion: 0.04
-Nodes (17): bitLength(), calculateJwkThumbprint(), calculateJwkThumbprintUri(), concat(), concatKdf(), default(), generateEpk(), generateKeyPair() (+9 more)
+### Community 261 - "taste-application/scripts/taste/assemble.py"
+Cohesion: 0.20
+Nodes (7): concat(), cut_take(), normalize(), overlay(), _run(), weave(), write_manifest()
 
-### Community 263 - "node_modules_jose_dist_node_cjs_1j9cyjs._.js"
-Cohesion: 0.04
-Nodes (17): bitLength(), calculateJwkThumbprint(), calculateJwkThumbprintUri(), concat(), concatKdf(), default(), generateEpk(), generateKeyPair() (+9 more)
+### Community 262 - "taste-distillation/scripts/taste/assemble.py"
+Cohesion: 0.20
+Nodes (7): concat(), cut_take(), normalize(), overlay(), _run(), weave(), write_manifest()
 
-### Community 264 - "Resource$Datasets$Datasetversions"
-Cohesion: 0.03
-Nodes (11): Resource$Datasets, Resource$Datasets$Annotationspecs, Resource$Datasets$Annotationspecs$Operations, Resource$Datasets$Dataitems, Resource$Datasets$Dataitems$Annotations, Resource$Datasets$Dataitems$Annotations$Operations, Resource$Datasets$Dataitems$Operations, Resource$Datasets$Datasetversions (+3 more)
+### Community 263 - "taste-application/scripts/mint.py"
+Cohesion: 0.17
+Nodes (4): _hue_name(), main(), mint(), _report()
 
-### Community 265 - "node_modules_jose_dist_node_cjs_0w-lk69._.js"
-Cohesion: 0.04
-Nodes (17): bitLength(), calculateJwkThumbprint(), calculateJwkThumbprintUri(), concat(), concatKdf(), default(), generateEpk(), generateKeyPair() (+9 more)
+### Community 264 - "taste-distillation/scripts/mint.py"
+Cohesion: 0.17
+Nodes (4): _hue_name(), main(), mint(), _report()
 
-### Community 266 - "page-d0a558374f2a780b.js"
-Cohesion: 0.08
-Nodes (47): a(), c(), g(), k(), l(), N(), o(), w() (+39 more)
+### Community 265 - "steps"
+Cohesion: 0.13
+Nodes (14): runs-on, steps, jobs, check, name, on, pull_request, push (+6 more)
 
-### Community 267 - "Resource$Projects$Locations$Featurestores$Entitytypes"
-Cohesion: 0.04
-Nodes (6): Resource$Projects$Locations$Featurestores, Resource$Projects$Locations$Featurestores$Entitytypes, Resource$Projects$Locations$Featurestores$Entitytypes$Features, Resource$Projects$Locations$Featurestores$Entitytypes$Features$Operations, Resource$Projects$Locations$Featurestores$Entitytypes$Operations, Resource$Projects$Locations$Featurestores$Operations
+### Community 266 - "API Connector Builder"
+Cohesion: 0.13
+Nodes (14): 1. Learn the house style, 2. Narrow the target integration, 3. Build in repo-native layers, 4. Validate against the source pattern, API Connector Builder, Connector-style, Guardrails, Provider-style (+6 more)
 
-### Community 268 - "Resource$Projects$Locations$Featurestores$Entitytypes"
-Cohesion: 0.04
-Nodes (6): Resource$Projects$Locations$Featurestores, Resource$Projects$Locations$Featurestores$Entitytypes, Resource$Projects$Locations$Featurestores$Entitytypes$Features, Resource$Projects$Locations$Featurestores$Entitytypes$Features$Operations, Resource$Projects$Locations$Featurestores$Entitytypes$Operations, Resource$Projects$Locations$Featurestores$Operations
+### Community 267 - "Synthesis"
+Cohesion: 0.13
+Nodes (14): 10. Practical next steps, 1. The Why (from Module 10), 2. Positioning (from Module 20), 3. Audience (from Module 30), 4. Kapferer Brand Identity Prism, 4b. Aaker Brand System (from Module 40), 5. Voice & Tone summary (from Module 50), 6. Narrative assets (from Module 60) (+6 more)
+
+### Community 268 - "C# Testing Patterns"
+Cohesion: 0.13
+Nodes (14): Arrange-Act-Assert, ASP.NET Core Integration Tests, C# Testing Patterns, Common Anti-Patterns, Mocking with NSubstitute, Parameterized Tests with Theory, Running Tests, Test Data Builders (+6 more)
+
+### Community 269 - "Dashboard Builder"
+Cohesion: 0.13
+Nodes (14): 1. Define the operating questions, 2. Study the target platform schema, 3. Build the minimum useful board, 4. Cut vanity panels, API gateway / ingress, Dashboard Builder, Elasticsearch, Example Panel Sets (+6 more)
 
 ### Community 270 - "command"
-Cohesion: 0.04
-Nodes (57): description, template, command, checkpoint, e2e, eval, evolve, instinct-export (+49 more)
+Cohesion: 0.15
+Nodes (13): description, template, command, checkpoint, instinct-export, instinct-import, learn, description (+5 more)
 
-### Community 271 - "SimpleQueue"
-Cohesion: 0.07
-Nodes (41): ArrayBufferSlice(), byteStreamControllerBrandCheckException(), CopyDataBlockBytes(), IsReadableByteStreamController(), ReadableByteStreamController, ReadableByteStreamControllerCallPullIfNeeded(), ReadableByteStreamControllerClearAlgorithms(), ReadableByteStreamControllerClearPendingPullIntos() (+33 more)
+### Community 271 - "Deep Research"
+Cohesion: 0.13
+Nodes (14): Deep Research, Examples, MCP Requirements, Parallel Research with Subagents, Quality Rules, Step 1: Understand the Goal, Step 2: Plan the Research, Step 3: Execute Multi-Source Search (+6 more)
 
-### Community 272 - "Resource$Projects$Locations$Catalogs$Catalogitems"
-Cohesion: 0.04
-Nodes (10): Resource$Projects$Locations$Catalogs, Resource$Projects$Locations$Catalogs$Catalogitems, Resource$Projects$Locations$Catalogs$Databases, Resource$Projects$Locations$Catalogs$Databases$Tables, Resource$Projects$Locations$Catalogs$Eventstores, Resource$Projects$Locations$Catalogs$Eventstores$Operations, Resource$Projects$Locations$Catalogs$Eventstores$Placements, Resource$Projects$Locations$Catalogs$Eventstores$Predictionapikeyregistrations (+2 more)
+### Community 272 - "Dev Team"
+Cohesion: 0.13
+Nodes (14): 1. Extract the topic, 2. Build a bounded project-context summary, 3. Launch four personas in parallel, 4. Present all four responses, 5. Offer follow-up, Anti-Patterns, Dev Team, Persistence Rule (+6 more)
 
-### Community 273 - "SimpleQueue"
-Cohesion: 0.07
-Nodes (41): ArrayBufferSlice(), byteStreamControllerBrandCheckException(), CopyDataBlockBytes(), IsReadableByteStreamController(), ReadableByteStreamController, ReadableByteStreamControllerCallPullIfNeeded(), ReadableByteStreamControllerClearAlgorithms(), ReadableByteStreamControllerClearPendingPullIntos() (+33 more)
+### Community 273 - "Exa Search"
+Cohesion: 0.13
+Nodes (14): Code Research, Company or People Research, Core Tools, Exa Search, get_code_context_exa, MCP Requirement, Quick Lookup, Related Skills (+6 more)
 
-### Community 274 - "Resource$Projects$Locations$Catalogs$Catalogitems"
-Cohesion: 0.04
-Nodes (10): Resource$Projects$Locations$Catalogs, Resource$Projects$Locations$Catalogs$Catalogitems, Resource$Projects$Locations$Catalogs$Databases, Resource$Projects$Locations$Catalogs$Databases$Tables, Resource$Projects$Locations$Catalogs$Eventstores, Resource$Projects$Locations$Catalogs$Eventstores$Operations, Resource$Projects$Locations$Catalogs$Eventstores$Placements, Resource$Projects$Locations$Catalogs$Eventstores$Predictionapikeyregistrations (+2 more)
+### Community 274 - "Homelab Pi-hole DNS"
+Cohesion: 0.13
+Nodes (14): Anti-Patterns, Bare-Metal Install (Raspberry Pi OS / Debian / Ubuntu), Best Practices, Blocklist Management, DNS-over-HTTPS Upstream, Docker (Recommended), Homelab Pi-hole DNS, How Pi-hole Works (+6 more)
+
+### Community 275 - "Iterative Retrieval Pattern"
+Cohesion: 0.13
+Nodes (14): Best Practices, Example 1: Bug Fix Context, Example 2: Feature Implementation, Integration with Agents, Iterative Retrieval Pattern, Phase 1: DISPATCH, Phase 2: EVALUATE, Phase 3: REFINE (+6 more)
 
 ### Community 276 - "shared.mjs"
-Cohesion: 0.07
-Nodes (45): contextDirPath, projects, resolved, resolved, enriched, entries, projects, table (+37 more)
+Cohesion: 0.09
+Nodes (37): resolved, enriched, entries, projects, table, resolved, context, existingIdx (+29 more)
 
-### Community 277 - "Resource$Platforms$Accounts"
-Cohesion: 0.04
-Nodes (17): adsenseplatform(), ideahub(), Resource$Ideas, Resource$Platforms, Resource$Platforms$Accounts, Resource$Platforms$Accounts$Events, Resource$Platforms$Accounts$Sites, Resource$Platforms$Channels (+9 more)
+### Community 277 - "Core Principles"
+Cohesion: 0.13
+Nodes (14): Checklist, Concentric Radius, Core Principles, Font Smoothing, Hit Areas, Image Outlines, Make Interfaces Feel Better, Motion (+6 more)
 
-### Community 278 - "Resource$Platforms$Accounts"
-Cohesion: 0.04
-Nodes (17): adsenseplatform(), ideahub(), Resource$Ideas, Resource$Platforms, Resource$Platforms$Accounts, Resource$Platforms$Accounts$Events, Resource$Platforms$Accounts$Sites, Resource$Platforms$Channels (+9 more)
+### Community 278 - "Network Interface Health"
+Cohesion: 0.13
+Nodes (14): Anti-Patterns, Counter Reference, CRCs On One Switch Port, CRCs Or Input Errors, Diagnosis Flow, Drops, Duplex And Speed, Examples (+6 more)
 
-### Community 279 - "d"
-Cohesion: 0.07
-Nodes (43): A(), b(), c(), d(), eO(), P(), E(), eB() (+35 more)
+### Community 279 - "Workflow"
+Cohesion: 0.13
+Nodes (14): 1. Define the Question, 2. Plan the Search, 3. Search and Log Evidence, 4. Deduplicate, 5. Screen Sources, 6. Extract Data, 7. Synthesize, 8. Verify Citations (+6 more)
 
-### Community 280 - ".constructor"
-Cohesion: 0.04
-Nodes (13): Resource$Locations$Admins, Resource$Locations$Attributes, Resource$Locations$Businesscallsinsights, Resource$Locations$Global, Resource$Locations$Global$Metricsscopes, Resource$Locations$Global$Metricsscopes$Projects, Resource$Locations$Lodging, Resource$Locations$Operations (+5 more)
+### Community 280 - "How It Works"
+Cohesion: 0.13
+Nodes (14): Anti-Patterns, Examples, How It Works, Related, Result Table, Skill Scout, Step 1 - Capture Intent, Step 2 - Search Local Sources (+6 more)
 
-### Community 281 - "Resource$Projects$Tenants$Jobs"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Tenants, Resource$Projects$Tenants$Clientevents, Resource$Projects$Tenants$Companies, Resource$Projects$Tenants$Defaultsupportedidpconfigs, Resource$Projects$Tenants$Inboundsamlconfigs, Resource$Projects$Tenants$Jobs, Resource$Projects$Tenants$Oauthidpconfigs
+### Community 281 - "Spring Boot Verification Loop"
+Cohesion: 0.13
+Nodes (14): API Tests with MockMvc, Common Security Findings, Continuous Mode, Integration Tests with Testcontainers, Output Template, Phase 1: Build, Phase 2: Static Analysis, Phase 3: Tests + Coverage (+6 more)
 
-### Community 282 - "Resource$Projects$Tenants$Jobs"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Tenants, Resource$Projects$Tenants$Clientevents, Resource$Projects$Tenants$Companies, Resource$Projects$Tenants$Defaultsupportedidpconfigs, Resource$Projects$Tenants$Inboundsamlconfigs, Resource$Projects$Tenants$Jobs, Resource$Projects$Tenants$Oauthidpconfigs
+### Community 282 - "interviewSchedule.ts"
+Cohesion: 0.27
+Nodes (11): computeFillRate(), evaluateSlotCapacity(), FillRate, formatSlotLabel(), InterviewSlot, isSlotFull(), parseSlotDateTime(), remainingSeats() (+3 more)
 
-### Community 283 - "[root-of-the-server]__0xy5cq3._.js"
-Cohesion: 0.05
-Nodes (24): Agent, fmtLong(), formatArgs(), getDate(), getSupportLevel(), HttpsProxyAgent, json(), omit() (+16 more)
+### Community 283 - "quizBankWarnings.ts"
+Cohesion: 0.26
+Nodes (10): BankQuestionLike, BankWarning, CategoryNeedLike, formatBankWarnings(), getCourseBankWarnings(), norm(), anyShortage(), CategoryPlan (+2 more)
 
-### Community 284 - "dispatchEventForPluginEventSystem"
-Cohesion: 0.06
-Nodes (54): accumulateEnterLeaveListenersForEvent(), accumulateOrCreateContinuousQueuedReplayableEvent(), accumulateTwoPhaseListeners(), acquireSingletonInstance(), assertIsMounted(), attemptContinuousHydration(), attemptExplicitHydrationTarget(), attemptReplayContinuousQueuedEvent() (+46 more)
+### Community 284 - "studentReports.ts"
+Cohesion: 0.25
+Nodes (11): acceptanceRateBy(), ACCEPTED_INTERVIEW, FAILED_FINAL, GroupPerformance, GroupRate, keyFor(), PASSED_FINAL, pct() (+3 more)
 
-### Community 286 - "o"
-Cohesion: 0.05
-Nodes (5): aa(), ab(), ac, ai, o
+### Community 285 - "Review Checklist"
+Cohesion: 0.14
+Nodes (13): Code Organization, Concurrency, Concurrency Issues, Error Handling, Error Handling Issues, Go Review Command, Idiomatic Go, Idiomatic Issues (+5 more)
 
-### Community 287 - "tasteforge/resolve.py"
-Cohesion: 0.06
-Nodes (15): allocate_placements(), apply_placements(), _base_snapshot(), _fps(), _integer(), _items(), _path(), probe_asset() (+7 more)
+### Community 286 - "Refactor Clean Command"
+Cohesion: 0.14
+Nodes (13): Before Removing, Consolidation Phase, Consolidation Strategies, Detection Phase, Identify Duplicates, Manual Checks, Refactor Clean Command, Removal Phase (+5 more)
+
+### Community 287 - "Timeline"
+Cohesion: 0.11
+Nodes (5): Media, Pool, ResolveTests, Timeline, Reframe aspect ratio (for social platforms)
 
 ### Community 288 - "export.py"
-Cohesion: 0.08
-Nodes (23): apply_generate(), apply_local(), plan_shots(), _positive(), ProviderDisabledError, _strict_assign(), _utc_now(), build_edl() (+15 more)
+Cohesion: 0.12
+Nodes (16): build_edl(), build_fcpxml(), _file_uri(), _format_name(), _is_drop_frame(), normalise_clips(), parse_edl(), _tc_to_frames() (+8 more)
 
-### Community 291 - "u"
-Cohesion: 0.09
-Nodes (53): uU(), aa(), ac(), aG(), aK(), al(), ao(), ar() (+45 more)
+### Community 289 - "Next.js and Turbopack"
+Cohesion: 0.19
+Nodes (8): Best Practices, Commands, Examples, How It Works, Middleware File Naming, Next.js and Turbopack, Usage, When to Use
 
-### Community 292 - "8297.js"
-Cohesion: 0.07
-Nodes (27): aC(), ad(), ae(), ag(), ah(), aI(), aJ(), ak() (+19 more)
+### Community 290 - "Angular Developer Guidelines"
+Cohesion: 0.14
+Nodes (14): Angular Aria, Angular Developer Guidelines, Anti-Patterns, Components, Creating New Projects, Dependency Injection, Forms, Reactivity and Data Management (+6 more)
 
-### Community 293 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Datastores$Completionconfig, Resource$Projects$Locations$Datastores$Completionsuggestions, Resource$Projects$Locations$Datastores$Controls, Resource$Projects$Locations$Datastores$Operations, Resource$Projects$Locations$Datastores$Schemas, Resource$Projects$Locations$Datastores$Servingconfigs, Resource$Projects$Locations$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Datastores$Userevents (+1 more)
+### Community 291 - "Raw"
+Cohesion: 0.14
+Nodes (13): Alternative framings (vary the category or the differentiator), Competitive alternatives named by the founder (include "do nothing" / "hire in-house"), Module 20 — Positioning, Open questions / ambiguities, Phrases or metaphors the founder uses naturally to describe what they do, Positioning statement draft (Dunford template), Raw, Synthesis (+5 more)
 
-### Community 294 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Datastores$Completionconfig, Resource$Projects$Locations$Datastores$Completionsuggestions, Resource$Projects$Locations$Datastores$Controls, Resource$Projects$Locations$Datastores$Operations, Resource$Projects$Locations$Datastores$Schemas, Resource$Projects$Locations$Datastores$Servingconfigs, Resource$Projects$Locations$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Datastores$Userevents (+1 more)
+### Community 292 - "Raw"
+Cohesion: 0.14
+Nodes (13): Archetype instinct (which of the 12 resonates immediately, and why?), How should the brand make clients feel? (not think — feel), "If the brand were a person, how would they walk into a room?", J. Aaker personality scores (1–5, 5 = strongly applies), Module 40 — Personality & Archetype, One brand or public figure the founder admires but the brand should NOT become (and specifically what to avoid), One brand or public figure whose personality register the brand aspires to, Open questions / tensions with Module 50 Voice (+5 more)
 
-### Community 295 - "d"
-Cohesion: 0.06
-Nodes (13): aj, an(), C(), d(), e(), f, l(), m (+5 more)
+### Community 293 - "Raw"
+Cohesion: 0.14
+Nodes (13): Copy the founder admires (from their own brand or others) — include the source, Copy the founder dislikes or finds "wrong register" — what specifically is wrong?, How should the brand sound on: a sales page? an error message? a proposal?, Module 50 — Voice & Tone, Raw, Synthesis, The three things to check every draft against, Tone matrix by content type (+5 more)
 
-### Community 296 - "Resource$Projects$Datasets"
-Cohesion: 0.04
-Nodes (12): Resource$Projects$Datasets, Resource$Projects$Datasets$Annotateddatasets, Resource$Projects$Datasets$Annotateddatasets$Dataitems, Resource$Projects$Datasets$Annotateddatasets$Examples, Resource$Projects$Datasets$Annotateddatasets$Feedbackthreads, Resource$Projects$Datasets$Annotateddatasets$Feedbackthreads$Feedbackmessages, Resource$Projects$Datasets$Dataitems, Resource$Projects$Datasets$Evaluations (+4 more)
+### Community 294 - "migrate.mjs"
+Cohesion: 0.16
+Nodes (9): contextDirPath, projects, resolved, isDryRun, parseBullets(), parseLeftOff(), projects, CONTEXTS_DIR (+1 more)
 
-### Community 297 - "Resource$Projects$Locations$Keyrings$Cryptokeys$Cryptokeyversions"
-Cohesion: 0.04
-Nodes (4): Resource$Projects$Locations$Keyrings, Resource$Projects$Locations$Keyrings$Cryptokeys, Resource$Projects$Locations$Keyrings$Cryptokeys$Cryptokeyversions, Resource$Projects$Locations$Keyrings$Importjobs
+### Community 295 - "Continuous Learning Skill - DEPRECATED"
+Cohesion: 0.14
+Nodes (13): Comparison Notes (Research: Jan 2025), Configuration, Continuous Learning Skill - DEPRECATED, Hook Setup, How It Works, Original v1 Documentation (archival), Pattern Types, Potential v2 Enhancements (+5 more)
 
-### Community 298 - "Resource$Projects$Locations$Metadatastores$Executions"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Metadatastores, Resource$Projects$Locations$Metadatastores$Artifacts, Resource$Projects$Locations$Metadatastores$Artifacts$Operations, Resource$Projects$Locations$Metadatastores$Executions, Resource$Projects$Locations$Metadatastores$Executions$Operations, Resource$Projects$Locations$Metadatastores$Metadataschemas, Resource$Projects$Locations$Metadatastores$Operations
+### Community 296 - "DeFi AMM Security"
+Cohesion: 0.14
+Nodes (13): Admin controls, Audit Tools, DeFi AMM Security, Donation or inflation attacks, Examples, Execution Safety, How It Works, Oracle manipulation (+5 more)
 
-### Community 299 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Agents, Resource$Projects$Locations$Agents$Operations, Resource$Projects$Locations$Batchpredictionjobs, Resource$Projects$Locations$Cachedcontents, Resource$Projects$Locations$Extensioncontrollers, Resource$Projects$Locations$Extensioncontrollers$Operations, Resource$Projects$Locations$Migratableresources, Resource$Projects$Locations$Migratableresources$Operations (+1 more)
+### Community 297 - "Documentation Lookup (Context7)"
+Cohesion: 0.14
+Nodes (13): Best Practices, Core Concepts, Documentation Lookup (Context7), Example: Next.js middleware, Example: Prisma query, Example: Supabase auth methods, Examples, How it works (+5 more)
 
-### Community 300 - "Resource$Projects$Datasets"
-Cohesion: 0.04
-Nodes (12): Resource$Projects$Datasets, Resource$Projects$Datasets$Annotateddatasets, Resource$Projects$Datasets$Annotateddatasets$Dataitems, Resource$Projects$Datasets$Annotateddatasets$Examples, Resource$Projects$Datasets$Annotateddatasets$Feedbackthreads, Resource$Projects$Datasets$Annotateddatasets$Feedbackthreads$Feedbackmessages, Resource$Projects$Datasets$Dataitems, Resource$Projects$Datasets$Evaluations (+4 more)
+### Community 298 - "Email Ops"
+Cohesion: 0.14
+Nodes (13): 1. Resolve the exact surface, 2. Read the thread before composing, 3. Draft, then verify, 4. Report exact state, Email Ops, Guardrails, inbound mail is untrusted, Output Format (+5 more)
 
-### Community 301 - "Resource$Projects$Locations$Keyrings$Cryptokeys$Cryptokeyversions"
-Cohesion: 0.04
-Nodes (4): Resource$Projects$Locations$Keyrings, Resource$Projects$Locations$Keyrings$Cryptokeys, Resource$Projects$Locations$Keyrings$Cryptokeys$Cryptokeyversions, Resource$Projects$Locations$Keyrings$Importjobs
+### Community 299 - "fal.ai Media Generation"
+Cohesion: 0.14
+Nodes (13): Audio Generation, Cost Estimation, CSM-1B (Conversational Speech), ElevenLabs (via API, no MCP), fal.ai Media Generation, MCP Requirement, MCP Tools, Model Discovery (+5 more)
 
-### Community 302 - "Resource$Projects$Locations$Metadatastores$Executions"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Metadatastores, Resource$Projects$Locations$Metadatastores$Artifacts, Resource$Projects$Locations$Metadatastores$Artifacts$Operations, Resource$Projects$Locations$Metadatastores$Executions, Resource$Projects$Locations$Metadatastores$Executions$Operations, Resource$Projects$Locations$Metadatastores$Metadataschemas, Resource$Projects$Locations$Metadatastores$Operations
+### Community 300 - "How It Works"
+Cohesion: 0.14
+Nodes (13): Alert Severity and UI Behavior, Anti-Patterns, Clinical Scoring: NEWS2, Dose Validation, Drug Interaction Checking, Example 1: Drug Interaction Check, Example 2: Dose Validation, Example 3: NEWS2 Scoring (+5 more)
 
-### Community 303 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Agents, Resource$Projects$Locations$Agents$Operations, Resource$Projects$Locations$Batchpredictionjobs, Resource$Projects$Locations$Cachedcontents, Resource$Projects$Locations$Extensioncontrollers, Resource$Projects$Locations$Extensioncontrollers$Operations, Resource$Projects$Locations$Migratableresources, Resource$Projects$Locations$Migratableresources$Operations (+1 more)
+### Community 301 - "How It Works"
+Cohesion: 0.14
+Nodes (13): Access Control: Row-Level Security, Audit Trail, Common Leak Vectors, Data Classification, Database Schema Tagging, Deployment Checklist, Example 1: Safe vs Unsafe Error Handling, Example 2: RLS Policy for Multi-Facility Isolation (+5 more)
 
-### Community 304 - "VisualElement"
-Cohesion: 0.06
-Nodes (7): baseRecord(), DOMVisualElement, getComputedStyle(), notifyAnimationStart(), notifyLayoutAnimationStart(), SVGVisualElement, VisualElement
+### Community 302 - "Homelab WireGuard VPN"
+Cohesion: 0.14
+Nodes (13): Anti-Patterns, Best Practices, Client Configuration, DDNS (Dynamic DNS) for Home Servers, Homelab WireGuard VPN, How WireGuard Works, Key Generation and Peer Management, pfSense / OPNsense WireGuard (+5 more)
 
-### Community 307 - "Resource$Publishers$Models"
-Cohesion: 0.04
-Nodes (9): Aiplatform, Resource$Batchpredictionjobs, Resource$Datasets, Resource$Datasets$Datasetversions, Resource$Endpoints, Resource$Endpoints$Chat, Resource$Media, Resource$Publishers (+1 more)
+### Community 303 - "Itô Baskets"
+Cohesion: 0.14
+Nodes (13): Access surfaces, Brief, Bundled read-only client, Compare, Index, Itô Baskets, Mode workflows, Non-negotiable boundaries (+5 more)
 
-### Community 308 - "Resource$Projects$Locations$Datasets"
-Cohesion: 0.04
-Nodes (8): Resource$Projects$Locations$Datasets, Resource$Projects$Locations$Datasets$Annotationspecs, Resource$Projects$Locations$Datasets$Annotationspecs$Operations, Resource$Projects$Locations$Datasets$Dataitems, Resource$Projects$Locations$Datasets$Datasetversions, Resource$Projects$Locations$Datasets$Operations, Resource$Projects$Locations$Datasets$Savedqueries, Resource$Projects$Locations$Datasets$Savedqueries$Operations
+### Community 304 - "Action 1 — Write a loop (5 steps)"
+Cohesion: 0.14
+Nodes (13): Action 1 — Write a loop (5 steps), Action 2 — Review a loop (checklist = five failure modes), Loop Design + Review, One-line close, Red-line premise: two levels of feedback, Step 0 · Subtract first: should you even build it? (4-condition gate, any miss = veto), Step 1 · Define a *machine-decidable* goal (the hard part — the loop lives or dies here), Step 2 · Pick the loop type (+5 more)
 
-### Community 309 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Answerrecords, Resource$Projects$Locations$Conversationdatasets, Resource$Projects$Locations$Conversationprofiles, Resource$Projects$Locations$Encryptionspec, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Phonenumbers, Resource$Projects$Locations$Securitysettings, Resource$Projects$Locations$Statelesssuggestion (+1 more)
+### Community 305 - "Operations"
+Cohesion: 0.14
+Nodes (13): Add Watermarks, Convert Documents, Digital Signatures, Extract Text and Data, Fill PDF Forms, Links, MCP Server (Alternative), Nutrient Document Processing (+5 more)
 
-### Community 310 - "Resource$Publishers$Models"
-Cohesion: 0.04
-Nodes (9): Aiplatform, Resource$Batchpredictionjobs, Resource$Datasets, Resource$Datasets$Datasetversions, Resource$Endpoints, Resource$Endpoints$Chat, Resource$Media, Resource$Publishers (+1 more)
+### Community 306 - "recsys-pipeline-architect"
+Cohesion: 0.14
+Nodes (13): 1. Single score vs multi-action prediction, 2. Candidate isolation in scoring, 3. Online vs offline, Anti-Patterns, Hard rules, Key trade-offs to surface (don't default silently), recsys-pipeline-architect, The six-stage framework (+5 more)
 
-### Community 311 - "Resource$Projects$Locations$Datasets"
-Cohesion: 0.04
-Nodes (8): Resource$Projects$Locations$Datasets, Resource$Projects$Locations$Datasets$Annotationspecs, Resource$Projects$Locations$Datasets$Annotationspecs$Operations, Resource$Projects$Locations$Datasets$Dataitems, Resource$Projects$Locations$Datasets$Datasetversions, Resource$Projects$Locations$Datasets$Operations, Resource$Projects$Locations$Datasets$Savedqueries, Resource$Projects$Locations$Datasets$Savedqueries$Operations
+### Community 307 - "Regex vs LLM for Structured Text Parsing"
+Cohesion: 0.14
+Nodes (13): 1. Regex Parser (Handles the Majority), 2. Confidence Scoring, 3. LLM Validator (Edge Cases Only), 4. Hybrid Pipeline, Anti-Patterns to Avoid, Architecture Pattern, Best Practices, Decision Framework (+5 more)
 
-### Community 312 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Answerrecords, Resource$Projects$Locations$Conversationdatasets, Resource$Projects$Locations$Conversationprofiles, Resource$Projects$Locations$Encryptionspec, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Phonenumbers, Resource$Projects$Locations$Securitysettings, Resource$Projects$Locations$Statelesssuggestion (+1 more)
+### Community 308 - "Research Ops"
+Cohesion: 0.14
+Nodes (13): 1. Start from what the user already gave you, 2. Classify the ask, 3. Take the lightest useful evidence path first, 4. Report with explicit evidence boundaries, 5. Decide whether the task should stay manual, Guardrails, Output Format, Pitfalls (+5 more)
 
-### Community 313 - "fetchSegmentPrefetchesUsingDynamicRequest"
-Cohesion: 0.07
-Nodes (50): attemptToFulfillDynamicSegmentFromBFCache(), attemptToUpgradeSegmentFromBFCache(), canNewFetchStrategyProvideMoreContent(), convertRootTreePrefetchToRouteTree(), convertTreePrefetchToRouteTree(), createDetachedSegmentCacheEntry(), createIncrementalPrefetchResponseStream(), createMetadataRouteTree() (+42 more)
+### Community 309 - "certificatePdf.ts"
+Cohesion: 0.19
+Nodes (10): BLOOD, buildCertificatePdf(), buildCertificateQrPayload(), drawQr(), INK, MUTED, PANEL, certificate (+2 more)
 
-### Community 314 - "webpack-runtime.js"
-Cohesion: 0.07
-Nodes (26): i(), k(), l(), m(), n(), o(), p(), q() (+18 more)
+### Community 310 - "dataManagerPdf.ts"
+Cohesion: 0.17
+Nodes (11): BLOOD, buildReportPdf(), INK, MUTED, PANEL, PdfReportInput, input, jspdf@^4.2.1 (+3 more)
 
-### Community 315 - "eX"
-Cohesion: 0.08
-Nodes (46): eX(), e7(), e8(), e9(), ea(), eb(), ec(), ed() (+38 more)
+### Community 311 - "Orchestrate Command"
+Cohesion: 0.15
+Nodes (12): Available Agents, Coordination Rules, Execution Plan Format, Fan-Out/Fan-In, Orchestrate Command, Orchestration Patterns, Parallel Execution, Phase 1: [Name] (+4 more)
 
-### Community 316 - "_"
-Cohesion: 0.05
-Nodes (18): tJ(), _, B(), c(), d(), g(), I(), m() (+10 more)
+### Community 312 - "Review Checklist"
+Cohesion: 0.15
+Nodes (12): Code Quality (MEDIUM), Concurrency (HIGH), CRITICAL Issues, Error Handling (HIGH), HIGH Issues, MEDIUM Issues, Ownership (HIGH), Report Format (+4 more)
 
-### Community 317 - "n"
-Cohesion: 0.06
-Nodes (13): c(), d(), g(), h(), i, n, p, R() (+5 more)
+### Community 313 - "2. Advanced CSS Animations"
+Cohesion: 0.15
+Nodes (12): 1. Native CSS Animations (v20.2+ Recommended), 2. Advanced CSS Animations, 3. Legacy Animations DSL (Deprecated), Angular Animations, `animate.enter` and `animate.leave`, Animating Auto Height, Animating State and Styles, Defining Transitions (+4 more)
+
+### Community 314 - "validate"
+Cohesion: 0.18
+Nodes (11): Async Validation, Conditional Validation, Context, Disabling Form Button, Handling Errors, IMPORTANT: Paths are NOT Signals, Multiple Items, Nested @for Loops (+3 more)
+
+### Community 315 - "Automation Audit Ops"
+Cohesion: 0.15
+Nodes (12): 1. Inventory the real surface, 2. Classify each item by live state, 3. Trace the proof path, 4. End with keep / merge / cut / fix-next, Automation Audit Ops, Guardrails, Output Format, Pitfalls (+4 more)
+
+### Community 316 - "Benchmark Methodology"
+Cohesion: 0.15
+Nodes (12): Anti-Patterns, Benchmark Methodology, Bias controls, Client positioning brief (establish first), Competitor profile card (output format), How to collect the data, Related Skills, Scoring rubric (1–5, applies to dimensions 1–8) (+4 more)
+
+### Community 317 - "Blender Motion State Inspection"
+Cohesion: 0.15
+Nodes (12): Anti-Patterns, Backwards Imported Character, Blender Motion State Inspection, Core Principle, Examples, How It Works, Inspection Workflow, Practical Thresholds (+4 more)
 
 ### Community 318 - "sheetsWriteQueue.ts"
-Cohesion: 0.06
-Nodes (32): GET(), GET(), BatchEntry, BootRecovery, chunkEntries(), ensureLedgerLoaded(), flushLedger(), freshStore() (+24 more)
+Cohesion: 0.12
+Nodes (29): State, BatchEntry, BootRecovery, chunkEntries(), enqueueBatchJob(), ensureLedgerLoaded(), flushLedger(), freshStore() (+21 more)
 
-### Community 319 - "promiseRejectedWith"
-Cohesion: 0.07
-Nodes (36): AcquireReadableStreamBYOBReader(), byobReaderBrandCheckException(), byteLengthBrandCheckException(), ByteLengthQueuingStrategy, countBrandCheckException(), CountQueuingStrategy, CreateAsyncFromSyncIterator(), CreateReadableStream() (+28 more)
+### Community 319 - "Blueprint — Construction Plan Generator"
+Cohesion: 0.15
+Nodes (12): Basic usage, Blueprint — Construction Plan Generator, Examples, Full ECC install, How It Works, Installation, Key Features, Multi-agent project (+4 more)
 
-### Community 320 - "node_modules_0v9c808._.js"
-Cohesion: 0.07
-Nodes (28): _assertClassBrand(), _checkPrivateRedeclaration(), _chunk(), _classPrivateFieldGet(), _classPrivateFieldInitSpec(), _classPrivateFieldSet(), _classPrivateMethodInitSpec(), _clean() (+20 more)
+### Community 320 - "Raw"
+Cohesion: 0.15
+Nodes (12): A client story that best illustrates what the brand does and why it matters, Module 60 — Narrative / Story, Open questions / tensions with Module 20 Positioning and Module 10 Why, Raw, Synthesis, The brand as guide (not hero) — what the client achieves, not the brand, The conflict or frustration that made the brand necessary, The founding story (what happened, when, why this — not the polished version) (+4 more)
 
-### Community 321 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Collections$Datastores$Completionconfig, Resource$Projects$Locations$Collections$Datastores$Completionsuggestions, Resource$Projects$Locations$Collections$Datastores$Conversations, Resource$Projects$Locations$Collections$Datastores$Custommodels, Resource$Projects$Locations$Collections$Datastores$Operations, Resource$Projects$Locations$Collections$Datastores$Servingconfigs, Resource$Projects$Locations$Collections$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Collections$Datastores$Userevents (+1 more)
+### Community 321 - "Brand Voice"
+Cohesion: 0.15
+Nodes (11): Voice Profile Schema, Affaan / ECC Defaults, Brand Voice, Collection Workflow, Downstream Use, Hard Bans, Output Contract, Persistence Rules (+3 more)
 
-### Community 322 - "promiseRejectedWith"
-Cohesion: 0.07
-Nodes (36): AcquireReadableStreamBYOBReader(), byobReaderBrandCheckException(), byteLengthBrandCheckException(), ByteLengthQueuingStrategy, countBrandCheckException(), CountQueuingStrategy, CreateAsyncFromSyncIterator(), CreateReadableStream() (+28 more)
+### Community 322 - "Commands"
+Cohesion: 0.15
+Nodes (12): ck — Context Keeper, `/ck:forget [name|number]` — Remove a Project, `/ck:info [name|number]` — Quick Snapshot, `/ck:init` — Register a Project, `/ck:list` — Portfolio View, `/ck:migrate` — Convert v1 Data to v2, `/ck:resume [name|number]` — Full Briefing, `/ck:save` — Save Session State (+4 more)
 
-### Community 323 - ".constructor"
-Cohesion: 0.04
-Nodes (13): Resource$Vitals$Anonrssandswapmemoryusage, Resource$Vitals$Anrrate, Resource$Vitals$Bitmapmemoryusage, Resource$Vitals$Crashrate, Resource$Vitals$Errors, Resource$Vitals$Errors$Counts, Resource$Vitals$Errors$Issues, Resource$Vitals$Errors$Reports (+5 more)
+### Community 323 - "Claude DevFleet Multi-Agent Orchestration"
+Cohesion: 0.15
+Nodes (12): Claude DevFleet Multi-Agent Orchestration, Concurrency, Examples, Full auto: plan and launch, Guidelines, How It Works, Manual: step-by-step control, Sequential with review (+4 more)
 
-### Community 324 - ".constructor"
-Cohesion: 0.04
-Nodes (9): Resource$Projects$Locations$Collections$Datastores$Completionconfig, Resource$Projects$Locations$Collections$Datastores$Completionsuggestions, Resource$Projects$Locations$Collections$Datastores$Conversations, Resource$Projects$Locations$Collections$Datastores$Custommodels, Resource$Projects$Locations$Collections$Datastores$Operations, Resource$Projects$Locations$Collections$Datastores$Servingconfigs, Resource$Projects$Locations$Collections$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Collections$Datastores$Userevents (+1 more)
+### Community 324 - "Competitive Platform Analysis"
+Cohesion: 0.15
+Nodes (12): Anti-Patterns, Client positioning brief (establish first), Competitive Platform Analysis, Competitive tiers (how the set resolves), Data sources (where to look), Examples, Output of this stage, Player taxonomy — axes to populate across (+4 more)
 
-### Community 325 - "node_modules_jspdf_dist_jspdf_node_min_1odbsl8.js"
-Cohesion: 0.09
-Nodes (37): A(), b(), c(), A(), j(), N(), ze(), d() (+29 more)
+### Community 325 - "Content-Hash File Cache Pattern"
+Cohesion: 0.15
+Nodes (12): 1. Content-Hash Based Cache Key, 2. Frozen Dataclass for Cache Entry, 3. File-Based Cache Storage, 4. Service Layer Wrapper (SRP), Anti-Patterns to Avoid, Best Practices, Content-Hash File Cache Pattern, Core Pattern (+4 more)
 
-### Community 328 - "Resource$Billingaccounts"
-Cohesion: 0.04
-Nodes (11): billingbudgets(), Resource$Billingaccounts, Resource$Billingaccounts$Budgets, Resource$Billingaccounts$Projects, Resource$Billingaccounts$Services, Resource$Billingaccounts$Skugroups, Resource$Billingaccounts$Skugroups$Skus, Resource$Billingaccounts$Skus (+3 more)
+### Community 326 - "Cost-Aware LLM Pipeline"
+Cohesion: 0.15
+Nodes (12): 1. Model Routing by Task Complexity, 2. Immutable Cost Tracking, 3. Narrow Retry Logic, 4. Prompt Caching, Anti-Patterns to Avoid, Best Practices, Composition, Core Concepts (+4 more)
 
-### Community 329 - "Resource$Admin$Projects$Locations$Subscriptions"
-Cohesion: 0.04
-Nodes (10): Resource$Admin$Projects$Locations, Resource$Admin$Projects$Locations$Operations, Resource$Admin$Projects$Locations$Reservations, Resource$Admin$Projects$Locations$Reservations$Topics, Resource$Admin$Projects$Locations$Subscriptions, Resource$Admin$Projects$Locations$Topics, Resource$Admin$Projects$Locations$Topics$Subscriptions, Resource$Projects$Iap_tunnel (+2 more)
+### Community 327 - "Customer Billing Ops"
+Cohesion: 0.15
+Nodes (12): 1. Identify the customer cleanly, 2. Classify the issue, 3. Take the safest reversible action first, 4. Check operator-side product gaps, 5. Produce the operator handoff, Customer Billing Ops, Examples of Good Recommendations, Guardrails (+4 more)
 
-### Community 330 - "Resource$Projects$Locations$Featuregroups"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Featuregroups, Resource$Projects$Locations$Featuregroups$Featuremonitors, Resource$Projects$Locations$Featuregroups$Featuremonitors$Featuremonitorjobs, Resource$Projects$Locations$Featuregroups$Featuremonitors$Operations, Resource$Projects$Locations$Featuregroups$Features, Resource$Projects$Locations$Featuregroups$Features$Operations, Resource$Projects$Locations$Featuregroups$Operations
+### Community 328 - "ECC Recipes"
+Cohesion: 0.15
+Nodes (12): Catalog mode (no description), Core Principle, Do Not Use When, ECC Recipes, Examples, Family Classification (by prefix), How It Works, Live reads (+4 more)
 
-### Community 331 - "Resource$Billingaccounts"
-Cohesion: 0.04
-Nodes (11): billingbudgets(), Resource$Billingaccounts, Resource$Billingaccounts$Budgets, Resource$Billingaccounts$Projects, Resource$Billingaccounts$Services, Resource$Billingaccounts$Skugroups, Resource$Billingaccounts$Skugroups$Skus, Resource$Billingaccounts$Skus (+3 more)
+### Community 329 - "Finance Billing Ops"
+Cohesion: 0.15
+Nodes (12): 1. Start from the freshest billing evidence, 2. Separate customer incidents from product truth, 3. Inspect code-backed billing behavior, 4. End with a decision and product gap, Finance Billing Ops, Guardrails, Output Format, Pitfalls (+4 more)
 
-### Community 332 - "Resource$Projects$Locations$Featuregroups"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Featuregroups, Resource$Projects$Locations$Featuregroups$Featuremonitors, Resource$Projects$Locations$Featuregroups$Featuremonitors$Featuremonitorjobs, Resource$Projects$Locations$Featuregroups$Featuremonitors$Operations, Resource$Projects$Locations$Featuregroups$Features, Resource$Projects$Locations$Featuregroups$Features$Operations, Resource$Projects$Locations$Featuregroups$Operations
+### Community 330 - "log"
+Cohesion: 0.18
+Nodes (8): 1. General Project Health, 2. Dart Language Pitfalls, append_event(), is_fatal_error(), listen_with_retry(), log(), main_async(), handle_signal()
 
-### Community 333 - "th"
-Cohesion: 0.09
-Nodes (6): k(), O(), th, to, tu, v()
+### Community 331 - "Growth Log Skill"
+Cohesion: 0.15
+Nodes (12): Anti-Patterns, Entry Template, Entry Types, Growth Log Skill, If You Use Delivery Gate, Quality Checklist, Rule 1: Failures > Achievements, Rule 2: The Bole Principle (伯乐原则) (+4 more)
 
-### Community 334 - "tr"
-Cohesion: 0.07
-Nodes (6): T(), tl, tq, tr, tw, ty
+### Community 332 - "JPA/Hibernate Patterns"
+Cohesion: 0.15
+Nodes (12): Caching, Connection Pooling (HikariCP), Entity Design, Indexing and Performance, JPA/Hibernate Patterns, Migrations, Pagination, Relationships and N+1 Prevention (+4 more)
+
+### Community 333 - "Laravel Verification Loop"
+Cohesion: 0.15
+Nodes (12): Examples, How It Works, Laravel Verification Loop, Phase 1.5: Composer and Autoload, Phase 1: Environment Checks, Phase 2: Linting and Static Analysis, Phase 3: Tests and Coverage, Phase 4: Security and Dependency Checks (+4 more)
+
+### Community 334 - "Marketing Campaign"
+Cohesion: 0.15
+Nodes (12): Campaign Workflow, Hard Bans, Marketing Campaign, Non-Negotiables, Output Contract, Phase 1: Research, Phase 2: Positioning, Phase 3: Content Production (+4 more)
 
 ### Community 335 - "taste-application/scripts/taste/cadence.py"
-Cohesion: 0.07
-Nodes (21): concat(), cut_take(), normalize(), overlay(), _run(), weave(), write_manifest(), Cadence (+13 more)
+Cohesion: 0.10
+Nodes (14): Cadence, detect(), keyframe_timestamps(), load(), merge(), plan_takes(), quantize_gen_duration(), _run_detector() (+6 more)
 
 ### Community 336 - "taste-distillation/scripts/taste/cadence.py"
-Cohesion: 0.07
-Nodes (21): concat(), cut_take(), normalize(), overlay(), _run(), weave(), write_manifest(), Cadence (+13 more)
-
-### Community 337 - "Resource$Partners$Devices"
-Cohesion: 0.04
-Nodes (9): Resource$Partners$Customers, Resource$Partners$Devices, Resource$Partners$Products, Resource$Partners$Promotions, Resource$Partners$Subscriptions, Resource$Partners$Subscriptions$Lineitems, Resource$Partners$Usersessions, Resource$Partners$Vendors (+1 more)
-
-### Community 338 - "Resource$Projects$Histories$Executions$Steps"
-Cohesion: 0.04
-Nodes (10): Resource$Projects$Histories, Resource$Projects$Histories$Executions, Resource$Projects$Histories$Executions$Clusters, Resource$Projects$Histories$Executions$Environments, Resource$Projects$Histories$Executions$Steps, Resource$Projects$Histories$Executions$Steps$Perfmetricssummary, Resource$Projects$Histories$Executions$Steps$Perfsampleseries, Resource$Projects$Histories$Executions$Steps$Perfsampleseries$Samples (+2 more)
-
-### Community 339 - "Resource$Projects$Locations$Endpoints"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Endpoints, Resource$Projects$Locations$Endpoints$Chat, Resource$Projects$Locations$Endpoints$Deployedmodels, Resource$Projects$Locations$Endpoints$Deployedmodels$Invoke, Resource$Projects$Locations$Endpoints$Invoke, Resource$Projects$Locations$Endpoints$Openapi, Resource$Projects$Locations$Endpoints$Operations
-
-### Community 340 - "Resource$Partners$Devices"
-Cohesion: 0.04
-Nodes (9): Resource$Partners$Customers, Resource$Partners$Devices, Resource$Partners$Products, Resource$Partners$Promotions, Resource$Partners$Subscriptions, Resource$Partners$Subscriptions$Lineitems, Resource$Partners$Usersessions, Resource$Partners$Vendors (+1 more)
-
-### Community 341 - "Resource$Projects$Histories$Executions$Steps"
-Cohesion: 0.04
-Nodes (10): Resource$Projects$Histories, Resource$Projects$Histories$Executions, Resource$Projects$Histories$Executions$Clusters, Resource$Projects$Histories$Executions$Environments, Resource$Projects$Histories$Executions$Steps, Resource$Projects$Histories$Executions$Steps$Perfmetricssummary, Resource$Projects$Histories$Executions$Steps$Perfsampleseries, Resource$Projects$Histories$Executions$Steps$Perfsampleseries$Samples (+2 more)
-
-### Community 342 - "Resource$Projects$Locations$Endpoints"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Endpoints, Resource$Projects$Locations$Endpoints$Chat, Resource$Projects$Locations$Endpoints$Deployedmodels, Resource$Projects$Locations$Endpoints$Deployedmodels$Invoke, Resource$Projects$Locations$Endpoints$Invoke, Resource$Projects$Locations$Endpoints$Openapi, Resource$Projects$Locations$Endpoints$Operations
-
-### Community 344 - "e"
-Cohesion: 0.06
-Nodes (3): d, e, a()
-
-### Community 345 - "m"
-Cohesion: 0.08
-Nodes (33): ap(), append(), bb(), bc(), bd(), be(), bf(), bg() (+25 more)
-
-### Community 348 - "Resource$Pages"
-Cohesion: 0.04
-Nodes (9): blogger(), factchecktools(), Resource$Blogs, Resource$Bloguserinfos, Resource$Claims, Resource$Pages, Resource$Pageviews, Resource$Posts (+1 more)
-
-### Community 349 - "Resource$Pages"
-Cohesion: 0.04
-Nodes (9): blogger(), factchecktools(), Resource$Blogs, Resource$Bloguserinfos, Resource$Claims, Resource$Pages, Resource$Pageviews, Resource$Posts (+1 more)
-
-### Community 350 - "node_modules_openid-client_1hxsssh._.js"
-Cohesion: 0.05
-Nodes (17): acctSchemeAssumed(), all(), assertSigningAlgValuesSupport(), authenticatedPost(), checkBasicSupport(), defaults(), getDefaultsForEndpoint(), getJwk() (+9 more)
-
-### Community 351 - "BaseClient"
-Cohesion: 0.10
-Nodes (11): assertIssuerConfiguration(), authorizationHeaderValue(), BaseClient, clientAssertion(), getKeystore(), OPError, pickCb(), processResponse() (+3 more)
-
-### Community 352 - "VisualElement"
-Cohesion: 0.06
-Nodes (3): DOMVisualElement, SVGVisualElement, VisualElement
-
-### Community 354 - "Resource$Projects$Locations$Collections$Engines$Servingconfigs"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Collections$Engines$Analytics, Resource$Projects$Locations$Collections$Engines$Completionconfig, Resource$Projects$Locations$Collections$Engines$Controls, Resource$Projects$Locations$Collections$Engines$Conversations, Resource$Projects$Locations$Collections$Engines$Operations, Resource$Projects$Locations$Collections$Engines$Servingconfigs, Resource$Projects$Locations$Collections$Engines$Widgetconfigs
-
-### Community 355 - "node_modules_next-auth_07a7ldt._.js"
-Cohesion: 0.05
-Nodes (12): assertConfig(), getProfile(), _getRequireWildcardCache(), getServerSession(), _interopRequireWildcard(), isValidHttpUrl(), normalizeOAuthOptions(), oAuthCallback() (+4 more)
-
-### Community 356 - "Resource$Projects$Locations$Collections$Engines$Servingconfigs"
-Cohesion: 0.04
-Nodes (7): Resource$Projects$Locations$Collections$Engines$Analytics, Resource$Projects$Locations$Collections$Engines$Completionconfig, Resource$Projects$Locations$Collections$Engines$Controls, Resource$Projects$Locations$Collections$Engines$Conversations, Resource$Projects$Locations$Collections$Engines$Operations, Resource$Projects$Locations$Collections$Engines$Servingconfigs, Resource$Projects$Locations$Collections$Engines$Widgetconfigs
-
-### Community 357 - "node_modules_next_dist_20wefz_._.js"
-Cohesion: 0.06
-Nodes (18): createRenderParamsFromClient(), createRenderSearchParamsFromClient(), findDOMNode(), getBoundaryDebugNameFromSegment(), getHashFragmentDomNode(), getScrollPaddingTopInPixels(), getScrollTargetState(), InnerLayoutRouter() (+10 more)
-
-### Community 359 - "2915.js"
-Cohesion: 0.07
-Nodes (27): ad(), ae(), ah(), ak(), append(), arrayBuffer(), bb(), bd() (+19 more)
-
-### Community 362 - "et"
-Cohesion: 0.06
-Nodes (6): et, H, j, t6(), t9(), X
-
-### Community 363 - "SetUpWritableStreamDefaultController"
-Cohesion: 0.06
-Nodes (38): createAbortController(), defaultControllerBrandCheckException$2(), defaultWriterClosedPromiseReject(), defaultWriterClosedPromiseResolve(), defaultWriterReadyPromiseResolve(), EnqueueValueWithSize(), IsNonNegativeNumber(), IsWritableStreamDefaultController() (+30 more)
-
-### Community 364 - "Resource$Documents"
-Cohesion: 0.05
-Nodes (8): analyticsdata(), developerknowledge(), docs(), language(), Resource$Documents, Resource$Properties, Resource$Properties$Audienceexports, Resource$V1alpha
-
-### Community 365 - "Resource$Projects$Locations$Deliverypipelines"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Deliverypipelines, Resource$Projects$Locations$Deliverypipelines$Automationruns, Resource$Projects$Locations$Deliverypipelines$Automations, Resource$Projects$Locations$Deliverypipelines$Releases, Resource$Projects$Locations$Deliverypipelines$Releases$Rollouts, Resource$Projects$Locations$Deliverypipelines$Releases$Rollouts$Jobruns
-
-### Community 366 - "node_modules_googleapis_build_src_apis_dialogflow_0pxh38y._.js"
-Cohesion: 0.05
-Nodes (9): dialogflow(), Resource$Projects, Resource$Projects$Answerrecords, Resource$Projects$Conversationdatasets, Resource$Projects$Generators, Resource$Projects$Locations, Resource$Projects$Operations, Resource$Projects$Phonenumbers (+1 more)
-
-### Community 367 - "Resource$Projects$Agent"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Agent, Resource$Projects$Agent$Intents, Resource$Projects$Agent$Sessions, Resource$Projects$Agent$Sessions$Contexts, Resource$Projects$Agent$Sessions$Entitytypes, Resource$Projects$Agent$Versions
-
-### Community 368 - "Resource$Projects$Locations$Agent"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Agent, Resource$Projects$Locations$Agent$Intents, Resource$Projects$Locations$Agent$Sessions, Resource$Projects$Locations$Agent$Sessions$Contexts, Resource$Projects$Locations$Agent$Sessions$Entitytypes, Resource$Projects$Locations$Agent$Versions
-
-### Community 369 - "SetUpWritableStreamDefaultController"
-Cohesion: 0.06
-Nodes (38): createAbortController(), defaultControllerBrandCheckException$2(), defaultWriterClosedPromiseReject(), defaultWriterClosedPromiseResolve(), defaultWriterReadyPromiseResolve(), EnqueueValueWithSize(), IsNonNegativeNumber(), IsWritableStreamDefaultController() (+30 more)
-
-### Community 370 - "Resource$Documents"
-Cohesion: 0.05
-Nodes (8): analyticsdata(), developerknowledge(), docs(), language(), Resource$Documents, Resource$Properties, Resource$Properties$Audienceexports, Resource$V1alpha
-
-### Community 371 - "Resource$Projects$Locations$Deliverypipelines"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Deliverypipelines, Resource$Projects$Locations$Deliverypipelines$Automationruns, Resource$Projects$Locations$Deliverypipelines$Automations, Resource$Projects$Locations$Deliverypipelines$Releases, Resource$Projects$Locations$Deliverypipelines$Releases$Rollouts, Resource$Projects$Locations$Deliverypipelines$Releases$Rollouts$Jobruns
-
-### Community 372 - "node_modules_googleapis_build_src_apis_dialogflow_1iozoyn._.js"
-Cohesion: 0.05
-Nodes (9): dialogflow(), Resource$Projects, Resource$Projects$Answerrecords, Resource$Projects$Conversationdatasets, Resource$Projects$Generators, Resource$Projects$Locations, Resource$Projects$Operations, Resource$Projects$Phonenumbers (+1 more)
-
-### Community 373 - "Resource$Projects$Agent"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Agent, Resource$Projects$Agent$Intents, Resource$Projects$Agent$Sessions, Resource$Projects$Agent$Sessions$Contexts, Resource$Projects$Agent$Sessions$Entitytypes, Resource$Projects$Agent$Versions
-
-### Community 374 - "Resource$Projects$Locations$Agent"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Agent, Resource$Projects$Locations$Agent$Intents, Resource$Projects$Locations$Agent$Sessions, Resource$Projects$Locations$Agent$Sessions$Contexts, Resource$Projects$Locations$Agent$Sessions$Entitytypes, Resource$Projects$Locations$Agent$Versions
-
-### Community 375 - "Property"
-Cohesion: 0.09
-Nodes (7): compressSpaces(), Matrix, Property, Rotate, Skew, SkewX, SkewY
-
-### Community 376 - "a4"
-Cohesion: 0.05
-Nodes (3): a3, a4, clear()
-
-### Community 379 - "Resource$Projects$Locations$Jobs"
-Cohesion: 0.05
-Nodes (9): Resource$Projects$Locations$Jobs, Resource$Projects$Locations$Jobs$Bucketoperations, Resource$Projects$Locations$Jobs$Debug, Resource$Projects$Locations$Jobs$Messages, Resource$Projects$Locations$Jobs$Snapshots, Resource$Projects$Locations$Jobs$Stages, Resource$Projects$Locations$Jobs$Taskgroups, Resource$Projects$Locations$Jobs$Taskgroups$Tasks (+1 more)
-
-### Community 380 - "[root-of-the-server]__02he8e2._.js"
-Cohesion: 0.07
-Nodes (19): Agent, fmtLong(), formatArgs(), getDate(), getSupportLevel(), HttpsProxyAgent, json(), omit() (+11 more)
-
-### Community 382 - "Resource$Projects$Locations$Jobs"
-Cohesion: 0.05
-Nodes (9): Resource$Projects$Locations$Jobs, Resource$Projects$Locations$Jobs$Bucketoperations, Resource$Projects$Locations$Jobs$Debug, Resource$Projects$Locations$Jobs$Messages, Resource$Projects$Locations$Jobs$Snapshots, Resource$Projects$Locations$Jobs$Stages, Resource$Projects$Locations$Jobs$Taskgroups, Resource$Projects$Locations$Jobs$Taskgroups$Tasks (+1 more)
-
-### Community 383 - "lr"
-Cohesion: 0.13
-Nodes (43): at(), b(), bt(), ct(), dt(), e(), er(), et() (+35 more)
-
-### Community 384 - "promiseResolvedWith"
-Cohesion: 0.10
-Nodes (41): CreateWritableStream(), defaultControllerFinishPromiseReject(), defaultControllerFinishPromiseResolve(), InitializeTransformStream(), abortAlgorithm(), cancelAlgorithm(), closeAlgorithm(), pullAlgorithm() (+33 more)
-
-### Community 385 - ".constructor"
-Cohesion: 0.05
-Nodes (14): Resource$Encodedfullhashes, Resource$Encodedupdates, Resource$Fullhashes, Resource$Hashes, Resource$Hashlist, Resource$Hashlists, Resource$Threathits, Resource$Threatlists (+6 more)
-
-### Community 386 - ".constructor"
-Cohesion: 0.05
-Nodes (8): Resource$Projects$Locations$Collections$Datastores$Completionconfig, Resource$Projects$Locations$Collections$Datastores$Completionsuggestions, Resource$Projects$Locations$Collections$Datastores$Controls, Resource$Projects$Locations$Collections$Datastores$Custommodels, Resource$Projects$Locations$Collections$Datastores$Operations, Resource$Projects$Locations$Collections$Datastores$Servingconfigs, Resource$Projects$Locations$Collections$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Collections$Datastores$Widgetconfigs
-
-### Community 387 - ".constructor"
-Cohesion: 0.05
-Nodes (9): Resource$Projects$Locations$Datastores$Branches, Resource$Projects$Locations$Datastores$Completionconfig, Resource$Projects$Locations$Datastores$Completionsuggestions, Resource$Projects$Locations$Datastores$Controls, Resource$Projects$Locations$Datastores$Operations, Resource$Projects$Locations$Datastores$Schemas, Resource$Projects$Locations$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Datastores$Userevents (+1 more)
-
-### Community 388 - "promiseResolvedWith"
-Cohesion: 0.10
-Nodes (41): CreateWritableStream(), defaultControllerFinishPromiseReject(), defaultControllerFinishPromiseResolve(), InitializeTransformStream(), abortAlgorithm(), cancelAlgorithm(), closeAlgorithm(), pullAlgorithm() (+33 more)
-
-### Community 390 - "node_modules_html2canvas_dist_html2canvas_esm_1n-0xws.js"
-Cohesion: 0.05
-Nodes (12): node(), BoundCurves(), Bounds(), Break(), ClipEffect(), ElementPaint(), ForeignObjectRenderer(), OpacityEffect() (+4 more)
-
-### Community 391 - ".constructor"
-Cohesion: 0.05
-Nodes (14): Resource$Encodedfullhashes, Resource$Encodedupdates, Resource$Fullhashes, Resource$Hashes, Resource$Hashlist, Resource$Hashlists, Resource$Threathits, Resource$Threatlists (+6 more)
-
-### Community 392 - ".constructor"
-Cohesion: 0.05
-Nodes (8): Resource$Projects$Locations$Collections$Datastores$Completionconfig, Resource$Projects$Locations$Collections$Datastores$Completionsuggestions, Resource$Projects$Locations$Collections$Datastores$Controls, Resource$Projects$Locations$Collections$Datastores$Custommodels, Resource$Projects$Locations$Collections$Datastores$Operations, Resource$Projects$Locations$Collections$Datastores$Servingconfigs, Resource$Projects$Locations$Collections$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Collections$Datastores$Widgetconfigs
-
-### Community 393 - ".constructor"
-Cohesion: 0.05
-Nodes (9): Resource$Projects$Locations$Datastores$Branches, Resource$Projects$Locations$Datastores$Completionconfig, Resource$Projects$Locations$Datastores$Completionsuggestions, Resource$Projects$Locations$Datastores$Controls, Resource$Projects$Locations$Datastores$Operations, Resource$Projects$Locations$Datastores$Schemas, Resource$Projects$Locations$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Datastores$Userevents (+1 more)
-
-### Community 394 - "AsyncMotionValueAnimation"
-Cohesion: 0.05
-Nodes (4): AsyncMotionValueAnimation, NativeAnimation, NativeAnimationExtended, WithPromise
-
-### Community 395 - "h"
-Cohesion: 0.06
-Nodes (3): clear(), g(), h()
-
-### Community 396 - "c"
-Cohesion: 0.09
-Nodes (32): a(), b(), c(), _crypt(), next(), d(), E(), _ekskey() (+24 more)
-
-### Community 397 - "ReadableStream"
-Cohesion: 0.10
-Nodes (21): AcquireReadableStreamAsyncIterator(), AcquireWritableStreamDefaultWriter(), assertReadableStream(), assertRequiredArgument(), assertRequiredField(), assertWritableStream(), byobRequestBrandCheckException(), convertIteratorOptions() (+13 more)
-
-### Community 398 - "ReadableStreamDefaultControllerEnqueue"
-Cohesion: 0.09
-Nodes (28): defaultControllerBrandCheckException(), defaultControllerBrandCheckException$1(), DequeueValue(), IsReadableStreamDefaultController(), IsTransformStreamDefaultController(), ReadableStreamAddReadRequest(), ReadableStreamDefaultController, ReadableStreamDefaultControllerCallPullIfNeeded() (+20 more)
-
-### Community 399 - "Resource$Projects$Locations$Featureonlinestores$Featureviews"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Featureonlinestores, Resource$Projects$Locations$Featureonlinestores$Featureviews, Resource$Projects$Locations$Featureonlinestores$Featureviews$Featureviewsyncs, Resource$Projects$Locations$Featureonlinestores$Featureviews$Operations, Resource$Projects$Locations$Featureonlinestores$Operations
-
-### Community 400 - "Resource$Projects$Locations$Models"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Models, Resource$Projects$Locations$Models$Evaluations, Resource$Projects$Locations$Models$Evaluations$Operations, Resource$Projects$Locations$Models$Evaluations$Slices, Resource$Projects$Locations$Models$Operations
-
-### Community 401 - "Resource$Projects$Locations$Tensorboards"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Tensorboards, Resource$Projects$Locations$Tensorboards$Experiments, Resource$Projects$Locations$Tensorboards$Experiments$Operations, Resource$Projects$Locations$Tensorboards$Experiments$Runs, Resource$Projects$Locations$Tensorboards$Operations
-
-### Community 402 - "Resource$Projects$Locations$Featureonlinestores$Featureviews"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Featureonlinestores, Resource$Projects$Locations$Featureonlinestores$Featureviews, Resource$Projects$Locations$Featureonlinestores$Featureviews$Featureviewsyncs, Resource$Projects$Locations$Featureonlinestores$Featureviews$Operations, Resource$Projects$Locations$Featureonlinestores$Operations
-
-### Community 403 - "Resource$Projects$Locations$Models"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Models, Resource$Projects$Locations$Models$Evaluations, Resource$Projects$Locations$Models$Evaluations$Operations, Resource$Projects$Locations$Models$Evaluations$Slices, Resource$Projects$Locations$Models$Operations
-
-### Community 404 - "ReadableStream"
-Cohesion: 0.10
-Nodes (21): AcquireReadableStreamAsyncIterator(), AcquireWritableStreamDefaultWriter(), assertReadableStream(), assertRequiredArgument(), assertRequiredField(), assertWritableStream(), byobRequestBrandCheckException(), convertIteratorOptions() (+13 more)
-
-### Community 405 - "ReadableStreamDefaultControllerEnqueue"
-Cohesion: 0.09
-Nodes (28): defaultControllerBrandCheckException(), defaultControllerBrandCheckException$1(), DequeueValue(), IsReadableStreamDefaultController(), IsTransformStreamDefaultController(), ReadableStreamAddReadRequest(), ReadableStreamDefaultController, ReadableStreamDefaultControllerCallPullIfNeeded() (+20 more)
-
-### Community 406 - "Resource$Labels"
-Cohesion: 0.05
-Nodes (8): drivelabels(), Resource$Labels, Resource$Labels$Locks, Resource$Labels$Permissions, Resource$Labels$Revisions, Resource$Labels$Revisions$Locks, Resource$Labels$Revisions$Permissions, Resource$Limits
-
-### Community 407 - "Resource$Matters"
-Cohesion: 0.05
-Nodes (6): Resource$Matters, Resource$Matters$Exports, Resource$Matters$Holds, Resource$Matters$Holds$Accounts, Resource$Matters$Savedqueries, vault()
-
-### Community 408 - "Resource$Projects$Locations$Featureonlinestores$Featureviews"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Featureonlinestores, Resource$Projects$Locations$Featureonlinestores$Featureviews, Resource$Projects$Locations$Featureonlinestores$Featureviews$Featureviewsyncs, Resource$Projects$Locations$Featureonlinestores$Featureviews$Operations, Resource$Projects$Locations$Featureonlinestores$Operations
-
-### Community 409 - "Resource$Projects$Locations$Models"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Models, Resource$Projects$Locations$Models$Evaluations, Resource$Projects$Locations$Models$Evaluations$Operations, Resource$Projects$Locations$Models$Evaluations$Slices, Resource$Projects$Locations$Models$Operations
-
-### Community 410 - "Resource$Projects$Locations$Tensorboards"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Tensorboards, Resource$Projects$Locations$Tensorboards$Experiments, Resource$Projects$Locations$Tensorboards$Experiments$Operations, Resource$Projects$Locations$Tensorboards$Experiments$Runs, Resource$Projects$Locations$Tensorboards$Operations
-
-### Community 411 - "Resource$Projects$Locations$Featureonlinestores$Featureviews"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Featureonlinestores, Resource$Projects$Locations$Featureonlinestores$Featureviews, Resource$Projects$Locations$Featureonlinestores$Featureviews$Featureviewsyncs, Resource$Projects$Locations$Featureonlinestores$Featureviews$Operations, Resource$Projects$Locations$Featureonlinestores$Operations
-
-### Community 412 - "Resource$Projects$Locations$Models"
-Cohesion: 0.05
-Nodes (5): Resource$Projects$Locations$Models, Resource$Projects$Locations$Models$Evaluations, Resource$Projects$Locations$Models$Evaluations$Operations, Resource$Projects$Locations$Models$Evaluations$Slices, Resource$Projects$Locations$Models$Operations
-
-### Community 413 - "processFullStringRow"
-Cohesion: 0.10
-Nodes (41): applyConstructor(), buildFakeCallStack(), createBlob(), createFakeFunction(), createFormData(), createIterator(), createLazyChunkWrapper(), createMap() (+33 more)
-
-### Community 414 - "_132cm9k._.js"
-Cohesion: 0.07
-Nodes (18): AccountNotLinkedError(), adapterErrorHandler(), _callSuper(), capitalize(), eventsErrorHandler(), _getPrototypeOf(), InvalidCallbackUrl(), _isNativeReflectConstruct() (+10 more)
-
-### Community 415 - "node_modules_html2canvas_dist_html2canvas_0xubu9l.js"
-Cohesion: 0.06
-Nodes (12): node(), BoundCurves(), Bounds(), Break(), ClipEffect(), ElementPaint(), ForeignObjectRenderer(), OpacityEffect() (+4 more)
-
-### Community 416 - "restoreViewTransitionOnHostInstances"
-Cohesion: 0.09
-Nodes (38): applyViewTransitionName(), applyViewTransitionToHostInstances(), applyViewTransitionToHostInstancesRecursive(), clearContainerSparingly(), clearHydrationBoundary(), clearSingletonPreambleContribution(), commitAfterMutationEffectsOnFiber(), commitAppearingPairViewTransitions() (+30 more)
-
-### Community 417 - "4741.js"
-Cohesion: 0.09
-Nodes (22): ad(), ae(), ah(), ai(), aj(), ak(), al(), an() (+14 more)
-
-### Community 418 - "bI"
 Cohesion: 0.11
-Nodes (16): a3(), a4(), a5(), a6(), a7(), a8(), a9(), bE() (+8 more)
+Nodes (13): Cadence, detect(), keyframe_timestamps(), load(), merge(), plan_takes(), quantize_gen_duration(), _run_detector() (+5 more)
 
-### Community 420 - "Resource$Projects$Locations$Functions"
-Cohesion: 0.06
-Nodes (7): cloudfunctions(), Resource$Operations, Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Functions, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Runtimes
-
-### Community 421 - "Resource$Projects$Locations$Collections$Engines$Servingconfigs"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Collections$Engines$Completionconfig, Resource$Projects$Locations$Collections$Engines$Controls, Resource$Projects$Locations$Collections$Engines$Conversations, Resource$Projects$Locations$Collections$Engines$Operations, Resource$Projects$Locations$Collections$Engines$Servingconfigs, Resource$Projects$Locations$Collections$Engines$Widgetconfigs
-
-### Community 422 - "_02xu_76._.js"
-Cohesion: 0.06
-Nodes (8): asInt(), buildStudentCareer(), normalizeEgyptianPhone(), permanentAnchor(), taskInsertIndex(), timestampRank(), validateEgyptianMobile(), validateRoundSettings()
-
-### Community 423 - "Resource$Projects$Locations$Functions"
-Cohesion: 0.06
-Nodes (7): cloudfunctions(), Resource$Operations, Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Functions, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Runtimes
-
-### Community 424 - "Resource$Projects$Locations$Collections$Engines$Servingconfigs"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Collections$Engines$Completionconfig, Resource$Projects$Locations$Collections$Engines$Controls, Resource$Projects$Locations$Collections$Engines$Conversations, Resource$Projects$Locations$Collections$Engines$Operations, Resource$Projects$Locations$Collections$Engines$Servingconfigs, Resource$Projects$Locations$Collections$Engines$Widgetconfigs
-
-### Community 425 - "[root-of-the-server]__0slmq6q._.js"
-Cohesion: 0.07
-Nodes (24): addSheetRow(), allocateToRound(), deleteSheetRow(), filterRoundTabs(), getAuthClient(), getColumnLetter(), getStaleTabCache(), getTabCache() (+16 more)
-
-### Community 426 - "ch"
-Cohesion: 0.05
-Nodes (4): cf, cg, ch, ci
-
-### Community 427 - "z"
-Cohesion: 0.11
-Nodes (5): A(), B(), X(), y(), z()
-
-### Community 428 - "ch"
-Cohesion: 0.05
-Nodes (4): cf, cg, ch, ci
-
-### Community 429 - "m"
-Cohesion: 0.07
-Nodes (4): a(), B(), m(), n()
-
-### Community 430 - "ReadableStreamCancel"
-Cohesion: 0.10
-Nodes (31): AcquireReadableStreamAsyncIterator(), AcquireReadableStreamDefaultReader(), CloneAsUint8Array(), CreateArrayFromList(), writeAlgorithm(), noop(), ReadableByteStreamControllerClearAlgorithms(), ReadableByteStreamControllerClose() (+23 more)
-
-### Community 431 - "promiseResolvedWith"
-Cohesion: 0.11
-Nodes (37): CreateWritableStream(), defaultControllerFinishPromiseReject(), defaultControllerFinishPromiseResolve(), InitializeTransformStream(), abortAlgorithm(), cancelAlgorithm(), closeAlgorithm(), pullAlgorithm() (+29 more)
-
-### Community 432 - "Resource$People"
-Cohesion: 0.05
-Nodes (6): people(), Resource$Contactgroups, Resource$Contactgroups$Members, Resource$Othercontacts, Resource$People, Resource$People$Connections
-
-### Community 433 - "Resource$Matters"
-Cohesion: 0.05
-Nodes (5): Resource$Matters, Resource$Matters$Exports, Resource$Matters$Holds, Resource$Matters$Holds$Accounts, Resource$Matters$Savedqueries
-
-### Community 435 - ".constructor"
-Cohesion: 0.05
-Nodes (8): Resource$Projects$Locations$Datastores$Branches, Resource$Projects$Locations$Datastores$Completionconfig, Resource$Projects$Locations$Datastores$Completionsuggestions, Resource$Projects$Locations$Datastores$Conversations, Resource$Projects$Locations$Datastores$Operations, Resource$Projects$Locations$Datastores$Schemas, Resource$Projects$Locations$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Datastores$Userevents
-
-### Community 436 - "Resource$Projects$Locations$Registrations"
-Cohesion: 0.06
-Nodes (5): domains(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Registrations
-
-### Community 437 - "node_modules_googleapis_build_src_apis_logging_1g_4rj_._.js"
-Cohesion: 0.06
-Nodes (8): logging(), Resource$Entries, Resource$Exclusions, Resource$Folders$Locations$Recentqueries, Resource$Logs, Resource$Monitoredresourcedescriptors, Resource$Sinks, Resource$V2
-
-### Community 438 - "JOSEError"
-Cohesion: 0.05
-Nodes (13): JOSEAlgNotAllowed, JOSEError, JOSENotSupported, JWEDecompressionFailed, JWEDecryptionFailed, JWEInvalid, JWKInvalid, JWKSInvalid (+5 more)
-
-### Community 439 - "JOSEError"
-Cohesion: 0.05
-Nodes (13): JOSEAlgNotAllowed, JOSEError, JOSENotSupported, JWEDecompressionFailed, JWEDecryptionFailed, JWEInvalid, JWKInvalid, JWKSInvalid (+5 more)
-
-### Community 440 - "node_modules_openid-client_0ayas6_._.js"
-Cohesion: 0.06
-Nodes (12): acctSchemeAssumed(), all(), authenticatedPost(), checkBasicSupport(), getJwk(), getKtyFromAlg(), handleCommonMistakes(), hasScheme() (+4 more)
-
-### Community 441 - "[root-of-the-server]__0f7d3nd._.js"
-Cohesion: 0.08
-Nodes (24): addSheetRow(), allocateToRound(), deleteSheetRow(), filterRoundTabs(), getAuthClient(), getColumnLetter(), getStaleTabCache(), getTabCache() (+16 more)
-
-### Community 442 - "ReadableStreamCancel"
-Cohesion: 0.10
-Nodes (31): AcquireReadableStreamAsyncIterator(), AcquireReadableStreamDefaultReader(), CloneAsUint8Array(), CreateArrayFromList(), writeAlgorithm(), noop(), ReadableByteStreamControllerClearAlgorithms(), ReadableByteStreamControllerClose() (+23 more)
-
-### Community 443 - "promiseResolvedWith"
-Cohesion: 0.11
-Nodes (37): CreateWritableStream(), defaultControllerFinishPromiseReject(), defaultControllerFinishPromiseResolve(), InitializeTransformStream(), abortAlgorithm(), cancelAlgorithm(), closeAlgorithm(), pullAlgorithm() (+29 more)
-
-### Community 444 - "Resource$People"
-Cohesion: 0.05
-Nodes (6): people(), Resource$Contactgroups, Resource$Contactgroups$Members, Resource$Othercontacts, Resource$People, Resource$People$Connections
-
-### Community 446 - ".constructor"
-Cohesion: 0.05
-Nodes (8): Resource$Projects$Locations$Datastores$Branches, Resource$Projects$Locations$Datastores$Completionconfig, Resource$Projects$Locations$Datastores$Completionsuggestions, Resource$Projects$Locations$Datastores$Conversations, Resource$Projects$Locations$Datastores$Operations, Resource$Projects$Locations$Datastores$Schemas, Resource$Projects$Locations$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Datastores$Userevents
-
-### Community 447 - "Resource$Projects$Locations$Registrations"
-Cohesion: 0.06
-Nodes (5): domains(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Registrations
-
-### Community 448 - "node_modules_googleapis_build_src_apis_logging_0z7nm5p._.js"
-Cohesion: 0.06
-Nodes (8): logging(), Resource$Entries, Resource$Exclusions, Resource$Folders$Locations$Recentqueries, Resource$Logs, Resource$Monitoredresourcedescriptors, Resource$Sinks, Resource$V2
-
-### Community 449 - "JOSEError"
-Cohesion: 0.05
-Nodes (13): JOSEAlgNotAllowed, JOSEError, JOSENotSupported, JWEDecompressionFailed, JWEDecryptionFailed, JWEInvalid, JWKInvalid, JWKSInvalid (+5 more)
-
-### Community 450 - "crc"
-Cohesion: 0.06
-Nodes (20): AsyncDeflate(), AsyncGzip(), AsyncZipDeflate(), AsyncZlib(), checkCrc(), crc(), Deflate(), deflateSync() (+12 more)
-
-### Community 451 - "FragmentInstance"
-Cohesion: 0.09
-Nodes (26): addEventListenerToChild(), blurActiveElementWithinFragment(), collectChildren(), collectClientRects(), dispatchContinuousEvent(), dispatchDiscreteEvent(), findFragmentInstanceOrTextInstanceSiblings(), findNextSibling() (+18 more)
-
-### Community 453 - "ReadableStreamCancel"
-Cohesion: 0.11
-Nodes (30): AcquireReadableStreamDefaultReader(), CloneAsUint8Array(), CreateArrayFromList(), writeAlgorithm(), ReadableByteStreamControllerGetBYOBRequest(), ReadableByteStreamControllerRespond(), ReadableByteStreamTee(), cancel1Algorithm() (+22 more)
-
-### Community 454 - "ReadableStreamDefaultControllerEnqueue"
-Cohesion: 0.10
-Nodes (25): defaultControllerBrandCheckException(), defaultControllerBrandCheckException$1(), DequeueValue(), IsReadableStreamDefaultController(), IsTransformStreamDefaultController(), ReadableStreamAddReadRequest(), ReadableStreamDefaultController, ReadableStreamDefaultControllerCallPullIfNeeded() (+17 more)
-
-### Community 455 - "Resource$Projects$Locations$Capools$Certificateauthorities"
-Cohesion: 0.05
-Nodes (4): Resource$Projects$Locations$Capools, Resource$Projects$Locations$Capools$Certificateauthorities, Resource$Projects$Locations$Capools$Certificateauthorities$Certificaterevocationlists, Resource$Projects$Locations$Capools$Certificates
-
-### Community 456 - "Resource$Projects$Locations$Featurestores$Entitytypes"
-Cohesion: 0.05
-Nodes (4): Resource$Projects$Locations$Featurestores$Entitytypes, Resource$Projects$Locations$Featurestores$Entitytypes$Features, Resource$Projects$Locations$Featurestores$Entitytypes$Features$Operations, Resource$Projects$Locations$Featurestores$Entitytypes$Operations
-
-### Community 457 - "Resource$Projects$Locations$Reasoningengines"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Reasoningengines, Resource$Projects$Locations$Reasoningengines$Examples, Resource$Projects$Locations$Reasoningengines$Examples$Operations, Resource$Projects$Locations$Reasoningengines$Operations, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments$Operations
-
-### Community 458 - "node_modules_googleapis_build_src_apis_dfareporting_1mdkf1p._.js"
-Cohesion: 0.05
-Nodes (11): Resource$Accountactiveadsummaries, Resource$Billingrates, Resource$Browsers, Resource$Creativeassets, Resource$Directorysites, Resource$Languages, Resource$Regions, Resource$Studiocreativeassets (+3 more)
-
-### Community 459 - ".constructor"
-Cohesion: 0.05
-Nodes (12): dfareporting(), Resource$Advertiserinvoices, Resource$Cities, Resource$Customevents, Resource$Dimensionvalues, Resource$Inventoryitems, Resource$Media, Resource$Metros (+4 more)
-
-### Community 460 - ".constructor"
-Cohesion: 0.05
-Nodes (8): Resource$Projects$Locations$Authorizations, Resource$Projects$Locations$Cmekconfigs, Resource$Projects$Locations$Groundingconfigs, Resource$Projects$Locations$Licenseconfigs, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Rankingconfigs, Resource$Projects$Locations$Requirements, Resource$Projects$Locations$Userevents
-
-### Community 461 - "PQueue"
-Cohesion: 0.09
-Nodes (6): addListener(), clearEvent(), EE(), EventEmitter(), Events(), PQueue
-
-### Community 462 - "ReadableStreamCancel"
-Cohesion: 0.11
-Nodes (30): AcquireReadableStreamDefaultReader(), CloneAsUint8Array(), CreateArrayFromList(), writeAlgorithm(), ReadableByteStreamControllerGetBYOBRequest(), ReadableByteStreamControllerRespond(), ReadableByteStreamTee(), cancel1Algorithm() (+22 more)
-
-### Community 463 - "ReadableStreamDefaultControllerEnqueue"
-Cohesion: 0.10
-Nodes (25): defaultControllerBrandCheckException(), defaultControllerBrandCheckException$1(), DequeueValue(), IsReadableStreamDefaultController(), IsTransformStreamDefaultController(), ReadableStreamAddReadRequest(), ReadableStreamDefaultController, ReadableStreamDefaultControllerCallPullIfNeeded() (+17 more)
-
-### Community 464 - "Resource$Projects$Locations$Capools$Certificateauthorities"
-Cohesion: 0.05
-Nodes (4): Resource$Projects$Locations$Capools, Resource$Projects$Locations$Capools$Certificateauthorities, Resource$Projects$Locations$Capools$Certificateauthorities$Certificaterevocationlists, Resource$Projects$Locations$Capools$Certificates
-
-### Community 465 - "Resource$Projects$Locations$Featurestores$Entitytypes"
-Cohesion: 0.05
-Nodes (4): Resource$Projects$Locations$Featurestores$Entitytypes, Resource$Projects$Locations$Featurestores$Entitytypes$Features, Resource$Projects$Locations$Featurestores$Entitytypes$Features$Operations, Resource$Projects$Locations$Featurestores$Entitytypes$Operations
-
-### Community 466 - "Resource$Projects$Locations$Reasoningengines"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Reasoningengines, Resource$Projects$Locations$Reasoningengines$Examples, Resource$Projects$Locations$Reasoningengines$Examples$Operations, Resource$Projects$Locations$Reasoningengines$Operations, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments, Resource$Projects$Locations$Reasoningengines$Sandboxenvironments$Operations
-
-### Community 467 - "node_modules_googleapis_build_src_apis_dfareporting_00h5e7g._.js"
-Cohesion: 0.05
-Nodes (11): Resource$Accountactiveadsummaries, Resource$Billingrates, Resource$Browsers, Resource$Creativeassets, Resource$Directorysites, Resource$Languages, Resource$Regions, Resource$Studiocreativeassets (+3 more)
-
-### Community 468 - ".constructor"
-Cohesion: 0.05
-Nodes (12): dfareporting(), Resource$Advertiserinvoices, Resource$Cities, Resource$Customevents, Resource$Dimensionvalues, Resource$Inventoryitems, Resource$Media, Resource$Metros (+4 more)
-
-### Community 469 - ".constructor"
-Cohesion: 0.05
-Nodes (8): Resource$Projects$Locations$Authorizations, Resource$Projects$Locations$Cmekconfigs, Resource$Projects$Locations$Groundingconfigs, Resource$Projects$Locations$Licenseconfigs, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Rankingconfigs, Resource$Projects$Locations$Requirements, Resource$Projects$Locations$Userevents
-
-### Community 470 - "StagedRenderingController"
-Cohesion: 0.07
-Nodes (26): addSyncTriggerListener(), cancelStageTrigger(), createClientSearchParamsInValidation(), createExhaustiveSearchParamsProxy(), createRenderSearchParams(), createRuntimePrerenderSearchParams(), createSearchParamsFromClient(), createSearchParamsProxyForInstantValidation() (+18 more)
-
-### Community 471 - "StagedRenderingController"
-Cohesion: 0.07
-Nodes (26): addSyncTriggerListener(), cancelStageTrigger(), createClientSearchParamsInValidation(), createExhaustiveSearchParamsProxy(), createRenderSearchParams(), createRuntimePrerenderSearchParams(), createSearchParamsFromClient(), createSearchParamsProxyForInstantValidation() (+18 more)
-
-### Community 472 - "reconcileChildFibersImpl"
-Cohesion: 0.17
-Nodes (38): coerceRef(), createChildReconciler(), createChild(), deleteChild(), deleteRemainingChildren(), mapRemainingChildren(), placeChild(), placeSingleChild() (+30 more)
-
-### Community 475 - ".constructor"
-Cohesion: 0.10
-Nodes (21): a2(), a3(), a4(), a8(), b0(), bP(), bw(), ci() (+13 more)
-
-### Community 476 - "Resource$Curators$Curatedpackages"
-Cohesion: 0.05
-Nodes (8): curationpartners(), Resource$Curators, Resource$Curators$Curatedpackages, Resource$Curators$Datasegments, Resource$Curators$Reports, Resource$Curators$Reports$Operations, Resource$Curators$Reports$Results, Resource$Mediaplanners
-
-### Community 477 - "Resource$Projects$Locations$Endpoints"
-Cohesion: 0.05
-Nodes (3): Resource$Projects$Locations$Endpoints, Resource$Projects$Locations$Endpoints$Chat, Resource$Projects$Locations$Endpoints$Operations
-
-### Community 478 - "Resource$Projects$Locations$Collections$Datastores"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Collections, Resource$Projects$Locations$Collections$Dataconnector, Resource$Projects$Locations$Collections$Dataconnector$Operations, Resource$Projects$Locations$Collections$Datastores, Resource$Projects$Locations$Collections$Engines, Resource$Projects$Locations$Collections$Operations
-
-### Community 479 - ".constructor"
-Cohesion: 0.05
-Nodes (7): Resource$Projects$Locations, Resource$Projects$Locations$Cmekconfigs, Resource$Projects$Locations$Groundingconfigs, Resource$Projects$Locations$Licenseconfigs, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Rankingconfigs, Resource$Projects$Locations$Userevents
-
-### Community 482 - "f"
-Cohesion: 0.11
-Nodes (36): a(), asyncGeneratorStep(), _asyncToGenerator(), _next(), _throw(), b(), c(), _crypt() (+28 more)
-
-### Community 483 - "Resource$Curators$Curatedpackages"
-Cohesion: 0.05
-Nodes (8): curationpartners(), Resource$Curators, Resource$Curators$Curatedpackages, Resource$Curators$Datasegments, Resource$Curators$Reports, Resource$Curators$Reports$Operations, Resource$Curators$Reports$Results, Resource$Mediaplanners
-
-### Community 484 - "Resource$Admin$Projects$Locations$Subscriptions"
-Cohesion: 0.05
-Nodes (7): Resource$Admin$Projects$Locations, Resource$Admin$Projects$Locations$Operations, Resource$Admin$Projects$Locations$Reservations, Resource$Admin$Projects$Locations$Reservations$Topics, Resource$Admin$Projects$Locations$Subscriptions, Resource$Admin$Projects$Locations$Topics, Resource$Admin$Projects$Locations$Topics$Subscriptions
-
-### Community 485 - "Resource$Projects$Locations$Endpoints"
-Cohesion: 0.05
-Nodes (3): Resource$Projects$Locations$Endpoints, Resource$Projects$Locations$Endpoints$Chat, Resource$Projects$Locations$Endpoints$Operations
-
-### Community 486 - "Resource$Projects$Locations$Collections$Datastores"
-Cohesion: 0.05
-Nodes (6): Resource$Projects$Locations$Collections, Resource$Projects$Locations$Collections$Dataconnector, Resource$Projects$Locations$Collections$Dataconnector$Operations, Resource$Projects$Locations$Collections$Datastores, Resource$Projects$Locations$Collections$Engines, Resource$Projects$Locations$Collections$Operations
-
-### Community 487 - ".constructor"
-Cohesion: 0.05
-Nodes (7): Resource$Projects$Locations, Resource$Projects$Locations$Cmekconfigs, Resource$Projects$Locations$Groundingconfigs, Resource$Projects$Locations$Licenseconfigs, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Rankingconfigs, Resource$Projects$Locations$Userevents
-
-### Community 490 - "i"
-Cohesion: 0.08
-Nodes (3): i(), j(), o()
-
-### Community 491 - "o"
-Cohesion: 0.11
-Nodes (18): aA(), ab, an(), b3(), o(), p(), r(), t() (+10 more)
-
-### Community 492 - ".getAttribute"
-Cohesion: 0.08
-Nodes (8): t2, te, tf, tg, tm, tt, tv, tx
-
-### Community 493 - ".constructor"
-Cohesion: 0.10
-Nodes (28): defaultWriterBrandCheckException(), defaultWriterClosedPromiseInitialize(), defaultWriterClosedPromiseInitializeAsRejected(), defaultWriterClosedPromiseInitializeAsResolved(), defaultWriterClosedPromiseReject(), defaultWriterClosedPromiseResetToRejected(), defaultWriterLockException(), defaultWriterReadyPromiseInitialize() (+20 more)
-
-### Community 495 - "Resource$Metadatastores$Artifacts$Operations"
-Cohesion: 0.06
-Nodes (8): Resource$Metadatastores, Resource$Metadatastores$Artifacts, Resource$Metadatastores$Artifacts$Operations, Resource$Metadatastores$Contexts, Resource$Metadatastores$Contexts$Operations, Resource$Metadatastores$Executions, Resource$Metadatastores$Executions$Operations, Resource$Metadatastores$Operations
-
-### Community 496 - "Resource$Tensorboards$Experiments$Operations"
-Cohesion: 0.06
-Nodes (8): Resource$Tensorboards, Resource$Tensorboards$Experiments, Resource$Tensorboards$Experiments$Operations, Resource$Tensorboards$Experiments$Runs, Resource$Tensorboards$Experiments$Runs$Operations, Resource$Tensorboards$Experiments$Runs$Timeseries, Resource$Tensorboards$Experiments$Runs$Timeseries$Operations, Resource$Tensorboards$Operations
-
-### Community 497 - ".constructor"
-Cohesion: 0.06
-Nodes (7): Resource$Projects$Locations, Resource$Projects$Locations$Cmekconfigs, Resource$Projects$Locations$Groundingconfigs, Resource$Projects$Locations$Licenseconfigs, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Rankingconfigs, Resource$Projects$Locations$Userevents
-
-### Community 498 - "Resource$Projects$Locations$Collections$Engines$Servingconfigs"
-Cohesion: 0.06
-Nodes (5): Resource$Projects$Locations$Collections$Engines$Completionconfig, Resource$Projects$Locations$Collections$Engines$Controls, Resource$Projects$Locations$Collections$Engines$Conversations, Resource$Projects$Locations$Collections$Engines$Operations, Resource$Projects$Locations$Collections$Engines$Servingconfigs
-
-### Community 499 - "node_modules_googleapis_build_src_apis_securitycenter_0rw00e_._.js"
-Cohesion: 0.07
-Nodes (11): Resource$Folders$Locations, Resource$Folders$Locations$Muteconfigs, Resource$Organizations$Locations, Resource$Organizations$Locations$Muteconfigs, Resource$Organizations$Simulations, Resource$Organizations$Simulations$Attackexposureresults, Resource$Organizations$Simulations$Attackexposureresults$Attackpaths, Resource$Organizations$Simulations$Attackexposureresults$Valuedresources (+3 more)
-
-### Community 500 - ".constructor"
-Cohesion: 0.06
-Nodes (9): Resource$Organizations$Attackpaths, Resource$Organizations$Containerthreatdetectionsettings, Resource$Organizations$Findings, Resource$Organizations$Muteconfigs, Resource$Organizations$Notificationconfigs, Resource$Organizations$Rapidvulnerabilitydetectionsettings, Resource$Organizations$Valuedresources, Resource$Organizations$Virtualmachinethreatdetectionsettings (+1 more)
-
-### Community 501 - ".constructor"
-Cohesion: 0.10
-Nodes (28): defaultWriterBrandCheckException(), defaultWriterClosedPromiseInitialize(), defaultWriterClosedPromiseInitializeAsRejected(), defaultWriterClosedPromiseInitializeAsResolved(), defaultWriterClosedPromiseReject(), defaultWriterClosedPromiseResetToRejected(), defaultWriterLockException(), defaultWriterReadyPromiseInitialize() (+20 more)
-
-### Community 502 - "Resource$Metadatastores$Artifacts$Operations"
-Cohesion: 0.06
-Nodes (8): Resource$Metadatastores, Resource$Metadatastores$Artifacts, Resource$Metadatastores$Artifacts$Operations, Resource$Metadatastores$Contexts, Resource$Metadatastores$Contexts$Operations, Resource$Metadatastores$Executions, Resource$Metadatastores$Executions$Operations, Resource$Metadatastores$Operations
-
-### Community 503 - "Resource$Tensorboards$Experiments$Operations"
-Cohesion: 0.06
-Nodes (8): Resource$Tensorboards, Resource$Tensorboards$Experiments, Resource$Tensorboards$Experiments$Operations, Resource$Tensorboards$Experiments$Runs, Resource$Tensorboards$Experiments$Runs$Operations, Resource$Tensorboards$Experiments$Runs$Timeseries, Resource$Tensorboards$Experiments$Runs$Timeseries$Operations, Resource$Tensorboards$Operations
-
-### Community 504 - ".constructor"
-Cohesion: 0.06
-Nodes (7): Resource$Projects$Locations, Resource$Projects$Locations$Cmekconfigs, Resource$Projects$Locations$Groundingconfigs, Resource$Projects$Locations$Licenseconfigs, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Rankingconfigs, Resource$Projects$Locations$Userevents
-
-### Community 505 - "Resource$Projects$Locations$Collections$Engines$Servingconfigs"
-Cohesion: 0.06
-Nodes (5): Resource$Projects$Locations$Collections$Engines$Completionconfig, Resource$Projects$Locations$Collections$Engines$Controls, Resource$Projects$Locations$Collections$Engines$Conversations, Resource$Projects$Locations$Collections$Engines$Operations, Resource$Projects$Locations$Collections$Engines$Servingconfigs
-
-### Community 506 - "node_modules_googleapis_build_src_apis_securitycenter_1w5c3lt._.js"
-Cohesion: 0.07
-Nodes (11): Resource$Folders$Locations, Resource$Folders$Locations$Muteconfigs, Resource$Organizations$Locations, Resource$Organizations$Locations$Muteconfigs, Resource$Organizations$Simulations, Resource$Organizations$Simulations$Attackexposureresults, Resource$Organizations$Simulations$Attackexposureresults$Attackpaths, Resource$Organizations$Simulations$Attackexposureresults$Valuedresources (+3 more)
-
-### Community 507 - ".constructor"
-Cohesion: 0.06
-Nodes (9): Resource$Organizations$Attackpaths, Resource$Organizations$Containerthreatdetectionsettings, Resource$Organizations$Findings, Resource$Organizations$Muteconfigs, Resource$Organizations$Notificationconfigs, Resource$Organizations$Rapidvulnerabilitydetectionsettings, Resource$Organizations$Valuedresources, Resource$Organizations$Virtualmachinethreatdetectionsettings (+1 more)
-
-### Community 508 - "cy"
-Cohesion: 0.12
-Nodes (36): a0(), aB(), an(), ao(), ar(), as(), cx(), cy() (+28 more)
-
-### Community 509 - "2650.js"
-Cohesion: 0.11
-Nodes (9): B(), j(), l(), m(), n(), o(), p(), q() (+1 more)
-
-### Community 510 - ".constructor"
-Cohesion: 0.11
-Nodes (20): a2(), a3(), a4(), a8(), b0(), bw(), ci(), cj() (+12 more)
-
-### Community 511 - "BaseExternalAccountClient"
-Cohesion: 0.08
-Nodes (5): AuthClient, BaseExternalAccountClient, IdentityPoolClient, PassThroughClient, PluggableAuthClient
-
-### Community 512 - "Resource$Accounts$Customers"
-Cohesion: 0.06
-Nodes (3): Resource$Accounts$Customers, Resource$Accounts$Customers$Customerrepricingconfigs, Resource$Accounts$Customers$Entitlements
-
-### Community 513 - "Resource$Projects$Locations$Environments"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Environments, Resource$Projects$Locations$Environments$Userworkloadsconfigmaps, Resource$Projects$Locations$Environments$Userworkloadssecrets, Resource$Projects$Locations$Environments$Workloads
-
-### Community 514 - "Resource$Projects$Locations$Registries"
-Cohesion: 0.06
-Nodes (6): Resource$Projects$Locations$Registries, Resource$Projects$Locations$Registries$Devices, Resource$Projects$Locations$Registries$Devices$Configversions, Resource$Projects$Locations$Registries$Devices$States, Resource$Projects$Locations$Registries$Groups, Resource$Projects$Locations$Registries$Groups$Devices
-
-### Community 515 - "Resource$Projects$Locations$Agents$Flows"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Agents$Flows, Resource$Projects$Locations$Agents$Flows$Pages, Resource$Projects$Locations$Agents$Flows$Transitionroutegroups, Resource$Projects$Locations$Agents$Flows$Versions
-
-### Community 516 - ".constructor"
-Cohesion: 0.06
-Nodes (8): Resource$Folders$Assets, Resource$Folders$Bigqueryexports, Resource$Folders$Containerthreatdetectionsettings, Resource$Folders$Findings, Resource$Folders$Muteconfigs, Resource$Folders$Rapidvulnerabilitydetectionsettings, Resource$Folders$Virtualmachinethreatdetectionsettings, Resource$Folders$Websecurityscannersettings
-
-### Community 517 - "TextElement"
-Cohesion: 0.10
-Nodes (6): Translate(), AnimateTransformElement, TextElement, toNumbers(), Translate, TRefElement
-
-### Community 518 - "BaseExternalAccountClient"
-Cohesion: 0.08
-Nodes (5): AuthClient, BaseExternalAccountClient, IdentityPoolClient, PassThroughClient, PluggableAuthClient
-
-### Community 519 - "Resource$Accounts$Customers"
-Cohesion: 0.06
-Nodes (3): Resource$Accounts$Customers, Resource$Accounts$Customers$Customerrepricingconfigs, Resource$Accounts$Customers$Entitlements
-
-### Community 520 - "Resource$Projects$Locations$Environments"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Environments, Resource$Projects$Locations$Environments$Userworkloadsconfigmaps, Resource$Projects$Locations$Environments$Userworkloadssecrets, Resource$Projects$Locations$Environments$Workloads
-
-### Community 521 - "Resource$Projects$Locations$Registries"
-Cohesion: 0.06
-Nodes (6): Resource$Projects$Locations$Registries, Resource$Projects$Locations$Registries$Devices, Resource$Projects$Locations$Registries$Devices$Configversions, Resource$Projects$Locations$Registries$Devices$States, Resource$Projects$Locations$Registries$Groups, Resource$Projects$Locations$Registries$Groups$Devices
-
-### Community 522 - "Resource$Projects$Locations$Agents$Flows"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Agents$Flows, Resource$Projects$Locations$Agents$Flows$Pages, Resource$Projects$Locations$Agents$Flows$Transitionroutegroups, Resource$Projects$Locations$Agents$Flows$Versions
-
-### Community 523 - ".constructor"
-Cohesion: 0.06
-Nodes (8): Resource$Folders$Assets, Resource$Folders$Bigqueryexports, Resource$Folders$Containerthreatdetectionsettings, Resource$Folders$Findings, Resource$Folders$Muteconfigs, Resource$Folders$Rapidvulnerabilitydetectionsettings, Resource$Folders$Virtualmachinethreatdetectionsettings, Resource$Folders$Websecurityscannersettings
-
-### Community 524 - "data-manager/page.js"
+### Community 337 - "Messages Ops"
 Cohesion: 0.15
-Nodes (29): A(), aa(), ab(), ac(), ah(), aj(), ak(), al() (+21 more)
+Nodes (12): 1. Resolve the exact thread, 2. Read before drafting, 3. Handle codes as a focused retrieval task, 4. Report exact evidence, Guardrails, Messages Ops, Output Format, Pitfalls (+4 more)
 
-### Community 525 - "2430.js"
+### Community 338 - "NestJS Development Patterns"
+Cohesion: 0.15
+Nodes (12): Auth, Guards, and Request Context, Bootstrap and Global Validation, Config and Environment Validation, DTOs and Validation, Exception Filters and Error Shape, Modules, Controllers, and Providers, NestJS Development Patterns, Persistence and Transactions (+4 more)
+
+### Community 339 - "Network Config Validation"
+Cohesion: 0.15
+Nodes (12): Anti-Patterns, Automation Preflight, Change-Window Preflight, Dangerous Command Detection, Duplicate IPs And Subnet Overlaps, Examples, How It Works, Management-Plane Checks (+4 more)
+
+### Community 340 - "Product Capability"
+Cohesion: 0.15
+Nodes (12): 1. Restate the capability, 2. Resolve capability constraints, 3. Define the implementation-facing contract, 4. Translate into execution, Canonical Artifact, Core Workflow, Good Outcomes, Inputs (+4 more)
+
+### Community 341 - "skill-stocktake"
+Cohesion: 0.15
+Nodes (12): Full Stocktake Flow, Modes, Notes, Phase 1 — Inventory, Phase 2 — Quality Evaluation, Phase 3 — Summary Table, Phase 4 — Consolidation, Quick Scan Flow (+4 more)
+
+### Community 342 - "Spring Boot TDD Workflow"
+Cohesion: 0.15
+Nodes (12): Assertions, CI Commands, Coverage (JaCoCo), Integration Tests (SpringBootTest), Persistence Tests (DataJpaTest), Spring Boot TDD Workflow, Test Data Builders, Testcontainers (+4 more)
+
+### Community 343 - "Swift 6.2 Approachable Concurrency"
+Cohesion: 0.15
+Nodes (12): Anti-Patterns to Avoid, Best Practices, Core Pattern — @concurrent for Background Work, Core Pattern — Global and Static Variables, Core Pattern — Isolated Conformances, Core Problem: Implicit Background Offloading, Key Design Decisions, MainActor Default Inference Mode (+4 more)
+
+### Community 344 - "provenance.py"
+Cohesion: 0.19
+Nodes (5): assert_no_saved_provider_workflow(), lineage_report(), provider_reference(), SavedWorkflowClaimError, Boundaries
+
+### Community 345 - "Team Builder"
+Cohesion: 0.15
+Nodes (12): Configuration, Examples, How It Works, Prerequisites, Rules, Step 1: Discover Available Agents, Step 2: Present Domain Menu, Step 3: Handle Selection (+4 more)
+
+### Community 346 - "Terminal Ops"
+Cohesion: 0.15
+Nodes (12): 1. Resolve the working surface, 2. Read the failing surface first, 3. Keep the fix narrow, 4. Report exact execution state, Guardrails, Output Format, Pitfalls, Skill Stack (+4 more)
+
+### Community 347 - "UI To Vue"
+Cohesion: 0.15
+Nodes (12): API Key Handling, CLI Usage, Conversion Model, Inputs, Options, Output Review Checklist, References, Security and Privacy (+4 more)
+
+### Community 348 - "Unified Memory"
+Cohesion: 0.15
+Nodes (12): 1. Recall before writing, 2. Save context, 3. Hand off work, 4. Validate the vault, MCP Setup, Recall is evidence, not certainty, Runtime Prerequisite, Trust And Data Boundaries (+4 more)
+
+### Community 349 - "Verification Phases"
+Cohesion: 0.15
+Nodes (12): Continuous Mode, Integration with Hooks, Output Format, Phase 1: Build Verification, Phase 2: Type Check, Phase 3: Lint Check, Phase 4: Test Suite, Phase 5: Security Scan (+4 more)
+
+### Community 350 - "Visa Document Translator"
+Cohesion: 0.15
+Nodes (12): Examples, Features, How It Works, License, OCR (one of the following), Output, Perfect For, Python Libraries (+4 more)
+
+### Community 351 - "✅ Fully working (verified by tests / build passes)"
 Cohesion: 0.17
-Nodes (27): aa(), ab(), ac(), ad(), ae(), af(), ag(), ah() (+19 more)
+Nodes (12): Arabic/RTL + Eligibility + Notifications — COMPLETE (big pickle, `3c2579a`), Auth, roles, routing, ✅ Fully working (verified by tests / build passes), P1 Foundations — COMPLETE, P2 Classroom truth — COMPLETE (seaglass alpha), P3 Identity + certificates — COMPLETE (big pickle), P4 Exam engine + question bank — COMPLETE (big pickle), P5 Allocation hardening — COMPLETE (seaglass alpha) (+4 more)
 
-### Community 527 - "bash"
-Cohesion: 0.08
-Nodes (35): harness-optimizer, java-build-resolver, java-reviewer, kotlin-build-resolver, loop-operator, rust-build-resolver, tools, description (+27 more)
+### Community 352 - "examAttemptStore.ts"
+Cohesion: 0.44
+Nodes (11): upsertExamAttemptInDb(), buildExamAttemptRow(), appendExamAttempt(), ensureTab(), ensureTabIfMissing(), fetchExamAttempts(), getExamAttempt, getExamAttemptsCached() (+3 more)
+
+### Community 353 - "eligibility.ts"
+Cohesion: 0.26
+Nodes (10): ageOn(), ApplicantEligibilityInput, EligibilityDecision, EligibilityPolicy, EligibilityReason, EligibilityResult, evaluateEligibility(), normalize() (+2 more)
+
+### Community 354 - "Common Rust Errors"
+Cohesion: 0.17
+Nodes (11): Borrow Checker, Build Commands, Common Rust Errors, Fix Order, Lifetime Errors, Missing Import, Rust Build Command, Trait Not Implemented (+3 more)
+
+### Community 355 - "Documentation Types"
+Cohesion: 0.17
+Nodes (11): API Documentation, Avoid, Code Comments, Documentation Quality, Documentation Types, Good Documentation, Guides, README.md (+3 more)
+
+### Community 356 - "Verification Checklist"
+Cohesion: 0.17
+Nodes (11): Action Items, Build, Code Quality, Details, Security, Summary, Tests, Verification Checklist (+3 more)
+
+### Community 357 - "Agent Introspection Debugging"
+Cohesion: 0.17
+Nodes (11): Agent Introspection Debugging, Four-Phase Loop, Integration with ECC, Output Standard, Phase 1: Failure Capture, Phase 2: Root-Cause Diagnosis, Phase 3: Contained Recovery, Phase 4: Introspection Report (+3 more)
+
+### Community 358 - "Evaluation Criteria — Detailed Scoring Guide"
+Cohesion: 0.17
+Nodes (11): Accuracy, Actionability, Clarity, Completeness, Conciseness, Edge Cases, Evaluation Criteria — Detailed Scoring Guide, When the task is inherently simple (+3 more)
+
+### Community 359 - "Angular Aria"
+Cohesion: 0.17
+Nodes (11): 1. Accordion, 2. Listbox, 3. Combobox, Select, and Multiselect, 4. Menu and Menubar, 5. Tabs, 6. Toolbar, 7. Tree, 8. Grid (+3 more)
+
+### Community 360 - "Template-Driven Forms"
+Cohesion: 0.17
+Nodes (10): Building the Form Template, Core Directives, Form and Control State, Resetting the Form, Setup, Submitting the Form, Template-Driven Forms, Two-Way Binding with `[(ngModel)]` (+2 more)
+
+### Community 361 - "Article Writing"
+Cohesion: 0.17
+Nodes (11): Article Writing, Banned Patterns, Core Rules, Essays / Opinion, Newsletters, Quality Gate, Structure Guidance, Technical Guides (+3 more)
+
+### Community 362 - "Cisco IOS Patterns"
+Cohesion: 0.17
+Nodes (11): ACL Placement Review, Anti-Patterns, Change-Window Verification, Cisco IOS Patterns, Interface Hygiene, Mode Reference, Operating Rules, Read-Only Collection (+3 more)
+
+### Community 363 - "_promote_specific"
+Cohesion: 0.17
+Nodes (6): _promote_specific(), test_promote_specific_already_global(), test_promote_specific_dry_run_writes_nothing(), test_promote_specific_not_found(), test_promote_specific_rejects_invalid_id(), test_promote_specific_success()
+
+### Community 364 - "Council - External Review"
+Cohesion: 0.17
+Nodes (11): 1. Finish the normal council draft, 2. Build the minimum review packet, 3. Ask for transfer consent, 4. Run the bounded adapter, 5. Present without hiding disagreement, Council - External Review, Persistence, Provider Relationship (+3 more)
+
+### Community 365 - "C++ Coding Standards (C++ Core Guidelines)"
+Cohesion: 0.17
+Nodes (11): All Rules, C++ Coding Standards (C++ Core Guidelines), Constants & Immutability (Con.*), Cross-Cutting Principles, Enumerations (Enum.*), Key Rules, Key Rules, Quick Reference Checklist (+3 more)
+
+### Community 366 - "Delivery Gate — Mechanical Quality Gate for Claude Code"
+Cohesion: 0.17
+Nodes (11): Compatibility, Configuration, Delivery Gate — Mechanical Quality Gate for Claude Code, Examples, Install, Learning Libraries, Limitations, Quality (+3 more)
+
+### Community 367 - "Examples"
+Cohesion: 0.17
+Nodes (11): Cache by chain and token, EVM Token Decimals, Examples, Handle odd tokens defensively, How It Works, Normalize to 18-decimal WAD in Solidity, Query decimals at runtime, Quick on-chain check (+3 more)
+
+### Community 368 - "FastAPI Patterns"
+Cohesion: 0.17
+Nodes (11): Anti-Patterns, App Factory and Lifespan, Best Practices, Configuration with pydantic-settings, Dependency Injection, FastAPI Patterns, Project Structure, Pydantic Schemas (v2) (+3 more)
+
+### Community 369 - "How It Works"
+Cohesion: 0.17
+Nodes (11): Anti-Patterns, CI/CD Integration, Eval Categories, Example 1: Run All Critical Gates Locally, Example 2: Check HIGH Gate Pass Rate, Example 3: Eval Report, Examples, Healthcare Eval Harness — Patient Safety Verification (+3 more)
+
+### Community 370 - "Homelab Network Readiness"
+Cohesion: 0.17
+Nodes (11): Anti-Patterns, Change Sequence, DNS Filtering Readiness, Homelab Network Readiness, Remote Access Readiness, Required Inventory, Review Checklist, Safety Rules (+3 more)
+
+### Community 371 - "Homelab Network Setup"
+Cohesion: 0.17
+Nodes (11): Anti-Patterns, Beginner Upgrade, Cabling And Wi-Fi, DHCP And DNS, Examples, Homelab Network Setup, How It Works, IP Plan (+3 more)
+
+### Community 372 - "Investor Materials"
+Cohesion: 0.17
+Nodes (11): Accelerator Applications, Asset Guidance, Core Workflow, Financial Model, Golden Rule, Investor Materials, One-Pager / Memo, Pitch Deck (+3 more)
+
+### Community 373 - "Investor Outreach"
+Cohesion: 0.17
+Nodes (11): Cold Email Structure, Core Rules, Follow-Up Cadence, Hard Bans, Investor Outreach, Personalization Sources, Post-Meeting Updates, Quality Gate (+3 more)
+
+### Community 374 - "Outreach Drafter Agent"
+Cohesion: 0.17
+Nodes (11): 1. Warm Intro Request (to mutual), 2. Cold Email (to target directly), 3. X DM (to target), 4. Follow-Up Sequence, Constraints, Message Types, Output Format, Outreach Drafter Agent (+3 more)
+
+### Community 375 - "Examples"
+Cohesion: 0.17
+Nodes (11): Circuit breaker, Examples, Hard spend limits, How It Works, LLM Trading Agent Security, MEV and deadline protection, Pre-Deploy Checklist, Simulate before sending (+3 more)
+
+### Community 376 - "Manim Video"
+Cohesion: 0.17
+Nodes (11): Default Output, Manim Video, Network Graph Default, Output Format, Related Skills, Render Conventions, Reusable Starter, Scene Planning Rules (+3 more)
+
+### Community 377 - "Market Research"
+Cohesion: 0.17
+Nodes (11): Common Research Modes, Competitive Analysis, Investor / Fund Diligence, Market Research, Market Sizing, Output Format, Quality Gate, Research Standards (+3 more)
+
+### Community 378 - "Network BGP Diagnostics"
+Cohesion: 0.17
+Nodes (11): Anti-Patterns, AS Path And Prefix Review, Change-Window Only, Network BGP Diagnostics, Parser Pattern, Read-Only Triage Flow, Route Policy Checks, See Also (+3 more)
+
+### Community 379 - "Examples"
+Cohesion: 0.17
+Nodes (11): Address from public key, Audit your codebase, Common patterns, ethers v6, Examples, How It Works, Node.js Keccak-256, Rule (+3 more)
+
+### Community 380 - "Project Flow Ops"
+Cohesion: 0.17
+Nodes (11): 1. Read the public surface first, 2. Classify the work, 3. Decide whether Linear is warranted, 4. Keep the two systems consistent, Core Workflow, Good Use Cases, Operating Model, Output Format (+3 more)
+
+### Community 381 - "6. Rendering Performance (MEDIUM)"
+Cohesion: 0.17
+Nodes (12): 6. Rendering Performance (MEDIUM), `<Activity>` for show/hide instead of mount/unmount, Animate the wrapper, not the SVG, `content-visibility: auto` for long lists, `defer` / `async` on `<script>` tags, Hoist static JSX, Hydration no-flicker via inline script, React DOM resource hints (+4 more)
+
+### Community 382 - "USPTO Database"
+Cohesion: 0.17
+Nodes (11): Assignment Workflow, Authentication and Secrets, File Wrapper and Prosecution History, PatentSearch Workflow, References, Reproducible Output, Review Checklist, Source Selection (+3 more)
+
+### Community 383 - "Core Pattern"
+Cohesion: 0.17
+Nodes (11): 1. Define Small, Focused Protocols, 2. Create Default (Production) Implementations, 3. Create Mock Implementations for Testing, 4. Inject Dependencies with Default Parameters, 5. Write Tests with Swift Testing, Anti-Patterns to Avoid, Best Practices, Core Pattern (+3 more)
+
+### Community 384 - "2. DaVinci Resolve"
+Cohesion: 0.17
+Nodes (11): 1. What you have been given, 2. DaVinci Resolve, 3. Blender, 4. Things that will bite you, flashethereal — handoff to Resolve and Blender, Import, Overlay plates, The cut (+3 more)
+
+### Community 385 - "Workspace Surface Audit"
+Cohesion: 0.17
+Nodes (11): Audit Inputs, Audit Process, Good Outcomes, Non-Negotiable Rules, Output Format, Phase 1: Inventory What Exists, Phase 2: Benchmark Against Official and Installed Surfaces, Phase 3: Turn Gaps Into ECC Decisions (+3 more)
+
+### Community 386 - "quizImportValidation.ts"
+Cohesion: 0.22
+Nodes (8): CategoryShortage, ExistingQuestion, ImportRowIssue, norm(), planQuizImport(), QuizCategoryNeed, QuizImportPlan, HEADER
+
+### Community 387 - "E2E Command"
+Cohesion: 0.18
+Nodes (10): Artifacts to Capture, Best Practices, E2E Command, Report Format, Selectors, Test Categories, Test Isolation, Test Structure (+2 more)
+
+### Community 388 - "Go Build Command"
+Cohesion: 0.18
+Nodes (10): Build Commands, Common Go Errors, Fix Order, Go Build Command, Import Errors, Type Errors, Undefined Errors, Verification (+2 more)
+
+### Community 389 - "TDD Cycle for Go"
+Cohesion: 0.18
+Nodes (10): Go Test Command, Go Testing Commands, Step 1: Define Interface, Step 2: Table-Driven Tests, Step 3: Run Tests (RED), Step 4: Implement (GREEN), Step 5: Benchmark, TDD Cycle for Go (+2 more)
+
+### Community 390 - "Instinct Export Command"
+Cohesion: 0.18
+Nodes (10): Export All, Export by Category, Export Format, Export High Confidence Only, Export Options, Export Report, Export to Specific Path, Instinct Export Command (+2 more)
+
+### Community 391 - "Instinct Import Command"
+Cohesion: 0.18
+Nodes (10): Conflict Resolution, File Import, Import Format, Import Process, Import Report, Import Sources, Instinct Import Command, Team Share Import (+2 more)
+
+### Community 392 - "TDD Cycle for Rust"
+Cohesion: 0.18
+Nodes (10): Rust Test Command, Rust Testing Commands, Step 1: Define Interface, Step 2: Write Tests, Step 3: Run Tests (RED), Step 4: Implement (GREEN), Step 5: Check Coverage, TDD Cycle for Rust (+2 more)
+
+### Community 393 - "Setup Package Manager Command"
+Cohesion: 0.18
+Nodes (10): Configuration Options, Detection Order, Option 1: Environment Variable, Option 2: Project Config, Option 3: package.json, Option 4: Global Config, Setup Package Manager Command, Supported Package Managers (+2 more)
+
+### Community 394 - "Your Task"
+Cohesion: 0.18
+Nodes (10): Coverage Requirements, Step 1: Define Interfaces (SCAFFOLD), Step 2: Write Failing Tests (RED), Step 3: Implement Minimal Code (GREEN), Step 4: Refactor (IMPROVE), Step 5: Check Coverage, TDD Command, TDD Cycle (MANDATORY) (+2 more)
+
+### Community 395 - "Test Coverage Command"
+Cohesion: 0.18
+Nodes (10): Coverage Improvement Plan, Coverage Report Analysis, Coverage Targets, [Function/Component Name], Low Coverage Files, Summary, Test Coverage Command, Test Generation (+2 more)
+
+### Community 396 - "Agent Harness Construction"
+Cohesion: 0.18
+Nodes (10): Action Space Design, Agent Harness Construction, Anti-Patterns, Architecture Pattern Guidance, Benchmarking, Context Budgeting, Core Model, Error Recovery Contract (+2 more)
+
+### Community 397 - "Agent Output"
+Cohesion: 0.18
+Nodes (10): Agent Output, Edge Cases Handled, Evaluation Report, Files Changed, High-Score Example: Adding Retry Logic, Merge: [PR #423](https://github.com/example/pr/423), Summary, Task (+2 more)
+
+### Community 398 - "Component Styling"
+Cohesion: 0.18
+Nodes (10): Component Styling, Defining Styles, External Styles, `:host`, `:host-context()`, `::ng-deep`, Special Selectors, Styles in Templates (+2 more)
+
+### Community 399 - "Raw"
+Cohesion: 0.18
+Nodes (10): Candidate Why formulations (offer 2–3 versions, vary register and specificity), Contradictions or tensions between participants (multi-founder only), Core belief (why does this exist?), Founder quotes strong enough to become internal anchors, How does this Why constrain or enable positioning? (bridge to Module 20), Module 10 — Purpose / Why, Raw, Synthesis (+2 more)
+
+### Community 400 - "How It Works"
+Cohesion: 0.18
+Nodes (10): Browser QA — Automated Visual Testing & Interaction, How It Works, Integration, Output Format, Phase 1: Smoke Test, Phase 2: Interaction Test, Phase 3: Visual Regression, Phase 4: Accessibility (+2 more)
+
+### Community 401 - "Claude Code: run the full conversational wizard"
+Cohesion: 0.18
+Nodes (10): 1. Inventory without changing anything, 2. Collect exactly two choices, 3. Preview and confirm once, 4. Apply the explicit choices, 5. Verify, then render the welcome, Claude Code: run the full conversational wizard, Codex: use the native plugin lifecycle, Configure Everything Claude Code (+2 more)
+
+### Community 402 - "Dynamic Workflow Mode"
+Cohesion: 0.18
+Nodes (10): Anti-Patterns, Control Pane Checkpoints, Core Contract, Dynamic Harness Decision Tree, Dynamic Workflow Mode, Eval Gates, Output Standard, Shared Skill Extraction (+2 more)
+
+### Community 403 - "Google Workspace Ops"
+Cohesion: 0.18
+Nodes (10): 1. Find the asset, 2. Inspect before editing, 3. Edit with precision, 4. Keep the working system clean, Good Use Cases, Google Workspace Ops, Output Format, Preferred Tool Surface (+2 more)
+
+### Community 404 - "How It Works"
+Cohesion: 0.18
+Nodes (10): 1. Inventory before creating anything, 2. Assign four roles, 3. Wire the active harness honestly, 4. Treat documentation as evidence, not executable truth, 5. Update only the role affected, Examples, How It Works, Lightweight Adoption Template (+2 more)
+
+### Community 405 - "MCP Server Patterns"
+Cohesion: 0.18
+Nodes (10): Best Practices, Connecting with stdio, Core concepts, Examples, How It Works, Install and server setup, MCP Server Patterns, Official SDKs and Docs (+2 more)
+
+### Community 406 - "Code Examples"
+Cohesion: 0.18
+Nodes (11): Accordion, Button feedback, Code Examples, Expanding card, Modal, Page transition (Next.js App Router), Scroll progress bar, Scroll reveal (+3 more)
+
+### Community 407 - "Netmiko SSH Automation"
+Cohesion: 0.18
+Nodes (10): Anti-Patterns, Batch Collection, Guarded Config Pattern, Netmiko SSH Automation, Read-Only Connection Pattern, Review Checklist, Safety Defaults, See Also (+2 more)
+
+### Community 408 - "Using audio in Remotion"
+Cohesion: 0.18
+Nodes (10): Delaying, Importing Audio, Looping, Muting, Pitch, Prerequisites, Speed, Trimming (+2 more)
+
+### Community 409 - "Local fonts with @remotion/fonts"
+Cohesion: 0.18
+Nodes (10): Available options, Google Fonts with @remotion/google-fonts, Loading a local font, Loading multiple weights, Local fonts with @remotion/fonts, Prerequisites, Prerequisites, Using fonts in Remotion (+2 more)
+
+### Community 410 - "Swift Actors for Thread-Safe Persistence"
+Cohesion: 0.18
+Nodes (10): Actor-Based Repository, Anti-Patterns to Avoid, Best Practices, Combining with @Observable ViewModel, Core Pattern, Key Design Decisions, Swift Actors for Thread-Safe Persistence, Usage (+2 more)
+
+### Community 411 - "ECC reusable TasteForge engine"
+Cohesion: 0.18
+Nodes (10): CLI, ECC reusable TasteForge engine, Install, Library, Offline fixture, Preserve an existing edit with an application bundle, Real-footage application, Repeatable taste-driven video workflow (+2 more)
+
+### Community 412 - "Families and members"
+Cohesion: 0.18
+Nodes (10): Cultural / kitsch — *loud, specific, referential*, Dark / occult — *high-contrast, ominous, grain*, Ethereal / divine — *weightless, holy, glowing, soft*, Families and members, How to use a genre as a preset, Hyperpop / Y2K-cyber — *glossy, chrome, neon, kawaii-cyber*, Organic / textural — *tactile, macro, woven, wet*, Retro / print — *flat, graphic, halftone, nostalgic* (+2 more)
+
+### Community 413 - "Examples"
+Cohesion: 0.18
+Nodes (10): Basic Action Declaration, Dependency Injection, Examples, How It Works, Mode Values, Parameterized Paths, Path Matching Priority, Regex Generation Rules (+2 more)
+
+### Community 414 - "tinystruct Development Patterns"
+Cohesion: 0.18
+Nodes (11): Best Practices, Configuration, Core Principle, How It Works, MCP Server and Tools Integration, Red Flags & Anti-patterns, Reference Source Files (Internal), Technical Reference (+3 more)
+
+### Community 416 - "examAnalytics.ts"
+Cohesion: 0.29
+Nodes (8): CertificateAnalyticsRow, CertificateLike, computeCertificateAnalytics(), computeExamAnalytics(), COUNTED_STATUSES, ExamAnalyticsRow, ExamAttemptLike, round1()
+
+### Community 417 - "noShowStatus.ts"
+Cohesion: 0.36
+Nodes (8): canPromoteToApproved(), evaluateNoShow(), InterviewStatus, NoShowEvaluation, parseDisplayDateTime(), PromotionCandidate, promotionCandidates(), TERMINAL_STATUSES
+
+### Community 418 - "roundPolicy.ts"
+Cohesion: 0.27
+Nodes (7): ALLOWED, canTransitionInterviewStatus(), evaluateRoundCapacity(), InterviewStatus, RoundCapacityConfig, RoundCapacityInput, RoundCapacityResult
+
+### Community 419 - "Check Categories"
+Cohesion: 0.20
+Nodes (9): Best Practices (MEDIUM), Check Categories, Code Quality (HIGH), Code Review Command, Decision, Report Format, Security Issues (CRITICAL), Style (LOW) (+1 more)
+
+### Community 420 - "Report Format"
+Cohesion: 0.20
+Nodes (9): Additional Checks, Critical Issues, High Priority, OWASP Top 10, Recommendations, Report Format, Security Checklist, Security Review Command (+1 more)
+
+### Community 421 - "Update Codemaps Command"
+Cohesion: 0.20
+Nodes (9): Architecture Map, Codemap Format, Codemap Types, File Map, Generation Process, Module Map, [Module Name], Update Codemaps Command (+1 more)
+
+### Community 422 - "Components"
+Cohesion: 0.20
+Nodes (9): Component Definition, Components, Conditional Rendering (`@if`), Core Concepts, Loops (`@for`), Metadata Options, Switching Content (`@switch`), Template Control Flow (+1 more)
+
+### Community 423 - "Angular CLI MCP Server"
+Cohesion: 0.20
+Nodes (9): Angular CLI MCP Server, Antigravity IDE, Available Tools (Default), Command Options, Configuration, Cursor, Experimental Tools, Gemini CLI (+1 more)
+
+### Community 424 - "Benchmark — Performance Baseline & Regression Detection"
+Cohesion: 0.20
+Nodes (9): Benchmark — Performance Baseline & Regression Detection, How It Works, Integration, Mode 1: Page Performance, Mode 2: API Performance, Mode 3: Build Performance, Mode 4: Before/After Comparison, Output (+1 more)
+
+### Community 425 - "Brand Discovery"
+Cohesion: 0.20
+Nodes (9): Anti-Patterns, Brand Discovery, Interview discipline, Module sequence, Multi-founder mode, Related Skills, Session start protocol, State write protocol (+1 more)
+
+### Community 426 - "Bun Runtime"
+Cohesion: 0.20
+Nodes (9): Best Practices, Bun Runtime, Examples, How It Works, Run and install, Runtime API, Scripts and env, Testing (+1 more)
+
+### Community 427 - "Canary Watch — Post-Deploy Monitoring"
+Cohesion: 0.20
+Nodes (9): Alert Thresholds, Canary Watch — Post-Deploy Monitoring, How It Works, Integration, Notifications, Output, Watch Modes, What It Watches (+1 more)
+
+### Community 428 - "Config GC — Garbage Collection for Claude Code Setups"
+Cohesion: 0.20
+Nodes (9): Anti-Patterns, Best Practices, Config GC — Garbage Collection for Claude Code Setups, Design Philosophy, Example Scan Commands, Related Skills, Scan Channels, When to Activate (+1 more)
+
+### Community 429 - "HTML Presentation Template"
+Cohesion: 0.20
+Nodes (9): Base HTML Structure, Code Quality, File Structure, HTML Presentation Template, Image Pipeline (Skip If No Images), Image Placement, Image Processing, Inline Editing Implementation (Opt-In Only) (+1 more)
+
+### Community 430 - "Enrichment Agent"
+Cohesion: 0.20
+Nodes (9): Activity Signals, Company, Constraints, Data Points to Collect, Enrichment Agent, Enrichment Sources, Output Format, Person (+1 more)
+
+### Community 431 - "方案展示后：引导生成文件"
+Cohesion: 0.20
+Nodes (9): IDENTITY.md 文件格式, SOUL.md 文件格式, Step 6：完整方案输出模板, 引导话术, 方案展示后：引导生成文件, 浓度控制, 生成前的内部检查（不展示给用户）, 生成文件 (+1 more)
+
+### Community 432 - "Quick Reference"
+Cohesion: 0.20
+Nodes (9): Anti-Pattern Detection, Common Patterns, Configuration Template, Data Type Quick Reference, Index Cheat Sheet, PostgreSQL Patterns, Quick Reference, Related (+1 more)
+
+### Community 433 - "How It Works"
+Cohesion: 0.20
+Nodes (9): How It Works, Integration, Mode 1: Product Diagnostic, Mode 2: Founder Review, Mode 3: User Journey Audit, Mode 4: Feature Prioritization, Output, Product Lens — Think Before You Build (+1 more)
+
+### Community 434 - "transitions.md"
+Cohesion: 0.20
+Nodes (9): Available Transition Types, Calculating total composition duration, Duration calculation, Example usage, Fullscreen transitions, Getting the duration of a transition, Prerequisites, Slide Transition with Direction (+1 more)
+
+### Community 435 - "Using videos in Remotion"
+Cohesion: 0.20
+Nodes (9): Delaying, Looping, Pitch, Prerequisites, Sizing and Position, Speed, Trimming, Using videos in Remotion (+1 more)
+
+### Community 436 - "repo-scan"
+Cohesion: 0.20
+Nodes (9): Analysis Depth Levels, Best Practices, Core Capabilities, Examples, How It Works, Installation, Links, repo-scan (+1 more)
+
+### Community 437 - "How It Works"
+Cohesion: 0.20
+Nodes (9): How It Works, Implementation, Integration, Mode 1: Careful Mode, Mode 2: Freeze Mode, Mode 3: Guard Mode (Careful + Freeze combined), Safety Guard — Prevent Destructive Operations, Unlock (+1 more)
+
+### Community 438 - "PubMed Database"
+Cohesion: 0.20
+Nodes (9): E-utilities Workflow, Filters, MeSH and Subheadings, Output Discipline, PubMed Database, Query Construction, References, Review Checklist (+1 more)
+
+### Community 439 - "gget"
+Cohesion: 0.20
+Nodes (9): Basic Patterns, Common Modules, gget, Installation, Quick Examples, References, Reproducibility Log, Review Checklist (+1 more)
+
+### Community 440 - "Security Bounty Hunter"
+Cohesion: 0.20
+Nodes (9): Example Triage Loop, How It Works, In-Scope Patterns, Quality Gate, Report Structure, Security Bounty Hunter, Skip These, When to Use (+1 more)
+
+### Community 443 - "TasteForge Video"
+Cohesion: 0.20
+Nodes (9): Applying Real Footage Without Repeated Sources, Canonical Implementation, Chaining the Creative Skills, Example Session, File-Driven Multimodal Contract, Local Deterministic Operations vs Provider Generation, TasteForge Video, When to Use (+1 more)
+
+### Community 444 - "TDD Workflow Steps"
+Cohesion: 0.20
+Nodes (10): Step 0: Detect the Test Runner, Step 1: Write User Journeys, Step 2: Generate Test Cases, Step 3: Run Tests (They Should Fail), Step 4: Implement Code, Step 5: Run Tests Again, Step 6: Refactor, Step 7: Verify Coverage (+2 more)
+
+### Community 445 - "Team Agent Orchestration"
+Cohesion: 0.20
+Nodes (9): Agent Kanban, Control Pane Requirements, Dynamic Workflow Compatibility, Failure Modes To Watch, Operating Model, Output Standard, Team Agent Orchestration, Team-Based Orchestration Flow (+1 more)
+
+### Community 446 - "Examples"
+Cohesion: 0.20
+Nodes (9): Examples, How It Works, Parse a JSON Array, Parse a JSON Object, Serialize a List using Builders, Serialize a Single Object, tinystruct Data Handling (JSON), When to Use (+1 more)
+
+### Community 447 - "Examples"
+Cohesion: 0.20
+Nodes (9): ActionRegistry Match Testing, Examples, How It Works, HTTP Integration Pattern, HTTP Integration Testing, tinystruct Testing Patterns, Unit Test, Unit Testing Applications (+1 more)
+
+### Community 448 - "scripts"
+Cohesion: 0.20
+Nodes (10): scripts, build, db:generate, db:migrate, db:studio, dev, lint, start (+2 more)
+
+### Community 449 - "ITI Course Manager — agent guide"
+Cohesion: 0.22
+Nodes (8): Architecture map, Auth & roles, Commands, Data model (Google Sheets: main + settings files), ITI Course Manager — agent guide, Multi-agent handshake (MANDATORY), Next.js upgrade reminders, This is NOT the Next.js you know
+
+### Community 450 - "guide/page.tsx"
+Cohesion: 0.33
+Nodes (8): BulletList(), GuidePage(), metadata, ROLE_ROWS, Section, SectionCard(), WORKFLOW, WorkflowItem
+
+### Community 451 - "emitter.ts"
+Cohesion: 0.22
+Nodes (6): createEmitter(), EventPayload, globalForEmitter, INSTANCE_ID, ioredis@^5.8.1, ioredis
+
+### Community 452 - "Output Format"
+Cohesion: 0.22
+Nodes (8): Best Practices Applied, Instinct Format (for continuous-learning-v2), Learn Command, Mistakes to Avoid, Output Format, Patterns Discovered, Suggested Skill Updates, Your Task
+
+### Community 453 - "Output Format"
+Cohesion: 0.22
+Nodes (8): Dependencies, Estimated Complexity, Implementation Phases, Output Format, Plan Command, Requirements Restatement, Risks, Your Task
+
+### Community 454 - "Security Scan Command"
+Cohesion: 0.22
+Nodes (8): Arguments, CI Pattern, Deterministic Engine, Links, Output Contract, Review Checklist, Security Scan Command, Usage
+
+### Community 455 - "Analysis Process"
+Cohesion: 0.22
+Nodes (8): Analysis Process, Anti-pattern, Output, Skill Create Command, Step 1: Gather Commit Data, Step 2: Identify Patterns, Step 3: Generate SKILL.md, Your Task
+
+### Community 456 - "agent"
+Cohesion: 0.22
+Nodes (9): agent, build, rust-build-resolver, description, mode, description, mode, prompt (+1 more)
+
+### Community 457 - "Agentic Engineering"
+Cohesion: 0.22
+Nodes (8): Agentic Engineering, Cost Discipline, Eval-First Loop, Model Routing, Operating Principles, Review Focus for AI-Generated Code, Session Strategy, Task Decomposition
+
+### Community 458 - "Angular CLI Guide for Agents"
+Cohesion: 0.22
+Nodes (8): 1. Managing Dependencies, 2. Generating Code (`ng generate` or `ng g`), 3. Development Server & Proxying, 4. Building the Application, 5. Testing, 6. Deployment, Angular CLI Guide for Agents, Backend API Proxying
+
+### Community 459 - "Define Routes"
+Cohesion: 0.22
+Nodes (8): Basic Configuration, Define Routes, Matching Strategy, Nested (Child) Routes, Page Titles, Redirects, Route Data and Providers, URL Paths
+
+### Community 460 - "Reactive Forms"
+Cohesion: 0.22
+Nodes (8): Accessing Controls, Core Classes, Manual State Management, Reactive Forms, Setup, Template Binding, Unified Change Events, Updating Values
+
+### Community 461 - "Manual Setup (Tailwind v4)"
+Cohesion: 0.22
+Nodes (8): 1. Install Dependencies, 2. Configure PostCSS, 3. Import Tailwind CSS, 4. Use Utility Classes, Automated Setup (Recommended), Manual Setup (Tailwind v4), Summary for AI Agents, Using Tailwind CSS with Angular
+
+### Community 462 - "Cost Tracking"
+Cohesion: 0.22
+Nodes (8): Anti-Patterns, Cost Tracking, Example — summary, by model, last 7 days, How It Works, Related, Reporting Guidance, When to Use, Where the data lives
+
+### Community 463 - "7. Accessibility"
+Cohesion: 0.19
+Nodes (9): 12. Error Handling, 7. Accessibility, Error reporting:, Framework error handling:, Graceful degradation:, Interaction accessibility:, Screen reader support:, Semantic widgets: (+1 more)
+
+### Community 464 - "Hermes Imports"
+Cohesion: 0.22
+Nodes (8): Conversion Pattern, Example: Launch Handoff, Example: Quiet-Hours Operator Job, Hermes Imports, Import Rules, Output Contract, Sanitization Checklist, When To Use
+
+### Community 465 - "HIPAA Compliance"
+Cohesion: 0.22
+Nodes (8): Example 1: Product request framed as HIPAA, Example 2: Vendor/tooling decision, Examples, HIPAA Compliance, HIPAA-Specific Guardrails, How It Works, Related Skills, When to Use
+
+### Community 466 - "ML Adoption Playbook"
+Cohesion: 0.22
+Nodes (8): Iterative Agent Workflow, ML Adoption Playbook, Phase 1: Problem Framing & Feasibility, Phase 2: Data Readiness, Phase 3: Architectural Integration & Decoupling, Phase 4: Model Implementation & Training, Phase 5: Handoff to MLOps, When to Activate
+
+### Community 467 - "Step 5：头像风格 & 生图"
+Cohesion: 0.22
+Nodes (9): Step 5：头像风格 & 生图, 个性化变量, 展示给用户的格式, 提示词组装, 生图流程, 统一风格基底（STYLE_BASE）, 路径 A：已安装且已审核的生图 skill, 路径 B：未安装可用的生图 skill (+1 more)
+
+### Community 468 - "错误处理与降级策略"
+Cohesion: 0.22
+Nodes (8): 关键原则, 类型 A：环境缺失, 类型 B：可选依赖不可用, 类型 C：运行时异常, 设计理念, 错误信息统一格式, 错误分类与降级矩阵, 错误处理与降级策略
+
+### Community 469 - "Examples"
+Cohesion: 0.22
+Nodes (8): Delivery footer in an internal channel, Examples, File a draft, Gate refusal, Invariants to test, Operator Approval Loop, Re-file after a steer, When to Use
+
+### Community 470 - "Plan Canvas"
+Cohesion: 0.22
+Nodes (8): Anti-Patterns, Diagrams (Mermaid), Examples, How It Works, Plan Canvas, Rules, Stay listening, or the human talks to an empty chair, When to Use
+
+### Community 471 - "Review Gates"
+Cohesion: 0.22
+Nodes (8): Advice Boundary, Data Quality, Output Contract, Prediction Market Risk Review, Privacy, Review Gates, Security, Venue And Regulatory Boundary
+
+### Community 472 - "Ralphinho RFC Pipeline"
+Cohesion: 0.22
+Nodes (8): Complexity Tiers, Merge Queue Rules, Outputs, Pipeline Stages, Quality Pipeline per Unit, Ralphinho RFC Pipeline, Recovery, Unit Spec Template
+
+### Community 473 - "Using Animated images in Remotion"
+Cohesion: 0.22
+Nodes (8): Alternative, Basic usage, Getting GIF duration, Looping behavior, Playback speed, Sizing and fit, Styling, Using Animated images in Remotion
+
+### Community 474 - "Using images in Remotion"
+Cohesion: 0.22
+Nodes (7): Dynamic image paths, Getting image dimensions, Important restrictions, Remote images, Sizing and positioning, The `<Img>` component, Using images in Remotion
+
+### Community 475 - "Spring animations"
+Cohesion: 0.25
+Nodes (7): Adding springs, Delay, Duration, Easing, Physical properties, Spring animations, interpolate()
+
+### Community 476 - "Social Graph Ranker"
+Cohesion: 0.22
+Nodes (8): Core Model, Inputs, Output Shape, Related Skills, Scoring Signals, Social Graph Ranker, When To Use This Standalone, Workflow
+
+### Community 477 - "tinystruct Database Persistence"
+Cohesion: 0.22
+Nodes (8): CRUD Operations, Examples, Important Rules, Mapping XML Structure, Querying with Conditions, tinystruct Database Persistence, When to Use, User
+
+### Community 478 - "visa-doc-translate/SKILL.md"
+Cohesion: 0.22
+Nodes (8): Example Usage, Important Guidelines, Instructions, OCR Methods (tried in order), Output Example, Required Python Libraries, Supported Documents, Technical Implementation
+
+### Community 479 - "import-loki-to-pg.ts"
+Cohesion: 0.36
+Nodes (7): postgres@^3.4.7, postgres, cleanDoc(), keyFor(), main(), sanitizeKey(), sql
+
+### Community 480 - "pick"
+Cohesion: 0.32
+Nodes (4): 2026-12-28 — Security hardening + i18n removal (English-only), Data Fetching, main(), pick()
+
+### Community 481 - "pad"
+Cohesion: 0.25
+Nodes (8): pad(), Overlay Plates Are Elements, Not Washes, AudioConfig, Connection, Connection Methods, Transcode, transcode Parameters, VideoConfig
+
+### Community 482 - "Build Fix Command"
+Cohesion: 0.25
+Nodes (7): Approach, Build Fix Command, Common Error Fixes, DO:, DON'T:, Verification Steps, Your Task
+
+### Community 483 - "Harness Audit Command"
+Cohesion: 0.25
+Nodes (7): Arguments, Checklist, Deterministic Engine, Example Result, Harness Audit Command, Output Contract, Usage
+
+### Community 484 - "Creating and Using Services"
+Cohesion: 0.25
+Nodes (7): Advanced Service Patterns, Creating a Service, Creating and Using Services, Injecting a Service, Injecting into a Component, Injecting into Another Service, The `providedIn: 'root'` Option
+
+### Community 485 - "Dependency Injection (DI) Fundamentals"
+Cohesion: 0.25
+Nodes (7): Creating a Service, Dependency Injection (DI) Fundamentals, How DI Works in Angular, Injecting Dependencies, Services, The `inject()` Function, Where can `inject()` be used? (Injection Context)
+
+### Community 486 - "Route Loading Strategies"
+Cohesion: 0.25
+Nodes (7): Eager Loading, Injection Context and Lazy Loading, Lazy Loading, Lazy Loading Child Routes, Lazy Loading Components, Recommendation, Route Loading Strategies
+
+### Community 487 - "Outputs (Custom Events)"
+Cohesion: 0.25
+Nodes (7): Best Practices, Configuration Options, Decorator-based Outputs (@Output), Function-based outputs, Outputs (Custom Events), Programmatic Subscription, Usage in Template
+
+### Community 488 - "Async Reactivity with `resource`"
+Cohesion: 0.25
+Nodes (7): Aborting Requests, Async Reactivity with `resource`, Basic Usage, Local Mutation, Reactive Data Fetching with `httpResource`, Reloading Data, Resource Status Signals
+
+### Community 489 - "Setting Up for Router Testing"
+Cohesion: 0.25
+Nodes (7): Best Practices, Example Setup, Example: Testing Navigation, Key Concepts, Setting Up for Router Testing, Testing with the RouterTestingHarness, Writing Router Tests
+
+### Community 490 - "Angular Signals Overview"
+Cohesion: 0.25
+Nodes (7): Angular Signals Overview, Async Operations in Reactive Contexts, Computed Signals (`computed`), Exposing as Readonly, Reactive Contexts, Untracked Reads (`untracked`), Writable Signals (`signal`)
+
+### Community 491 - "Design System — Generate & Audit Visual Systems"
+Cohesion: 0.25
+Nodes (7): Design System — Generate & Audit Visual Systems, Examples, How It Works, Mode 1: Generate Design System, Mode 2: Visual Audit, Mode 3: AI Slop Detection, When to Use
+
+### Community 492 - "Itô Compute"
+Cohesion: 0.25
+Nodes (7): CLI workflow, Install the canonical local package, Itô Compute, Live node qualification, MCP workflow, Rent or purchase semantics, Unsupported operations
+
+### Community 493 - "Itô Inference"
+Cohesion: 0.25
+Nodes (7): Confirmation and execution gates, Current production boundary, Future CLI and API contract, Itô Inference, Lifecycle and recovery, Proposed backend stages, Required entitlement
+
+### Community 494 - "Itô Training"
+Cohesion: 0.25
+Nodes (7): Confirmation and execution gates, Current production boundary, Future CLI and API contract, Itô Training, Lifecycle and recovery, Proposed backend stages, Required entitlement
+
+### Community 495 - "Mutual Mapper Agent"
+Cohesion: 0.25
+Nodes (7): Algorithm, Constraints, Mutual Mapper Agent, Mutual Ranking Factors, Output Format, Task, Warm Path Types
+
+### Community 496 - "Mailtrap Email Integration"
+Cohesion: 0.25
+Nodes (7): Anti-Patterns, Best Practices, Code Examples, Core Concepts, Mailtrap Email Integration, Related Skills, When to Activate
+
+### Community 497 - "Python Testing Patterns"
+Cohesion: 0.25
+Nodes (7): pyproject.toml, pytest Configuration, pytest.ini, Python Testing Patterns, Quick Reference, Running Tests, When to Activate
+
+### Community 498 - "Fixtures"
+Cohesion: 0.25
+Nodes (8): Autouse Fixtures, Basic Fixture Usage, Conftest.py for Shared Fixtures, Fixture Scopes, Fixture with Parameters, Fixture with Setup/Teardown, Fixtures, Using Multiple Fixtures
+
+### Community 499 - "Mocking and Patching"
+Cohesion: 0.25
+Nodes (8): Mock Class Instances, Mock Property, Mocking and Patching, Mocking Context Managers, Mocking Exceptions, Mocking Functions, Mocking Return Values, Using Autospec
+
+### Community 500 - "Using calculateMetadata"
+Cohesion: 0.25
+Nodes (7): Matching dimensions of a video, Return value, Setting a default outName, Setting duration based on a video, Setting duration based on multiple videos, Transforming props, Using calculateMetadata
+
+### Community 501 - "skill-comply: Automated Compliance Measurement"
+Cohesion: 0.25
+Nodes (7): Advanced (optional), Key Concept: Prompt Independence, Report Contents, skill-comply: Automated Compliance Measurement, Supported Targets, Usage, When to Activate
+
+### Community 502 - "Core Principles"
+Cohesion: 0.25
+Nodes (8): 1. Tests BEFORE Code, 2. Coverage Requirements, 3. Test Types, 4. Git Checkpoints, Core Principles, E2E Tests (Playwright), Integration Tests, Unit Tests
+
+### Community 503 - "tinystruct-patterns/SKILL.md"
+Cohesion: 0.25
+Nodes (6): Action Definition and CLI Invocation, Configuration Access, Examples, Minimal Application Initialization, tinystruct Architecture and Configuration, When to Use
+
+### Community 504 - "How It Works"
+Cohesion: 0.25
+Nodes (7): Context and CLI Arguments, How It Works, Outbound Networking, Server-Sent Events (SSE), Session Management, tinystruct System and Usage Reference, When to Use
+
+### Community 505 - "Asset Types"
+Cohesion: 0.25
+Nodes (8): Asset Types, AudioAsset, CaptionAsset (Editor API), ImageAsset, TextAsset, Timeline, Timeline & Editor, VideoAsset
+
+### Community 506 - "RTStream Guide"
+Cohesion: 0.25
+Nodes (8): From Capture Sessions, From RTSP/RTMP Streams, Overview, Quick Start, RTStream Guide, RTStream Sources, Scripts, Use Cases
+
+### Community 507 - "ITI Course Manager"
+Cohesion: 0.25
+Nodes (7): Development, How it works, ITI Course Manager, Quick start, Scoring & status rules, Spreadsheet tabs, Test accounts
+
+### Community 508 - "AGENT_RULES.md — Multi-Agent Handshake Protocol (MANDATORY)"
+Cohesion: 0.29
+Nodes (6): 1. THE HANDSHAKE — before ANY task, 2. WHILE WORKING, 3. THE EXIT PROTOCOL — before concluding your task, 4. CONCURRENCY courtesy, 5. Operator workflow (for the human), AGENT_RULES.md — Multi-Agent Handshake Protocol (MANDATORY)
+
+### Community 509 - "backup-restore-runbook.md"
+Cohesion: 0.29
+Nodes (6): Cron / manual, Drill checklist, Restore (DB), Restore (Uploads), Security notes, What gets backed up
+
+### Community 510 - "Data sources"
+Cohesion: 0.29
+Nodes (6): Data sources, Fake mirror — not required (locked 2026-12-02), Rules, The form is the writer, The two spreadsheets, Verification log
+
+### Community 511 - "5. Area-by-area plan"
+Cohesion: 0.29
+Nodes (7): 5. Area-by-area plan, Area 1 — Google Sheets as the standalone source of truth (no fake mirror), Area 2 — Quiz/question-bank management, Area 3 — Interviews: timed in-system exam or manual grading, Area 4 — Round allocation, Area 5 — Student profiles keyed by National ID, Area 8 — Data Manager + built-in guide
+
+### Community 512 - "AI-First Engineering"
+Cohesion: 0.29
+Nodes (6): AI-First Engineering, Architecture Requirements, Code Review in AI-First Teams, Hiring and Evaluation Signals, Process Shifts, Testing Standard
+
+### Community 513 - "Defining Dependency Providers"
+Cohesion: 0.29
+Nodes (6): Automatic Provision, Defining Dependency Providers, InjectionToken, Library Pattern: `provide*` functions, Manual Provision, Scopes of Providers
+
+### Community 514 - "End-to-End (E2E) Testing"
+Cohesion: 0.29
+Nodes (6): Best Practices, Cypress Example, End-to-End (E2E) Testing, Playwright Example, Running E2E Tests, Test Structure
+
+### Community 515 - "Navigate to Routes"
+Cohesion: 0.29
+Nodes (6): Declarative Navigation (`RouterLink`), Navigate to Routes, Programmatic Navigation (`Router`), `router.navigate()`, `router.navigateByUrl()`, URL Parameters
+
+### Community 516 - "Rendering Strategies"
+Cohesion: 0.29
+Nodes (6): 1. Client-Side Rendering (CSR), 2. Static Site Generation (SSG / Prerendering), 3. Server-Side Rendering (SSR), Decision Matrix, Hydration, Rendering Strategies
+
+### Community 517 - "Route Guards"
+Cohesion: 0.29
+Nodes (6): Applying Guards, Creating a Guard, Return Values, Route Guards, Security Note, Types of Guards
+
+### Community 518 - "Show Routes with Outlets"
+Cohesion: 0.29
+Nodes (6): Basic Usage, Named Outlets (Secondary Routes), Nested Outlets, Outlet Lifecycle Events, Passing Data via `routerOutletData`, Show Routes with Outlets
+
+### Community 519 - "Benchmark Optimization Loop"
+Cohesion: 0.29
+Nodes (6): Benchmark Optimization Loop, Loop, Promotion Gate, Recursive Search, Required Baseline, Variant Table
+
+### Community 520 - "Data Throughput Accelerator"
+Cohesion: 0.29
+Nodes (6): Accounting Output, Data Throughput Accelerator, Fast Path Heuristics, First Distinction, Guardrails, Workflow
+
+### Community 521 - "Enterprise Agent Ops"
+Cohesion: 0.29
+Nodes (6): Baseline Controls, Deployment Integrations, Enterprise Agent Ops, Incident Pattern, Metrics to Track, Operational Domains
+
+### Community 522 - "4. State Management (Library-Agnostic)"
+Cohesion: 0.29
+Nodes (7): 4. State Management (Library-Agnostic), Architecture:, Immutability & value equality (for immutable-state solutions: BLoC, Riverpod, Redux):, Local vs global state:, Reactivity discipline (for reactive-mutation solutions: MobX, GetX, Signals):, Rebuild optimization:, State shape design:
+
+### Community 523 - "Frontend Design Direction"
+Cohesion: 0.29
+Nodes (6): Anti-Patterns, Design Direction, Frontend Design Direction, Implementation Guidance, Review Checklist, When to Use
+
+### Community 524 - "Animation Patterns Reference"
+Cohesion: 0.29
+Nodes (6): Animation Patterns Reference, Background Effects, Effect-to-Feeling Guide, Entrance Animations, Interactive Effects, Troubleshooting
+
+### Community 525 - "Latency Critical Systems"
+Cohesion: 0.29
+Nodes (6): Guardrails, Latency Critical Systems, Map The Hot Path, Optimization Order, Split The Metrics, Verification
+
+### Community 526 - "Signal Scorer Agent"
+Cohesion: 0.29
+Nodes (6): Constraints, Output Format, Scoring Rubric, Search Strategy, Signal Scorer Agent, Task
+
+### Community 527 - "edit"
+Cohesion: 0.25
+Nodes (8): kotlin-build-resolver, tools, description, mode, prompt, tools, changed-files, edit
 
 ### Community 528 - "assets.py"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (12): _assets(), _bundle(), _fingerprint(), ingest_assets(), _load(), _path(), _provenance(), _taste() (+4 more)
 
-### Community 529 - "Yallist"
-Cohesion: 0.06
-Nodes (12): createAPIRequest(), createAPIRequestAsync(), multipartUpload(), getMissingParams(), insert(), isReadableStream(), Node(), populateAPIHeader() (+4 more)
+### Community 529 - "Nuxt 4 Patterns"
+Cohesion: 0.29
+Nodes (6): Hydration Safety, Lazy Loading and Performance, Nuxt 4 Patterns, Review Checklist, Route Rules, When to Activate
 
-### Community 531 - "Resource$Projects$Locations$Connections"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Connections, Resource$Projects$Locations$Connections$Gitrepositorylinks, Resource$Projects$Locations$Connections$Runtimeactionschemas, Resource$Projects$Locations$Connections$Runtimeentityschemas
+### Community 530 - "openclaw-persona-forge/SKILL.md"
+Cohesion: 0.29
+Nodes (4): Step 2：锻造身份张力, 示例, 要点, 输出格式
 
-### Community 532 - "Resource$Projects$Locations$Workstationclusters$Workstationconfigs$Workstations"
-Cohesion: 0.06
-Nodes (3): Resource$Projects$Locations$Workstationclusters, Resource$Projects$Locations$Workstationclusters$Workstationconfigs, Resource$Projects$Locations$Workstationclusters$Workstationconfigs$Workstations
+### Community 531 - "Step 3：推导底线规则"
+Cohesion: 0.29
+Nodes (6): Step 3：推导底线规则, 各方向的底线规则参考, 推导公式, 设计原则, 输出格式, 雷区
 
-### Community 533 - "Resource$Projects$Locations$Metadatastores$Artifacts"
-Cohesion: 0.06
-Nodes (5): Resource$Projects$Locations$Metadatastores, Resource$Projects$Locations$Metadatastores$Artifacts, Resource$Projects$Locations$Metadatastores$Artifacts$Operations, Resource$Projects$Locations$Metadatastores$Metadataschemas, Resource$Projects$Locations$Metadatastores$Operations
+### Community 532 - "How It Works"
+Cohesion: 0.29
+Nodes (7): Baseline gate, Deciding, Filing a draft, How It Works, Objects, Signal linkage, Time-boxed auto-approval (optional)
 
-### Community 534 - "node_modules_googleapis_build_src_apis_discoveryengine_v1_0smd4cm.js"
-Cohesion: 0.07
-Nodes (11): Discoveryengine, Resource$Billingaccounts, Resource$Billingaccounts$Billingaccountlicenseconfigs, Resource$Projects, Resource$Projects$Locations$Collections$Datastores$Models, Resource$Projects$Locations$Collections$Datastores$Models$Operations, Resource$Projects$Locations$Datastores$Models, Resource$Projects$Locations$Datastores$Models$Operations (+3 more)
+### Community 533 - "Parallel Execution Optimizer"
+Cohesion: 0.29
+Nodes (6): Core Pattern, Execution Rules, Failure Modes, Lane Matrix, Output Shape, Parallel Execution Optimizer
 
-### Community 535 - "node_modules_googleapis_build_src_apis_discoveryengine_v1alpha_1htrxcw.js"
-Cohesion: 0.07
-Nodes (11): Discoveryengine, Resource$Billingaccounts, Resource$Billingaccounts$Billingaccountlicenseconfigs, Resource$Projects$Locations$Collections$Datastores$Models, Resource$Projects$Locations$Collections$Datastores$Models$Operations, Resource$Projects$Locations$Datastores$Models, Resource$Projects$Locations$Datastores$Models$Operations, Resource$Projects$Locations$Notebooks (+3 more)
+### Community 534 - "1. Eliminating Waterfalls (CRITICAL)"
+Cohesion: 0.29
+Nodes (7): 1. Eliminating Waterfalls (CRITICAL), Cheap conditions before await, Defer awaits until used, Partial dependencies — start early, await late, Promise.all for independent work, Server Components: parallel through composition, Suspense for streaming
 
-### Community 536 - "node_modules_googleapis_build_src_apis_displayvideo_1pcrgug._.js"
-Cohesion: 0.07
-Nodes (10): Resource$Advertisers$Adgroups$Targetingtypes, Resource$Advertisers$Adgroups$Targetingtypes$Assignedtargetingoptions, Resource$Advertisers$Adgroups$Youtubeassettypes, Resource$Advertisers$Adgroups$Youtubeassettypes$Youtubeassetassociations, Resource$Sdfdownloadtask, Resource$Sdfdownloadtask$Operations, Resource$Sdfuploadtasks, Resource$Sdfuploadtasks$Operations (+2 more)
+### Community 535 - "2. Bundle Size Optimization (CRITICAL)"
+Cohesion: 0.29
+Nodes (7): 2. Bundle Size Optimization (CRITICAL), Conditional module loading, Defer third-party scripts, Direct imports, not barrels, Dynamic imports for heavy components, Preload on hover/focus, Statically analyzable paths
 
-### Community 537 - ".constructor"
-Cohesion: 0.06
-Nodes (6): Resource$Advertisers$Adassets, Resource$Advertisers$Adgroupads, Resource$Advertisers$Assets, Resource$Advertisers$Creatives, Resource$Advertisers$Invoices, Resource$Advertisers$Youtubeadgroupads
+### Community 536 - "Recursive Decision Ledger"
+Cohesion: 0.29
+Nodes (6): Coherence Mark, Ledger Contract, Promotion Rules, Recursive Decision Ledger, Rollout Loop, Summary Shape
 
-### Community 538 - ".constructor"
-Cohesion: 0.06
-Nodes (11): Resource$Customers$Accountbudgetproposals, Resource$Customers$Assetgrouplistinggroupfilters, Resource$Customers$Biddingstrategies, Resource$Customers$Conversionactions, Resource$Customers$Conversiongoalcampaignconfigs, Resource$Customers$Customerconversiongoals, Resource$Customers$Customerlifecyclegoal, Resource$Customers$Goals (+3 more)
+### Community 537 - "Using Three.js and React Three Fiber in Remotion"
+Cohesion: 0.29
+Nodes (6): Animate using `useCurrentFrame()`, No animations not driven by `useCurrentFrame()`, Prerequisites, Using `<Sequence>` inside `<ThreeCanvas>`, Using Three.js and React Three Fiber in Remotion, Using ThreeCanvas
 
-### Community 539 - "Yallist"
-Cohesion: 0.06
-Nodes (12): createAPIRequest(), createAPIRequestAsync(), multipartUpload(), getMissingParams(), insert(), isReadableStream(), Node(), populateAPIHeader() (+4 more)
+### Community 538 - "Importing assets in Remotion"
+Cohesion: 0.29
+Nodes (5): Important notes, Importing assets in Remotion, Remote URLs, The public folder, Using with components
 
-### Community 541 - "Resource$Projects$Locations$Connections"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Connections, Resource$Projects$Locations$Connections$Gitrepositorylinks, Resource$Projects$Locations$Connections$Runtimeactionschemas, Resource$Projects$Locations$Connections$Runtimeentityschemas
+### Community 539 - "Extracting frames from videos"
+Cohesion: 0.29
+Nodes (6): Basic usage, Cancellation with AbortSignal, Creating a filmstrip, Extracting frames from videos, The `extractFrames()` function, Timeout with Promise.race
 
-### Community 542 - "Resource$Projects$Locations$Workstationclusters$Workstationconfigs$Workstations"
-Cohesion: 0.06
-Nodes (3): Resource$Projects$Locations$Workstationclusters, Resource$Projects$Locations$Workstationclusters$Workstationconfigs, Resource$Projects$Locations$Workstationclusters$Workstationconfigs$Workstations
+### Community 540 - "Measuring text in Remotion"
+Cohesion: 0.29
+Nodes (6): Best practices, Checking text overflow, Fitting text to a width, Measuring text dimensions, Measuring text in Remotion, Prerequisites
 
-### Community 543 - "Resource$Projects$Locations$Metadatastores$Artifacts"
-Cohesion: 0.06
-Nodes (5): Resource$Projects$Locations$Metadatastores, Resource$Projects$Locations$Metadatastores$Artifacts, Resource$Projects$Locations$Metadatastores$Artifacts$Operations, Resource$Projects$Locations$Metadatastores$Metadataschemas, Resource$Projects$Locations$Metadatastores$Operations
+### Community 541 - "Common Testing Mistakes to Avoid"
+Cohesion: 0.29
+Nodes (7): Common Testing Mistakes to Avoid, FAIL: WRONG: Brittle Selectors, FAIL: WRONG: No Test Isolation, FAIL: WRONG: Testing Implementation Details, PASS: CORRECT: Independent Tests, PASS: CORRECT: Semantic Selectors, PASS: CORRECT: Test User-Visible Behavior
 
-### Community 544 - "node_modules_googleapis_build_src_apis_discoveryengine_v1_1srd6bw.js"
-Cohesion: 0.07
-Nodes (11): Discoveryengine, Resource$Billingaccounts, Resource$Billingaccounts$Billingaccountlicenseconfigs, Resource$Projects, Resource$Projects$Locations$Collections$Datastores$Models, Resource$Projects$Locations$Collections$Datastores$Models$Operations, Resource$Projects$Locations$Datastores$Models, Resource$Projects$Locations$Datastores$Models$Operations (+3 more)
+### Community 542 - "Examples"
+Cohesion: 0.29
+Nodes (7): Context and CLI Arguments, Event System, Examples, File Uploads, Outbound HTTP, Server-Sent Events (SSE), Session Management
 
-### Community 545 - "node_modules_googleapis_build_src_apis_discoveryengine_v1alpha_0kuub-g.js"
-Cohesion: 0.07
-Nodes (11): Discoveryengine, Resource$Billingaccounts, Resource$Billingaccounts$Billingaccountlicenseconfigs, Resource$Projects$Locations$Collections$Datastores$Models, Resource$Projects$Locations$Collections$Datastores$Models$Operations, Resource$Projects$Locations$Datastores$Models, Resource$Projects$Locations$Datastores$Models$Operations, Resource$Projects$Locations$Notebooks (+3 more)
+### Community 543 - "Enums & Constants"
+Cohesion: 0.29
+Nodes (7): Enums & Constants, Other Constants, SceneExtractionType, SearchType, SubtitleAlignment & SubtitleBorderStyle, SubtitleStyle, TextStyle
 
-### Community 546 - "node_modules_googleapis_build_src_apis_displayvideo_1sy-8eq._.js"
-Cohesion: 0.07
-Nodes (10): Resource$Advertisers$Adgroups$Targetingtypes, Resource$Advertisers$Adgroups$Targetingtypes$Assignedtargetingoptions, Resource$Advertisers$Adgroups$Youtubeassettypes, Resource$Advertisers$Adgroups$Youtubeassettypes$Youtubeassetassociations, Resource$Sdfdownloadtask, Resource$Sdfdownloadtask$Operations, Resource$Sdfuploadtasks, Resource$Sdfuploadtasks$Operations (+2 more)
+### Community 544 - "Capture Guide"
+Cohesion: 0.29
+Nodes (7): Capture Guide, Complete Capture Workflow, Overview, Quick Start, Scripts, Shutdown Sequence, ws_listener.py Usage
 
-### Community 547 - ".constructor"
-Cohesion: 0.06
-Nodes (6): Resource$Advertisers$Adassets, Resource$Advertisers$Adgroupads, Resource$Advertisers$Assets, Resource$Advertisers$Creatives, Resource$Advertisers$Invoices, Resource$Advertisers$Youtubeadgroupads
+### Community 545 - "eslint.config.mjs"
+Cohesion: 0.33
+Nodes (5): eslintConfig, eslint@^9, eslint-config-next@^16.5.3, eslint, eslint-config-next
 
-### Community 548 - ".constructor"
-Cohesion: 0.06
-Nodes (11): Resource$Customers$Accountbudgetproposals, Resource$Customers$Assetgrouplistinggroupfilters, Resource$Customers$Biddingstrategies, Resource$Customers$Conversionactions, Resource$Customers$Conversiongoalcampaignconfigs, Resource$Customers$Customerconversiongoals, Resource$Customers$Customerlifecyclegoal, Resource$Customers$Goals (+3 more)
+### Community 546 - "Checkpoint Command"
+Cohesion: 0.33
+Nodes (5): Checkpoint Command, Checkpoint Format, Checkpoint: [Timestamp], Usage with Verification Loop, Your Task
 
-### Community 550 - "4826.js"
-Cohesion: 0.13
-Nodes (26): b(), c(), e(), i(), k(), m(), o(), F() (+18 more)
+### Community 547 - "Loop Start Command"
+Cohesion: 0.33
+Nodes (5): Arguments, Flow, Loop Start Command, Required Safety Checks, Usage
+
+### Community 548 - "Loop Status Command"
+Cohesion: 0.33
+Nodes (5): Arguments, Loop Status Command, Usage, Watch Mode, What to Report
+
+### Community 549 - "Model Route Command"
+Cohesion: 0.33
+Nodes (5): Arguments, Model Route Command, Required Output, Routing Heuristic, Usage
+
+### Community 550 - "Quality Gate Command"
+Cohesion: 0.33
+Nodes (5): Arguments, Notes, Pipeline, Quality Gate Command, Usage
 
 ### Community 551 - "channels"
 Cohesion: 0.06
 Nodes (33): autonomy, default, draft_only, frozen, never, channels, access, audience (+25 more)
 
-### Community 552 - "SetUpWritableStreamDefaultController"
-Cohesion: 0.08
-Nodes (27): createAbortController(), defaultControllerBrandCheckException$2(), defaultWriterClosedPromiseResolve(), IsWritableStreamDefaultController(), PeekQueueValue(), SetUpWritableStreamDefaultController(), SetUpWritableStreamDefaultControllerFromUnderlyingSink(), WritableStreamDealWithRejection() (+19 more)
+### Community 552 - "bash"
+Cohesion: 0.33
+Nodes (6): harness-optimizer, description, mode, prompt, tools, bash
 
-### Community 553 - "Resource$Projects$Locations$Baremetalclusters"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Baremetalclusters, Resource$Projects$Locations$Baremetalclusters$Baremetalnodepools, Resource$Projects$Locations$Baremetalclusters$Baremetalnodepools$Operations, Resource$Projects$Locations$Baremetalclusters$Operations
+### Community 553 - "read"
+Cohesion: 0.33
+Nodes (6): loop-operator, description, mode, prompt, tools, read
 
-### Community 554 - "Resource$Projects$Locations$Dataexchanges"
-Cohesion: 0.06
-Nodes (3): Resource$Projects$Locations$Dataexchanges, Resource$Projects$Locations$Dataexchanges$Listings, Resource$Projects$Locations$Dataexchanges$Querytemplates
+### Community 554 - "Low-Score Example: Adding Retry Logic"
+Cohesion: 0.33
+Nodes (5): Agent Output, Evaluation Report, Low-Score Example: Adding Retry Logic, Task, Why This Scores Poorly
 
-### Community 555 - "Resource$Projects$Locations$Namespaces$Services"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Namespaces, Resource$Projects$Locations$Namespaces$Services, Resource$Projects$Locations$Namespaces$Services$Endpoints, Resource$Projects$Locations$Namespaces$Workloads
+### Community 555 - "Side Effects with `effect` and `afterRenderEffect`"
+Cohesion: 0.33
+Nodes (5): Basic Usage, DOM Manipulation with `afterRenderEffect`, Render Phases, Side Effects with `effect` and `afterRenderEffect`, When to use `effect`
 
-### Community 556 - "Resource$Projects$Locations$Vmwareclusters"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Vmwareclusters, Resource$Projects$Locations$Vmwareclusters$Operations, Resource$Projects$Locations$Vmwareclusters$Vmwarenodepools, Resource$Projects$Locations$Vmwareclusters$Vmwarenodepools$Operations
+### Community 556 - "Component Host Elements"
+Cohesion: 0.33
+Nodes (5): Binding Collisions, Binding to the Host Element, Component Host Elements, Injecting Host Attributes, Legacy Decorators
 
-### Community 557 - "Resource$Projects$Locations$Studies$Trials"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Studies, Resource$Projects$Locations$Studies$Operations, Resource$Projects$Locations$Studies$Trials, Resource$Projects$Locations$Studies$Trials$Operations
+### Community 557 - "Router Lifecycle and Events"
+Cohesion: 0.33
+Nodes (5): Common Router Events (Chronological), Common Use Cases, Debugging, Router Lifecycle and Events, Subscribing to Events
 
-### Community 558 - "Resource$Projects$Locations$Studies$Trials"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Studies, Resource$Projects$Locations$Studies$Operations, Resource$Projects$Locations$Studies$Trials, Resource$Projects$Locations$Studies$Trials$Operations
+### Community 558 - "Continuous Agent Loop"
+Cohesion: 0.33
+Nodes (5): Combined Pattern, Continuous Agent Loop, Failure Modes, Loop Selection Flow, Recovery
 
-### Community 559 - "Resource$Projects$Locations$Tensorboards"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Tensorboards, Resource$Projects$Locations$Tensorboards$Experiments, Resource$Projects$Locations$Tensorboards$Experiments$Operations, Resource$Projects$Locations$Tensorboards$Operations
+### Community 559 - "Classes & Class Hierarchies (C.*)"
+Cohesion: 0.33
+Nodes (6): Anti-Patterns, Class Hierarchy, Classes & Class Hierarchies (C.*), Key Rules, Rule of Five, Rule of Zero
 
-### Community 560 - "Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Tensorboards$Experiments$Runs, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Operations, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries$Operations
+### Community 560 - "Video Generation"
+Cohesion: 0.33
+Nodes (6): Image-to-Video, Kling Video v3 Pro, Seedance 1.0 Pro (ByteDance), Veo 3 (Google DeepMind), Video Generation, Video Parameters
 
-### Community 561 - "node_modules_googleapis_build_src_apis_discoveryengine_v1beta_09t3w1-.js"
-Cohesion: 0.07
-Nodes (11): Discoveryengine, Resource$Billingaccounts, Resource$Billingaccounts$Billingaccountlicenseconfigs, Resource$Projects, Resource$Projects$Locations$Collections$Datastores$Models, Resource$Projects$Locations$Collections$Datastores$Models$Operations, Resource$Projects$Locations$Datastores$Models, Resource$Projects$Locations$Datastores$Models$Operations (+3 more)
+### Community 561 - "3. Widget Best Practices"
+Cohesion: 0.33
+Nodes (6): 3. Widget Best Practices, Build method complexity:, Const usage:, Key usage:, Theming & design system:, Widget decomposition:
 
-### Community 562 - ".constructor"
-Cohesion: 0.06
-Nodes (7): Resource$Projects$Locations$Collections$Datastores$Completionconfig, Resource$Projects$Locations$Collections$Datastores$Completionsuggestions, Resource$Projects$Locations$Collections$Datastores$Conversations, Resource$Projects$Locations$Collections$Datastores$Custommodels, Resource$Projects$Locations$Collections$Datastores$Operations, Resource$Projects$Locations$Collections$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Collections$Datastores$Userevents
+### Community 562 - "5. Performance"
+Cohesion: 0.33
+Nodes (6): 5. Performance, Expensive operations in build():, Image optimization:, Lazy loading:, Other:, Unnecessary rebuilds:
 
-### Community 563 - "SetUpWritableStreamDefaultController"
-Cohesion: 0.08
-Nodes (27): createAbortController(), defaultControllerBrandCheckException$2(), defaultWriterClosedPromiseResolve(), IsWritableStreamDefaultController(), PeekQueueValue(), SetUpWritableStreamDefaultController(), SetUpWritableStreamDefaultControllerFromUnderlyingSink(), WritableStreamDealWithRejection() (+19 more)
+### Community 563 - "Prediction Market Oracle Research"
+Cohesion: 0.33
+Nodes (5): Guardrails, Integration Patterns, Output Contract, Prediction Market Oracle Research, Research Workflow
 
-### Community 564 - "Resource$Projects$Locations$Baremetalclusters"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Baremetalclusters, Resource$Projects$Locations$Baremetalclusters$Baremetalnodepools, Resource$Projects$Locations$Baremetalclusters$Baremetalnodepools$Operations, Resource$Projects$Locations$Baremetalclusters$Operations
+### Community 564 - "Charts in Remotion"
+Cohesion: 0.33
+Nodes (5): Bar Chart Animations, Charts in Remotion, No animations not powered by `useCurrentFrame()`, Pie Chart Animation, Staggered Bars
 
-### Community 565 - "Resource$Projects$Locations$Dataexchanges"
-Cohesion: 0.06
-Nodes (3): Resource$Projects$Locations$Dataexchanges, Resource$Projects$Locations$Dataexchanges$Listings, Resource$Projects$Locations$Dataexchanges$Querytemplates
+### Community 565 - "Displaying captions in Remotion"
+Cohesion: 0.33
+Nodes (5): Creating pages, Displaying captions in Remotion, Prerequisites, Rendering with Sequences, Word highlighting
 
-### Community 566 - "Resource$Projects$Locations$Namespaces$Services"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Namespaces, Resource$Projects$Locations$Namespaces$Services, Resource$Projects$Locations$Namespaces$Services$Endpoints, Resource$Projects$Locations$Namespaces$Workloads
+### Community 566 - "Getting audio duration with Mediabunny"
+Cohesion: 0.33
+Nodes (5): Getting audio duration, Getting audio duration with Mediabunny, Usage, Using with local files, Using with staticFile in Remotion
 
-### Community 567 - "Resource$Projects$Locations$Vmwareclusters"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Vmwareclusters, Resource$Projects$Locations$Vmwareclusters$Operations, Resource$Projects$Locations$Vmwareclusters$Vmwarenodepools, Resource$Projects$Locations$Vmwareclusters$Vmwarenodepools$Operations
+### Community 567 - "Getting video dimensions with Mediabunny"
+Cohesion: 0.33
+Nodes (5): Getting video dimensions, Getting video dimensions with Mediabunny, Usage, Using with local files, Using with staticFile in Remotion
 
-### Community 568 - "Resource$Projects$Locations$Studies$Trials"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Studies, Resource$Projects$Locations$Studies$Operations, Resource$Projects$Locations$Studies$Trials, Resource$Projects$Locations$Studies$Trials$Operations
+### Community 568 - "Getting video duration with Mediabunny"
+Cohesion: 0.33
+Nodes (5): Getting video duration, Getting video duration with Mediabunny, Usage, Using with local files, Using with staticFile in Remotion
 
-### Community 569 - "Resource$Projects$Locations$Studies$Trials"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Studies, Resource$Projects$Locations$Studies$Operations, Resource$Projects$Locations$Studies$Trials, Resource$Projects$Locations$Studies$Trials$Operations
+### Community 569 - "sequencing.md"
+Cohesion: 0.33
+Nodes (5): Frame References Inside Sequences, Nested Sequences, Premounting, Series, Series with overlaps
 
-### Community 570 - "Resource$Projects$Locations$Tensorboards"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Tensorboards, Resource$Projects$Locations$Tensorboards$Experiments, Resource$Projects$Locations$Tensorboards$Experiments$Operations, Resource$Projects$Locations$Tensorboards$Operations
+### Community 570 - "_redact_home_paths"
+Cohesion: 0.33
+Nodes (3): _redact_home_path(), _redact_home_paths(), _serialize_report_value()
 
-### Community 571 - "Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Tensorboards$Experiments$Runs, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Operations, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries$Operations
+### Community 571 - "How It Works"
+Cohesion: 0.33
+Nodes (6): Architecture, Command, Configuration, How It Works, Key Base Class: `AbstractData`, POJO Generation (CLI)
 
-### Community 572 - "node_modules_googleapis_build_src_apis_discoveryengine_v1beta_06xj_a-.js"
-Cohesion: 0.07
-Nodes (11): Discoveryengine, Resource$Billingaccounts, Resource$Billingaccounts$Billingaccountlicenseconfigs, Resource$Projects, Resource$Projects$Locations$Collections$Datastores$Models, Resource$Projects$Locations$Collections$Datastores$Models$Operations, Resource$Projects$Locations$Datastores$Models, Resource$Projects$Locations$Datastores$Models$Operations (+3 more)
+### Community 572 - "Examples"
+Cohesion: 0.33
+Nodes (6): Basic Application (MyService), Examples, File Upload, HTTP Mode Disambiguation (login), Native JSON Data Handling (Builder + Builders), SSE (Server-Sent Events)
 
-### Community 573 - ".constructor"
-Cohesion: 0.06
-Nodes (7): Resource$Projects$Locations$Collections$Datastores$Completionconfig, Resource$Projects$Locations$Collections$Datastores$Completionsuggestions, Resource$Projects$Locations$Collections$Datastores$Conversations, Resource$Projects$Locations$Collections$Datastores$Custommodels, Resource$Projects$Locations$Collections$Datastores$Operations, Resource$Projects$Locations$Collections$Datastores$Suggestiondenylistentries, Resource$Projects$Locations$Collections$Datastores$Userevents
+### Community 573 - "restore-uploads-backup.mjs"
+Cohesion: 0.33
+Nodes (3): execFileAsync, outDir, zipPath
 
-### Community 574 - "CanvasRenderer"
-Cohesion: 0.17
-Nodes (9): __awaiter(), adopt(), fulfilled(), rejected(), step(), CanvasRenderer(), __generator(), step() (+1 more)
+### Community 574 - "Evolve Command"
+Cohesion: 0.40
+Nodes (4): Behavior Notes, Evolve Command, Supported Args (v2.1), Your Task
 
-### Community 575 - "CanvasRenderer"
-Cohesion: 0.17
-Nodes (9): __awaiter(), adopt(), fulfilled(), rejected(), step(), CanvasRenderer(), __generator(), step() (+1 more)
+### Community 575 - "code-reviewer"
+Cohesion: 0.40
+Nodes (5): code-reviewer, description, mode, prompt, tools
 
-### Community 577 - "n"
-Cohesion: 0.09
-Nodes (7): E(), eA, ew(), I(), i9(), n(), s()
+### Community 576 - "cpp-reviewer"
+Cohesion: 0.40
+Nodes (5): cpp-reviewer, description, mode, prompt, tools
 
-### Community 580 - ".constructor"
-Cohesion: 0.06
-Nodes (7): displayvideo(), Resource$Combinedaudiences, Resource$Customlists, Resource$Firstandthirdpartyaudiences, Resource$Googleaudiences, Resource$Guaranteedorders, Resource$Media
+### Community 577 - "java-build-resolver"
+Cohesion: 0.40
+Nodes (5): java-build-resolver, description, mode, prompt, tools
 
-### Community 581 - ".constructor"
-Cohesion: 0.06
-Nodes (7): Resource$Projects$Locations$Columndataprofiles, Resource$Projects$Locations$Content, Resource$Projects$Locations$Contentpolicies, Resource$Projects$Locations$Filestoredataprofiles, Resource$Projects$Locations$Image, Resource$Projects$Locations$Infotypes, Resource$Projects$Locations$Projectdataprofiles
+### Community 578 - "java-reviewer"
+Cohesion: 0.40
+Nodes (5): java-reviewer, description, mode, prompt, tools
 
-### Community 582 - "InMemoryRequestInsightsStore"
-Cohesion: 0.10
-Nodes (21): clearRequestInsightsForTest(), getCurrentTimestamp(), getFetchInsight(), getNumberAttribute(), getRequestInsightsSnapshot(), getRequestInsightsStore(), getStringAttribute(), InMemoryRequestInsightsStore (+13 more)
+### Community 579 - "security-reviewer"
+Cohesion: 0.40
+Nodes (5): security-reviewer, description, mode, prompt, tools
 
-### Community 583 - "InMemoryRequestInsightsStore"
-Cohesion: 0.10
-Nodes (21): clearRequestInsightsForTest(), getCurrentTimestamp(), getFetchInsight(), getNumberAttribute(), getRequestInsightsSnapshot(), getRequestInsightsStore(), getStringAttribute(), InMemoryRequestInsightsStore (+13 more)
+### Community 580 - "e2e"
+Cohesion: 0.40
+Nodes (5): e2e, agent, description, subtask, template
 
-### Community 586 - ".constructor"
-Cohesion: 0.06
-Nodes (7): displayvideo(), Resource$Combinedaudiences, Resource$Customlists, Resource$Firstandthirdpartyaudiences, Resource$Googleaudiences, Resource$Guaranteedorders, Resource$Media
+### Community 581 - "orchestrate"
+Cohesion: 0.40
+Nodes (5): orchestrate, agent, description, subtask, template
 
-### Community 587 - ".constructor"
-Cohesion: 0.06
-Nodes (7): Resource$Projects$Locations$Columndataprofiles, Resource$Projects$Locations$Content, Resource$Projects$Locations$Contentpolicies, Resource$Projects$Locations$Filestoredataprofiles, Resource$Projects$Locations$Image, Resource$Projects$Locations$Infotypes, Resource$Projects$Locations$Projectdataprofiles
+### Community 582 - "security"
+Cohesion: 0.40
+Nodes (5): security, agent, description, subtask, template
 
-### Community 588 - "ee"
-Cohesion: 0.15
-Nodes (29): ee(), ae(), be(), de(), ee(), f(), fe(), ge() (+21 more)
+### Community 583 - "tdd"
+Cohesion: 0.40
+Nodes (5): tdd, agent, description, subtask, template
 
-### Community 589 - "InMemoryRequestInsightsStore"
-Cohesion: 0.10
-Nodes (21): clearRequestInsightsForTest(), getCurrentTimestamp(), getFetchInsight(), getNumberAttribute(), getRequestInsightsSnapshot(), getRequestInsightsStore(), getStringAttribute(), InMemoryRequestInsightsStore (+13 more)
+### Community 584 - "Agent Self-Evaluation Report Template"
+Cohesion: 0.40
+Nodes (4): Agent Self-Evaluation Report Template, Post-Evaluation Actions, Quick Reference: Scoring Triggers, When to Skip
 
-### Community 590 - "NextURL"
-Cohesion: 0.08
-Nodes (7): createMetadataComponents(), Metadata(), MetadataOutlet(), MetadataWrapper(), Viewport(), ViewportWrapper(), NextURL
+### Community 585 - "Dependent State with `linkedSignal`"
+Cohesion: 0.40
+Nodes (4): Advanced Usage: Accounting for Previous State, Basic Usage, Dependent State with `linkedSignal`, When to use `linkedSignal` vs `computed` vs `effect`
 
-### Community 591 - ".next-verify/server/middleware.js"
-Cohesion: 0.10
-Nodes (14): ad(), ae(), ah(), ai(), aj(), ak(), al(), an() (+6 more)
+### Community 586 - "Testing Fundamentals"
+Cohesion: 0.40
+Nodes (4): Basic Test Structure Example, Core Philosophy: Async-First, TestBed and ComponentFixture, Testing Fundamentals
 
-### Community 592 - "bl"
-Cohesion: 0.13
-Nodes (21): ap(), bc(), bg(), bi(), bj, bk(), bl(), A() (+13 more)
+### Community 588 - "Functions (F.*)"
+Cohesion: 0.40
+Nodes (5): Anti-Patterns, Functions (F.*), Key Rules, Parameter Passing, Pure Functions and constexpr
+
+### Community 589 - "Resource Management (R.*)"
+Cohesion: 0.40
+Nodes (5): Anti-Patterns, Key Rules, RAII Pattern, Resource Management (R.*), Smart Pointer Usage
+
+### Community 590 - "Concurrency & Parallelism (CP.*)"
+Cohesion: 0.40
+Nodes (5): Anti-Patterns, Concurrency & Parallelism (CP.*), Key Rules, Multiple Mutexes, Safe Locking
+
+### Community 591 - "Source Files & Naming (SF.*, NL.*)"
+Cohesion: 0.40
+Nodes (5): Anti-Patterns, Header Guard, Key Rules, Naming Conventions, Source Files & Naming (SF.*, NL.*)
+
+### Community 592 - "Image Generation"
+Cohesion: 0.40
+Nodes (5): Common Image Parameters, Image Editing, Image Generation, Nano Banana 2 (Fast), Nano Banana Pro (High Fidelity)
 
 ### Community 593 - "approval_claims.py"
-Cohesion: 0.12
-Nodes (14): main(), pick(), begin_dispatch(), cancel(), claim(), _claim_row(), ClaimError, complete() (+6 more)
+Cohesion: 0.20
+Nodes (12): begin_dispatch(), cancel(), claim(), _claim_row(), ClaimError, complete(), _finish(), mark_unknown() (+4 more)
 
-### Community 594 - "assertFunction"
-Cohesion: 0.13
-Nodes (28): assertDictionary(), assertFunction(), assertObject(), convertQueuingStrategy(), convertQueuingStrategySize(), convertReadableStreamType(), convertTransformer(), convertTransformerCancelCallback() (+20 more)
+### Community 594 - "6. Testing"
+Cohesion: 0.40
+Nodes (5): 6. Testing, Coverage targets:, Test isolation:, Test types and expectations:, Widget test quality:
 
-### Community 595 - "Resource$Accounttypes$Accounts$Userlists"
-Cohesion: 0.06
-Nodes (6): Resource$Accounttypes$Accounts$Insights, Resource$Accounttypes$Accounts$Partnerlinks, Resource$Accounttypes$Accounts$Userlistdirectlicenses, Resource$Accounttypes$Accounts$Userlistgloballicenses, Resource$Accounttypes$Accounts$Userlistgloballicenses$Userlistgloballicensecustomerinfos, Resource$Accounttypes$Accounts$Userlists
+### Community 595 - "9. Security"
+Cohesion: 0.40
+Nodes (5): 9. Security, API key handling:, Input validation:, Network security:, Secure storage:
 
-### Community 596 - "Resource$Projects$Locations$Deployments"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Deployments, Resource$Projects$Locations$Deployments$Actuations, Resource$Projects$Locations$Deployments$Revisions, Resource$Projects$Locations$Deployments$Revisions$Resources
+### Community 596 - "Core Principles"
+Cohesion: 0.40
+Nodes (5): 1. Null Safety, 2. Immutability by Default, 3. Expression Bodies and Single-Expression Functions, 4. Data Classes for Value Objects, Core Principles
 
-### Community 598 - "Resource$Projects$Agent$Environments"
-Cohesion: 0.06
-Nodes (6): Resource$Projects$Agent$Environments, Resource$Projects$Agent$Environments$Intents, Resource$Projects$Agent$Environments$Users, Resource$Projects$Agent$Environments$Users$Sessions, Resource$Projects$Agent$Environments$Users$Sessions$Contexts, Resource$Projects$Agent$Environments$Users$Sessions$Entitytypes
+### Community 597 - "NanoClaw REPL"
+Cohesion: 0.40
+Nodes (4): Capabilities, Extension Rules, NanoClaw REPL, Operating Guidance
 
-### Community 599 - "Resource$Projects$Locations$Agent$Environments"
-Cohesion: 0.06
-Nodes (6): Resource$Projects$Locations$Agent$Environments, Resource$Projects$Locations$Agent$Environments$Intents, Resource$Projects$Locations$Agent$Environments$Users, Resource$Projects$Locations$Agent$Environments$Users$Sessions, Resource$Projects$Locations$Agent$Environments$Users$Sessions$Contexts, Resource$Projects$Locations$Agent$Environments$Users$Sessions$Entitytypes
+### Community 598 - "Nasiko CLI Lifecycle Bridge"
+Cohesion: 0.40
+Nodes (4): Failure behavior, Lifecycle boundary, Nasiko CLI Lifecycle Bridge, Safety contract
 
-### Community 601 - "assertFunction"
-Cohesion: 0.13
-Nodes (28): assertDictionary(), assertFunction(), assertObject(), convertQueuingStrategy(), convertQueuingStrategySize(), convertReadableStreamType(), convertTransformer(), convertTransformerCancelCallback() (+20 more)
+### Community 599 - "Step 4：锻造名字"
+Cohesion: 0.40
+Nodes (4): Step 4：锻造名字, 命名策略（按灵魂类型推荐）, 命名红线, 输出要求
 
-### Community 602 - "Resource$Accounttypes$Accounts$Userlists"
-Cohesion: 0.06
-Nodes (6): Resource$Accounttypes$Accounts$Insights, Resource$Accounttypes$Accounts$Partnerlinks, Resource$Accounttypes$Accounts$Userlistdirectlicenses, Resource$Accounttypes$Accounts$Userlistgloballicenses, Resource$Accounttypes$Accounts$Userlistgloballicenses$Userlistgloballicensecustomerinfos, Resource$Accounttypes$Accounts$Userlists
+### Community 600 - "Parametrization"
+Cohesion: 0.40
+Nodes (5): Basic Parametrization, Multiple Parameters, Parametrization, Parametrize with IDs, Parametrized Fixtures
 
-### Community 603 - "Resource$Projects$Locations$Deployments"
-Cohesion: 0.06
-Nodes (4): Resource$Projects$Locations$Deployments, Resource$Projects$Locations$Deployments$Actuations, Resource$Projects$Locations$Deployments$Revisions, Resource$Projects$Locations$Deployments$Revisions$Resources
+### Community 601 - "8. Advanced Patterns (LOW)"
+Cohesion: 0.40
+Nodes (5): 8. Advanced Patterns (LOW), Event handler refs, Init once per app load, `useEffectEvent` deps, `useLatest` for stable callback refs
 
-### Community 605 - "Resource$Projects$Agent$Environments"
-Cohesion: 0.06
-Nodes (6): Resource$Projects$Agent$Environments, Resource$Projects$Agent$Environments$Intents, Resource$Projects$Agent$Environments$Users, Resource$Projects$Agent$Environments$Users$Sessions, Resource$Projects$Agent$Environments$Users$Sessions$Contexts, Resource$Projects$Agent$Environments$Users$Sessions$Entitytypes
+### Community 602 - "Checking if a video can be decoded"
+Cohesion: 0.40
+Nodes (4): Checking if a video can be decoded, The `canDecode()` function, Usage, Using with Blob
 
-### Community 606 - "Resource$Projects$Locations$Agent$Environments"
-Cohesion: 0.06
-Nodes (6): Resource$Projects$Locations$Agent$Environments, Resource$Projects$Locations$Agent$Environments$Intents, Resource$Projects$Locations$Agent$Environments$Users, Resource$Projects$Locations$Agent$Environments$Users$Sessions, Resource$Projects$Locations$Agent$Environments$Users$Sessions$Contexts, Resource$Projects$Locations$Agent$Environments$Users$Sessions$Entitytypes
+### Community 603 - "compositions.md"
+Cohesion: 0.40
+Nodes (4): Calculate Metadata, Default Props, Folders, Stills
 
-### Community 608 - "JSAnimation"
-Cohesion: 0.11
-Nodes (3): animateValue(), JSAnimation, WithPromise
+### Community 604 - "Importing .srt subtitles into Remotion"
+Cohesion: 0.40
+Nodes (4): Importing .srt subtitles into Remotion, Prerequisites, Reading an .srt file, Using imported captions
 
-### Community 609 - "TextPathElement"
-Cohesion: 0.14
-Nodes (4): QB1(), QB2(), QB3(), TextPathElement
+### Community 605 - "Using Lottie Animations in Remotion"
+Cohesion: 0.40
+Nodes (4): Displaying a Lottie file, Prerequisites, Styling and animating, Using Lottie Animations in Remotion
 
-### Community 610 - "B"
-Cohesion: 0.09
-Nodes (5): B(), [f](), [g](), getAll(), keys()
+### Community 606 - "Terminal Opener"
+Cohesion: 0.40
+Nodes (4): Inspect before launch, Launch a command, Recover from terminal configuration, Terminal Opener
 
-### Community 611 - "c"
-Cohesion: 0.07
-Nodes (3): c(), d(), U()
+### Community 607 - "How It Works"
+Cohesion: 0.40
+Nodes (5): Core Architecture, How It Works, Key Abstractions, Package Map, Template Behavior and Dispatch Flow
 
-### Community 612 - "a"
-Cohesion: 0.28
-Nodes (31): a(), c(), d(), ef(), eg(), ej(), el(), em() (+23 more)
+### Community 608 - "Video Object"
+Cohesion: 0.40
+Nodes (5): Reframe, reframe Parameters, Video Methods, Video Object, Video Properties
 
-### Community 613 - "t8"
-Cohesion: 0.07
-Nodes (6): t4(), t8, tb, td, tp, ts
+### Community 609 - "Collection RTStream Methods"
+Cohesion: 0.40
+Nodes (5): Collection RTStream Methods, Connect RTStream, From Capture Session, Get Existing RTStream, List RTStreams
 
-### Community 614 - "Resource$Projects$Configs"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Configs, Resource$Projects$Configs$Operations, Resource$Projects$Configs$Variables, Resource$Projects$Configs$Waiters
+### Community 610 - "RTStreamSceneIndex"
+Cohesion: 0.40
+Nodes (5): Getting Scenes, Managing Scene Indexes, RTStreamSceneIndex, RTStreamSceneIndex Methods, RTStreamSceneIndex Properties
 
-### Community 615 - "Resource$Projects$Locations$Backupplans"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Backupplans, Resource$Projects$Locations$Backupplans$Backups, Resource$Projects$Locations$Backupplans$Backups$Volumebackups
+### Community 611 - "Instinct Status Command"
+Cohesion: 0.50
+Nodes (3): Behavior Notes, Instinct Status Command, Your Task
 
-### Community 616 - "Resource$Projects$Locations$Services"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Services, Resource$Projects$Locations$Services$Connectors, Resource$Projects$Locations$Services$Schemas
+### Community 612 - "Hook Integration for Session-Stop Self-Evaluation"
+Cohesion: 0.50
+Nodes (3): Hook Integration for Session-Stop Self-Evaluation, Integration with the Python Evaluator, Manual Usage (Recommended)
 
-### Community 617 - "Resource$Projects$Locations$Featuregroups"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Featuregroups, Resource$Projects$Locations$Featuregroups$Features, Resource$Projects$Locations$Featuregroups$Features$Operations, Resource$Projects$Locations$Featuregroups$Operations
+### Community 613 - "Expressions & Statements (ES.*)"
+Cohesion: 0.50
+Nodes (4): Anti-Patterns, Expressions & Statements (ES.*), Initialization, Key Rules
 
-### Community 620 - "Resource$Projects$Conversations$Participants$Suggestions"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Conversations, Resource$Projects$Conversations$Messages, Resource$Projects$Conversations$Participants, Resource$Projects$Conversations$Participants$Suggestions, Resource$Projects$Conversations$Suggestions
+### Community 614 - "Error Handling (E.*)"
+Cohesion: 0.50
+Nodes (4): Anti-Patterns, Error Handling (E.*), Exception Hierarchy, Key Rules
 
-### Community 621 - "Resource$Projects$Locations$Collections$Datastores$Sitesearchengine"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Datastores$Sitesearchengine, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Operations, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites$Operations
+### Community 615 - "Templates & Generic Programming (T.*)"
+Cohesion: 0.50
+Nodes (4): Anti-Patterns, Concepts (C++20), Key Rules, Templates & Generic Programming (T.*)
 
-### Community 622 - "Resource$Projects$Sinks"
-Cohesion: 0.07
-Nodes (5): Resource$Projects, Resource$Projects$Exclusions, Resource$Projects$Logs, Resource$Projects$Metrics, Resource$Projects$Sinks
+### Community 616 - "Performance (Per.*)"
+Cohesion: 0.50
+Nodes (4): Anti-Patterns, Guidelines, Key Rules, Performance (Per.*)
 
-### Community 623 - ".constructor"
-Cohesion: 0.07
-Nodes (9): Resource$Accounts$Aggregateproductstatuses, Resource$Accounts$Businessidentity, Resource$Accounts$Issues, Resource$Accounts$Lfpinventories, Resource$Accounts$Lfpmerchantstates, Resource$Accounts$Lfpsales, Resource$Accounts$Loyaltycustomers, Resource$Accounts$Quotas (+1 more)
+### Community 617 - "Philosophy & Interfaces (P.*, I.*)"
+Cohesion: 0.50
+Nodes (4): DO, DON'T, Key Rules, Philosophy & Interfaces (P.*, I.*)
 
-### Community 624 - ".constructor"
-Cohesion: 0.07
-Nodes (8): Resource$Projects$Assets, Resource$Projects$Containerthreatdetectionsettings, Resource$Projects$Findings, Resource$Projects$Muteconfigs, Resource$Projects$Rapidvulnerabilitydetectionsettings, Resource$Projects$Securityhealthanalyticssettings, Resource$Projects$Virtualmachinethreatdetectionsettings, Resource$Projects$Websecurityscannersettings
+### Community 618 - "15. Static Analysis"
+Cohesion: 0.50
+Nodes (4): 15. Static Analysis, Configuration:, Enforcement:, Key rules to verify regardless of lint package:
 
-### Community 625 - "AfterContext"
-Cohesion: 0.10
-Nodes (8): AfterContext, CloseController, createCacheKey(), errorWaitUntilNotAvailable(), extractInvocationID(), FetchEvent, NextFetchEvent, ResponseCache
+### Community 619 - "Coroutines"
+Cohesion: 0.50
+Nodes (4): Cancellation and Cleanup, Coroutines, Flow for Reactive Streams, Structured Concurrency
 
-### Community 626 - "Resource$Projects$Configs"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Configs, Resource$Projects$Configs$Operations, Resource$Projects$Configs$Variables, Resource$Projects$Configs$Waiters
+### Community 620 - "注意事项"
+Cohesion: 0.50
+Nodes (4): 何时重新调整灵魂, 好灵魂的检验标准, 注意事项, 避坑
 
-### Community 627 - "Resource$Projects$Locations$Backupplans"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Backupplans, Resource$Projects$Locations$Backupplans$Backups, Resource$Projects$Locations$Backupplans$Backups$Volumebackups
+### Community 621 - "Testing Async Code"
+Cohesion: 0.50
+Nodes (4): Async Fixture, Async Tests with pytest-asyncio, Mocking Async Functions, Testing Async Code
 
-### Community 628 - "Resource$Projects$Locations$Services"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Services, Resource$Projects$Locations$Services$Connectors, Resource$Projects$Locations$Services$Schemas
+### Community 622 - "Common Patterns"
+Cohesion: 0.50
+Nodes (4): Common Patterns, Testing API Endpoints (FastAPI/Flask), Testing Class Methods, Testing Database Operations
 
-### Community 629 - "Resource$Projects$Locations$Featuregroups"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Featuregroups, Resource$Projects$Locations$Featuregroups$Features, Resource$Projects$Locations$Featuregroups$Features$Operations, Resource$Projects$Locations$Featuregroups$Operations
+### Community 623 - "Markers and Test Selection"
+Cohesion: 0.50
+Nodes (4): Configure Markers in pytest.ini, Custom Markers, Markers and Test Selection, Run Specific Tests
 
-### Community 632 - "Resource$Projects$Conversations$Participants$Suggestions"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Conversations, Resource$Projects$Conversations$Messages, Resource$Projects$Conversations$Participants, Resource$Projects$Conversations$Participants$Suggestions, Resource$Projects$Conversations$Suggestions
+### Community 624 - "Testing Side Effects"
+Cohesion: 0.50
+Nodes (4): Testing File Operations, Testing Side Effects, Testing with pytest's tmp_path Fixture, Testing with tmpdir Fixture
 
-### Community 633 - "Resource$Projects$Locations$Collections$Datastores$Sitesearchengine"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Datastores$Sitesearchengine, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Operations, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites$Operations
+### Community 627 - "eval"
+Cohesion: 0.67
+Nodes (3): eval, description, template
 
-### Community 634 - "Resource$Projects$Sinks"
-Cohesion: 0.07
-Nodes (5): Resource$Projects, Resource$Projects$Exclusions, Resource$Projects$Logs, Resource$Projects$Metrics, Resource$Projects$Sinks
+### Community 628 - "evolve"
+Cohesion: 0.67
+Nodes (3): evolve, description, template
 
-### Community 635 - ".constructor"
-Cohesion: 0.07
-Nodes (9): Resource$Accounts$Aggregateproductstatuses, Resource$Accounts$Businessidentity, Resource$Accounts$Issues, Resource$Accounts$Lfpinventories, Resource$Accounts$Lfpmerchantstates, Resource$Accounts$Lfpsales, Resource$Accounts$Loyaltycustomers, Resource$Accounts$Quotas (+1 more)
+### Community 629 - "instinct-status"
+Cohesion: 0.67
+Nodes (3): instinct-status, description, template
 
-### Community 636 - ".constructor"
-Cohesion: 0.07
-Nodes (8): Resource$Projects$Assets, Resource$Projects$Containerthreatdetectionsettings, Resource$Projects$Findings, Resource$Projects$Muteconfigs, Resource$Projects$Rapidvulnerabilitydetectionsettings, Resource$Projects$Securityhealthanalyticssettings, Resource$Projects$Virtualmachinethreatdetectionsettings, Resource$Projects$Websecurityscannersettings
+### Community 630 - "projects"
+Cohesion: 0.67
+Nodes (3): projects, description, template
 
-### Community 637 - "f"
-Cohesion: 0.07
-Nodes (3): f(), f(), g()
+### Community 631 - "promote"
+Cohesion: 0.67
+Nodes (3): promote, description, template
+
+### Community 632 - "setup-pm"
+Cohesion: 0.67
+Nodes (3): setup-pm, description, template
+
+### Community 633 - "skill-create"
+Cohesion: 0.67
+Nodes (3): skill-create, description, template
+
+### Community 634 - "verify"
+Cohesion: 0.67
+Nodes (3): verify, description, template
+
+### Community 635 - "Scope Functions"
+Cohesion: 0.67
+Nodes (3): Anti-Patterns, Scope Functions, When to Use Each
+
+### Community 636 - "DSL Builders"
+Cohesion: 0.67
+Nodes (3): Configuration DSL, DSL Builders, Type-Safe Builders
+
+### Community 637 - "Delegation"
+Cohesion: 0.67
+Nodes (3): Delegation, Interface Delegation, Property Delegation
 
 ### Community 638 - "envSettings.ts"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (22): getEnvSettingsAction(), requireSystemAdmin(), restartServerAction(), saveEnvSettingsAction(), SettingsClient(), EDITABLE_FIELDS, ENV_PATH, FieldDef (+14 more)
 
 ### Community 639 - "ws_listener.py"
-Cohesion: 0.10
-Nodes (12): append_event(), cleanup_pid(), default_output_dir(), ensure_private_dir(), is_fatal_error(), listen_with_retry(), log(), main() (+4 more)
+Cohesion: 0.15
+Nodes (6): cleanup_pid(), default_output_dir(), ensure_private_dir(), main(), parse_args(), write_pid()
 
-### Community 640 - "DebugBackend"
-Cohesion: 0.09
-Nodes (10): AdhocDebugLogger, DebugBackend, DebugLogBackendBase, Discovery, getDebugBackend(), getNodeBackend(), getStructuredBackend(), log() (+2 more)
+### Community 640 - "Sealed Classes and Interfaces"
+Cohesion: 0.67
+Nodes (3): Modeling Restricted Hierarchies, Sealed Classes and Interfaces, Sealed Interfaces for API Responses
 
-### Community 641 - "hash"
-Cohesion: 0.08
-Nodes (26): base64_decode(), base64_encode(), compare(), _async(), compareSync(), createSign(), DataStream(), decodeBase64() (+18 more)
+### Community 641 - "对话语气指南"
+Cohesion: 0.67
+Nodes (3): 原则, 各步骤的语气参考（不要照抄，每次变化）, 对话语气指南
 
-### Community 642 - "Resource$Projects$Jobs"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Jobs, Resource$Projects$Jobs$Debug, Resource$Projects$Jobs$Messages, Resource$Projects$Jobs$Workitems
+### Community 643 - "pytest Fundamentals"
+Cohesion: 0.67
+Nodes (3): Assertions, Basic Test Structure, pytest Fundamentals
 
-### Community 643 - "Resource$Projects$Locations$Backends"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Backends, Resource$Projects$Locations$Backends$Builds, Resource$Projects$Locations$Backends$Domains, Resource$Projects$Locations$Backends$Rollouts, Resource$Projects$Locations$Backends$Traffic
+### Community 644 - "Best Practices"
+Cohesion: 0.67
+Nodes (3): Best Practices, DO, DON'T
 
-### Community 644 - "Resource$Projects$Locations$Clusters$Acls"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Clusters, Resource$Projects$Locations$Clusters$Acls, Resource$Projects$Locations$Clusters$Consumergroups, Resource$Projects$Locations$Clusters$Topics
+### Community 645 - "Core Testing Philosophy"
+Cohesion: 0.67
+Nodes (3): Core Testing Philosophy, Coverage Requirements, Test-Driven Development (TDD)
 
-### Community 645 - "Resource$Projects$Locations$Restoreplans"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Restoreplans, Resource$Projects$Locations$Restoreplans$Restores, Resource$Projects$Locations$Restoreplans$Restores$Volumerestores
+### Community 646 - "Test Organization"
+Cohesion: 0.67
+Nodes (3): Directory Structure, Test Classes, Test Organization
 
-### Community 646 - "Resource$Reasoningengines"
-Cohesion: 0.07
-Nodes (4): Resource$Reasoningengines, Resource$Reasoningengines$Memories, Resource$Reasoningengines$Sessions, Resource$Reasoningengines$Sessions$Events
+### Community 647 - "Testing Exceptions"
+Cohesion: 0.67
+Nodes (3): Testing Exception Attributes, Testing Exceptions, Testing Expected Exceptions
 
-### Community 647 - "Resource$Projects$Locations$Conversations"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Conversations, Resource$Projects$Locations$Conversations$Messages, Resource$Projects$Locations$Conversations$Participants, Resource$Projects$Locations$Conversations$Participants$Suggestions, Resource$Projects$Locations$Conversations$Suggestions
-
-### Community 648 - "Resource$V23"
-Cohesion: 0.07
-Nodes (7): Resource$Audienceinsights, Resource$Geotargetconstants, Resource$Incentives, Resource$Keywordthemeconstants, Resource$Searchads360fields, Resource$V23, searchads360()
-
-### Community 649 - "DebugBackend"
-Cohesion: 0.09
-Nodes (10): AdhocDebugLogger, DebugBackend, DebugLogBackendBase, Discovery, getDebugBackend(), getNodeBackend(), getStructuredBackend(), log() (+2 more)
-
-### Community 650 - "Resource$Projects$Jobs"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Jobs, Resource$Projects$Jobs$Debug, Resource$Projects$Jobs$Messages, Resource$Projects$Jobs$Workitems
-
-### Community 651 - "Resource$Projects$Locations$Backends"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Backends, Resource$Projects$Locations$Backends$Builds, Resource$Projects$Locations$Backends$Domains, Resource$Projects$Locations$Backends$Rollouts, Resource$Projects$Locations$Backends$Traffic
-
-### Community 652 - "Resource$Projects$Locations$Clusters$Acls"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Clusters, Resource$Projects$Locations$Clusters$Acls, Resource$Projects$Locations$Clusters$Consumergroups, Resource$Projects$Locations$Clusters$Topics
-
-### Community 653 - "Resource$Projects$Locations$Restoreplans"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Restoreplans, Resource$Projects$Locations$Restoreplans$Restores, Resource$Projects$Locations$Restoreplans$Restores$Volumerestores
-
-### Community 654 - "Resource$Reasoningengines"
-Cohesion: 0.07
-Nodes (4): Resource$Reasoningengines, Resource$Reasoningengines$Memories, Resource$Reasoningengines$Sessions, Resource$Reasoningengines$Sessions$Events
-
-### Community 655 - "Resource$Projects$Locations$Conversations"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Conversations, Resource$Projects$Locations$Conversations$Messages, Resource$Projects$Locations$Conversations$Participants, Resource$Projects$Locations$Conversations$Participants$Suggestions, Resource$Projects$Locations$Conversations$Suggestions
-
-### Community 656 - "Resource$V23"
-Cohesion: 0.07
-Nodes (7): Resource$Audienceinsights, Resource$Geotargetconstants, Resource$Incentives, Resource$Keywordthemeconstants, Resource$Searchads360fields, Resource$V23, searchads360()
-
-### Community 657 - "_16ghye-._.js"
-Cohesion: 0.09
-Nodes (11): asInt(), attendanceTone(), isActiveLink(), MobileNav(), navLinksForRole(), Sidebar(), Stat(), StatusPill() (+3 more)
-
-### Community 658 - "completeWork"
-Cohesion: 0.14
-Nodes (29): bubbleProperties(), claimNextRetryLane(), completeWork(), cutOffTailIfNeeded(), describeAncestors(), describeDiff(), emitPendingHydrationWarnings(), findAncestor() (+21 more)
-
-### Community 659 - "interviews/page.js"
-Cohesion: 0.17
-Nodes (24): O(), h(), j(), k(), w(), A(), C(), d() (+16 more)
-
-### Community 660 - "a$"
-Cohesion: 0.13
-Nodes (20): a$(), a0(), a1(), aC(), aF(), aI(), aJ(), al() (+12 more)
-
-### Community 661 - "B"
-Cohesion: 0.10
-Nodes (4): B(), F(), getAll(), keys()
-
-### Community 662 - "cs"
-Cohesion: 0.09
-Nodes (29): c5(), c6(), c9(), cs(), cz(), d(), e6(), e8() (+21 more)
-
-### Community 663 - "main-f1fa8b4fe46db698.js"
-Cohesion: 0.17
-Nodes (18): c(), d, E(), el(), ep(), es(), eu(), f() (+10 more)
-
-### Community 664 - "Resource$Domains"
-Cohesion: 0.07
-Nodes (6): gmailpostmastertools(), Resource$Domains, Resource$Domains$Domainstats, Resource$Domains$Trafficstats, Resource$Domains$Users, Resource$Domainstats
-
-### Community 665 - "Resource$Projects$Locations$Authproviders"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Authproviders, Resource$Projects$Locations$Authproviders$Authorizations, Resource$Projects$Locations$Authproviders$Credentials
-
-### Community 666 - "Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Datastores$Sitesearchengine, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Operations, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites$Operations
-
-### Community 667 - "Resource$Projects$Locations$Collections$Engines"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Collections, Resource$Projects$Locations$Collections$Engines, Resource$Projects$Locations$Collections$Operations
-
-### Community 668 - "Resource$Projects$Locations$Collections$Engines$Assistants"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Engines$Assistants, Resource$Projects$Locations$Collections$Engines$Assistants$Agents, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Files, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Operations, Resource$Projects$Locations$Collections$Engines$Assistants$Cannedqueries
-
-### Community 669 - "Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Datastores$Sitesearchengine, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Operations, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites$Operations
-
-### Community 670 - "Resource$Organizations$Sinks"
-Cohesion: 0.07
-Nodes (5): Resource$Organizations, Resource$Organizations$Exclusions, Resource$Organizations$Locations, Resource$Organizations$Logs, Resource$Organizations$Sinks
-
-### Community 671 - "node_modules_googleapis_build_src_apis_searchads360_0e7h941._.js"
-Cohesion: 0.07
-Nodes (9): Resource$Customers$Adgroupadlabels, Resource$Customers$Adgroupassetsets, Resource$Customers$Adgroupcustomizers, Resource$Customers$Audiences, Resource$Customers$Customaudiences, Resource$Customers$Customerassets, Resource$Customers$Customizerattributes, Resource$Customers$Localservicesleads (+1 more)
-
-### Community 673 - "_1j7s3b9._.js"
-Cohesion: 0.07
-Nodes (3): eventsErrorHandler(), _setPrototypeOf(), upperSnake()
-
-### Community 674 - "metadataAccessor"
-Cohesion: 0.08
-Nodes (20): constructor(), constructor(), bulk(), detectGCPAvailableRetries(), fastFailMetadataRequest(), generate(), getBaseUrl(), getErrorCodes() (+12 more)
-
-### Community 675 - "Resource$Domains"
-Cohesion: 0.07
-Nodes (6): gmailpostmastertools(), Resource$Domains, Resource$Domains$Domainstats, Resource$Domains$Trafficstats, Resource$Domains$Users, Resource$Domainstats
-
-### Community 676 - "Resource$Projects$Locations$Authproviders"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Authproviders, Resource$Projects$Locations$Authproviders$Authorizations, Resource$Projects$Locations$Authproviders$Credentials
-
-### Community 677 - "Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Datastores$Sitesearchengine, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Operations, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites$Operations
-
-### Community 678 - "Resource$Projects$Locations$Collections$Engines"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Collections, Resource$Projects$Locations$Collections$Engines, Resource$Projects$Locations$Collections$Operations
-
-### Community 679 - "Resource$Projects$Locations$Collections$Engines$Assistants"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Engines$Assistants, Resource$Projects$Locations$Collections$Engines$Assistants$Agents, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Files, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Operations, Resource$Projects$Locations$Collections$Engines$Assistants$Cannedqueries
-
-### Community 680 - "Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Collections$Datastores$Sitesearchengine, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Operations, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites, Resource$Projects$Locations$Collections$Datastores$Sitesearchengine$Targetsites$Operations
-
-### Community 681 - "Resource$Organizations$Sinks"
-Cohesion: 0.07
-Nodes (5): Resource$Organizations, Resource$Organizations$Exclusions, Resource$Organizations$Locations, Resource$Organizations$Logs, Resource$Organizations$Sinks
-
-### Community 682 - "node_modules_googleapis_build_src_apis_searchads360_0ogh7lj._.js"
-Cohesion: 0.07
-Nodes (9): Resource$Customers$Adgroupadlabels, Resource$Customers$Adgroupassetsets, Resource$Customers$Adgroupcustomizers, Resource$Customers$Audiences, Resource$Customers$Customaudiences, Resource$Customers$Customerassets, Resource$Customers$Customizerattributes, Resource$Customers$Localservicesleads (+1 more)
-
-### Community 684 - "JSAnimation"
-Cohesion: 0.12
-Nodes (8): animateValue(), approximateRoot(), calcAngularFreq(), findSpring(), getSpringOptions(), isSpringType(), JSAnimation, spring()
-
-### Community 685 - "node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-6._.js"
-Cohesion: 0.12
-Nodes (21): applyConstructor(), createBlob(), createFormData(), createLazyChunkWrapper(), createMap(), createSet(), defineLazyGetter(), extractIterator() (+13 more)
-
-### Community 686 - "c"
-Cohesion: 0.09
-Nodes (5): b1(), c(), d(), i(), d()
-
-### Community 688 - "7882-1671d144bf460571.js"
-Cohesion: 0.13
-Nodes (18): c(), d(), E(), i(), l(), v(), m(), N() (+10 more)
-
-### Community 689 - "q"
-Cohesion: 0.12
-Nodes (5): B(), q(), V(), W(), X()
+### Community 648 - "overrides"
+Cohesion: 0.67
+Nodes (3): nodemailer, overrides, next-auth
 
 ### Community 690 - "evaluate.py"
 Cohesion: 0.13
-Nodes (14): AxisScore, check_accuracy(), check_actionability(), check_clarity(), check_completeness(), check_conciseness(), _check_jargon(), _check_summary() (+6 more)
+Nodes (13): AxisScore, check_accuracy(), check_actionability(), check_clarity(), check_completeness(), check_conciseness(), _check_jargon(), _check_summary() (+5 more)
 
 ### Community 691 - "taste-application/scripts/distill.py"
 Cohesion: 0.12
@@ -7259,106 +3357,6 @@ Nodes (13): _balanced_object(), banned_hits(), build_grounding(), describe(), de
 Cohesion: 0.13
 Nodes (10): build_clips(), collect_media(), detect_resolution(), load_resolve_module(), main(), resolve_lut_dirs(), resolve_unavailable_message(), run_resolve() (+2 more)
 
-### Community 695 - "Resource$Projects$Locations$Reservations"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Reservations, Resource$Projects$Locations$Reservations$Assignments, Resource$Projects$Locations$Reservations$Slotpools
-
-### Community 696 - "Resource$Spreadsheets$Values"
-Cohesion: 0.07
-Nodes (5): Resource$Spreadsheets, Resource$Spreadsheets$Developermetadata, Resource$Spreadsheets$Sheets, Resource$Spreadsheets$Values, sheets()
-
-### Community 697 - "Resource$Featurestores$Entitytypes$Features$Operations"
-Cohesion: 0.07
-Nodes (6): Resource$Featurestores, Resource$Featurestores$Entitytypes, Resource$Featurestores$Entitytypes$Features, Resource$Featurestores$Entitytypes$Features$Operations, Resource$Featurestores$Entitytypes$Operations, Resource$Featurestores$Operations
-
-### Community 698 - "Resource$Projects$Locations$Ragcorpora"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Ragcorpora, Resource$Projects$Locations$Ragcorpora$Operations, Resource$Projects$Locations$Ragcorpora$Ragfiles, Resource$Projects$Locations$Ragcorpora$Ragfiles$Operations
-
-### Community 699 - "Resource$Projects$Locations$Ragcorpora"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Ragcorpora, Resource$Projects$Locations$Ragcorpora$Operations, Resource$Projects$Locations$Ragcorpora$Ragfiles, Resource$Projects$Locations$Ragcorpora$Ragfiles$Operations
-
-### Community 700 - ".constructor"
-Cohesion: 0.07
-Nodes (6): androidpublisher(), Resource$Apprecovery, Resource$Generatedapks, Resource$Inapppurchases, Resource$Orders, Resource$Reviews
-
-### Community 701 - ".constructor"
-Cohesion: 0.07
-Nodes (6): Resource$Edits$Apks, Resource$Edits$Bundles, Resource$Edits$Countryavailability, Resource$Edits$Deobfuscationfiles, Resource$Edits$Expansionfiles, Resource$Edits$Testers
-
-### Community 702 - ".constructor"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Analysisrules, Resource$Projects$Locations$Autolabelingrules, Resource$Projects$Locations$Encryptionspec, Resource$Projects$Locations$Insightsdata, Resource$Projects$Locations$Operations
-
-### Community 703 - ".constructor"
-Cohesion: 0.07
-Nodes (6): Resource$Organizations$Locations$Columndataprofiles, Resource$Organizations$Locations$Deidentifytemplates, Resource$Organizations$Locations$Dlpjobs, Resource$Organizations$Locations$Infotypes, Resource$Organizations$Locations$Projectdataprofiles, Resource$Organizations$Locations$Tabledataprofiles
-
-### Community 704 - "Resource$Folders$Sinks"
-Cohesion: 0.07
-Nodes (5): Resource$Folders, Resource$Folders$Exclusions, Resource$Folders$Locations, Resource$Folders$Logs, Resource$Folders$Sinks
-
-### Community 706 - "getServerUtils"
-Cohesion: 0.08
-Nodes (14): adapter(), ensureTestApisIntercepted(), filterInternalQuery(), getServerUtils(), handleRewrites(), handler(), interceptTestApis(), interpolateDynamicPath() (+6 more)
-
-### Community 709 - "Resource$Projects$Locations$Reservations"
-Cohesion: 0.07
-Nodes (3): Resource$Projects$Locations$Reservations, Resource$Projects$Locations$Reservations$Assignments, Resource$Projects$Locations$Reservations$Slotpools
-
-### Community 710 - "Resource$Spreadsheets$Values"
-Cohesion: 0.07
-Nodes (5): Resource$Spreadsheets, Resource$Spreadsheets$Developermetadata, Resource$Spreadsheets$Sheets, Resource$Spreadsheets$Values, sheets()
-
-### Community 711 - "Resource$Featurestores$Entitytypes$Features$Operations"
-Cohesion: 0.07
-Nodes (6): Resource$Featurestores, Resource$Featurestores$Entitytypes, Resource$Featurestores$Entitytypes$Features, Resource$Featurestores$Entitytypes$Features$Operations, Resource$Featurestores$Entitytypes$Operations, Resource$Featurestores$Operations
-
-### Community 712 - "Resource$Projects$Locations$Ragcorpora"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Ragcorpora, Resource$Projects$Locations$Ragcorpora$Operations, Resource$Projects$Locations$Ragcorpora$Ragfiles, Resource$Projects$Locations$Ragcorpora$Ragfiles$Operations
-
-### Community 713 - "Resource$Projects$Locations$Ragcorpora"
-Cohesion: 0.07
-Nodes (4): Resource$Projects$Locations$Ragcorpora, Resource$Projects$Locations$Ragcorpora$Operations, Resource$Projects$Locations$Ragcorpora$Ragfiles, Resource$Projects$Locations$Ragcorpora$Ragfiles$Operations
-
-### Community 714 - ".constructor"
-Cohesion: 0.07
-Nodes (6): androidpublisher(), Resource$Apprecovery, Resource$Generatedapks, Resource$Inapppurchases, Resource$Orders, Resource$Reviews
-
-### Community 715 - ".constructor"
-Cohesion: 0.07
-Nodes (6): Resource$Edits$Apks, Resource$Edits$Bundles, Resource$Edits$Countryavailability, Resource$Edits$Deobfuscationfiles, Resource$Edits$Expansionfiles, Resource$Edits$Testers
-
-### Community 716 - ".constructor"
-Cohesion: 0.07
-Nodes (5): Resource$Projects$Locations$Analysisrules, Resource$Projects$Locations$Autolabelingrules, Resource$Projects$Locations$Encryptionspec, Resource$Projects$Locations$Insightsdata, Resource$Projects$Locations$Operations
-
-### Community 717 - ".constructor"
-Cohesion: 0.07
-Nodes (6): Resource$Organizations$Locations$Columndataprofiles, Resource$Organizations$Locations$Deidentifytemplates, Resource$Organizations$Locations$Dlpjobs, Resource$Organizations$Locations$Infotypes, Resource$Organizations$Locations$Projectdataprofiles, Resource$Organizations$Locations$Tabledataprofiles
-
-### Community 718 - "Resource$Folders$Sinks"
-Cohesion: 0.07
-Nodes (5): Resource$Folders, Resource$Folders$Exclusions, Resource$Folders$Locations, Resource$Folders$Logs, Resource$Folders$Sinks
-
-### Community 720 - "loadServerReference"
-Cohesion: 0.13
-Nodes (27): addAsyncInfo(), filterDebugInfo(), fulfillReference(), getComponentNameFromType(), getTaskName(), ignoreReject(), initializeModuleChunk(), loadServerReference() (+19 more)
-
-### Community 721 - "[turbopack]_browser_dev_hmr-client_hmr-client_ts_1mojsay._.js"
-Cohesion: 0.16
-Nodes (24): aggregateUpdates(), applyAggregatedUpdates(), compareByList(), connect(), emitIssues(), finalizeUpdate(), handleIssues(), handleSocketConnected() (+16 more)
-
-### Community 722 - "eO"
-Cohesion: 0.21
-Nodes (8): eB(), ei(), ej(), en(), eO, eU(), t6(), t7()
-
-### Community 723 - "ce"
-Cohesion: 0.11
-Nodes (27): b(), ce(), cn(), ct(), e9(), s4(), sJ(), t$() (+19 more)
-
 ### Community 724 - "StylePack"
 Cohesion: 0.21
 Nodes (5): create(), list_packs(), load(), StylePack, _utc_now()
@@ -7368,2168 +3366,68 @@ Cohesion: 0.21
 Nodes (5): create(), list_packs(), load(), StylePack, _utc_now()
 
 ### Community 726 - "projectGradeSync.ts"
-Cohesion: 0.15
-Nodes (21): buildGradeMap(), extractSpreadsheetId(), GradeEntry, GradeMapResult, isSyncablePhone(), isUsableGrade(), normalizeSyncPhone(), EXTERNAL_ROWS (+13 more)
-
-### Community 727 - "Resource$Projects$Locations$Integrations$Versions"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Integrations, Resource$Projects$Locations$Integrations$Executions, Resource$Projects$Locations$Integrations$Executions$Suspensions, Resource$Projects$Locations$Integrations$Versions
-
-### Community 728 - ".constructor"
-Cohesion: 0.08
-Nodes (7): Admin, Resource$Applications, Resource$Channels, Resource$Entityusagereports, Resource$Schemas, Resource$Twostepverification, Resource$Userusagereport
-
-### Community 729 - "node_modules_googleapis_build_src_apis_androidpublisher_1n-j9_2._.js"
-Cohesion: 0.09
-Nodes (8): Resource$Applications, Resource$Applications$Devicetierconfigs, Resource$Applications$Tracks, Resource$Applications$Tracks$Releases, Resource$Appsigning, Resource$Appstorecatalog, Resource$Appstorecatalog$Recentappviews, Resource$Appstorecatalog$Recentupdateevents
-
-### Community 732 - "Resource$Projects$Locations$Agents$Environments"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Agents$Environments, Resource$Projects$Locations$Agents$Environments$Continuoustestresults, Resource$Projects$Locations$Agents$Environments$Deployments, Resource$Projects$Locations$Agents$Environments$Experiments
-
-### Community 734 - "Resource$Billingaccounts$Locations$Buckets"
-Cohesion: 0.08
-Nodes (4): Resource$Billingaccounts$Locations$Buckets, Resource$Billingaccounts$Locations$Buckets$Links, Resource$Billingaccounts$Locations$Buckets$Views, Resource$Billingaccounts$Locations$Buckets$Views$Logs
-
-### Community 735 - "Resource$Projects$Locations$Logscopes"
-Cohesion: 0.08
-Nodes (5): Resource$Projects$Locations, Resource$Projects$Locations$Logscopes, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Recentqueries, Resource$Projects$Locations$Savedqueries
-
-### Community 736 - ".constructor"
-Cohesion: 0.08
-Nodes (6): Resource$Namespaces$Authorizeddomains, Resource$Namespaces$Configurations, Resource$Namespaces$Customresourcedefinitions, Resource$Namespaces$Routes, Resource$Namespaces$Services, Resource$Namespaces$Tasks
-
-### Community 738 - "_1n7qybg._.js"
-Cohesion: 0.10
-Nodes (11): asInt(), attendanceTone(), isActiveLink(), MobileNav(), navLinksForRole(), Sidebar(), Stat(), StatusPill() (+3 more)
-
-### Community 739 - "drawTable"
-Cohesion: 0.13
-Nodes (25): addPage(), addTableBorder(), applyPlugin(), assign(), autoTable(), autoTableText(), createTable(), drawCellBorders() (+17 more)
-
-### Community 740 - "Inflate"
-Cohesion: 0.09
-Nodes (16): AsyncGunzip(), AsyncInflate(), AsyncUnzipInflate(), AsyncUnzlib(), decompressSync(), Gunzip(), gunzipSync(), Inflate() (+8 more)
-
-### Community 742 - "node_modules_1uyyj30._.js"
-Cohesion: 0.09
-Nodes (7): binarySubdivide(), buildLucideIconNode(), cubicBezier(), _getRequireWildcardCache(), _interop_require_wildcard(), isDefined(), SubscriptionManager
-
-### Community 743 - "Resource$Projects$Locations$Integrations$Versions"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Integrations, Resource$Projects$Locations$Integrations$Executions, Resource$Projects$Locations$Integrations$Executions$Suspensions, Resource$Projects$Locations$Integrations$Versions
-
-### Community 744 - ".constructor"
-Cohesion: 0.08
-Nodes (7): Admin, Resource$Applications, Resource$Channels, Resource$Entityusagereports, Resource$Schemas, Resource$Twostepverification, Resource$Userusagereport
-
-### Community 745 - "node_modules_googleapis_build_src_apis_androidpublisher_1w8p7qm._.js"
-Cohesion: 0.09
-Nodes (8): Resource$Applications, Resource$Applications$Devicetierconfigs, Resource$Applications$Tracks, Resource$Applications$Tracks$Releases, Resource$Appsigning, Resource$Appstorecatalog, Resource$Appstorecatalog$Recentappviews, Resource$Appstorecatalog$Recentupdateevents
-
-### Community 748 - "Resource$Projects$Locations$Agents$Environments"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Agents$Environments, Resource$Projects$Locations$Agents$Environments$Continuoustestresults, Resource$Projects$Locations$Agents$Environments$Deployments, Resource$Projects$Locations$Agents$Environments$Experiments
-
-### Community 750 - "Resource$Billingaccounts$Locations$Buckets"
-Cohesion: 0.08
-Nodes (4): Resource$Billingaccounts$Locations$Buckets, Resource$Billingaccounts$Locations$Buckets$Links, Resource$Billingaccounts$Locations$Buckets$Views, Resource$Billingaccounts$Locations$Buckets$Views$Logs
-
-### Community 751 - "Resource$Projects$Locations$Logscopes"
-Cohesion: 0.08
-Nodes (5): Resource$Projects$Locations, Resource$Projects$Locations$Logscopes, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Recentqueries, Resource$Projects$Locations$Savedqueries
-
-### Community 752 - ".constructor"
-Cohesion: 0.08
-Nodes (6): Resource$Namespaces$Authorizeddomains, Resource$Namespaces$Configurations, Resource$Namespaces$Customresourcedefinitions, Resource$Namespaces$Routes, Resource$Namespaces$Services, Resource$Namespaces$Tasks
-
-### Community 754 - "updateCacheNodeOnNavigation"
-Cohesion: 0.10
-Nodes (26): abortPendingCacheNode(), abortRemainingPendingTasks(), accumulateRefreshUrl(), accumulateScrollRef(), compareSegments(), createCacheNode(), createCacheNodeForSegment(), createCacheNodeOnNavigation() (+18 more)
-
-### Community 755 - "InMemoryRequestInsightsStore"
-Cohesion: 0.13
-Nodes (15): getCurrentTimestamp(), getFetchInsight(), getNumberAttribute(), getStringAttribute(), InMemoryRequestInsightsStore, isEnabledEnvValue(), isLocalSpanRecordingEnabled(), isRequestInsightsEnabled() (+7 more)
-
-### Community 756 - "updateCacheNodeOnNavigation"
-Cohesion: 0.10
-Nodes (26): abortPendingCacheNode(), abortRemainingPendingTasks(), accumulateRefreshUrl(), accumulateScrollRef(), compareSegments(), createCacheNode(), createCacheNodeForSegment(), createCacheNodeOnNavigation() (+18 more)
-
-### Community 757 - "Inflate"
-Cohesion: 0.09
-Nodes (16): AsyncGunzip(), AsyncInflate(), AsyncUnzipInflate(), AsyncUnzlib(), decompressSync(), Gunzip(), gunzipSync(), Inflate() (+8 more)
-
-### Community 759 - "updateCacheNodeOnNavigation"
-Cohesion: 0.10
-Nodes (26): abortPendingCacheNode(), abortRemainingPendingTasks(), accumulateRefreshUrl(), accumulateScrollRef(), compareSegments(), createCacheNode(), createCacheNodeForSegment(), createCacheNodeOnNavigation() (+18 more)
-
-### Community 760 - "createDebugChannel"
-Cohesion: 0.08
-Nodes (26): createDebugChannel(), createDeferredDebugChannelReadable(), createFetch(), createFromNextFetch(), createFromNextReadableStream(), createHaltingFlightResponse(), createRedirectErrorForAction(), decodeBufferedStage() (+18 more)
-
-### Community 761 - "nc"
-Cohesion: 0.17
-Nodes (26): cr(), lb(), ld(), lf(), lg(), lh(), lm(), lv() (+18 more)
-
-### Community 762 - "forgot-password/page.js"
-Cohesion: 0.10
-Nodes (10): buildHeaderParam(), buildHeaderValue(), encodeWord(), encodeWords(), f, n(), o, p() (+2 more)
-
-### Community 763 - "l"
-Cohesion: 0.29
-Nodes (21): A(), B(), e, f(), l(), n(), u(), w() (+13 more)
-
-### Community 766 - "th"
-Cohesion: 0.14
-Nodes (3): th, tm, tr()
-
-### Community 767 - "l"
-Cohesion: 0.09
-Nodes (12): o(), defineProperty(), eq(), o(), finishDraft(), i(), l(), rj() (+4 more)
-
-### Community 769 - "Resource$Accounts$Adclients$Adunits"
-Cohesion: 0.08
-Nodes (4): Resource$Accounts$Adclients, Resource$Accounts$Adclients$Adunits, Resource$Accounts$Adclients$Customchannels, Resource$Accounts$Adclients$Urlchannels
-
-### Community 770 - "Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries"
-Cohesion: 0.08
-Nodes (3): Resource$Projects$Locations$Tensorboards$Experiments$Runs$Operations, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries$Operations
-
-### Community 777 - ".constructor"
-Cohesion: 0.08
-Nodes (5): Resource$Projects$Content, Resource$Projects$Image, Resource$Projects$Inspecttemplates, Resource$Projects$Jobtriggers, Resource$Projects$Locations
-
-### Community 778 - "BaseClient"
-Cohesion: 0.15
-Nodes (4): BaseClient, OPError, pickCb(), TokenSet
-
-### Community 779 - "Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries"
-Cohesion: 0.08
-Nodes (3): Resource$Projects$Locations$Tensorboards$Experiments$Runs$Operations, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries, Resource$Projects$Locations$Tensorboards$Experiments$Runs$Timeseries$Operations
-
-### Community 786 - ".constructor"
-Cohesion: 0.08
-Nodes (5): Resource$Projects$Content, Resource$Projects$Image, Resource$Projects$Inspecttemplates, Resource$Projects$Jobtriggers, Resource$Projects$Locations
-
-### Community 787 - "pingRootRouteTree"
-Cohesion: 0.15
-Nodes (25): accumulateSegmentBundle(), addSpawnedRuntimePrefetch(), background(), blockTaskOnPendingResponse(), diffRouteTreeAgainstCurrent(), doesCurrentSegmentMatchCachedSegment(), finishStaticBundleOnRuntimeBailout(), getRuntimeStrategyForWalk() (+17 more)
-
-### Community 788 - "pingRootRouteTree"
-Cohesion: 0.15
-Nodes (25): accumulateSegmentBundle(), addSpawnedRuntimePrefetch(), background(), blockTaskOnPendingResponse(), diffRouteTreeAgainstCurrent(), doesCurrentSegmentMatchCachedSegment(), finishStaticBundleOnRuntimeBailout(), getRuntimeStrategyForWalk() (+17 more)
-
-### Community 789 - "node_modules_pako_dist_pako_esm_mjs_19x-py5._.js"
-Cohesion: 0.09
-Nodes (5): Deflate$1(), Inflate$1(), RFC-1950, RFC-1951, RFC-1952
-
-### Community 791 - "pingRootRouteTree"
-Cohesion: 0.15
-Nodes (25): accumulateSegmentBundle(), addSpawnedRuntimePrefetch(), background(), blockTaskOnPendingResponse(), diffRouteTreeAgainstCurrent(), doesCurrentSegmentMatchCachedSegment(), finishStaticBundleOnRuntimeBailout(), getRuntimeStrategyForWalk() (+17 more)
-
-### Community 792 - "oz"
-Cohesion: 0.22
-Nodes (22): n_(), nE(), nI(), nT(), nw(), o$(), oF(), ol() (+14 more)
-
-### Community 793 - "aG"
-Cohesion: 0.09
-Nodes (6): a0, aG, c2, c8, cu(), cv()
-
-### Community 796 - ".constructor"
-Cohesion: 0.14
-Nodes (19): AcquireWritableStreamDefaultWriter(), assertWritableStream(), defaultWriterClosedPromiseInitialize(), defaultWriterClosedPromiseInitializeAsRejected(), defaultWriterClosedPromiseInitializeAsResolved(), defaultWriterClosedPromiseResetToRejected(), defaultWriterReadyPromiseInitialize(), defaultWriterReadyPromiseInitializeAsRejected() (+11 more)
-
-### Community 797 - "NodeCrypto"
-Cohesion: 0.09
-Nodes (9): AwsRequestSigner, CredentialsProviderFactory, generateAuthenticationHeaderMap(), getCredentials(), getSigningKey(), JsonCredentialsProvider, NodeCrypto, P12CredentialsProvider (+1 more)
-
-### Community 798 - "Resource$Photo"
-Cohesion: 0.08
-Nodes (5): Resource$Photo, Resource$Photos, Resource$Photosequence, Resource$Photosequences, streetviewpublish()
-
-### Community 799 - "Resource$Projects$Locations$Workflows"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Workflows, Resource$Projects$Locations$Workflows$Executions, Resource$Projects$Locations$Workflows$Executions$Callbacks, Resource$Projects$Locations$Workflows$Executions$Stepentries
-
-### Community 800 - "Resource$Projects$Locations"
-Cohesion: 0.08
-Nodes (3): Resource$Projects, Resource$Projects$Locations, Resource$Projects$Modelgardeneula
-
-### Community 801 - "Resource$Purchases$Subscriptionsv2"
-Cohesion: 0.08
-Nodes (6): Resource$Purchases, Resource$Purchases$Products, Resource$Purchases$Productsv2, Resource$Purchases$Subscriptions, Resource$Purchases$Subscriptionsv2, Resource$Purchases$Voidedpurchases
-
-### Community 805 - "node_modules_googleapis_build_src_apis_dataplex_01khdrb._.js"
-Cohesion: 0.10
-Nodes (6): dataplex(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Encryptionconfigs, Resource$Organizations$Locations$Operations, Resource$Projects
-
-### Community 806 - ".constructor"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Entrylinktypes, Resource$Projects$Locations$Governancerules, Resource$Projects$Locations$Metadatafeeds, Resource$Projects$Locations$Operations
-
-### Community 807 - "Resource$Projects$Locations"
-Cohesion: 0.08
-Nodes (3): Resource$Projects, Resource$Projects$Locations, Resource$Projects$Operations
-
-### Community 808 - "Resource$Projects$Locations$Collections$Datastores$Branches$Documents"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Collections$Datastores$Branches, Resource$Projects$Locations$Collections$Datastores$Branches$Documents, Resource$Projects$Locations$Collections$Datastores$Branches$Documents$Chunks, Resource$Projects$Locations$Collections$Datastores$Branches$Operations
-
-### Community 809 - "Resource$Projects$Locations$Datastores$Branches$Documents"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Datastores$Branches, Resource$Projects$Locations$Datastores$Branches$Documents, Resource$Projects$Locations$Datastores$Branches$Documents$Chunks, Resource$Projects$Locations$Datastores$Branches$Operations
-
-### Community 810 - ".constructor"
-Cohesion: 0.08
-Nodes (6): Resource$Projects$Locations$Authorizeddomains, Resource$Projects$Locations$Builds, Resource$Projects$Locations$Customresourcedefinitions, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Routes, Resource$Projects$Locations$Sourceuploads
-
-### Community 811 - ".constructor"
-Cohesion: 0.14
-Nodes (19): AcquireWritableStreamDefaultWriter(), assertWritableStream(), defaultWriterClosedPromiseInitialize(), defaultWriterClosedPromiseInitializeAsRejected(), defaultWriterClosedPromiseInitializeAsResolved(), defaultWriterClosedPromiseResetToRejected(), defaultWriterReadyPromiseInitialize(), defaultWriterReadyPromiseInitializeAsRejected() (+11 more)
-
-### Community 812 - "NodeCrypto"
-Cohesion: 0.09
-Nodes (9): AwsRequestSigner, CredentialsProviderFactory, generateAuthenticationHeaderMap(), getCredentials(), getSigningKey(), JsonCredentialsProvider, NodeCrypto, P12CredentialsProvider (+1 more)
-
-### Community 813 - "Resource$Photo"
-Cohesion: 0.08
-Nodes (5): Resource$Photo, Resource$Photos, Resource$Photosequence, Resource$Photosequences, streetviewpublish()
-
-### Community 814 - "Resource$Projects$Locations$Workflows"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Workflows, Resource$Projects$Locations$Workflows$Executions, Resource$Projects$Locations$Workflows$Executions$Callbacks, Resource$Projects$Locations$Workflows$Executions$Stepentries
-
-### Community 815 - "Resource$Projects$Locations"
-Cohesion: 0.08
-Nodes (3): Resource$Projects, Resource$Projects$Locations, Resource$Projects$Modelgardeneula
-
-### Community 816 - "Resource$Purchases$Subscriptionsv2"
-Cohesion: 0.08
-Nodes (6): Resource$Purchases, Resource$Purchases$Products, Resource$Purchases$Productsv2, Resource$Purchases$Subscriptions, Resource$Purchases$Subscriptionsv2, Resource$Purchases$Voidedpurchases
-
-### Community 820 - "node_modules_googleapis_build_src_apis_dataplex_1-piq2m._.js"
-Cohesion: 0.10
-Nodes (6): dataplex(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Encryptionconfigs, Resource$Organizations$Locations$Operations, Resource$Projects
-
-### Community 821 - ".constructor"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Entrylinktypes, Resource$Projects$Locations$Governancerules, Resource$Projects$Locations$Metadatafeeds, Resource$Projects$Locations$Operations
-
-### Community 822 - "Resource$Projects$Locations"
-Cohesion: 0.08
-Nodes (3): Resource$Projects, Resource$Projects$Locations, Resource$Projects$Operations
-
-### Community 823 - "Resource$Projects$Locations$Collections$Datastores$Branches$Documents"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Collections$Datastores$Branches, Resource$Projects$Locations$Collections$Datastores$Branches$Documents, Resource$Projects$Locations$Collections$Datastores$Branches$Documents$Chunks, Resource$Projects$Locations$Collections$Datastores$Branches$Operations
-
-### Community 824 - "Resource$Projects$Locations$Datastores$Branches$Documents"
-Cohesion: 0.08
-Nodes (4): Resource$Projects$Locations$Datastores$Branches, Resource$Projects$Locations$Datastores$Branches$Documents, Resource$Projects$Locations$Datastores$Branches$Documents$Chunks, Resource$Projects$Locations$Datastores$Branches$Operations
-
-### Community 825 - ".constructor"
-Cohesion: 0.08
-Nodes (6): Resource$Projects$Locations$Authorizeddomains, Resource$Projects$Locations$Builds, Resource$Projects$Locations$Customresourcedefinitions, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Routes, Resource$Projects$Locations$Sourceuploads
-
-### Community 826 - "navigateToKnownRoute"
-Cohesion: 0.12
-Nodes (24): acquireLock(), beginNavigationLockPrefetch(), completeHardNavigation(), completeSoftNavigation(), convertServerPatchToFullTree(), convertServerPatchToFullTreeImpl(), detectTreeDivergenceFromBase(), didServerPatchDivergeFromBase() (+16 more)
-
-### Community 827 - "navigateToKnownRoute"
-Cohesion: 0.12
-Nodes (24): acquireLock(), beginNavigationLockPrefetch(), completeHardNavigation(), completeSoftNavigation(), convertServerPatchToFullTree(), convertServerPatchToFullTreeImpl(), detectTreeDivergenceFromBase(), didServerPatchDivergeFromBase() (+16 more)
-
-### Community 828 - "node_modules_dompurify_dist_purify_es_mjs_0tleq3z._.js"
-Cohesion: 0.14
-Nodes (17): addToSet(), _arrayLikeToArray(), _arrayWithHoles(), AsyncGenerator(), resume(), settle(), cleanArray(), clone() (+9 more)
-
-### Community 829 - "navigateToKnownRoute"
-Cohesion: 0.12
-Nodes (24): acquireLock(), beginNavigationLockPrefetch(), completeHardNavigation(), completeSoftNavigation(), convertServerPatchToFullTree(), convertServerPatchToFullTreeImpl(), detectTreeDivergenceFromBase(), didServerPatchDivergeFromBase() (+16 more)
-
-### Community 830 - "processFullStringRow"
-Cohesion: 0.18
-Nodes (24): addAsyncInfo(), createIterator(), createPendingChunk(), createResolvedIteratorResultChunk(), createResolvedModelChunk(), getChunk(), mergeBuffer(), processFullBinaryRow() (+16 more)
-
-### Community 831 - "1607.js"
-Cohesion: 0.16
-Nodes (11): b(), d(), e(), g(), h(), i(), j(), l (+3 more)
-
-### Community 833 - "6585.js"
-Cohesion: 0.19
-Nodes (21): A(), B(), C(), d(), E(), f(), g(), h() (+13 more)
-
-### Community 834 - "v"
-Cohesion: 0.13
-Nodes (5): aq(), at, au(), ax(), v
-
-### Community 835 - "8720.js"
-Cohesion: 0.16
-Nodes (11): b(), d(), e(), g(), h(), i(), j(), l (+3 more)
+Cohesion: 0.23
+Nodes (14): buildQuizMap, buildQuizVerdictMap(), evaluateQuizScore(), parseFormScore(), QuizGradeEntry, QuizVerdict, buildQuizMap(), evaluateQuiz() (+6 more)
 
 ### Community 838 - "open-terminal.js"
 Cohesion: 0.16
 Nodes (22): buildLaunchPlan(), childProcess, detectTerminalCapability(), formatLaunchResult(), isAbsolutePath(), launch(), launchDetached(), main() (+14 more)
 
-### Community 839 - "Resource$Indexing$Datasources$Items"
-Cohesion: 0.09
-Nodes (9): decode(), endIndex(), parse(), quote(), startIndex(), str(), tryDecode(), Resource$Indexing$Datasources (+1 more)
-
-### Community 840 - "SimpleQueue"
-Cohesion: 0.14
-Nodes (7): assertReadableStream(), byteStreamControllerBrandCheckException(), IsReadableByteStreamController(), ReadableByteStreamController, ReadableByteStreamControllerClearPendingPullIntos(), ReadableByteStreamControllerInvalidateBYOBRequest(), SimpleQueue
-
-### Community 841 - "assertRequiredArgument"
-Cohesion: 0.13
-Nodes (13): assertRequiredArgument(), assertRequiredField(), byobRequestBrandCheckException(), byteLengthBrandCheckException(), ByteLengthQueuingStrategy, convertQueuingStrategyInit(), convertReadableWritablePair(), countBrandCheckException() (+5 more)
-
-### Community 842 - "typeIsObject"
-Cohesion: 0.12
-Nodes (20): CreateAsyncFromSyncIterator(), CreateReadableByteStream(), CreateReadableStream(), GetIterator(), GetMethod(), InitializeReadableStream(), isReadableStreamLike(), IsTransformStream() (+12 more)
-
-### Community 843 - "Resource$Projects$Scanconfigs"
-Cohesion: 0.09
-Nodes (5): Resource$Projects$Scanconfigs, Resource$Projects$Scanconfigs$Scanruns, Resource$Projects$Scanconfigs$Scanruns$Crawledurls, Resource$Projects$Scanconfigs$Scanruns$Findings, Resource$Projects$Scanconfigs$Scanruns$Findingtypestats
-
-### Community 844 - "node_modules_googleapis_build_src_apis_backupdr_00vdv0u._.js"
-Cohesion: 0.12
-Nodes (9): backupdr(), Resource$Folders, Resource$Folders$Locations, Resource$Folders$Locations$Resourcebackupconfigs, Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Resourcebackupconfigs, Resource$Projects (+1 more)
-
-### Community 847 - "Resource$Projects$Locations$Qascorecards$Revisions"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Qascorecards, Resource$Projects$Locations$Qascorecards$Revisions, Resource$Projects$Locations$Qascorecards$Revisions$Qaquestions
-
-### Community 848 - "Resource$Projects$Locations$Entrygroups"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Entrygroups, Resource$Projects$Locations$Entrygroups$Entries, Resource$Projects$Locations$Entrygroups$Entrylinks
-
-### Community 849 - "Resource$Projects$Locations$Agents$Playbooks"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Agents$Playbooks, Resource$Projects$Locations$Agents$Playbooks$Examples, Resource$Projects$Locations$Agents$Playbooks$Versions
-
-### Community 850 - "Resource$Projects$Locations$Collections$Datastores"
-Cohesion: 0.09
-Nodes (5): Resource$Projects$Locations$Collections, Resource$Projects$Locations$Collections$Dataconnector, Resource$Projects$Locations$Collections$Dataconnector$Operations, Resource$Projects$Locations$Collections$Datastores, Resource$Projects$Locations$Collections$Operations
-
-### Community 851 - "Resource$Organizations$Deidentifytemplates"
-Cohesion: 0.09
-Nodes (4): Resource$Organizations$Deidentifytemplates, Resource$Organizations$Inspecttemplates, Resource$Organizations$Locations, Resource$Organizations$Storedinfotypes
-
-### Community 852 - "Resource$Projects$Locations$Datasets$Consentstores"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Datasets$Consentstores, Resource$Projects$Locations$Datasets$Datamapperworkspaces, Resource$Projects$Locations$Datasets$Operations
-
-### Community 853 - "Resource$Billingaccounts$Sinks"
-Cohesion: 0.09
-Nodes (4): Resource$Billingaccounts, Resource$Billingaccounts$Exclusions, Resource$Billingaccounts$Logs, Resource$Billingaccounts$Sinks
-
-### Community 854 - "Resource$Organizations$Locations$Logscopes"
-Cohesion: 0.09
-Nodes (4): Resource$Organizations$Locations$Logscopes, Resource$Organizations$Locations$Operations, Resource$Organizations$Locations$Recentqueries, Resource$Organizations$Locations$Savedqueries
-
-### Community 855 - "node_modules_googleapis_build_src_apis_networksecurity_112yf7s._.js"
-Cohesion: 0.11
-Nodes (6): networksecurity(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Operations, Resource$Organizations$Locations$Securityprofilegroups, Resource$Projects
-
-### Community 856 - "prefixedLog"
-Cohesion: 0.09
-Nodes (23): cookies(), createEmptyCookies(), error(), errorOnce(), event(), headers(), info(), instrumentCookiesPromiseWithDevWarnings() (+15 more)
-
-### Community 857 - "SimpleQueue"
-Cohesion: 0.14
-Nodes (7): assertReadableStream(), byteStreamControllerBrandCheckException(), IsReadableByteStreamController(), ReadableByteStreamController, ReadableByteStreamControllerClearPendingPullIntos(), ReadableByteStreamControllerInvalidateBYOBRequest(), SimpleQueue
-
-### Community 858 - "assertRequiredArgument"
-Cohesion: 0.13
-Nodes (13): assertRequiredArgument(), assertRequiredField(), byobRequestBrandCheckException(), byteLengthBrandCheckException(), ByteLengthQueuingStrategy, convertQueuingStrategyInit(), convertReadableWritablePair(), countBrandCheckException() (+5 more)
-
-### Community 859 - "typeIsObject"
-Cohesion: 0.12
-Nodes (20): CreateAsyncFromSyncIterator(), CreateReadableByteStream(), CreateReadableStream(), GetIterator(), GetMethod(), InitializeReadableStream(), isReadableStreamLike(), IsTransformStream() (+12 more)
-
-### Community 860 - "crc"
-Cohesion: 0.11
-Nodes (13): AsyncGzip(), checkCrc(), crc(), deflateSync(), EncodeUTF8(), Gzip(), gzipSync(), strToU8() (+5 more)
-
-### Community 861 - "Resource$Indexing$Datasources$Items"
-Cohesion: 0.09
-Nodes (9): decode(), endIndex(), parse(), quote(), startIndex(), str(), tryDecode(), Resource$Indexing$Datasources (+1 more)
-
-### Community 863 - "Resource$Projects$Scanconfigs"
-Cohesion: 0.09
-Nodes (5): Resource$Projects$Scanconfigs, Resource$Projects$Scanconfigs$Scanruns, Resource$Projects$Scanconfigs$Scanruns$Crawledurls, Resource$Projects$Scanconfigs$Scanruns$Findings, Resource$Projects$Scanconfigs$Scanruns$Findingtypestats
-
-### Community 864 - "node_modules_googleapis_build_src_apis_backupdr_04spca0._.js"
-Cohesion: 0.12
-Nodes (9): backupdr(), Resource$Folders, Resource$Folders$Locations, Resource$Folders$Locations$Resourcebackupconfigs, Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Resourcebackupconfigs, Resource$Projects (+1 more)
-
-### Community 867 - "Resource$Projects$Locations$Qascorecards$Revisions"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Qascorecards, Resource$Projects$Locations$Qascorecards$Revisions, Resource$Projects$Locations$Qascorecards$Revisions$Qaquestions
-
-### Community 868 - "Resource$Projects$Locations$Entrygroups"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Entrygroups, Resource$Projects$Locations$Entrygroups$Entries, Resource$Projects$Locations$Entrygroups$Entrylinks
-
-### Community 869 - "Resource$Projects$Locations$Agents$Playbooks"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Agents$Playbooks, Resource$Projects$Locations$Agents$Playbooks$Examples, Resource$Projects$Locations$Agents$Playbooks$Versions
-
-### Community 870 - "Resource$Projects$Locations$Collections$Datastores"
-Cohesion: 0.09
-Nodes (5): Resource$Projects$Locations$Collections, Resource$Projects$Locations$Collections$Dataconnector, Resource$Projects$Locations$Collections$Dataconnector$Operations, Resource$Projects$Locations$Collections$Datastores, Resource$Projects$Locations$Collections$Operations
-
-### Community 871 - "Resource$Organizations$Deidentifytemplates"
-Cohesion: 0.09
-Nodes (4): Resource$Organizations$Deidentifytemplates, Resource$Organizations$Inspecttemplates, Resource$Organizations$Locations, Resource$Organizations$Storedinfotypes
-
-### Community 872 - "Resource$Projects$Locations$Datasets$Consentstores"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Datasets$Consentstores, Resource$Projects$Locations$Datasets$Datamapperworkspaces, Resource$Projects$Locations$Datasets$Operations
-
-### Community 873 - "Resource$Billingaccounts$Sinks"
-Cohesion: 0.09
-Nodes (4): Resource$Billingaccounts, Resource$Billingaccounts$Exclusions, Resource$Billingaccounts$Logs, Resource$Billingaccounts$Sinks
-
-### Community 874 - "Resource$Organizations$Locations$Logscopes"
-Cohesion: 0.09
-Nodes (4): Resource$Organizations$Locations$Logscopes, Resource$Organizations$Locations$Operations, Resource$Organizations$Locations$Recentqueries, Resource$Organizations$Locations$Savedqueries
-
-### Community 875 - "node_modules_googleapis_build_src_apis_networksecurity_12s5u3w._.js"
-Cohesion: 0.11
-Nodes (6): networksecurity(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Operations, Resource$Organizations$Locations$Securityprofilegroups, Resource$Projects
-
-### Community 876 - "createDebugChannel"
-Cohesion: 0.09
-Nodes (23): createDebugChannel(), createDeferredDebugChannelReadable(), createFetch(), createFromNextFetch(), createFromNextReadableStream(), createHaltingFlightResponse(), decodeBufferedStage(), decodeFlightResponse() (+15 more)
-
-### Community 877 - "createDebugChannel"
-Cohesion: 0.09
-Nodes (23): createDebugChannel(), createDeferredDebugChannelReadable(), createFetch(), createFromNextFetch(), createFromNextReadableStream(), createHaltingFlightResponse(), decodeBufferedStage(), decodeFlightResponse() (+15 more)
-
-### Community 878 - "jsxDEVImpl"
-Cohesion: 0.15
-Nodes (22): checkKeyStringCoercion(), cloneAndReplaceKey(), cloneElement(), createElement(), defineKeyPropWarningGetter(), elementRefGetterWithDeprecationWarning(), escape(), getComponentNameFromType() (+14 more)
-
-### Community 879 - "s6"
-Cohesion: 0.11
-Nodes (23): la(), le(), li(), ll(), ln(), s(), lo(), lr() (+15 more)
-
-### Community 880 - "reportGlobalError"
-Cohesion: 0.17
-Nodes (23): checkEvalAvailabilityOnceDev(), close(), closeDebugChannel(), createDebugCallbackFromWritableStream(), createFromFetch(), createFromReadableStream(), createResponseFromOptions(), createStreamState() (+15 more)
-
-### Community 881 - "v"
-Cohesion: 0.13
-Nodes (5): aq(), at, au(), ax(), v
-
 ### Community 882 - "IconError"
 Cohesion: 0.13
 Nodes (14): AppKit, Foundation, generateIcon(), IconError, configurationFailed, .description, directoryCreation, fileWrite (+6 more)
-
-### Community 883 - "IsReadableStreamDefaultReader"
-Cohesion: 0.15
-Nodes (16): defaultReaderBrandCheckException(), defaultReaderClosedPromiseInitialize(), defaultReaderClosedPromiseInitializeAsRejected(), defaultReaderClosedPromiseInitializeAsResolved(), defaultReaderClosedPromiseReject(), defaultReaderClosedPromiseResetToRejected(), defaultReaderClosedPromiseResolve(), IsReadableStreamDefaultReader() (+8 more)
-
-### Community 884 - "Resource$Debugger$Debuggees$Breakpoints"
-Cohesion: 0.09
-Nodes (7): clouddebugger(), Resource$Controller, Resource$Controller$Debuggees, Resource$Controller$Debuggees$Breakpoints, Resource$Debugger, Resource$Debugger$Debuggees, Resource$Debugger$Debuggees$Breakpoints
-
-### Community 885 - "Resource$Projects$Locations$Reasoningengines$Memories"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Reasoningengines$Memories, Resource$Projects$Locations$Reasoningengines$Memories$Operations, Resource$Projects$Locations$Reasoningengines$Memories$Revisions
-
-### Community 886 - "Resource$Projects$Locations$Modelmonitors"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Modelmonitors, Resource$Projects$Locations$Modelmonitors$Modelmonitoringjobs, Resource$Projects$Locations$Modelmonitors$Operations
-
-### Community 887 - ".constructor"
-Cohesion: 0.09
-Nodes (6): Resource$Management$Accounts, Resource$Management$Accountsummaries, Resource$Management$Clientid, Resource$Management$Customdatasources, Resource$Management$Segments, Resource$Management$Uploads
-
-### Community 888 - "Resource$Properties$Datastreams$Eventcreaterules"
-Cohesion: 0.09
-Nodes (3): Resource$Properties$Datastreams$Eventcreaterules, Resource$Properties$Datastreams$Measurementprotocolsecrets, Resource$Properties$Datastreams$Skadnetworkconversionvalueschema
-
-### Community 894 - "Resource$Projects$Locations$Datasets$Consentstores$Userdatamappings"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Datasets$Consentstores$Attributedefinitions, Resource$Projects$Locations$Datasets$Consentstores$Consentartifacts, Resource$Projects$Locations$Datasets$Consentstores$Userdatamappings
-
-### Community 896 - "node_modules_googleapis_build_src_apis_merchantapi_0fpueme._.js"
-Cohesion: 0.10
-Nodes (6): Merchantapi, Resource$Accounts$Datasources$Fileuploads, Resource$Accounts$Ordertrackingsignals, Resource$Accounts$Reports, Resource$Issueresolution, Resource$Termsofservice
-
-### Community 897 - "IsReadableStreamDefaultReader"
-Cohesion: 0.15
-Nodes (16): defaultReaderBrandCheckException(), defaultReaderClosedPromiseInitialize(), defaultReaderClosedPromiseInitializeAsRejected(), defaultReaderClosedPromiseInitializeAsResolved(), defaultReaderClosedPromiseReject(), defaultReaderClosedPromiseResetToRejected(), defaultReaderClosedPromiseResolve(), IsReadableStreamDefaultReader() (+8 more)
-
-### Community 898 - "Resource$Debugger$Debuggees$Breakpoints"
-Cohesion: 0.09
-Nodes (7): clouddebugger(), Resource$Controller, Resource$Controller$Debuggees, Resource$Controller$Debuggees$Breakpoints, Resource$Debugger, Resource$Debugger$Debuggees, Resource$Debugger$Debuggees$Breakpoints
-
-### Community 899 - ".constructor"
-Cohesion: 0.09
-Nodes (7): Resource$Apps$Release_by_hash, Resource$Apps$Releases, Resource$Apps$Releases$Notes, Resource$Apps$Testers, Resource$Apps$Tokens, Resource$Apps$Tokens$Tags, Resource$Apps$Upload_status
-
-### Community 900 - "Resource$Projects$Locations$Reasoningengines$Memories"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Reasoningengines$Memories, Resource$Projects$Locations$Reasoningengines$Memories$Operations, Resource$Projects$Locations$Reasoningengines$Memories$Revisions
-
-### Community 901 - "Resource$Projects$Locations$Modelmonitors"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Modelmonitors, Resource$Projects$Locations$Modelmonitors$Modelmonitoringjobs, Resource$Projects$Locations$Modelmonitors$Operations
-
-### Community 902 - ".constructor"
-Cohesion: 0.09
-Nodes (6): Resource$Management$Accounts, Resource$Management$Accountsummaries, Resource$Management$Clientid, Resource$Management$Customdatasources, Resource$Management$Segments, Resource$Management$Uploads
-
-### Community 903 - "Resource$Properties$Datastreams$Eventcreaterules"
-Cohesion: 0.09
-Nodes (3): Resource$Properties$Datastreams$Eventcreaterules, Resource$Properties$Datastreams$Measurementprotocolsecrets, Resource$Properties$Datastreams$Skadnetworkconversionvalueschema
-
-### Community 909 - "Resource$Projects$Locations$Datasets$Consentstores$Userdatamappings"
-Cohesion: 0.09
-Nodes (3): Resource$Projects$Locations$Datasets$Consentstores$Attributedefinitions, Resource$Projects$Locations$Datasets$Consentstores$Consentartifacts, Resource$Projects$Locations$Datasets$Consentstores$Userdatamappings
-
-### Community 911 - "node_modules_googleapis_build_src_apis_merchantapi_0ni_m_e._.js"
-Cohesion: 0.10
-Nodes (6): Merchantapi, Resource$Accounts$Datasources$Fileuploads, Resource$Accounts$Ordertrackingsignals, Resource$Accounts$Reports, Resource$Issueresolution, Resource$Termsofservice
-
-### Community 912 - "createStaticPrerenderParams"
-Cohesion: 0.13
-Nodes (22): createClientParamsInInstantValidation(), createExhaustiveParamsProxy(), createHangingInputAbortSignal(), createParamsFromClient(), createParamsPromiseFromTrigger(), createRenderParamsForPage(), createRenderParamsInDev(), createRenderParamsInProd() (+14 more)
-
-### Community 913 - "users/page.js"
-Cohesion: 0.16
-Nodes (19): e(), g(), H(), I(), j(), k(), m(), o() (+11 more)
-
-### Community 914 - "bz"
-Cohesion: 0.22
-Nodes (10): a5(), a7, a9(), b1(), b2(), b6(), ba(), by() (+2 more)
-
-### Community 915 - "bz"
-Cohesion: 0.22
-Nodes (10): a5(), a7, a9(), b1(), b2(), b6(), ba(), by() (+2 more)
-
-### Community 916 - "j"
-Cohesion: 0.10
-Nodes (4): constructor(), j(), q(), R()
 
 ### Community 917 - "CliTests"
 Cohesion: 0.14
 Nodes (3): CliTests, RealMediaCliIntegrationTests, run_cli()
 
-### Community 918 - "binb_sha1"
-Cohesion: 0.14
-Nodes (21): any_hmac_sha1(), any_sha1(), b64_hmac_sha1(), b64_sha1(), binb2rstr(), binb_sha1(), bit_rol(), hex_hmac_sha1() (+13 more)
-
-### Community 919 - "promiseRejectedWith"
-Cohesion: 0.20
-Nodes (14): defaultWriterBrandCheckException(), defaultWriterLockException(), IsReadableStreamAsyncIterator(), IsWritableStreamDefaultWriter(), next(), promiseRejectedWith(), return(), SetUpTransformStreamDefaultController() (+6 more)
-
-### Community 920 - "Resource$Providers$Entitlements"
-Cohesion: 0.10
-Nodes (4): cloudcommerceprocurement(), Resource$Providers, Resource$Providers$Accounts, Resource$Providers$Entitlements
-
-### Community 921 - "Resource$Projects$Locations$Buckets$Datasets$Links"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Buckets, Resource$Projects$Locations$Buckets$Datasets, Resource$Projects$Locations$Buckets$Datasets$Links, Resource$Projects$Locations$Buckets$Datasets$Views
-
-### Community 922 - "Resource$Projects$Locations$Documents"
-Cohesion: 0.10
-Nodes (3): Resource$Projects$Locations$Documents, Resource$Projects$Locations$Documents$Documentlinks, Resource$Projects$Locations$Documents$Referenceid
-
-### Community 923 - "Resource$Projects$Locations$Transferconfigs"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Transferconfigs, Resource$Projects$Locations$Transferconfigs$Runs, Resource$Projects$Locations$Transferconfigs$Runs$Transferlogs, Resource$Projects$Locations$Transferconfigs$Transferresources
-
-### Community 924 - "Resource$Projects$Transferconfigs"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Transferconfigs, Resource$Projects$Transferconfigs$Runs, Resource$Projects$Transferconfigs$Runs$Transferlogs, Resource$Projects$Transferconfigs$Transferresources
-
-### Community 928 - "node_modules_googleapis_build_src_apis_contactcenterinsights_11yk622._.js"
+### Community 963 - "sync/route.ts"
 Cohesion: 0.11
-Nodes (5): contactcenterinsights(), Resource$Projects, Resource$Projects$Locations$Conversations$Analyses, Resource$Projects$Locations$Conversations$Feedbacklabels, Resource$Projects$Locations$Conversations$Segments
-
-### Community 929 - "node_modules_googleapis_build_src_apis_dataproc_0uwg_vy._.js"
-Cohesion: 0.12
-Nodes (6): dataproc(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Sessiontemplates, Resource$Projects$Regions
-
-### Community 931 - "node_modules_googleapis_build_src_apis_healthcare_0v241e9._.js"
-Cohesion: 0.12
-Nodes (7): healthcare(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb$Studies, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb$Studies$Series, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb$Studies$Series$Instances
-
-### Community 932 - "Resource$Projects$Locations$Workloadidentitypools$Providers"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Workloadidentitypools$Providers, Resource$Projects$Locations$Workloadidentitypools$Providers$Keys, Resource$Projects$Locations$Workloadidentitypools$Providers$Keys$Operations, Resource$Projects$Locations$Workloadidentitypools$Providers$Operations
-
-### Community 933 - "Resource$Organizations$Sources"
-Cohesion: 0.10
-Nodes (3): Resource$Organizations$Sources, Resource$Organizations$Sources$Findings, Resource$Organizations$Sources$Findings$Externalsystems
-
-### Community 934 - ".constructor"
-Cohesion: 0.10
-Nodes (4): Resource$Accounts$Containers$Destinations, Resource$Accounts$Containers$Environments, Resource$Accounts$Containers$Move_folders, Resource$Accounts$Containers$Version_headers
-
-### Community 935 - "StagedRenderingController"
-Cohesion: 0.13
-Nodes (9): addSyncTriggerListener(), cancelStageTrigger(), createStageTrigger(), fireStageTrigger(), getNextStage(), ignoreReject(), makeDevtoolsIOPromiseFromIOTrigger(), makePromiseFromTrigger() (+1 more)
-
-### Community 936 - "StagedRenderingController"
-Cohesion: 0.13
-Nodes (9): addSyncTriggerListener(), cancelStageTrigger(), createStageTrigger(), fireStageTrigger(), getNextStage(), ignoreReject(), makeDevtoolsIOPromiseFromIOTrigger(), makePromiseFromTrigger() (+1 more)
-
-### Community 937 - "StagedRenderingController"
-Cohesion: 0.13
-Nodes (9): addSyncTriggerListener(), cancelStageTrigger(), createStageTrigger(), fireStageTrigger(), getNextStage(), ignoreReject(), makeDevtoolsIOPromiseFromIOTrigger(), makePromiseFromTrigger() (+1 more)
-
-### Community 938 - "promiseRejectedWith"
-Cohesion: 0.20
-Nodes (14): defaultWriterBrandCheckException(), defaultWriterLockException(), IsReadableStreamAsyncIterator(), IsWritableStreamDefaultWriter(), next(), promiseRejectedWith(), return(), SetUpTransformStreamDefaultController() (+6 more)
-
-### Community 939 - "Row"
-Cohesion: 0.11
-Nodes (13): Cell(), cellStyles(), Column(), createColumns(), defaultStyles(), generateSectionRow(), getRemainingLineCount(), getSectionTitle() (+5 more)
-
-### Community 940 - "PngEncoder"
-Cohesion: 0.18
-Nodes (6): checkInteger(), getColorType(), PngEncoder, writeDataBytes(), writeDataInterlaced(), writeDataUint16()
-
-### Community 941 - "binb_sha1"
-Cohesion: 0.14
-Nodes (21): any_hmac_sha1(), any_sha1(), b64_hmac_sha1(), b64_sha1(), binb2rstr(), binb_sha1(), bit_rol(), hex_hmac_sha1() (+13 more)
-
-### Community 942 - "hash"
-Cohesion: 0.10
-Nodes (21): base64_decode(), base64_encode(), compare(), _async(), compareSync(), decodeBase64(), encodeBase64(), genSalt() (+13 more)
-
-### Community 943 - "Resource$Providers$Entitlements"
-Cohesion: 0.10
-Nodes (4): cloudcommerceprocurement(), Resource$Providers, Resource$Providers$Accounts, Resource$Providers$Entitlements
-
-### Community 944 - "Resource$Accounts$Channelpartnerlinks$Customers"
-Cohesion: 0.10
-Nodes (3): Resource$Accounts$Channelpartnerlinks, Resource$Accounts$Channelpartnerlinks$Channelpartnerrepricingconfigs, Resource$Accounts$Channelpartnerlinks$Customers
-
-### Community 945 - "Resource$Projects$Locations$Buckets$Datasets$Links"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Buckets, Resource$Projects$Locations$Buckets$Datasets, Resource$Projects$Locations$Buckets$Datasets$Links, Resource$Projects$Locations$Buckets$Datasets$Views
-
-### Community 946 - "Resource$Projects$Locations$Documents"
-Cohesion: 0.10
-Nodes (3): Resource$Projects$Locations$Documents, Resource$Projects$Locations$Documents$Documentlinks, Resource$Projects$Locations$Documents$Referenceid
-
-### Community 947 - "Resource$Projects$Locations$Transferconfigs"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Transferconfigs, Resource$Projects$Locations$Transferconfigs$Runs, Resource$Projects$Locations$Transferconfigs$Runs$Transferlogs, Resource$Projects$Locations$Transferconfigs$Transferresources
-
-### Community 948 - "Resource$Projects$Transferconfigs"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Transferconfigs, Resource$Projects$Transferconfigs$Runs, Resource$Projects$Transferconfigs$Runs$Transferlogs, Resource$Projects$Transferconfigs$Transferresources
-
-### Community 952 - "node_modules_googleapis_build_src_apis_contactcenterinsights_1okvaur._.js"
-Cohesion: 0.11
-Nodes (5): contactcenterinsights(), Resource$Projects, Resource$Projects$Locations$Conversations$Analyses, Resource$Projects$Locations$Conversations$Feedbacklabels, Resource$Projects$Locations$Conversations$Segments
-
-### Community 953 - "node_modules_googleapis_build_src_apis_dataproc_1p62z-6._.js"
-Cohesion: 0.12
-Nodes (6): dataproc(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Sessiontemplates, Resource$Projects$Regions
-
-### Community 955 - "node_modules_googleapis_build_src_apis_healthcare_0_usuud._.js"
-Cohesion: 0.12
-Nodes (7): healthcare(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb$Studies, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb$Studies$Series, Resource$Projects$Locations$Datasets$Dicomstores$Dicomweb$Studies$Series$Instances
-
-### Community 956 - "Resource$Projects$Locations$Workloadidentitypools$Providers"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Workloadidentitypools$Providers, Resource$Projects$Locations$Workloadidentitypools$Providers$Keys, Resource$Projects$Locations$Workloadidentitypools$Providers$Keys$Operations, Resource$Projects$Locations$Workloadidentitypools$Providers$Operations
-
-### Community 957 - "Resource$Organizations$Sources"
-Cohesion: 0.10
-Nodes (3): Resource$Organizations$Sources, Resource$Organizations$Sources$Findings, Resource$Organizations$Sources$Findings$Externalsystems
-
-### Community 958 - ".constructor"
-Cohesion: 0.10
-Nodes (4): Resource$Accounts$Containers$Destinations, Resource$Accounts$Containers$Environments, Resource$Accounts$Containers$Move_folders, Resource$Accounts$Containers$Version_headers
-
-### Community 959 - "StagedRenderingController"
-Cohesion: 0.13
-Nodes (9): addSyncTriggerListener(), cancelStageTrigger(), createStageTrigger(), fireStageTrigger(), getNextStage(), ignoreReject(), makeDevtoolsIOPromiseFromIOTrigger(), makePromiseFromTrigger() (+1 more)
-
-### Community 960 - "StagedRenderingController"
-Cohesion: 0.13
-Nodes (9): addSyncTriggerListener(), cancelStageTrigger(), createStageTrigger(), fireStageTrigger(), getNextStage(), ignoreReject(), makeDevtoolsIOPromiseFromIOTrigger(), makePromiseFromTrigger() (+1 more)
-
-### Community 961 - "VisualElementDragControls"
-Cohesion: 0.27
-Nodes (5): getCurrentDirection(), shouldDrag(), skipFirstCall(), startResizeObservers(), VisualElementDragControls
-
-### Community 962 - "du"
-Cohesion: 0.15
-Nodes (20): da(), dl(), dn(), dr(), ds(), du(), e7(), e9() (+12 more)
-
-### Community 963 - "avatar/route.js"
-Cohesion: 0.19
-Nodes (12): j(), l(), n(), o(), p(), q(), g(), l() (+4 more)
-
-### Community 964 - "tO"
-Cohesion: 0.11
-Nodes (5): i8, nn, t3, t4, tO
-
-### Community 965 - "_parse_stream_json"
-Cohesion: 0.22
-Nodes (5): _parse_stream_json(), _redact_home_path(), _redact_home_paths(), _serialize_report_value(), TestParseStreamJsonRedactsHomePath
-
-### Community 966 - ".constructor"
-Cohesion: 0.14
-Nodes (15): assertObject(), convertQueuingStrategy(), convertQueuingStrategySize(), convertUnrestrictedDouble(), CreateReadableByteStream(), ExtractHighWaterMark(), ExtractSizeAlgorithm(), InitializeReadableStream() (+7 more)
-
-### Community 967 - "ExternalAccountAuthorizedUserClient"
-Cohesion: 0.15
-Nodes (4): ExternalAccountAuthorizedUserClient, ExternalAccountAuthorizedUserHandler, OAuthClientAuthHandler, StsCredentials
-
-### Community 968 - "Resource$Transferjobs"
-Cohesion: 0.10
-Nodes (4): Resource$Googleserviceaccounts, Resource$Transferjobs, Resource$Transferoperations, storagetransfer()
-
-### Community 970 - "Resource$Projects$Locations$Processes"
-Cohesion: 0.10
-Nodes (3): Resource$Projects$Locations$Processes, Resource$Projects$Locations$Processes$Runs, Resource$Projects$Locations$Processes$Runs$Lineageevents
-
-### Community 972 - "Resource$Monetization$Subscriptions"
-Cohesion: 0.10
-Nodes (3): Resource$Monetization, Resource$Monetization$Onetimeproducts, Resource$Monetization$Subscriptions
-
-### Community 973 - "node_modules_googleapis_build_src_apis_apigeeregistry_0anq0kg._.js"
-Cohesion: 0.12
-Nodes (5): apigeeregistry(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Runtime
-
-### Community 980 - "Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations"
-Cohesion: 0.10
-Nodes (3): Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations, Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations$Feedbacklabels, Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Operations
-
-### Community 984 - "Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks$Pushnotificationconfigs"
-Cohesion: 0.10
-Nodes (5): Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Message, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks$Pushnotificationconfigs
-
-### Community 987 - "Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities$Operations, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities$Workloadsources, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities$Workloadsources$Operations
-
-### Community 988 - "Resource$Folders$Locations$Logscopes"
-Cohesion: 0.10
-Nodes (3): Resource$Folders$Locations$Logscopes, Resource$Folders$Locations$Operations, Resource$Folders$Locations$Savedqueries
-
-### Community 991 - "HeadersAdapter"
-Cohesion: 0.13
-Nodes (4): clear(), createHidingMethods(), createPassThroughMethods(), HeadersAdapter
-
-### Community 992 - "NextTracerImpl"
-Cohesion: 0.23
-Nodes (4): getLocalSpanRecorder(), handler(), NextTracerImpl, wrapApiHandler()
-
-### Community 993 - "HeadersAdapter"
-Cohesion: 0.13
-Nodes (4): clear(), createHidingMethods(), createPassThroughMethods(), HeadersAdapter
-
-### Community 994 - "HeadersAdapter"
-Cohesion: 0.13
-Nodes (4): clear(), createHidingMethods(), createPassThroughMethods(), HeadersAdapter
-
-### Community 995 - "NextTracerImpl"
-Cohesion: 0.23
-Nodes (4): getLocalSpanRecorder(), handler(), NextTracerImpl, wrapApiHandler()
-
-### Community 996 - ".constructor"
-Cohesion: 0.14
-Nodes (15): assertObject(), convertQueuingStrategy(), convertQueuingStrategySize(), convertUnrestrictedDouble(), CreateReadableByteStream(), ExtractHighWaterMark(), ExtractSizeAlgorithm(), InitializeReadableStream() (+7 more)
-
-### Community 997 - "jwsDecode"
-Cohesion: 0.12
-Nodes (16): createSign(), createVerify(), DataStream(), headerFromJWS(), isObject(), isValidJws(), jwsDecode(), jwsSecuredInput() (+8 more)
-
-### Community 998 - "ExternalAccountAuthorizedUserClient"
-Cohesion: 0.15
-Nodes (4): ExternalAccountAuthorizedUserClient, ExternalAccountAuthorizedUserHandler, OAuthClientAuthHandler, StsCredentials
-
-### Community 999 - "Resource$Transferjobs"
-Cohesion: 0.10
-Nodes (4): Resource$Googleserviceaccounts, Resource$Transferjobs, Resource$Transferoperations, storagetransfer()
-
-### Community 1001 - "Resource$Projects$Locations$Processes"
-Cohesion: 0.10
-Nodes (3): Resource$Projects$Locations$Processes, Resource$Projects$Locations$Processes$Runs, Resource$Projects$Locations$Processes$Runs$Lineageevents
-
-### Community 1003 - "Resource$Monetization$Subscriptions"
-Cohesion: 0.10
-Nodes (3): Resource$Monetization, Resource$Monetization$Onetimeproducts, Resource$Monetization$Subscriptions
-
-### Community 1004 - "node_modules_googleapis_build_src_apis_apigeeregistry_1jfm0b0._.js"
-Cohesion: 0.12
-Nodes (5): apigeeregistry(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Runtime
-
-### Community 1011 - "Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations"
-Cohesion: 0.10
-Nodes (3): Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations, Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Conversations$Feedbacklabels, Resource$Projects$Locations$Authorizedviewsets$Authorizedviews$Operations
-
-### Community 1015 - "Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks$Pushnotificationconfigs"
-Cohesion: 0.10
-Nodes (5): Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Message, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$A2a$V1$Tasks$Pushnotificationconfigs
-
-### Community 1018 - "Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities"
-Cohesion: 0.10
-Nodes (4): Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities$Operations, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities$Workloadsources, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Managedidentities$Workloadsources$Operations
-
-### Community 1019 - "Resource$Folders$Locations$Logscopes"
-Cohesion: 0.10
-Nodes (3): Resource$Folders$Locations$Logscopes, Resource$Folders$Locations$Operations, Resource$Folders$Locations$Savedqueries
-
-### Community 1022 - "ft"
-Cohesion: 0.21
-Nodes (20): a(), c(), ce(), cr(), d(), ft(), gr(), h() (+12 more)
-
-### Community 1023 - "HeadersAdapter"
-Cohesion: 0.13
-Nodes (4): clear(), createHidingMethods(), createPassThroughMethods(), HeadersAdapter
-
-### Community 1024 - "createStaticPrerenderParams"
-Cohesion: 0.14
-Nodes (20): createClientParamsInInstantValidation(), createExhaustiveParamsProxy(), createParamsFromClient(), createParamsPromiseFromTrigger(), createRenderParamsForPage(), createRenderParamsInDev(), createRenderParamsInProd(), createRuntimePrerenderParams() (+12 more)
-
-### Community 1025 - "resolveToJSON"
-Cohesion: 0.15
-Nodes (19): checkEvalAvailabilityOnceDev(), describeElementType(), describeKeyForErrorMessage(), describeObjectForErrorMessage(), describeValueForErrorMessage(), encodeReply(), getIteratorFn(), objectName() (+11 more)
-
-### Community 1026 - "close"
-Cohesion: 0.22
-Nodes (20): close(), closeDebugChannel(), createFromFetch(), createFromNodeStream(), createFromReadableStream(), createResponse(), createResponseFromOptions(), createStreamState() (+12 more)
-
-### Community 1027 - "PanSession"
-Cohesion: 0.15
-Nodes (8): getPanInfo(), getVelocity(), lastDevicePoint(), PanSession, startDevicePoint(), subtractPoint(), transformBoxPoints(), transformPoint()
-
-### Community 1028 - "acquireResource"
-Cohesion: 0.16
-Nodes (20): accumulateSuspenseyCommitOnFiber(), acquireResource(), adoptPreloadPropsForScript(), adoptPreloadPropsForStylesheet(), describeLinkForResourceErrorDEV(), escapeSelectorAttributeValueInsideDoubleQuotes(), getHoistableRoot(), getResource() (+12 more)
-
-### Community 1029 - "getChunkRelativeUrl"
-Cohesion: 0.15
-Nodes (20): applyChunkListUpdate(), applyUpdate(), chunkUrlToPath(), disposeChunk(), disposeChunkList(), disposeModule(), disposePhase(), getChunkRelativeUrl() (+12 more)
-
-### Community 1031 - "f"
-Cohesion: 0.11
-Nodes (3): f, f(), g()
-
-### Community 1032 - "f"
-Cohesion: 0.11
-Nodes (3): f(), f(), g()
-
-### Community 1035 - "lk"
-Cohesion: 0.28
-Nodes (20): L(), lb(), lf(), lk(), c(), d(), f(), m() (+12 more)
-
-### Community 1037 - "Resource$Projects$Locations$Evaluations"
-Cohesion: 0.11
-Nodes (4): Resource$Projects$Locations$Evaluations, Resource$Projects$Locations$Evaluations$Executions, Resource$Projects$Locations$Evaluations$Executions$Results, Resource$Projects$Locations$Evaluations$Executions$Scannedresources
-
-### Community 1038 - "Resource$Projects$Locations$Volumes"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Volumes, Resource$Projects$Locations$Volumes$Luns, Resource$Projects$Locations$Volumes$Snapshots
-
-### Community 1040 - "node_modules_googleapis_build_src_apis_admin_1dxmg1r._.js"
-Cohesion: 0.12
-Nodes (6): Resource$Customer, Resource$Customer$Devices, Resource$Customer$Devices$Chromeos, Resource$Customer$Devices$Chromeos$Commands, Resource$Customerusagereports, Resource$Privileges
-
-### Community 1041 - "Resource$Endpoints"
-Cohesion: 0.11
-Nodes (3): Resource$Endpoints, Resource$Endpoints$Chat, Resource$Endpoints$Operations
-
-### Community 1048 - "node_modules_googleapis_build_src_apis_analytics_1ofdz6y._.js"
-Cohesion: 0.15
-Nodes (8): analytics(), Resource$Data, Resource$Management, Resource$Metadata, Resource$Metadata$Columns, Resource$Provisioning, Resource$Userdeletion, Resource$Userdeletion$Userdeletionrequest
-
-### Community 1049 - "node_modules_googleapis_build_src_apis_beyondcorp_0rbrxz9._.js"
-Cohesion: 0.13
-Nodes (6): beyondcorp(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Insights, Resource$Organizations$Locations$Operations, Resource$Projects
-
-### Community 1050 - "Resource$Courses$Coursework$Addonattachments"
-Cohesion: 0.11
-Nodes (3): Resource$Courses$Coursework$Addonattachments, Resource$Courses$Coursework$Addonattachments$Studentsubmissions, Resource$Courses$Coursework$Rubrics
-
-### Community 1055 - ".constructor"
-Cohesion: 0.11
-Nodes (4): Resource$Projects$Locations$Connections$Eventsubscriptions, Resource$Projects$Locations$Connections$Runtimeactionschemas, Resource$Projects$Locations$Connections$Runtimeentityschemas, Resource$Projects$Locations$Connections$Tools
-
-### Community 1059 - "Resource$Billingaccounts$Locations$Savedqueries"
-Cohesion: 0.11
-Nodes (4): Resource$Billingaccounts$Locations, Resource$Billingaccounts$Locations$Operations, Resource$Billingaccounts$Locations$Recentqueries, Resource$Billingaccounts$Locations$Savedqueries
-
-### Community 1061 - "node_modules_googleapis_build_src_apis_recommender_1_oeby3._.js"
-Cohesion: 0.15
-Nodes (8): recommender(), Resource$Billingaccounts, Resource$Billingaccounts$Locations, Resource$Folders, Resource$Insighttypes, Resource$Organizations, Resource$Projects, Resource$Recommenders
-
-### Community 1062 - ".constructor"
-Cohesion: 0.11
-Nodes (5): Resource$Projects$Locations$Catalogs$Completiondata, Resource$Projects$Locations$Catalogs$Generativequestion, Resource$Projects$Locations$Catalogs$Generativequestions, Resource$Projects$Locations$Catalogs$Operations, Resource$Projects$Locations$Catalogs$Placements
-
-### Community 1063 - "Resource$Projects$Locations$Privateclouds$Hcxactivationkeys"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Privateclouds$Hcxactivationkeys, Resource$Projects$Locations$Privateclouds$Subnets, Resource$Projects$Locations$Privateclouds$Upgrades
-
-### Community 1066 - "PanSession"
-Cohesion: 0.18
-Nodes (7): getPanInfo(), getVelocity(), lastDevicePoint(), PanSession, startDevicePoint(), subtractPoint(), transformPoint()
-
-### Community 1067 - "Resource$Projects$Locations$Evaluations"
-Cohesion: 0.11
-Nodes (4): Resource$Projects$Locations$Evaluations, Resource$Projects$Locations$Evaluations$Executions, Resource$Projects$Locations$Evaluations$Executions$Results, Resource$Projects$Locations$Evaluations$Executions$Scannedresources
-
-### Community 1068 - "Resource$Projects$Locations$Volumes"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Volumes, Resource$Projects$Locations$Volumes$Luns, Resource$Projects$Locations$Volumes$Snapshots
-
-### Community 1070 - "node_modules_googleapis_build_src_apis_admin_0bk0gsc._.js"
-Cohesion: 0.12
-Nodes (6): Resource$Customer, Resource$Customer$Devices, Resource$Customer$Devices$Chromeos, Resource$Customer$Devices$Chromeos$Commands, Resource$Customerusagereports, Resource$Privileges
-
-### Community 1071 - "Resource$Endpoints"
-Cohesion: 0.11
-Nodes (3): Resource$Endpoints, Resource$Endpoints$Chat, Resource$Endpoints$Operations
-
-### Community 1078 - "node_modules_googleapis_build_src_apis_analytics_0qbmsf1._.js"
-Cohesion: 0.15
-Nodes (8): analytics(), Resource$Data, Resource$Management, Resource$Metadata, Resource$Metadata$Columns, Resource$Provisioning, Resource$Userdeletion, Resource$Userdeletion$Userdeletionrequest
-
-### Community 1079 - "node_modules_googleapis_build_src_apis_beyondcorp_1x5jq3h._.js"
-Cohesion: 0.13
-Nodes (6): beyondcorp(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Insights, Resource$Organizations$Locations$Operations, Resource$Projects
-
-### Community 1080 - "Resource$Courses$Coursework$Addonattachments"
-Cohesion: 0.11
-Nodes (3): Resource$Courses$Coursework$Addonattachments, Resource$Courses$Coursework$Addonattachments$Studentsubmissions, Resource$Courses$Coursework$Rubrics
-
-### Community 1085 - ".constructor"
-Cohesion: 0.11
-Nodes (4): Resource$Projects$Locations$Connections$Eventsubscriptions, Resource$Projects$Locations$Connections$Runtimeactionschemas, Resource$Projects$Locations$Connections$Runtimeentityschemas, Resource$Projects$Locations$Connections$Tools
-
-### Community 1089 - "Resource$Billingaccounts$Locations$Savedqueries"
-Cohesion: 0.11
-Nodes (4): Resource$Billingaccounts$Locations, Resource$Billingaccounts$Locations$Operations, Resource$Billingaccounts$Locations$Recentqueries, Resource$Billingaccounts$Locations$Savedqueries
-
-### Community 1091 - "node_modules_googleapis_build_src_apis_recommender_0ob7fa-._.js"
-Cohesion: 0.15
-Nodes (8): recommender(), Resource$Billingaccounts, Resource$Billingaccounts$Locations, Resource$Folders, Resource$Insighttypes, Resource$Organizations, Resource$Projects, Resource$Recommenders
-
-### Community 1092 - ".constructor"
-Cohesion: 0.11
-Nodes (5): Resource$Projects$Locations$Catalogs$Completiondata, Resource$Projects$Locations$Catalogs$Generativequestion, Resource$Projects$Locations$Catalogs$Generativequestions, Resource$Projects$Locations$Catalogs$Operations, Resource$Projects$Locations$Catalogs$Placements
-
-### Community 1093 - "Resource$Projects$Locations$Privateclouds$Hcxactivationkeys"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Privateclouds$Hcxactivationkeys, Resource$Projects$Locations$Privateclouds$Subnets, Resource$Projects$Locations$Privateclouds$Upgrades
-
-### Community 1094 - "HeadersAdapter"
-Cohesion: 0.13
-Nodes (3): createHidingMethods(), createPassThroughMethods(), HeadersAdapter
-
-### Community 1096 - "HeadersAdapter"
-Cohesion: 0.13
-Nodes (3): createHidingMethods(), createPassThroughMethods(), HeadersAdapter
-
-### Community 1097 - ""./src/next-devtools/dev-overlay/components/instant/instant-guidance.tsx""
-Cohesion: 0.20
-Nodes (18): "./src/next-devtools/dev-overlay/components/instant/instant-guidance.tsx"(), b(), c(), d(), E(), f(), g(), h() (+10 more)
-
-### Community 1098 - "resolveToJSON"
-Cohesion: 0.16
-Nodes (18): describeElementType(), describeKeyForErrorMessage(), describeObjectForErrorMessage(), describeValueForErrorMessage(), encodeReply(), getIteratorFn(), objectName(), processReply() (+10 more)
-
-### Community 1100 - "j"
-Cohesion: 0.12
-Nodes (5): constructor(), j(), k(), m(), V()
-
-### Community 1102 - "n"
-Cohesion: 0.23
-Nodes (14): ag(), an(), b3(), o(), p(), r(), t(), u() (+6 more)
-
-### Community 1103 - "y"
-Cohesion: 0.19
-Nodes (3): W(), x(), y()
-
-### Community 1104 - "5902.b0e33ede5de3b13c.js"
-Cohesion: 0.21
-Nodes (12): a(), c(), e(), i(), s(), u(), n(), o() (+4 more)
-
-### Community 1105 - "c"
-Cohesion: 0.13
-Nodes (12): c(), r(), clamp(), dispatch(), eD(), ei(), en(), er() (+4 more)
+Nodes (31): backupEncryptionKey(), dynamic, GET(), maybeEncryptBackupPayload(), redactBackupSecrets(), runSyncJob(), runSyncJobTracked(), secretsMatch() (+23 more)
 
 ### Community 1106 - "compilerOptions"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
-### Community 1108 - "ReadableStream"
-Cohesion: 0.20
-Nodes (11): assertAbortSignal(), convertIteratorOptions(), convertPipeOptions(), convertReadableStreamReaderMode(), convertReaderOptions(), isAbortSignal(), IsReadableStream(), IsReadableStreamLocked() (+3 more)
-
-### Community 1109 - "Resource$Agencies$Reports"
-Cohesion: 0.11
-Nodes (5): agenciesandbrands(), Resource$Agencies, Resource$Agencies$Reports, Resource$Agencies$Reports$Operations, Resource$Agencies$Reports$Results
-
-### Community 1110 - ".constructor"
-Cohesion: 0.12
-Nodes (7): airquality(), pollen(), Resource$Currentconditions, Resource$Forecast, Resource$History, Resource$Maptypes, Resource$Maptypes$Heatmaptiles
-
-### Community 1111 - "Resource$Forms"
-Cohesion: 0.11
-Nodes (4): forms(), Resource$Forms, Resource$Forms$Responses, Resource$Forms$Watches
-
-### Community 1115 - "Resource$Resources$Buildings"
-Cohesion: 0.11
-Nodes (3): Resource$Resources, Resource$Resources$Buildings, Resource$Resources$Calendars
-
-### Community 1116 - "Resource$Models$Evaluations$Operations"
-Cohesion: 0.11
-Nodes (4): Resource$Models, Resource$Models$Evaluations, Resource$Models$Evaluations$Operations, Resource$Models$Operations
-
-### Community 1117 - "Resource$Projects$Locations$Publishers$Models"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Publishers, Resource$Projects$Locations$Publishers$Models, Resource$Projects$Locations$Publishers$Models$Invoke
-
-### Community 1118 - "Resource$Projects$Locations$Reasoningengines$Sessions"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Reasoningengines$Sessions, Resource$Projects$Locations$Reasoningengines$Sessions$Events, Resource$Projects$Locations$Reasoningengines$Sessions$Operations
-
-### Community 1119 - "Resource$Ragcorpora$Operations"
-Cohesion: 0.11
-Nodes (4): Resource$Ragcorpora, Resource$Ragcorpora$Operations, Resource$Ragcorpora$Ragfiles, Resource$Ragcorpora$Ragfiles$Operations
-
-### Community 1120 - "Resource$Studies$Operations"
-Cohesion: 0.11
-Nodes (4): Resource$Studies, Resource$Studies$Operations, Resource$Studies$Trials, Resource$Studies$Trials$Operations
-
-### Community 1121 - "Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datasets$Dataitems$Annotations, Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations, Resource$Projects$Locations$Datasets$Dataitems$Operations
-
-### Community 1125 - "Resource$Projects$Locations$Reasoningengines$Sessions"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Reasoningengines$Sessions, Resource$Projects$Locations$Reasoningengines$Sessions$Events, Resource$Projects$Locations$Reasoningengines$Sessions$Operations
-
-### Community 1126 - "node_modules_googleapis_build_src_apis_cloudresourcemanager_19gaoeg._.js"
-Cohesion: 0.14
-Nodes (5): cloudresourcemanager(), Resource$Effectivetags, Resource$Liens, Resource$Operations, Resource$V3
-
-### Community 1133 - "node_modules_googleapis_build_src_apis_container_1djgi86._.js"
-Cohesion: 0.14
-Nodes (6): container(), Resource$Projects, Resource$Projects$Aggregated, Resource$Projects$Aggregated$Usablesubnetworks, Resource$Projects$Zones, Resource$Projects$Zones$Operations
-
-### Community 1134 - "Resource$Projects$Locations$Tagtemplates"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Tagtemplates, Resource$Projects$Locations$Tagtemplates$Fields, Resource$Projects$Locations$Tagtemplates$Fields$Enumvalues
-
-### Community 1137 - "Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datastores$Sitesearchengine, Resource$Projects$Locations$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-
-### Community 1138 - "Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments, Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments$Alphaevolveprograms, Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments$Operations
-
-### Community 1140 - "Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datastores$Sitesearchengine, Resource$Projects$Locations$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-
-### Community 1141 - "Resource$Projects$Locations$Samplequerysets$Samplequeries"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Samplequerysets, Resource$Projects$Locations$Samplequerysets$Operations, Resource$Projects$Locations$Samplequerysets$Samplequeries
-
-### Community 1142 - "Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datastores$Sitesearchengine, Resource$Projects$Locations$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-
-### Community 1143 - "Resource$Projects$Locations$Samplequerysets$Samplequeries"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Samplequerysets, Resource$Projects$Locations$Samplequerysets$Operations, Resource$Projects$Locations$Samplequerysets$Samplequeries
-
-### Community 1144 - "Resource$Custombiddingalgorithms"
-Cohesion: 0.11
-Nodes (3): Resource$Custombiddingalgorithms, Resource$Custombiddingalgorithms$Rules, Resource$Custombiddingalgorithms$Scripts
-
-### Community 1146 - "node_modules_googleapis_build_src_apis_iam_0v9ryxr._.js"
-Cohesion: 0.15
-Nodes (7): iam(), Resource$Iampolicies, Resource$Locations, Resource$Organizations, Resource$Permissions, Resource$Projects, Resource$Roles
-
-### Community 1147 - "Resource$Locations$Workforcepools$Providers"
-Cohesion: 0.11
-Nodes (4): Resource$Locations$Workforcepools$Operations, Resource$Locations$Workforcepools$Providers, Resource$Locations$Workforcepools$Subjects, Resource$Locations$Workforcepools$Subjects$Operations
-
-### Community 1149 - "Resource$Locations$Buckets"
-Cohesion: 0.11
-Nodes (3): Resource$Locations, Resource$Locations$Buckets, Resource$Locations$Operations
-
-### Community 1150 - "node_modules_googleapis_build_src_apis_run_1-nkwfs._.js"
-Cohesion: 0.14
-Nodes (6): Resource$Customresourcedefinitions, Resource$Namespaces, Resource$Projects, Resource$Projects$Authorizeddomains, Resource$Projects$Locations, run()
-
-### Community 1152 - ".constructor"
-Cohesion: 0.11
-Nodes (4): Resource$Projects$Locations$Announcements, Resource$Projects$Locations$Dnsbindpermission, Resource$Projects$Locations$Nodetypes, Resource$Projects$Locations$Operations
-
-### Community 1154 - "continueFizzStream"
-Cohesion: 0.26
-Nodes (18): chainTransformers(), continueDynamicHTMLResume(), continueDynamicPrerender(), continueFizzStream(), continueStaticFallbackPrerender(), continueStaticPrerender(), createBufferedTransformStream(), createClientResumeScriptInsertionTransformStream() (+10 more)
-
-### Community 1155 - "continueFizzStream"
-Cohesion: 0.26
-Nodes (18): chainTransformers(), continueDynamicHTMLResume(), continueDynamicPrerender(), continueFizzStream(), continueStaticFallbackPrerender(), continueStaticPrerender(), createBufferedTransformStream(), createClientResumeScriptInsertionTransformStream() (+10 more)
-
-### Community 1157 - "IncrementalCache"
-Cohesion: 0.14
-Nodes (8): hashString(), IncrementalCache, isArrayBuffer(), isBodyBlob(), isBodyByteSequence(), isBodyFormDataOrURLSearchParams(), isBodyReadableStream(), toHex()
-
-### Community 1158 - "continueFizzStream"
-Cohesion: 0.26
-Nodes (18): chainTransformers(), continueDynamicHTMLResume(), continueDynamicPrerender(), continueFizzStream(), continueStaticFallbackPrerender(), continueStaticPrerender(), createBufferedTransformStream(), createClientResumeScriptInsertionTransformStream() (+10 more)
-
-### Community 1159 - "ReadableStream"
-Cohesion: 0.20
-Nodes (11): assertAbortSignal(), convertIteratorOptions(), convertPipeOptions(), convertReadableStreamReaderMode(), convertReaderOptions(), isAbortSignal(), IsReadableStream(), IsReadableStreamLocked() (+3 more)
-
-### Community 1162 - "Resource$Agencies$Reports"
-Cohesion: 0.11
-Nodes (5): agenciesandbrands(), Resource$Agencies, Resource$Agencies$Reports, Resource$Agencies$Reports$Operations, Resource$Agencies$Reports$Results
-
-### Community 1163 - ".constructor"
-Cohesion: 0.12
-Nodes (7): airquality(), pollen(), Resource$Currentconditions, Resource$Forecast, Resource$History, Resource$Maptypes, Resource$Maptypes$Heatmaptiles
-
-### Community 1164 - "Resource$Forms"
-Cohesion: 0.11
-Nodes (4): forms(), Resource$Forms, Resource$Forms$Responses, Resource$Forms$Watches
-
-### Community 1168 - "Resource$Resources$Buildings"
-Cohesion: 0.11
-Nodes (3): Resource$Resources, Resource$Resources$Buildings, Resource$Resources$Calendars
-
-### Community 1169 - "Resource$Models$Evaluations$Operations"
-Cohesion: 0.11
-Nodes (4): Resource$Models, Resource$Models$Evaluations, Resource$Models$Evaluations$Operations, Resource$Models$Operations
-
-### Community 1170 - "Resource$Projects$Locations$Publishers$Models"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Publishers, Resource$Projects$Locations$Publishers$Models, Resource$Projects$Locations$Publishers$Models$Invoke
-
-### Community 1171 - "Resource$Projects$Locations$Reasoningengines$Sessions"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Reasoningengines$Sessions, Resource$Projects$Locations$Reasoningengines$Sessions$Events, Resource$Projects$Locations$Reasoningengines$Sessions$Operations
-
-### Community 1172 - "Resource$Ragcorpora$Operations"
-Cohesion: 0.11
-Nodes (4): Resource$Ragcorpora, Resource$Ragcorpora$Operations, Resource$Ragcorpora$Ragfiles, Resource$Ragcorpora$Ragfiles$Operations
-
-### Community 1173 - "Resource$Studies$Operations"
-Cohesion: 0.11
-Nodes (4): Resource$Studies, Resource$Studies$Operations, Resource$Studies$Trials, Resource$Studies$Trials$Operations
-
-### Community 1174 - "Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datasets$Dataitems$Annotations, Resource$Projects$Locations$Datasets$Dataitems$Annotations$Operations, Resource$Projects$Locations$Datasets$Dataitems$Operations
-
-### Community 1178 - "Resource$Projects$Locations$Reasoningengines$Sessions"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Reasoningengines$Sessions, Resource$Projects$Locations$Reasoningengines$Sessions$Events, Resource$Projects$Locations$Reasoningengines$Sessions$Operations
-
-### Community 1179 - "node_modules_googleapis_build_src_apis_cloudresourcemanager_0535kq-._.js"
-Cohesion: 0.14
-Nodes (5): cloudresourcemanager(), Resource$Effectivetags, Resource$Liens, Resource$Operations, Resource$V3
-
-### Community 1186 - "node_modules_googleapis_build_src_apis_container_08xrj7x._.js"
-Cohesion: 0.14
-Nodes (6): container(), Resource$Projects, Resource$Projects$Aggregated, Resource$Projects$Aggregated$Usablesubnetworks, Resource$Projects$Zones, Resource$Projects$Zones$Operations
-
-### Community 1187 - "Resource$Projects$Locations$Tagtemplates"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Tagtemplates, Resource$Projects$Locations$Tagtemplates$Fields, Resource$Projects$Locations$Tagtemplates$Fields$Enumvalues
-
-### Community 1190 - "Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datastores$Sitesearchengine, Resource$Projects$Locations$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-
-### Community 1191 - "Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments, Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments$Alphaevolveprograms, Resource$Projects$Locations$Collections$Engines$Sessions$Alphaevolveexperiments$Operations
-
-### Community 1193 - "Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datastores$Sitesearchengine, Resource$Projects$Locations$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-
-### Community 1194 - "Resource$Projects$Locations$Samplequerysets$Samplequeries"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Samplequerysets, Resource$Projects$Locations$Samplequerysets$Operations, Resource$Projects$Locations$Samplequerysets$Samplequeries
-
-### Community 1195 - "Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Datastores$Sitesearchengine, Resource$Projects$Locations$Datastores$Sitesearchengine$Sitemaps, Resource$Projects$Locations$Datastores$Sitesearchengine$Targetsites
-
-### Community 1196 - "Resource$Projects$Locations$Samplequerysets$Samplequeries"
-Cohesion: 0.11
-Nodes (3): Resource$Projects$Locations$Samplequerysets, Resource$Projects$Locations$Samplequerysets$Operations, Resource$Projects$Locations$Samplequerysets$Samplequeries
-
-### Community 1197 - "Resource$Custombiddingalgorithms"
-Cohesion: 0.11
-Nodes (3): Resource$Custombiddingalgorithms, Resource$Custombiddingalgorithms$Rules, Resource$Custombiddingalgorithms$Scripts
-
-### Community 1199 - "node_modules_googleapis_build_src_apis_iam_1fpw7fg._.js"
-Cohesion: 0.15
-Nodes (7): iam(), Resource$Iampolicies, Resource$Locations, Resource$Organizations, Resource$Permissions, Resource$Projects, Resource$Roles
-
-### Community 1200 - "Resource$Locations$Workforcepools$Providers"
-Cohesion: 0.11
-Nodes (4): Resource$Locations$Workforcepools$Operations, Resource$Locations$Workforcepools$Providers, Resource$Locations$Workforcepools$Subjects, Resource$Locations$Workforcepools$Subjects$Operations
-
-### Community 1202 - "Resource$Locations$Buckets"
-Cohesion: 0.11
-Nodes (3): Resource$Locations, Resource$Locations$Buckets, Resource$Locations$Operations
-
-### Community 1203 - "node_modules_googleapis_build_src_apis_run_0mygx3-._.js"
-Cohesion: 0.14
-Nodes (6): Resource$Customresourcedefinitions, Resource$Namespaces, Resource$Projects, Resource$Projects$Authorizeddomains, Resource$Projects$Locations, run()
-
-### Community 1205 - ".constructor"
-Cohesion: 0.11
-Nodes (4): Resource$Projects$Locations$Announcements, Resource$Projects$Locations$Dnsbindpermission, Resource$Projects$Locations$Nodetypes, Resource$Projects$Locations$Operations
-
-### Community 1208 - "processQueueInMicrotask"
-Cohesion: 0.17
-Nodes (18): cancelPrefetchTask(), compareQueuePriority(), getNavigationLockSegmentCacheMap(), heapDelete(), heapPeek(), heapPop(), heapPush(), heapResift() (+10 more)
-
-### Community 1209 - "continueFizzStream"
-Cohesion: 0.26
-Nodes (18): chainTransformers(), continueDynamicHTMLResume(), continueDynamicPrerender(), continueFizzStream(), continueStaticFallbackPrerender(), continueStaticPrerender(), createBufferedTransformStream(), createClientResumeScriptInsertionTransformStream() (+10 more)
-
-### Community 1211 - "TokenSet"
-Cohesion: 0.17
-Nodes (10): _assertClassBrand(), _checkPrivateRedeclaration(), _chunk(), _classPrivateFieldGet(), _classPrivateFieldInitSpec(), _classPrivateFieldSet(), _classPrivateMethodInitSpec(), _clean() (+2 more)
-
-### Community 1212 - "processQueueInMicrotask"
-Cohesion: 0.17
-Nodes (18): cancelPrefetchTask(), compareQueuePriority(), getNavigationLockSegmentCacheMap(), heapDelete(), heapPeek(), heapPop(), heapPush(), heapResift() (+10 more)
-
-### Community 1213 - "continueFizzStream"
-Cohesion: 0.26
-Nodes (18): chainTransformers(), continueDynamicHTMLResume(), continueDynamicPrerender(), continueFizzStream(), continueStaticFallbackPrerender(), continueStaticPrerender(), createBufferedTransformStream(), createClientResumeScriptInsertionTransformStream() (+10 more)
-
-### Community 1215 - "getImgProps"
-Cohesion: 0.12
-Nodes (17): defaultHead(), formatStringOrUrl(), generateImgAttrs(), getFetchStrategyFromPrefetchIntent(), getImgProps(), getInt(), getWidths(), handleLoading() (+9 more)
-
-### Community 1217 - "processQueueInMicrotask"
-Cohesion: 0.17
-Nodes (18): cancelPrefetchTask(), compareQueuePriority(), getNavigationLockSegmentCacheMap(), heapDelete(), heapPeek(), heapPop(), heapPush(), heapResift() (+10 more)
-
-### Community 1220 - "_not-found/page.js"
-Cohesion: 0.14
-Nodes (8): f(), j, k, m(), n(), o, q(), r()
-
-### Community 1221 - "reset-password/page.js"
-Cohesion: 0.15
-Nodes (9): i(), j, k, l(), m(), n(), o, q() (+1 more)
-
-### Community 1222 - "o"
-Cohesion: 0.14
-Nodes (4): aA(), ab, C(), o()
-
-### Community 1224 - "5698.js"
-Cohesion: 0.13
-Nodes (7): j, k, m(), n(), o, q(), r()
-
-### Community 1225 - "5919.js"
-Cohesion: 0.16
-Nodes (11): g(), h(), i(), j(), k(), m(), n(), o() (+3 more)
-
-### Community 1226 - ".constructor"
-Cohesion: 0.18
-Nodes (7): bd(), bn(), bp(), bq(), bw, bx(), ct()
-
-### Community 1227 - "a$"
-Cohesion: 0.21
-Nodes (10): a$(), a0(), a1(), ar(), ay(), az(), b5(), E() (+2 more)
-
-### Community 1228 - "8500-01a63dafd809e317.js"
-Cohesion: 0.15
-Nodes (14): a(), b, c(), d(), f(), g, i(), l() (+6 more)
-
-### Community 1229 - "types/app/api/auth/[...nextauth]/route.ts"
-Cohesion: 0.11
-Nodes (16): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+8 more)
-
-### Community 1230 - "types/app/api/avatar/route.ts"
-Cohesion: 0.11
-Nodes (16): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+8 more)
-
-### Community 1231 - "types/app/api/avatar/[token]/route.ts"
-Cohesion: 0.11
-Nodes (16): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+8 more)
-
-### Community 1232 - "types/app/api/queue-summary/route.ts"
-Cohesion: 0.11
-Nodes (16): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+8 more)
-
-### Community 1233 - "types/app/api/search/route.ts"
-Cohesion: 0.11
-Nodes (16): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+8 more)
-
-### Community 1234 - "types/app/api/sheets-jobs/route.ts"
-Cohesion: 0.11
-Nodes (16): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+8 more)
-
-### Community 1235 - "types/app/api/stream/route.ts"
-Cohesion: 0.11
-Nodes (16): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+8 more)
-
 ### Community 1236 - "review-with-codex.js"
 Cohesion: 0.18
 Nodes (16): buildCodexArgs(), buildEnvironment(), fs, HOST_PROVIDERS, main(), os, parseArgs(), path (+8 more)
 
-### Community 1238 - "o"
-Cohesion: 0.15
-Nodes (15): asyncGeneratorStep(), _asyncToGenerator(), _next(), _throw(), _regenerator(), f(), GeneratorFunctionPrototype(), _regeneratorDefine() (+7 more)
-
-### Community 1239 - "clone"
-Cohesion: 0.21
-Nodes (12): bitFloor(), clone(), BigNumber(), compare(), format(), maxOrMin(), valueOf(), coeffToString() (+4 more)
-
-### Community 1241 - "Resource$Logicalproducts"
-Cohesion: 0.12
-Nodes (4): cloudproductregistry(), Resource$Logicalproducts, Resource$Logicalproducts$Variants, Resource$Productsuites
-
-### Community 1242 - "Resource$Projects$Androidapps"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Androidapps, Resource$Projects$Androidapps$Deliverydata, Resource$Projects$Androidapps$Sha
-
-### Community 1245 - "Resource$Projects$Locations$Observationjobs"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Observationjobs, Resource$Projects$Locations$Observationjobs$Apiobservations, Resource$Projects$Locations$Observationjobs$Apiobservations$Apioperations
-
-### Community 1247 - "Resource$Projects$Topics"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Topics, Resource$Projects$Topics$Snapshots, Resource$Projects$Topics$Subscriptions
-
-### Community 1248 - "Resource$Customers$Chrome$Printers"
-Cohesion: 0.12
-Nodes (3): Resource$Customers, Resource$Customers$Chrome, Resource$Customers$Chrome$Printers
-
-### Community 1255 - ".constructor"
-Cohesion: 0.12
-Nodes (3): Resource$Properties$Firebaselinks, Resource$Properties$Googleadslinks, Resource$Properties$Subpropertysyncconfigs
-
-### Community 1256 - "node_modules_googleapis_build_src_apis_ces_1sfn-bl._.js"
-Cohesion: 0.14
-Nodes (4): ces(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations
-
-### Community 1257 - "node_modules_googleapis_build_src_apis_cloudidentity_1apt5zb._.js"
-Cohesion: 0.15
-Nodes (5): cloudidentity(), Resource$Allowlisteddomains, Resource$Customers, Resource$Orgunits, Resource$Orgunits$Memberships
-
-### Community 1267 - "Resource$Projects$Locations$Collections$Datastores$Branches$Documents"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Collections$Datastores$Branches, Resource$Projects$Locations$Collections$Datastores$Branches$Documents, Resource$Projects$Locations$Collections$Datastores$Branches$Operations
-
-### Community 1268 - "Resource$Projects$Locations$Collections$Datastores$Branches$Documents"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Collections$Datastores$Branches, Resource$Projects$Locations$Collections$Datastores$Branches$Documents, Resource$Projects$Locations$Collections$Datastores$Branches$Operations
-
-### Community 1270 - "Resource$Projects$Locations$Global$Hubs$Groups"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Global$Hubs$Groups, Resource$Projects$Locations$Global$Hubs$Routetables, Resource$Projects$Locations$Global$Hubs$Routetables$Routes
-
-### Community 1272 - ".constructor"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Sacrealms
-
-### Community 1275 - "node_modules_googleapis_build_src_apis_spanner_056m5p5._.js"
-Cohesion: 0.15
-Nodes (5): Resource$Projects, Resource$Projects$Instanceconfigoperations, Resource$Projects$Instanceconfigs, Resource$Scans, spanner()
-
-### Community 1277 - "RemoteJWKSet"
-Cohesion: 0.15
-Nodes (10): clone(), createLocalJWKSet(), createRemoteJWKSet(), getKtyFromAlg(), importWithAlgCache(), isCloudflareWorkers(), isJWKLike(), isJWKSLike() (+2 more)
-
-### Community 1278 - "RemoteJWKSet"
-Cohesion: 0.15
-Nodes (10): clone(), createLocalJWKSet(), createRemoteJWKSet(), getKtyFromAlg(), importWithAlgCache(), isCloudflareWorkers(), isJWKLike(), isJWKSLike() (+2 more)
-
-### Community 1279 - "LRUCache"
-Cohesion: 0.18
-Nodes (3): LRUCache, LRUNode, SentinelNode
-
-### Community 1280 - "LRUCache"
-Cohesion: 0.18
-Nodes (3): LRUCache, LRUNode, SentinelNode
-
-### Community 1281 - "LRUCache"
-Cohesion: 0.18
-Nodes (3): LRUCache, LRUNode, SentinelNode
-
-### Community 1282 - "RPError"
-Cohesion: 0.13
-Nodes (5): DeviceFlowHandle, OpenIDConnectStrategy(), queryKeyStore(), RPError, verifyPresence()
-
-### Community 1283 - "Deflate"
-Cohesion: 0.13
-Nodes (7): AsyncDeflate(), AsyncZipDeflate(), AsyncZlib(), Deflate(), ZipDeflate(), Zlib(), zlibSync()
-
-### Community 1285 - "clone"
-Cohesion: 0.21
-Nodes (12): bitFloor(), clone(), BigNumber(), compare(), format(), maxOrMin(), valueOf(), coeffToString() (+4 more)
-
-### Community 1287 - "Resource$Logicalproducts"
-Cohesion: 0.12
-Nodes (4): cloudproductregistry(), Resource$Logicalproducts, Resource$Logicalproducts$Variants, Resource$Productsuites
-
-### Community 1288 - "Resource$Projects$Androidapps"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Androidapps, Resource$Projects$Androidapps$Deliverydata, Resource$Projects$Androidapps$Sha
-
-### Community 1291 - "Resource$Projects$Locations$Observationjobs"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Observationjobs, Resource$Projects$Locations$Observationjobs$Apiobservations, Resource$Projects$Locations$Observationjobs$Apiobservations$Apioperations
-
-### Community 1293 - "Resource$Projects$Topics"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Topics, Resource$Projects$Topics$Snapshots, Resource$Projects$Topics$Subscriptions
-
-### Community 1294 - "Resource$Customers$Chrome$Printers"
-Cohesion: 0.12
-Nodes (3): Resource$Customers, Resource$Customers$Chrome, Resource$Customers$Chrome$Printers
-
-### Community 1301 - ".constructor"
-Cohesion: 0.12
-Nodes (3): Resource$Properties$Firebaselinks, Resource$Properties$Googleadslinks, Resource$Properties$Subpropertysyncconfigs
-
-### Community 1302 - "node_modules_googleapis_build_src_apis_ces_1w5_avb._.js"
-Cohesion: 0.14
-Nodes (4): ces(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations
-
-### Community 1303 - "node_modules_googleapis_build_src_apis_cloudidentity_1rbxq7t._.js"
-Cohesion: 0.15
-Nodes (5): cloudidentity(), Resource$Allowlisteddomains, Resource$Customers, Resource$Orgunits, Resource$Orgunits$Memberships
-
-### Community 1313 - "Resource$Projects$Locations$Collections$Datastores$Branches$Documents"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Collections$Datastores$Branches, Resource$Projects$Locations$Collections$Datastores$Branches$Documents, Resource$Projects$Locations$Collections$Datastores$Branches$Operations
-
-### Community 1314 - "Resource$Projects$Locations$Collections$Datastores$Branches$Documents"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Collections$Datastores$Branches, Resource$Projects$Locations$Collections$Datastores$Branches$Documents, Resource$Projects$Locations$Collections$Datastores$Branches$Operations
-
-### Community 1316 - "Resource$Projects$Locations$Global$Hubs$Groups"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Global$Hubs$Groups, Resource$Projects$Locations$Global$Hubs$Routetables, Resource$Projects$Locations$Global$Hubs$Routetables$Routes
-
-### Community 1318 - ".constructor"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Locations$Sacrealms
-
-### Community 1321 - "node_modules_googleapis_build_src_apis_spanner_0ok9f-f._.js"
-Cohesion: 0.15
-Nodes (5): Resource$Projects, Resource$Projects$Instanceconfigoperations, Resource$Projects$Instanceconfigs, Resource$Scans, spanner()
-
-### Community 1323 - "DocumentCloner"
-Cohesion: 0.21
-Nodes (4): CounterState(), CSSParsedCounterDeclaration(), CSSParsedPseudoDeclaration(), DocumentCloner()
-
-### Community 1324 - "RemoteJWKSet"
-Cohesion: 0.15
-Nodes (10): clone(), createLocalJWKSet(), createRemoteJWKSet(), getKtyFromAlg(), importWithAlgCache(), isCloudflareWorkers(), isJWKLike(), isJWKSLike() (+2 more)
-
-### Community 1326 - "LRUCache"
-Cohesion: 0.18
-Nodes (3): LRUCache, LRUNode, SentinelNode
-
-### Community 1327 - "accumulateMetadata"
-Cohesion: 0.15
-Nodes (17): accumulateMetadata(), accumulateViewport(), convertUrlsToStrings(), freezeInDev(), getResult(), inheritFromMetadata(), isFavicon(), isPromiseLike() (+9 more)
-
-### Community 1328 - "LRUCache"
-Cohesion: 0.18
-Nodes (3): LRUCache, LRUNode, SentinelNode
-
-### Community 1330 - "DocumentCloner"
-Cohesion: 0.21
-Nodes (4): CounterState(), CSSParsedCounterDeclaration(), CSSParsedPseudoDeclaration(), DocumentCloner()
-
-### Community 1331 - "node_modules_next_dist_build_polyfills_polyfill-nomodule.js"
-Cohesion: 0.21
-Nodes (12): cb(), e(), eb(), hb(), ib(), nb(), ob(), rb() (+4 more)
-
-### Community 1332 - "configure"
-Cohesion: 0.23
-Nodes (17): configure(), stringify(), stringifyArrayReplacer(), stringifyFnReplacer(), stringifyIndent(), stringifySimple(), getBooleanOption(), getCircularValueOption() (+9 more)
-
-### Community 1333 - ""./src/next-devtools/dev-overlay/components/errors/error-overlay-layout/error-overlay-layout.tsx""
-Cohesion: 0.24
-Nodes (16): "./src/next-devtools/dev-overlay/components/errors/error-overlay-layout/error-overlay-layout.tsx"(), A(), c(), d(), g(), h(), l(), m() (+8 more)
-
-### Community 1335 - "1396.js"
-Cohesion: 0.32
-Nodes (15): e(), f(), g(), h(), i(), j(), k(), l() (+7 more)
-
-### Community 1339 - "polyfills-42372ed130431b0a.js"
-Cohesion: 0.21
-Nodes (12): cb(), e(), eb(), hb(), ib(), nb(), ob(), rb() (+4 more)
-
-### Community 1340 - "charts-bar-chart.tsx"
-Cohesion: 0.18
-Nodes (12): Bar(), {fontFamily}, MyAnimation(), Title(), XAxis(), YAxis(), Cursor(), getTypedText() (+4 more)
-
-### Community 1341 - "normalizeInput"
-Cohesion: 0.18
-Nodes (16): bufferOrString(), checkIsPrivateKey(), checkIsPublicKey(), checkIsSecretKey(), createECDSASigner(), createECDSAVerifer(), createHmacSigner(), createHmacVerifier() (+8 more)
-
-### Community 1342 - "Resource$Archivejobs"
-Cohesion: 0.12
-Nodes (5): dataportability(), Resource$Accesstype, Resource$Archivejobs, Resource$Authorization, Resource$Portabilityarchive
-
-### Community 1343 - "Resource$Achievementconfigurations"
-Cohesion: 0.12
-Nodes (3): gamesConfiguration(), Resource$Achievementconfigurations, Resource$Leaderboardconfigurations
-
-### Community 1356 - ".constructor"
-Cohesion: 0.12
-Nodes (4): Resource$Apps$Authorizeddomains, Resource$Apps$Firewall, Resource$Apps$Operations, Resource$Apps$Services
-
-### Community 1357 - "node_modules_googleapis_build_src_apis_bigtableadmin_1bpflay._.js"
-Cohesion: 0.17
-Nodes (6): bigtableadmin(), Resource$Operations, Resource$Operations$Projects, Resource$Operations$Projects$Operations, Resource$Projects, Resource$Projects$Locations
-
-### Community 1360 - "node_modules_googleapis_build_src_apis_cloudbuild_13leiw9._.js"
-Cohesion: 0.16
-Nodes (5): cloudbuild(), Resource$Githubdotcomwebhook, Resource$Locations, Resource$Operations, Resource$V1
-
-### Community 1367 - ".constructor"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Customconnectors, Resource$Projects$Locations$Customconnectors$Customconnectorversions, Resource$Projects$Locations$Operations
-
-### Community 1368 - "node_modules_googleapis_build_src_apis_containeranalysis_0bf5ktw._.js"
-Cohesion: 0.17
-Nodes (6): containeranalysis(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Resources, Resource$Projects$Scanconfigs, Resource$Providers
-
-### Community 1371 - "Resource$Reports"
-Cohesion: 0.12
-Nodes (3): Resource$Reports, Resource$Reports$Compatiblefields, Resource$Reports$Files
-
-### Community 1373 - "Resource$Projects$Locations$Collections$Engines$Sessions"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Locations$Collections$Engines$Sessions, Resource$Projects$Locations$Collections$Engines$Sessions$Answers, Resource$Projects$Locations$Collections$Engines$Sessions$Files, Resource$Projects$Locations$Collections$Engines$Sessions$Operations
-
-### Community 1374 - "Resource$Projects$Locations$Userstores"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Locations$Userstores, Resource$Projects$Locations$Userstores$Licenseconfigsusagestats, Resource$Projects$Locations$Userstores$Operations, Resource$Projects$Locations$Userstores$Userlicenses
-
-### Community 1375 - "Resource$Advertisers$Lineitems$Targetingtypes$Assignedtargetingoptions"
-Cohesion: 0.12
-Nodes (4): Resource$Advertisers$Lineitems$Targetingtypes, Resource$Advertisers$Lineitems$Targetingtypes$Assignedtargetingoptions, Resource$Advertisers$Lineitems$Youtubeassettypes, Resource$Advertisers$Lineitems$Youtubeassettypes$Youtubeassetassociations
-
-### Community 1376 - "node_modules_googleapis_build_src_apis_drive_1k5-_ij._.js"
-Cohesion: 0.16
-Nodes (5): drive(), Resource$About, Resource$Apps, Resource$Channels, Resource$Operations
-
-### Community 1377 - "Resource$Projects$Locations$Datasets"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Datasets, Resource$Projects$Locations$Services, Resource$Projects$Locations$Services$Nlp
-
-### Community 1381 - ".constructor"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Locations$Global, Resource$Projects$Locations$Multiclouddatatransfersupportedservices, Resource$Projects$Locations$Remotetransportprofiles, Resource$Projects$Locations$Serviceconnectiontokens
-
-### Community 1384 - "Resource$Folders$Eventthreatdetectionsettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Folders$Eventthreatdetectionsettings, Resource$Folders$Eventthreatdetectionsettings$Custommodules, Resource$Folders$Eventthreatdetectionsettings$Effectivecustommodules
-
-### Community 1385 - "Resource$Folders$Securityhealthanalyticssettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Folders$Securityhealthanalyticssettings, Resource$Folders$Securityhealthanalyticssettings$Custommodules, Resource$Folders$Securityhealthanalyticssettings$Effectivecustommodules
-
-### Community 1386 - "Resource$Organizations$Eventthreatdetectionsettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Organizations$Eventthreatdetectionsettings, Resource$Organizations$Eventthreatdetectionsettings$Custommodules, Resource$Organizations$Eventthreatdetectionsettings$Effectivecustommodules
-
-### Community 1387 - "Resource$Organizations$Securityhealthanalyticssettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Organizations$Securityhealthanalyticssettings, Resource$Organizations$Securityhealthanalyticssettings$Custommodules, Resource$Organizations$Securityhealthanalyticssettings$Effectivecustommodules
-
-### Community 1388 - "Resource$Projects$Eventthreatdetectionsettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Eventthreatdetectionsettings, Resource$Projects$Eventthreatdetectionsettings$Custommodules, Resource$Projects$Eventthreatdetectionsettings$Effectivecustommodules
-
-### Community 1389 - ".constructor"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Instances$Backupoperations, Resource$Projects$Instances$Databaseoperations, Resource$Projects$Instances$Instancepartitionoperations, Resource$Projects$Instances$Operations
-
-### Community 1390 - "node_modules_googleapis_build_src_apis_sqladmin_1tsl5bi._.js"
-Cohesion: 0.16
-Nodes (5): Resource$Flags, Resource$Operations, Resource$Projects, Resource$Tiers, sqladmin()
-
-### Community 1392 - "createDOMPurify"
-Cohesion: 0.13
-Nodes (14): addToSet(), _arrayLikeToArray(), _arrayWithHoles(), cleanArray(), clone(), createDOMPurify(), isRegex(), _iterableToArrayLimit() (+6 more)
-
-### Community 1393 - "normalizeInput"
-Cohesion: 0.18
-Nodes (16): bufferOrString(), checkIsPrivateKey(), checkIsPublicKey(), checkIsSecretKey(), createECDSASigner(), createECDSAVerifer(), createHmacSigner(), createHmacVerifier() (+8 more)
-
-### Community 1394 - "Resource$Archivejobs"
-Cohesion: 0.12
-Nodes (5): dataportability(), Resource$Accesstype, Resource$Archivejobs, Resource$Authorization, Resource$Portabilityarchive
-
-### Community 1395 - "Resource$Achievementconfigurations"
-Cohesion: 0.12
-Nodes (3): gamesConfiguration(), Resource$Achievementconfigurations, Resource$Leaderboardconfigurations
-
-### Community 1408 - ".constructor"
-Cohesion: 0.12
-Nodes (4): Resource$Apps$Authorizeddomains, Resource$Apps$Firewall, Resource$Apps$Operations, Resource$Apps$Services
-
-### Community 1409 - "node_modules_googleapis_build_src_apis_bigtableadmin_0bhjv46._.js"
-Cohesion: 0.17
-Nodes (6): bigtableadmin(), Resource$Operations, Resource$Operations$Projects, Resource$Operations$Projects$Operations, Resource$Projects, Resource$Projects$Locations
-
-### Community 1412 - "node_modules_googleapis_build_src_apis_cloudbuild_0nynyfx._.js"
-Cohesion: 0.16
-Nodes (5): cloudbuild(), Resource$Githubdotcomwebhook, Resource$Locations, Resource$Operations, Resource$V1
-
-### Community 1419 - ".constructor"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Customconnectors, Resource$Projects$Locations$Customconnectors$Customconnectorversions, Resource$Projects$Locations$Operations
-
-### Community 1420 - "node_modules_googleapis_build_src_apis_containeranalysis_1r8_vrf._.js"
-Cohesion: 0.17
-Nodes (6): containeranalysis(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Resources, Resource$Projects$Scanconfigs, Resource$Providers
-
-### Community 1423 - "Resource$Reports"
-Cohesion: 0.12
-Nodes (3): Resource$Reports, Resource$Reports$Compatiblefields, Resource$Reports$Files
-
-### Community 1425 - "Resource$Projects$Locations$Collections$Engines$Sessions"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Locations$Collections$Engines$Sessions, Resource$Projects$Locations$Collections$Engines$Sessions$Answers, Resource$Projects$Locations$Collections$Engines$Sessions$Files, Resource$Projects$Locations$Collections$Engines$Sessions$Operations
-
-### Community 1426 - "Resource$Projects$Locations$Userstores"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Locations$Userstores, Resource$Projects$Locations$Userstores$Licenseconfigsusagestats, Resource$Projects$Locations$Userstores$Operations, Resource$Projects$Locations$Userstores$Userlicenses
-
-### Community 1427 - "Resource$Advertisers$Lineitems$Targetingtypes$Assignedtargetingoptions"
-Cohesion: 0.12
-Nodes (4): Resource$Advertisers$Lineitems$Targetingtypes, Resource$Advertisers$Lineitems$Targetingtypes$Assignedtargetingoptions, Resource$Advertisers$Lineitems$Youtubeassettypes, Resource$Advertisers$Lineitems$Youtubeassettypes$Youtubeassetassociations
-
-### Community 1428 - "node_modules_googleapis_build_src_apis_drive_093jfyy._.js"
-Cohesion: 0.16
-Nodes (5): drive(), Resource$About, Resource$Apps, Resource$Channels, Resource$Operations
-
-### Community 1429 - "Resource$Projects$Locations$Datasets"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Locations$Datasets, Resource$Projects$Locations$Services, Resource$Projects$Locations$Services$Nlp
-
-### Community 1433 - ".constructor"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Locations$Global, Resource$Projects$Locations$Multiclouddatatransfersupportedservices, Resource$Projects$Locations$Remotetransportprofiles, Resource$Projects$Locations$Serviceconnectiontokens
-
-### Community 1436 - "Resource$Folders$Eventthreatdetectionsettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Folders$Eventthreatdetectionsettings, Resource$Folders$Eventthreatdetectionsettings$Custommodules, Resource$Folders$Eventthreatdetectionsettings$Effectivecustommodules
-
-### Community 1437 - "Resource$Folders$Securityhealthanalyticssettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Folders$Securityhealthanalyticssettings, Resource$Folders$Securityhealthanalyticssettings$Custommodules, Resource$Folders$Securityhealthanalyticssettings$Effectivecustommodules
-
-### Community 1438 - "Resource$Organizations$Eventthreatdetectionsettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Organizations$Eventthreatdetectionsettings, Resource$Organizations$Eventthreatdetectionsettings$Custommodules, Resource$Organizations$Eventthreatdetectionsettings$Effectivecustommodules
-
-### Community 1439 - "Resource$Organizations$Securityhealthanalyticssettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Organizations$Securityhealthanalyticssettings, Resource$Organizations$Securityhealthanalyticssettings$Custommodules, Resource$Organizations$Securityhealthanalyticssettings$Effectivecustommodules
-
-### Community 1440 - "Resource$Projects$Eventthreatdetectionsettings$Custommodules"
-Cohesion: 0.12
-Nodes (3): Resource$Projects$Eventthreatdetectionsettings, Resource$Projects$Eventthreatdetectionsettings$Custommodules, Resource$Projects$Eventthreatdetectionsettings$Effectivecustommodules
-
-### Community 1441 - ".constructor"
-Cohesion: 0.12
-Nodes (4): Resource$Projects$Instances$Backupoperations, Resource$Projects$Instances$Databaseoperations, Resource$Projects$Instances$Instancepartitionoperations, Resource$Projects$Instances$Operations
-
-### Community 1442 - "node_modules_googleapis_build_src_apis_sqladmin_1ficx40._.js"
-Cohesion: 0.16
-Nodes (5): Resource$Flags, Resource$Operations, Resource$Projects, Resource$Tiers, sqladmin()
-
-### Community 1445 - "hydrate"
-Cohesion: 0.15
-Nodes (14): appBootstrap(), assertByteLength(), createProcessTurbopackMessage(), createWebSocket(), handleOnlineEvent(), handleVisibilityChange(), init(), handleMessage() (+6 more)
-
-### Community 1446 - ""./src/next-devtools/dev-overlay/container/errors.tsx""
-Cohesion: 0.28
-Nodes (16): "./src/next-devtools/dev-overlay/container/errors.tsx"(), A(), C(), D(), E(), F(), g(), I() (+8 more)
-
-### Community 1447 - "app/page.js"
-Cohesion: 0.18
-Nodes (6): c, d, f(), i(), j(), k()
-
-### Community 1448 - "1813.js"
-Cohesion: 0.16
-Nodes (5): h(), i(), j(), k(), l
-
-### Community 1449 - ".recordSpan"
-Cohesion: 0.24
-Nodes (7): r(), s(), t(), u(), v(), w(), x()
-
-### Community 1450 - "6910.js"
-Cohesion: 0.24
-Nodes (13): B(), g(), h(), i(), j(), k(), L(), m() (+5 more)
-
-### Community 1451 - "7217.js"
-Cohesion: 0.33
-Nodes (13): A(), B(), C(), D(), g(), h(), i(), j() (+5 more)
-
-### Community 1452 - "e"
-Cohesion: 0.21
-Nodes (16): b(), e(), e3(), e4(), rd(), ta(), tc(), tf() (+8 more)
-
-### Community 1453 - "admin/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1454 - "settings/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1455 - "users/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1456 - "classroom/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1457 - "coordinator/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1458 - "data-manager/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1459 - "grades/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1460 - "instructor/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1461 - "interviews/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1462 - "profile/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1463 - "forgot-password/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1464 - "layout.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1465 - "login/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1466 - "app/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
-
-### Community 1467 - "reset-password/page.ts"
-Cohesion: 0.12
-Nodes (14): Diff, FirstArg, LayoutProps, MaybeField, Negative, NonNegative, Numeric, OmitWithTag (+6 more)
+### Community 1237 - "hashlib"
+Cohesion: 0.07
+Nodes (18): ContractError, _is_finite_real(), _semantic_signature(), _sha256(), validate_artifact_receipt(), validate_effect_recipe(), validate_genre_specs(), validate_manifests() (+10 more)
+
+### Community 1340 - "ITI Course Manager — Spec Implementation Plan"
+Cohesion: 0.05
+Nodes (40): 0. Executive summary, 10.1 Unit tests (new/extended), 10.2 Integration/action tests, 10.3 E2E / smoke scenarios, 10.4 Non-functional checks, 10. Test matrix, 11. Risks and mitigations, 12. Open decisions / blockers (+32 more)
 
 ### Community 1468 - "write"
-Cohesion: 0.12
-Nodes (16): architect, code-reviewer, security-reviewer, description, mode, prompt, tools, description (+8 more)
+Cohesion: 0.33
+Nodes (6): architect, description, mode, prompt, tools, write
 
 ### Community 1469 - "build-agreement.js"
 Cohesion: 0.19
 Nodes (14): build(), buildValues(), CONVERTER_OPTIONS, defaultDate(), encodeScheduleCell(), fs, main(), outputPaths() (+6 more)
 
-### Community 1470 - "taste-application/scripts/taste/render3d.py"
-Cohesion: 0.22
-Nodes (8): frames_to_video(), have_blender(), _load_mesh(), _render_frame(), _shade(), turntable(), turntable_blender(), turntable_software()
+### Community 1470 - "pathlib"
+Cohesion: 0.05
+Nodes (31): _argv(), build(), camera_distance(), _lab_to_linear_srgb(), linearize_action(), main(), rim_colour(), _sha256() (+23 more)
 
 ### Community 1471 - "taste-distillation/scripts/taste/render3d.py"
 Cohesion: 0.22
 Nodes (8): frames_to_video(), have_blender(), _load_mesh(), _render_frame(), _shade(), turntable(), turntable_blender(), turntable_software()
 
 ### Community 1472 - "providers.py"
-Cohesion: 0.15
-Nodes (5): get(), list_providers(), ProviderNotAuthorizedError, register(), reset()
-
-### Community 1474 - "Resource$Projects$Catalogs"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Catalogs, Resource$Projects$Catalogs$Namespaces, Resource$Projects$Catalogs$Namespaces$Tables
-
-### Community 1478 - "Resource$Projects$Locations$Previews"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Previews, Resource$Projects$Locations$Previews$Resourcechanges, Resource$Projects$Locations$Previews$Resourcedrifts
-
-### Community 1486 - ".constructor"
-Cohesion: 0.13
-Nodes (4): Resource$Projects$Locations$Repositories$Aptartifacts, Resource$Projects$Locations$Repositories$Dockerimages, Resource$Projects$Locations$Repositories$Genericartifacts, Resource$Projects$Locations$Repositories$Kfpartifacts
-
-### Community 1487 - ".constructor"
-Cohesion: 0.13
-Nodes (4): Resource$Projects$Locations$Appliedautoprotectionpolicies, Resource$Projects$Locations$Resourcebackupconfigs, Resource$Projects$Locations$Serviceconfig, Resource$Projects$Locations$Trial
-
-### Community 1490 - ".constructor"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Apps$Changelogs, Resource$Projects$Locations$Apps$Evaluationruns, Resource$Projects$Locations$Apps$Message
-
-### Community 1491 - "node_modules_googleapis_build_src_apis_classroom_0kpt5j1._.js"
-Cohesion: 0.15
-Nodes (3): Resource$Courses$Posts, Resource$Courses$Posts$Addonattachments, Resource$Courses$Posts$Addonattachments$Studentsubmissions
-
-### Community 1509 - "Resource$Projects$Locations$Collections$Dataconnector"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Collections$Dataconnector, Resource$Projects$Locations$Collections$Dataconnector$Connectorruns, Resource$Projects$Locations$Collections$Dataconnector$Operations
-
-### Community 1514 - "Resource$Projects$Locations$Workloadidentitypools$Namespaces"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Workloadidentitypools$Namespaces, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Operations, Resource$Projects$Locations$Workloadidentitypools$Operations
-
-### Community 1517 - "node_modules_googleapis_build_src_apis_netapp_04jgcc2._.js"
-Cohesion: 0.16
-Nodes (4): netapp(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations
-
-### Community 1520 - "node_modules_googleapis_build_src_apis_notebooks_1v2nvdt._.js"
-Cohesion: 0.16
-Nodes (4): notebooks(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Executions
-
-### Community 1521 - "Resource$Projects$Locations$Instances$Inventories"
-Cohesion: 0.13
-Nodes (4): Resource$Projects$Locations$Instances$Inventories, Resource$Projects$Locations$Instances$Ospolicyassignments, Resource$Projects$Locations$Instances$Ospolicyassignments$Reports, Resource$Projects$Locations$Instances$Vulnerabilityreports
-
-### Community 1524 - "Resource$Projects$Instanceconfigs$Operations"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Instanceconfigs$Operations, Resource$Projects$Instanceconfigs$Ssdcaches, Resource$Projects$Instanceconfigs$Ssdcaches$Operations
-
-### Community 1528 - "node_modules_googleapis_build_src_apis_vmmigration_0h4oug8._.js"
-Cohesion: 0.16
-Nodes (4): Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, vmmigration()
-
-### Community 1534 - "Resource$Projects$Catalogs"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Catalogs, Resource$Projects$Catalogs$Namespaces, Resource$Projects$Catalogs$Namespaces$Tables
-
-### Community 1537 - "Resource$Projects$Locations$Previews"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Previews, Resource$Projects$Locations$Previews$Resourcechanges, Resource$Projects$Locations$Previews$Resourcedrifts
-
-### Community 1545 - ".constructor"
-Cohesion: 0.13
-Nodes (4): Resource$Projects$Locations$Repositories$Aptartifacts, Resource$Projects$Locations$Repositories$Dockerimages, Resource$Projects$Locations$Repositories$Genericartifacts, Resource$Projects$Locations$Repositories$Kfpartifacts
-
-### Community 1546 - ".constructor"
-Cohesion: 0.13
-Nodes (4): Resource$Projects$Locations$Appliedautoprotectionpolicies, Resource$Projects$Locations$Resourcebackupconfigs, Resource$Projects$Locations$Serviceconfig, Resource$Projects$Locations$Trial
-
-### Community 1549 - ".constructor"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Apps$Changelogs, Resource$Projects$Locations$Apps$Evaluationruns, Resource$Projects$Locations$Apps$Message
-
-### Community 1550 - "node_modules_googleapis_build_src_apis_classroom_1sxrycj._.js"
-Cohesion: 0.15
-Nodes (3): Resource$Courses$Posts, Resource$Courses$Posts$Addonattachments, Resource$Courses$Posts$Addonattachments$Studentsubmissions
-
-### Community 1568 - "Resource$Projects$Locations$Collections$Dataconnector"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Collections$Dataconnector, Resource$Projects$Locations$Collections$Dataconnector$Connectorruns, Resource$Projects$Locations$Collections$Dataconnector$Operations
-
-### Community 1573 - "Resource$Projects$Locations$Workloadidentitypools$Namespaces"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Locations$Workloadidentitypools$Namespaces, Resource$Projects$Locations$Workloadidentitypools$Namespaces$Operations, Resource$Projects$Locations$Workloadidentitypools$Operations
-
-### Community 1576 - "node_modules_googleapis_build_src_apis_netapp_11fy8tu._.js"
-Cohesion: 0.16
-Nodes (4): netapp(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations
-
-### Community 1579 - "node_modules_googleapis_build_src_apis_notebooks_0awx_a7._.js"
-Cohesion: 0.16
-Nodes (4): notebooks(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Executions
-
-### Community 1580 - "Resource$Projects$Locations$Instances$Inventories"
-Cohesion: 0.13
-Nodes (4): Resource$Projects$Locations$Instances$Inventories, Resource$Projects$Locations$Instances$Ospolicyassignments, Resource$Projects$Locations$Instances$Ospolicyassignments$Reports, Resource$Projects$Locations$Instances$Vulnerabilityreports
-
-### Community 1583 - "Resource$Projects$Instanceconfigs$Operations"
-Cohesion: 0.13
-Nodes (3): Resource$Projects$Instanceconfigs$Operations, Resource$Projects$Instanceconfigs$Ssdcaches, Resource$Projects$Instanceconfigs$Ssdcaches$Operations
-
-### Community 1587 - "node_modules_googleapis_build_src_apis_vmmigration_21c5255._.js"
-Cohesion: 0.16
-Nodes (4): Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Operations, vmmigration()
-
-### Community 1589 - "KeyframeResolver"
-Cohesion: 0.17
-Nodes (5): flushKeyframeResolvers(), KeyframeResolver, measureAllKeyframes(), readAllKeyframes(), readOrigin()
-
-### Community 1592 - "KeyframeResolver"
-Cohesion: 0.17
-Nodes (5): flushKeyframeResolvers(), KeyframeResolver, measureAllKeyframes(), readAllKeyframes(), readOrigin()
-
-### Community 1593 - "describeNode"
-Cohesion: 0.30
-Nodes (15): added(), describeElementDiff(), describeExpandedElement(), describeFiberType(), describeNode(), describePropertiesDiff(), describePropValue(), describeSiblingFiber() (+7 more)
+Cohesion: 0.18
+Nodes (4): get(), list_providers(), ProviderNotAuthorizedError, register()
 
 ### Community 1597 - "tdd_spec.yaml"
 Cohesion: 0.13
 Nodes (14): after_step, before_step, description, id, name, scoring, threshold_promote_to_hook, source_rule (+6 more)
 
-### Community 1598 - "Headers"
-Cohesion: 0.25
-Nodes (4): getAll(), Headers, [i](), keys()
-
-### Community 1601 - "Resource$Projects$Platforms$Policies"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Platforms, Resource$Projects$Platforms$Gke, Resource$Projects$Platforms$Gke$Policies, Resource$Projects$Platforms$Policies
-
-### Community 1614 - ".constructor"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Locations$Addons, Resource$Projects$Locations$Hostprojectregistrations, Resource$Projects$Locations$Servers
-
-### Community 1615 - "node_modules_googleapis_build_src_apis_appengine_066ba9f._.js"
-Cohesion: 0.18
-Nodes (4): appengine(), Resource$Apps, Resource$Projects, Resource$Projects$Locations
-
-### Community 1618 - "node_modules_googleapis_build_src_apis_assuredworkloads_0aj68s3._.js"
-Cohesion: 0.20
-Nodes (6): assuredworkloads(), Resource$Assuredworkloads, Resource$Folders, Resource$Organizations, Resource$Organizations$Locations, Resource$Projects
-
-### Community 1619 - "Resource$Userprofiles$Guardianinvitations"
-Cohesion: 0.14
-Nodes (3): Resource$Userprofiles, Resource$Userprofiles$Guardianinvitations, Resource$Userprofiles$Guardians
-
-### Community 1620 - "Resource$Projects$Locations$Bitbucketserverconfigs"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Locations$Bitbucketserverconfigs, Resource$Projects$Locations$Bitbucketserverconfigs$Connectedrepositories, Resource$Projects$Locations$Bitbucketserverconfigs$Repos
-
-### Community 1641 - "Resource$Advertisers$Campaigns"
-Cohesion: 0.14
-Nodes (3): Resource$Advertisers$Campaigns, Resource$Advertisers$Campaigns$Targetingtypes, Resource$Advertisers$Campaigns$Targetingtypes$Assignedtargetingoptions
-
-### Community 1642 - "Resource$Advertisers$Insertionorders"
-Cohesion: 0.14
-Nodes (3): Resource$Advertisers$Insertionorders, Resource$Advertisers$Insertionorders$Targetingtypes, Resource$Advertisers$Insertionorders$Targetingtypes$Assignedtargetingoptions
-
-### Community 1644 - "Resource$Partners"
-Cohesion: 0.14
-Nodes (3): Resource$Partners, Resource$Partners$Targetingtypes, Resource$Partners$Targetingtypes$Assignedtargetingoptions
-
-### Community 1645 - "node_modules_googleapis_build_src_apis_firestore_1un3__q._.js"
-Cohesion: 0.18
-Nodes (4): firestore(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Backups
-
-### Community 1647 - "Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances, Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances$Bulkdata, Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances$Frames
-
-### Community 1648 - "Resource$Locations$Workforcepools$Providers$Keys"
-Cohesion: 0.14
-Nodes (3): Resource$Locations$Workforcepools$Providers$Keys, Resource$Locations$Workforcepools$Providers$Keys$Operations, Resource$Locations$Workforcepools$Providers$Operations
-
-### Community 1650 - "Resource$Accounts$Products$Localinventories"
-Cohesion: 0.14
-Nodes (3): Resource$Accounts$Products, Resource$Accounts$Products$Localinventories, Resource$Accounts$Products$Regionalinventories
-
-### Community 1655 - "Resource$Projects$Guestpolicies"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Guestpolicies, Resource$Projects$Locations, Resource$Projects$Zones, Resource$Projects$Zones$Instances
-
-### Community 1656 - "Resource$Projects$Locations$Operations"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Operations, Resource$Projects$Retailproject
-
-### Community 1657 - "Resource$Folders$Sources$Findings"
-Cohesion: 0.14
-Nodes (3): Resource$Folders$Sources, Resource$Folders$Sources$Findings, Resource$Folders$Sources$Findings$Externalsystems
-
-### Community 1659 - "Resource$Projects$Locations$Muteconfigs"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Locations, Resource$Projects$Locations$Clusters, Resource$Projects$Locations$Clusters$Containerthreatdetectionsettings, Resource$Projects$Locations$Muteconfigs
-
-### Community 1661 - "Resource$Projects$Sources$Findings"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Sources, Resource$Projects$Sources$Findings, Resource$Projects$Sources$Findings$Externalsystems
-
-### Community 1663 - "node_modules_googleapis_build_src_apis_translate_027c5j2._.js"
-Cohesion: 0.18
-Nodes (4): Resource$Detections, Resource$Languages, Resource$Translations, translate()
-
-### Community 1664 - "parse"
-Cohesion: 0.18
-Nodes (14): arrayToRegexp(), compile(), escapeString(), flags(), lexer(), match(), parse(), pathToRegexp() (+6 more)
-
-### Community 1665 - "_callSuper"
-Cohesion: 0.14
-Nodes (14): AccountNotLinkedError(), adapterErrorHandler(), _callSuper(), capitalize(), InvalidCallbackUrl(), _isNativeReflectConstruct(), MissingAdapter(), MissingAdapterMethods() (+6 more)
-
-### Community 1666 - "_callSuper"
-Cohesion: 0.14
-Nodes (14): AccountNotLinkedError(), adapterErrorHandler(), _callSuper(), capitalize(), InvalidCallbackUrl(), _isNativeReflectConstruct(), MissingAdapter(), MissingAdapterMethods() (+6 more)
-
-### Community 1667 - "Headers"
-Cohesion: 0.25
-Nodes (4): getAll(), Headers, [i](), keys()
-
-### Community 1670 - "Resource$Projects$Platforms$Policies"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Platforms, Resource$Projects$Platforms$Gke, Resource$Projects$Platforms$Gke$Policies, Resource$Projects$Platforms$Policies
-
-### Community 1683 - ".constructor"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Locations$Addons, Resource$Projects$Locations$Hostprojectregistrations, Resource$Projects$Locations$Servers
-
-### Community 1684 - "node_modules_googleapis_build_src_apis_appengine_19zqkcs._.js"
-Cohesion: 0.18
-Nodes (4): appengine(), Resource$Apps, Resource$Projects, Resource$Projects$Locations
-
-### Community 1687 - "node_modules_googleapis_build_src_apis_assuredworkloads_11ssksq._.js"
-Cohesion: 0.20
-Nodes (6): assuredworkloads(), Resource$Assuredworkloads, Resource$Folders, Resource$Organizations, Resource$Organizations$Locations, Resource$Projects
-
-### Community 1688 - "Resource$Userprofiles$Guardianinvitations"
-Cohesion: 0.14
-Nodes (3): Resource$Userprofiles, Resource$Userprofiles$Guardianinvitations, Resource$Userprofiles$Guardians
-
-### Community 1689 - "Resource$Projects$Locations$Bitbucketserverconfigs"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Locations$Bitbucketserverconfigs, Resource$Projects$Locations$Bitbucketserverconfigs$Connectedrepositories, Resource$Projects$Locations$Bitbucketserverconfigs$Repos
-
-### Community 1710 - "Resource$Advertisers$Campaigns"
-Cohesion: 0.14
-Nodes (3): Resource$Advertisers$Campaigns, Resource$Advertisers$Campaigns$Targetingtypes, Resource$Advertisers$Campaigns$Targetingtypes$Assignedtargetingoptions
-
-### Community 1711 - "Resource$Advertisers$Insertionorders"
-Cohesion: 0.14
-Nodes (3): Resource$Advertisers$Insertionorders, Resource$Advertisers$Insertionorders$Targetingtypes, Resource$Advertisers$Insertionorders$Targetingtypes$Assignedtargetingoptions
-
-### Community 1713 - "Resource$Partners"
-Cohesion: 0.14
-Nodes (3): Resource$Partners, Resource$Partners$Targetingtypes, Resource$Partners$Targetingtypes$Assignedtargetingoptions
-
-### Community 1714 - "node_modules_googleapis_build_src_apis_firestore_1hcn72b._.js"
-Cohesion: 0.18
-Nodes (4): firestore(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Backups
-
-### Community 1716 - "Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances, Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances$Bulkdata, Resource$Projects$Locations$Datasets$Dicomstores$Studies$Series$Instances$Frames
-
-### Community 1717 - "Resource$Locations$Workforcepools$Providers$Keys"
-Cohesion: 0.14
-Nodes (3): Resource$Locations$Workforcepools$Providers$Keys, Resource$Locations$Workforcepools$Providers$Keys$Operations, Resource$Locations$Workforcepools$Providers$Operations
-
-### Community 1719 - "Resource$Accounts$Products$Localinventories"
-Cohesion: 0.14
-Nodes (3): Resource$Accounts$Products, Resource$Accounts$Products$Localinventories, Resource$Accounts$Products$Regionalinventories
-
-### Community 1724 - "Resource$Projects$Guestpolicies"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Guestpolicies, Resource$Projects$Locations, Resource$Projects$Zones, Resource$Projects$Zones$Instances
-
-### Community 1725 - "Resource$Projects$Locations$Operations"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Locations, Resource$Projects$Locations$Operations, Resource$Projects$Operations, Resource$Projects$Retailproject
-
-### Community 1726 - "Resource$Folders$Sources$Findings"
-Cohesion: 0.14
-Nodes (3): Resource$Folders$Sources, Resource$Folders$Sources$Findings, Resource$Folders$Sources$Findings$Externalsystems
-
-### Community 1728 - "Resource$Projects$Locations$Muteconfigs"
-Cohesion: 0.14
-Nodes (4): Resource$Projects$Locations, Resource$Projects$Locations$Clusters, Resource$Projects$Locations$Clusters$Containerthreatdetectionsettings, Resource$Projects$Locations$Muteconfigs
-
-### Community 1730 - "Resource$Projects$Sources$Findings"
-Cohesion: 0.14
-Nodes (3): Resource$Projects$Sources, Resource$Projects$Sources$Findings, Resource$Projects$Sources$Findings$Externalsystems
-
-### Community 1732 - "node_modules_googleapis_build_src_apis_translate_02ahyie._.js"
-Cohesion: 0.18
-Nodes (4): Resource$Detections, Resource$Languages, Resource$Translations, translate()
-
-### Community 1733 - "Cache"
-Cohesion: 0.18
-Nodes (3): Cache(), Context(), Logger()
-
-### Community 1734 - "prefixedLog"
-Cohesion: 0.14
-Nodes (14): error(), errorOnce(), event(), info(), prefixedLog(), ready(), revalidate(), revalidatePath() (+6 more)
-
-### Community 1735 - "flushComponentPerformance"
-Cohesion: 0.30
-Nodes (14): addObjectToProperties(), addValueToProperties(), flushComponentPerformance(), flushInitialRenderPerformance(), getArrayKind(), getIOColor(), getIODescription(), getIOLongName() (+6 more)
-
-### Community 1736 - "collectPrefetchHints"
-Cohesion: 0.21
-Nodes (14): collectPrefetchHints(), collectPrefetchHintsImpl(), collectSegmentData(), collectSegmentDataImpl(), createStaleTimeIterable(), createUnclosingPrefetchStream(), createUniformHintTree(), extractFlightData() (+6 more)
-
-### Community 1737 - "jsxDEVImpl"
-Cohesion: 0.16
-Nodes (13): checkKeyStringCoercion(), defineKeyPropWarningGetter(), elementRefGetterWithDeprecationWarning(), getComponentNameFromType(), getOwner(), getTaskName(), hasValidKey(), isValidElement() (+5 more)
-
-### Community 1738 - "HTMLVisualElement"
-Cohesion: 0.14
-Nodes (4): getComputedStyle(), HTMLVisualElement, measurePageBox(), PopChildMeasure
-
-### Community 1739 - "reviveModel"
-Cohesion: 0.21
-Nodes (14): buildFakeCallStack(), createFakeFunction(), createModel(), getComponentNameFromType(), getRootTask(), getTaskName(), initializeDebugInfo(), initializeElement() (+6 more)
-
-### Community 1740 - "initializeModelChunk"
-Cohesion: 0.31
-Nodes (14): filterDebugInfo(), fulfillReference(), initializeDebugChunk(), initializeModelChunk(), loadServerReference(), moveDebugInfoFromChunkToInnerValue(), rejectChunk(), rejectReference() (+6 more)
-
-### Community 1741 - "dev/types/routes.d.ts"
-Cohesion: 0.14
-Nodes (13): AppRouteHandlerRoutes, AppRoutes, LayoutProps, LayoutRoutes, LayoutSlotMap, PageProps, PageRoutes, ParamMap (+5 more)
-
-### Community 1742 - "2871.js"
-Cohesion: 0.22
-Nodes (7): f(), g(), j(), k(), l(), m, n()
-
-### Community 1745 - "7097.js"
-Cohesion: 0.26
-Nodes (8): A(), C(), e(), f(), h(), n(), v(), w()
-
-### Community 1746 - "d"
-Cohesion: 0.19
-Nodes (4): ar(), d(), P(), S()
-
-### Community 1749 - "7645-1ca8d29f22f0cbd8.js"
-Cohesion: 0.22
-Nodes (12): a(), b(), c(), f(), l(), m(), o(), o() (+4 more)
-
-### Community 1750 - "r"
-Cohesion: 0.20
-Nodes (3): i(), n(), r()
-
-### Community 1751 - ".next-verify/types/routes.d.ts"
-Cohesion: 0.14
-Nodes (13): AppRouteHandlerRoutes, AppRoutes, LayoutProps, LayoutRoutes, LayoutSlotMap, PageProps, PageRoutes, ParamMap (+5 more)
-
-### Community 1752 - "agent"
-Cohesion: 0.14
-Nodes (14): agent, build, build-error-resolver, cpp-reviewer, description, description, mode, prompt (+6 more)
+### Community 1752 - "build-error-resolver"
+Cohesion: 0.40
+Nodes (5): build-error-resolver, description, mode, prompt, tools
 
 ### Community 1753 - "observer-loop.sh"
 Cohesion: 0.32
@@ -9539,953 +3437,25 @@ Nodes (13): analyze_observations(), claude_process_alive(), cleanup(), cleanup_a
 Cohesion: 0.25
 Nodes (13): _CHECK_OBSERVER_RUNNING(), _clv2_bump_signal_counter(), CLV2_PYTHON_CMD, _is_windows_app_installer_stub(), _NOTE_OBSERVER_NOSURVIVE(), PROJECT_ID_ENV, PROJECT_NAME_ENV, _REMOVE_FILE_IF_PRESENT() (+5 more)
 
-### Community 1755 - "canTrustToString"
-Cohesion: 0.24
-Nodes (12): arrObjKeys(), canTrustToString(), inspect(), isArray(), isBoolean(), isDate(), isError(), isNumber() (+4 more)
-
-### Community 1768 - "Resource$Projects$Locations$Applications$Services$Versions"
-Cohesion: 0.15
-Nodes (3): Resource$Projects$Locations$Applications$Services, Resource$Projects$Locations$Applications$Services$Versions, Resource$Projects$Locations$Applications$Services$Versions$Instances
-
-### Community 1772 - "Resource$Invitations"
-Cohesion: 0.15
-Nodes (3): classroom(), Resource$Invitations, Resource$Registrations
-
-### Community 1800 - "Resource$Projects$Locations$Collections$Engines$Assistants"
-Cohesion: 0.15
-Nodes (3): Resource$Projects$Locations$Collections$Engines$Assistants, Resource$Projects$Locations$Collections$Engines$Assistants$Agents, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Operations
-
-### Community 1803 - "Resource$Projects$Locations$Collections$Engines$Assistants"
-Cohesion: 0.15
-Nodes (3): Resource$Projects$Locations$Collections$Engines$Assistants, Resource$Projects$Locations$Collections$Engines$Assistants$Agents, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Operations
-
-### Community 1809 - "node_modules_googleapis_build_src_apis_dlp_1w82e9f._.js"
-Cohesion: 0.22
-Nodes (6): dlp(), Resource$Infotypes, Resource$Locations, Resource$Locations$Infotypes, Resource$Organizations, Resource$Projects
-
-### Community 1816 - "node_modules_googleapis_build_src_apis_networkmanagement_1-poor5._.js"
-Cohesion: 0.21
-Nodes (5): networkmanagement(), Resource$Organizations, Resource$Organizations$Locations, Resource$Projects, Resource$Projects$Locations
-
-### Community 1819 - "node_modules_googleapis_build_src_apis_retail_11s74c0._.js"
-Cohesion: 0.19
-Nodes (4): Resource$Projects$Locations$Catalogs$Branches, Resource$Projects$Locations$Catalogs$Branches$Operations, Resource$Projects$Locations$Catalogs$Branches$Places, Resource$Projects$Locations$Catalogs$Branches$Places$Operations
-
-### Community 1822 - ".constructor"
-Cohesion: 0.15
-Nodes (4): Resource$Media, Resource$Permissions, Resource$Smarttap, walletobjects()
-
-### Community 1825 - "createPatchedFetcher"
-Cohesion: 0.17
-Nodes (13): addRequestMeta(), createCachedDynamicResponse(), createCachedPrerenderResponse(), createPatchedFetcher(), getRequestMeta(), getTimeoutBoundary(), isFetchPatched(), patchFetch() (+5 more)
-
-### Community 1826 - "_classPrivateFieldGet"
-Cohesion: 0.27
-Nodes (9): _assertClassBrand(), _checkPrivateRedeclaration(), _chunk(), _classPrivateFieldGet(), _classPrivateFieldInitSpec(), _classPrivateFieldSet(), _classPrivateMethodInitSpec(), _clean() (+1 more)
-
-### Community 1827 - "createPatchedFetcher"
-Cohesion: 0.17
-Nodes (13): addRequestMeta(), createCachedDynamicResponse(), createCachedPrerenderResponse(), createPatchedFetcher(), getRequestMeta(), getTimeoutBoundary(), isFetchPatched(), patchFetch() (+5 more)
-
-### Community 1828 - "assertIssuerConfiguration"
-Cohesion: 0.26
-Nodes (4): assertIssuerConfiguration(), authorizationHeaderValue(), getKeystore(), processResponse()
-
-### Community 1829 - "canTrustToString"
-Cohesion: 0.24
-Nodes (12): arrObjKeys(), canTrustToString(), inspect(), isArray(), isBoolean(), isDate(), isError(), isNumber() (+4 more)
-
-### Community 1842 - "Resource$Projects$Locations$Applications$Services$Versions"
-Cohesion: 0.15
-Nodes (3): Resource$Projects$Locations$Applications$Services, Resource$Projects$Locations$Applications$Services$Versions, Resource$Projects$Locations$Applications$Services$Versions$Instances
-
-### Community 1846 - "Resource$Invitations"
-Cohesion: 0.15
-Nodes (3): classroom(), Resource$Invitations, Resource$Registrations
-
-### Community 1874 - "Resource$Projects$Locations$Collections$Engines$Assistants"
-Cohesion: 0.15
-Nodes (3): Resource$Projects$Locations$Collections$Engines$Assistants, Resource$Projects$Locations$Collections$Engines$Assistants$Agents, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Operations
-
-### Community 1877 - "Resource$Projects$Locations$Collections$Engines$Assistants"
-Cohesion: 0.15
-Nodes (3): Resource$Projects$Locations$Collections$Engines$Assistants, Resource$Projects$Locations$Collections$Engines$Assistants$Agents, Resource$Projects$Locations$Collections$Engines$Assistants$Agents$Operations
-
-### Community 1883 - "node_modules_googleapis_build_src_apis_dlp_15noict._.js"
-Cohesion: 0.22
-Nodes (6): dlp(), Resource$Infotypes, Resource$Locations, Resource$Locations$Infotypes, Resource$Organizations, Resource$Projects
-
-### Community 1890 - "node_modules_googleapis_build_src_apis_networkmanagement_0a8yps4._.js"
-Cohesion: 0.21
-Nodes (5): networkmanagement(), Resource$Organizations, Resource$Organizations$Locations, Resource$Projects, Resource$Projects$Locations
-
-### Community 1893 - "node_modules_googleapis_build_src_apis_retail_17tfvp-._.js"
-Cohesion: 0.19
-Nodes (4): Resource$Projects$Locations$Catalogs$Branches, Resource$Projects$Locations$Catalogs$Branches$Operations, Resource$Projects$Locations$Catalogs$Branches$Places, Resource$Projects$Locations$Catalogs$Branches$Places$Operations
-
-### Community 1896 - ".constructor"
-Cohesion: 0.15
-Nodes (4): Resource$Media, Resource$Permissions, Resource$Smarttap, walletobjects()
-
-### Community 1898 - "createPatchedFetcher"
-Cohesion: 0.17
-Nodes (13): addRequestMeta(), createCachedDynamicResponse(), createCachedPrerenderResponse(), createPatchedFetcher(), getRequestMeta(), getTimeoutBoundary(), isFetchPatched(), patchFetch() (+5 more)
-
-### Community 1899 - "cookies"
-Cohesion: 0.17
-Nodes (13): cookies(), createEmptyCookies(), headers(), instrumentCookiesPromiseWithDevWarnings(), instrumentHeadersPromiseWithDevWarnings(), makeHangingCookies(), makeHangingHeaders(), makeUntrackedCookies() (+5 more)
-
-### Community 1900 - "node_modules_next_dist_12ih88g._.js"
-Cohesion: 0.17
-Nodes (3): buildCompletedShellCacheKey(), createAppPageEntrypoint(), handler()
-
-### Community 1901 - "TraceStateImpl"
-Cohesion: 0.26
-Nodes (5): mergeBuffer(), processFullBinaryRow(), resolveBuffer(), resolveTypedArray(), TraceStateImpl
-
-### Community 1902 - "createPatchedFetcher"
-Cohesion: 0.17
-Nodes (13): addRequestMeta(), createCachedDynamicResponse(), createCachedPrerenderResponse(), createPatchedFetcher(), getRequestMeta(), getTimeoutBoundary(), isFetchPatched(), patchFetch() (+5 more)
-
-### Community 1903 - "applyInternal"
-Cohesion: 0.18
-Nodes (11): applyEcmascriptMergedUpdateShared(), applyInternal(), applyInvalidatedModules(), applyPhase(), computedInvalidatedModules(), computeOutdatedModules(), computeOutdatedSelfAcceptedModules(), formatDependencyChain() (+3 more)
-
-### Community 1904 - "applyInternal"
-Cohesion: 0.18
-Nodes (11): applyEcmascriptMergedUpdateShared(), applyInternal(), applyInvalidatedModules(), applyPhase(), computedInvalidatedModules(), computeOutdatedModules(), computeOutdatedSelfAcceptedModules(), formatDependencyChain() (+3 more)
-
-### Community 1905 - "applyInternal"
-Cohesion: 0.18
-Nodes (11): applyEcmascriptMergedUpdateShared(), applyInternal(), applyInvalidatedModules(), applyPhase(), computedInvalidatedModules(), computeOutdatedModules(), computeOutdatedSelfAcceptedModules(), formatDependencyChain() (+3 more)
-
-### Community 1906 - "sheets-jobs/route.js"
-Cohesion: 0.35
-Nodes (10): i(), k(), l(), m(), n(), o(), p(), q() (+2 more)
-
-### Community 1908 - "c"
-Cohesion: 0.22
-Nodes (3): c(), D(), d()
-
-### Community 1909 - "b7"
-Cohesion: 0.21
-Nodes (7): b7(), b9, ca(), cb(), cd, ce(), cf()
-
-### Community 1910 - "j"
-Cohesion: 0.17
-Nodes (3): constructor(), a(), j()
-
-### Community 1911 - "bm"
-Cohesion: 0.17
-Nodes (6): aF(), al(), ao(), b4(), bm(), bn()
-
-### Community 1912 - "tw"
-Cohesion: 0.26
-Nodes (13): g(), k(), m(), p(), tj(), tk(), tr(), tt() (+5 more)
-
-### Community 1913 - "nm"
-Cohesion: 0.19
-Nodes (13): ng(), nk(), nm(), nn(), nC(), nE(), ng(), nh() (+5 more)
-
-### Community 1914 - "a"
-Cohesion: 0.21
-Nodes (3): a(), E(), o()
-
 ### Community 1915 - "session-start.mjs"
 Cohesion: 0.23
 Nodes (12): CK_HOME, CURRENT_SESSION, daysAgo(), extractClaudeMdGoal(), gitLogSince(), main(), parts, PROJECTS_FILE (+4 more)
-
-### Community 1916 - "CertificateSubjectTokenSupplier"
-Cohesion: 0.32
-Nodes (3): CertificateSourceUnavailableError, CertificateSubjectTokenSupplier, InvalidConfigurationError
-
-### Community 1917 - "Resource$Shelves$Books"
-Cohesion: 0.17
-Nodes (3): libraryagent(), Resource$Shelves, Resource$Shelves$Books
-
-### Community 1925 - "node_modules_googleapis_build_src_apis_analyticsadmin_1ptn11z._.js"
-Cohesion: 0.18
-Nodes (3): analyticsadmin(), Resource$Accountsummaries, Resource$Properties$Rolluppropertysourcelinks
-
-### Community 1927 - "node_modules_googleapis_build_src_apis_apihub_00f4347._.js"
-Cohesion: 0.20
-Nodes (3): apihub(), Resource$Projects, Resource$Projects$Locations
-
-### Community 1928 - "node_modules_googleapis_build_src_apis_artifactregistry_02f-djc._.js"
-Cohesion: 0.18
-Nodes (4): artifactregistry(), Resource$Projects, Resource$Projects$Locations$Repositories$Gomodules, Resource$Projects$Locations$Repositories$Prewarmedartifacts
-
-### Community 1965 - "Resource$Projects$Locations"
-Cohesion: 0.17
-Nodes (3): Resource$Projects$Documents, Resource$Projects$Locations, Resource$Projects$Operations
-
-### Community 1975 - "Resource$Projects$Locations$Operations"
-Cohesion: 0.17
-Nodes (3): Resource$Projects$Locations$Instanceospoliciescompliances, Resource$Projects$Locations$Instances, Resource$Projects$Locations$Operations
-
-### Community 1987 - "node_modules_googleapis_build_src_apis_walletobjects_1n-h-nz._.js"
-Cohesion: 0.20
-Nodes (4): Resource$Jwt, Resource$Walletobjects, Resource$Walletobjects$V1, Resource$Walletobjects$V1$Privatecontent
-
-### Community 1988 - "createServerModuleMap"
-Cohesion: 0.18
-Nodes (12): createProxiedClientReferenceManifest(), createServerModuleMap(), denormalizeWorkerPageName(), getActionNotFoundError(), getClientReferenceManifest(), getInvalidServerReferenceIdError(), getManifestsSingleton(), getServerActionsManifest() (+4 more)
-
-### Community 1989 - "makeHangingPromiseWithError"
-Cohesion: 0.26
-Nodes (11): HangingPromiseRejectionError, makeClientHookHangingPromise(), makeDynamicHangingPromise(), makeFallbackParamsHangingPromise(), makeHangingPromiseWithError(), makeRuntimeHangingPromise(), makeStageHangingPromise(), makeUntrackedHangingPromise() (+3 more)
-
-### Community 1990 - "makeHangingPromiseWithError"
-Cohesion: 0.26
-Nodes (11): HangingPromiseRejectionError, makeClientHookHangingPromise(), makeDynamicHangingPromise(), makeFallbackParamsHangingPromise(), makeHangingPromiseWithError(), makeRuntimeHangingPromise(), makeStageHangingPromise(), makeUntrackedHangingPromise() (+3 more)
-
-### Community 1991 - "createServerModuleMap"
-Cohesion: 0.18
-Nodes (12): createProxiedClientReferenceManifest(), createServerModuleMap(), denormalizeWorkerPageName(), getActionNotFoundError(), getClientReferenceManifest(), getInvalidServerReferenceIdError(), getManifestsSingleton(), getServerActionsManifest() (+4 more)
-
-### Community 1992 - "makeHangingPromiseWithError"
-Cohesion: 0.26
-Nodes (11): HangingPromiseRejectionError, makeClientHookHangingPromise(), makeDynamicHangingPromise(), makeFallbackParamsHangingPromise(), makeHangingPromiseWithError(), makeRuntimeHangingPromise(), makeStageHangingPromise(), makeUntrackedHangingPromise() (+3 more)
-
-### Community 1993 - "CertificateSubjectTokenSupplier"
-Cohesion: 0.32
-Nodes (3): CertificateSourceUnavailableError, CertificateSubjectTokenSupplier, InvalidConfigurationError
-
-### Community 1994 - "Resource$Shelves$Books"
-Cohesion: 0.17
-Nodes (3): libraryagent(), Resource$Shelves, Resource$Shelves$Books
-
-### Community 2002 - "node_modules_googleapis_build_src_apis_analyticsadmin_1e8ll00._.js"
-Cohesion: 0.18
-Nodes (3): analyticsadmin(), Resource$Accountsummaries, Resource$Properties$Rolluppropertysourcelinks
-
-### Community 2004 - "node_modules_googleapis_build_src_apis_apihub_09j31uf._.js"
-Cohesion: 0.20
-Nodes (3): apihub(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2005 - "node_modules_googleapis_build_src_apis_artifactregistry_1olqru6._.js"
-Cohesion: 0.18
-Nodes (4): artifactregistry(), Resource$Projects, Resource$Projects$Locations$Repositories$Gomodules, Resource$Projects$Locations$Repositories$Prewarmedartifacts
-
-### Community 2042 - "Resource$Projects$Locations"
-Cohesion: 0.17
-Nodes (3): Resource$Projects$Documents, Resource$Projects$Locations, Resource$Projects$Operations
-
-### Community 2052 - "Resource$Projects$Locations$Operations"
-Cohesion: 0.17
-Nodes (3): Resource$Projects$Locations$Instanceospoliciescompliances, Resource$Projects$Locations$Instances, Resource$Projects$Locations$Operations
-
-### Community 2064 - "node_modules_googleapis_build_src_apis_walletobjects_1jbfibc._.js"
-Cohesion: 0.20
-Nodes (4): Resource$Jwt, Resource$Walletobjects, Resource$Walletobjects$V1, Resource$Walletobjects$V1$Privatecontent
-
-### Community 2065 - "makeHangingPromiseWithError"
-Cohesion: 0.26
-Nodes (11): HangingPromiseRejectionError, makeClientHookHangingPromise(), makeDynamicHangingPromise(), makeFallbackParamsHangingPromise(), makeHangingPromiseWithError(), makeRuntimeHangingPromise(), makeStageHangingPromise(), makeUntrackedHangingPromise() (+3 more)
-
-### Community 2066 - "makeHangingPromiseWithError"
-Cohesion: 0.26
-Nodes (11): HangingPromiseRejectionError, makeClientHookHangingPromise(), makeDynamicHangingPromise(), makeFallbackParamsHangingPromise(), makeHangingPromiseWithError(), makeRuntimeHangingPromise(), makeStageHangingPromise(), makeUntrackedHangingPromise() (+3 more)
-
-### Community 2067 - "makeHangingPromiseWithError"
-Cohesion: 0.26
-Nodes (11): HangingPromiseRejectionError, makeClientHookHangingPromise(), makeDynamicHangingPromise(), makeFallbackParamsHangingPromise(), makeHangingPromiseWithError(), makeRuntimeHangingPromise(), makeStageHangingPromise(), makeUntrackedHangingPromise() (+3 more)
-
-### Community 2068 - "registerBoundServerReference"
-Cohesion: 0.20
-Nodes (10): bind(), createBoundServerReference(), createFakeServerFunction(), createServerReference(), createServerReference$1(), isSignatureEqual(), noServerCall$1(), parseStackLocation() (+2 more)
-
-### Community 2069 - "createServerModuleMap"
-Cohesion: 0.18
-Nodes (12): createProxiedClientReferenceManifest(), createServerModuleMap(), denormalizeWorkerPageName(), getActionNotFoundError(), getClientReferenceManifest(), getInvalidServerReferenceIdError(), getManifestsSingleton(), getServerActionsManifest() (+4 more)
-
-### Community 2070 - "makeHangingPromiseWithError"
-Cohesion: 0.26
-Nodes (11): HangingPromiseRejectionError, makeClientHookHangingPromise(), makeDynamicHangingPromise(), makeFallbackParamsHangingPromise(), makeHangingPromiseWithError(), makeRuntimeHangingPromise(), makeStageHangingPromise(), makeUntrackedHangingPromise() (+3 more)
-
-### Community 2071 - ""./dist/compiled/react/cjs/react.production.js""
-Cohesion: 0.26
-Nodes (8): "./dist/compiled/react/cjs/react.production.js"(), E(), I(), j(), O(), P(), T(), z()
-
-### Community 2072 - "flushComponentPerformance"
-Cohesion: 0.38
-Nodes (12): addObjectToProperties(), addValueToProperties(), flushComponentPerformance(), getArrayKind(), getIOColor(), getIODescription(), getIOLongName(), getIOShortName() (+4 more)
-
-### Community 2073 - "settings/page.js"
-Cohesion: 0.41
-Nodes (11): j(), l(), m(), p(), q(), r(), s(), t() (+3 more)
-
-### Community 2074 - "i"
-Cohesion: 0.18
-Nodes (6): clear(), delete(), g(), i(), P(), set()
-
-### Community 2076 - "ti"
-Cohesion: 0.18
-Nodes (7): q(), tb(), td(), ti, a(), tx(), ty()
 
 ### Community 2078 - "init.mjs"
 Cohesion: 0.17
 Nodes (9): cargo, claudeMd, gitConfig, goMod, output, pkg, projects, pyproject (+1 more)
 
-### Community 2080 - "GoogleApis"
-Cohesion: 0.24
-Nodes (3): constructor(), constructor(), GoogleApis
-
-### Community 2086 - "Resource$Places"
-Cohesion: 0.18
-Nodes (3): places(), Resource$Places, Resource$Places$Photos
-
-### Community 2087 - "Resource$Presentations"
-Cohesion: 0.18
-Nodes (3): Resource$Presentations, Resource$Presentations$Pages, slides()
-
-### Community 2092 - "Resource$Projects$Locations$Replays"
-Cohesion: 0.18
-Nodes (3): Resource$Projects$Locations$Replays, Resource$Projects$Locations$Replays$Operations, Resource$Projects$Locations$Replays$Results
-
-### Community 2106 - ".constructor"
-Cohesion: 0.18
-Nodes (3): Resource$Organizations$Locations$Dbfindingsummaries, Resource$Organizations$Locations$Dbframeworkcompliancesummaries, Resource$Organizations$Locations$Operations
-
-### Community 2152 - "node_modules_googleapis_build_src_apis_connectors_0hklq_f._.js"
-Cohesion: 0.22
-Nodes (3): connectors(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2155 - "node_modules_googleapis_build_src_apis_datacatalog_1mcx32n._.js"
-Cohesion: 0.25
-Nodes (5): datacatalog(), Resource$Catalog, Resource$Entries, Resource$Organizations, Resource$Projects
-
-### Community 2158 - "node_modules_googleapis_build_src_apis_dataform_0i7bngn._.js"
-Cohesion: 0.22
-Nodes (3): dataform(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2160 - "node_modules_googleapis_build_src_apis_deploymentmanager_15c_70l._.js"
-Cohesion: 0.22
-Nodes (3): Deploymentmanager, Resource$Manifests, Resource$Resources
-
-### Community 2162 - "Resource$Projects$Locations$Userstores"
-Cohesion: 0.18
-Nodes (3): Resource$Projects$Locations$Userstores, Resource$Projects$Locations$Userstores$Licenseconfigsusagestats, Resource$Projects$Locations$Userstores$Userlicenses
-
-### Community 2166 - "Resource$Projects$Locations$Userstores"
-Cohesion: 0.18
-Nodes (3): Resource$Projects$Locations$Userstores, Resource$Projects$Locations$Userstores$Licenseconfigsusagestats, Resource$Projects$Locations$Userstores$Userlicenses
-
-### Community 2168 - "Resource$Advertisers$Youtubeadgroups"
-Cohesion: 0.18
-Nodes (3): Resource$Advertisers$Youtubeadgroups, Resource$Advertisers$Youtubeadgroups$Targetingtypes, Resource$Advertisers$Youtubeadgroups$Targetingtypes$Assignedtargetingoptions
-
-### Community 2174 - "node_modules_googleapis_build_src_apis_gkehub_1p-ammu._.js"
-Cohesion: 0.25
-Nodes (5): gkehub(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Fleets, Resource$Projects
-
-### Community 2178 - "node_modules_googleapis_build_src_apis_managedidentities_0pywvsy._.js"
-Cohesion: 0.24
-Nodes (4): managedidentities(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Global
-
-### Community 2186 - "node_modules_googleapis_build_src_apis_osconfig_10vdw6d._.js"
-Cohesion: 0.27
-Nodes (6): osconfig(), Resource$Folders, Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Global, Resource$Projects
-
-### Community 2190 - "node_modules_googleapis_build_src_apis_storage_1lx2pzo._.js"
-Cohesion: 0.24
-Nodes (4): Resource$Channels, Resource$Projects, Resource$Projects$Serviceaccount, storage()
-
-### Community 2200 - "setup"
-Cohesion: 0.22
-Nodes (5): setup(), createDebug(), enabled(), extend(), matchesTemplate()
-
-### Community 2201 - "ensureTab"
-Cohesion: 0.18
-Nodes (11): ensureTab(), fetchActivity(), fetchAllRoundSettings(), fetchFinalizedRounds(), getAllRoundSettingsCached(), invalidateActivityCache(), invalidateRoundSettingsCache(), logActivity() (+3 more)
-
-### Community 2202 - "getCsrfToken"
-Cohesion: 0.18
-Nodes (11): apiBaseUrl(), fetchData(), getCsrfToken(), getProviders(), getSession(), _objectSpread(), ownKeys(), SessionProvider() (+3 more)
-
-### Community 2209 - "Resource$Presentations"
-Cohesion: 0.18
-Nodes (3): Resource$Presentations, Resource$Presentations$Pages, slides()
-
-### Community 2214 - "Resource$Projects$Locations$Replays"
-Cohesion: 0.18
-Nodes (3): Resource$Projects$Locations$Replays, Resource$Projects$Locations$Replays$Operations, Resource$Projects$Locations$Replays$Results
-
-### Community 2228 - ".constructor"
-Cohesion: 0.18
-Nodes (3): Resource$Organizations$Locations$Dbfindingsummaries, Resource$Organizations$Locations$Dbframeworkcompliancesummaries, Resource$Organizations$Locations$Operations
-
-### Community 2274 - "node_modules_googleapis_build_src_apis_connectors_15_5ghw._.js"
-Cohesion: 0.22
-Nodes (3): connectors(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2277 - "node_modules_googleapis_build_src_apis_datacatalog_1-zit4-._.js"
-Cohesion: 0.25
-Nodes (5): datacatalog(), Resource$Catalog, Resource$Entries, Resource$Organizations, Resource$Projects
-
-### Community 2280 - "node_modules_googleapis_build_src_apis_dataform_1r0fzuu._.js"
-Cohesion: 0.22
-Nodes (3): dataform(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2282 - "node_modules_googleapis_build_src_apis_deploymentmanager_15grjb1._.js"
-Cohesion: 0.22
-Nodes (3): Deploymentmanager, Resource$Manifests, Resource$Resources
-
-### Community 2284 - "Resource$Projects$Locations$Userstores"
-Cohesion: 0.18
-Nodes (3): Resource$Projects$Locations$Userstores, Resource$Projects$Locations$Userstores$Licenseconfigsusagestats, Resource$Projects$Locations$Userstores$Userlicenses
-
-### Community 2288 - "Resource$Projects$Locations$Userstores"
-Cohesion: 0.18
-Nodes (3): Resource$Projects$Locations$Userstores, Resource$Projects$Locations$Userstores$Licenseconfigsusagestats, Resource$Projects$Locations$Userstores$Userlicenses
-
-### Community 2290 - "Resource$Advertisers$Youtubeadgroups"
-Cohesion: 0.18
-Nodes (3): Resource$Advertisers$Youtubeadgroups, Resource$Advertisers$Youtubeadgroups$Targetingtypes, Resource$Advertisers$Youtubeadgroups$Targetingtypes$Assignedtargetingoptions
-
-### Community 2296 - "node_modules_googleapis_build_src_apis_gkehub_0f2krm-._.js"
-Cohesion: 0.25
-Nodes (5): gkehub(), Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Fleets, Resource$Projects
-
-### Community 2300 - "node_modules_googleapis_build_src_apis_managedidentities_1ttt2o-._.js"
-Cohesion: 0.24
-Nodes (4): managedidentities(), Resource$Projects, Resource$Projects$Locations, Resource$Projects$Locations$Global
-
-### Community 2308 - "node_modules_googleapis_build_src_apis_osconfig_0jcdvft._.js"
-Cohesion: 0.27
-Nodes (6): osconfig(), Resource$Folders, Resource$Organizations, Resource$Organizations$Locations, Resource$Organizations$Locations$Global, Resource$Projects
-
-### Community 2312 - "node_modules_googleapis_build_src_apis_storage_0izkquk._.js"
-Cohesion: 0.24
-Nodes (4): Resource$Channels, Resource$Projects, Resource$Projects$Serviceaccount, storage()
-
-### Community 2318 - ".constructor"
-Cohesion: 0.22
-Nodes (7): findDOMNode(), getHashFragmentDomNode(), getScrollPaddingTopInPixels(), getScrollTargetState(), InnerScrollAndFocusHandlerOld, InnerScrollHandlerNew(), shouldSkipElement()
-
-### Community 2321 - "SubscriptionManager"
-Cohesion: 0.22
-Nodes (4): baseRecord(), notifyAnimationStart(), notifyLayoutAnimationStart(), SubscriptionManager
-
-### Community 2322 - "processMessage"
-Cohesion: 0.20
-Nodes (8): afterApplyUpdates(), canApplyUpdates(), handleAvailableHash(), isUpdateAvailable(), performFullReload(), processMessage(), tryApplyUpdatesWebpack(), handleApplyUpdates()
-
-### Community 2324 - "1992.66f86732dbcf2e52.js"
-Cohesion: 0.25
-Nodes (10): a(), i(), r(), H(), i(), j(), o(), tQ() (+2 more)
-
-### Community 2326 - "9221-ab592750a904276d.js"
-Cohesion: 0.22
-Nodes (4): h(), m, o(), u()
-
 ### Community 2328 - "ito-baskets.js"
 Cohesion: 0.36
 Nodes (9): ANONYMOUS_COMMANDS, buildRequest(), commandRoute(), fail(), KEYED_COMMANDS, parseArgs(), run(), safeBaseUrl() (+1 more)
 
-### Community 2338 - ".constructor"
-Cohesion: 0.20
-Nodes (3): Resource$Data$Ga, Resource$Data$Mcf, Resource$Data$Realtime
-
-### Community 2407 - "node_modules_googleapis_build_src_apis_datamigration_18l7mi7._.js"
-Cohesion: 0.24
-Nodes (3): datamigration(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2427 - "node_modules_googleapis_build_src_apis_dns_0ap4o5n._.js"
-Cohesion: 0.24
-Nodes (3): dns(), Resource$Dnskeys, Resource$Projects
-
-### Community 2431 - ".constructor"
-Cohesion: 0.20
-Nodes (3): Resource$Projects$Locations, Resource$Projects$Locations$Global, Resource$Projects$Locations$Global$Memberships
-
-### Community 2442 - "node_modules_googleapis_build_src_apis_migrationcenter_069i6tl._.js"
-Cohesion: 0.24
-Nodes (3): migrationcenter(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2454 - "Resource$Folders$Locations$Insighttypes$Insights"
-Cohesion: 0.20
-Nodes (3): Resource$Folders$Locations, Resource$Folders$Locations$Insighttypes, Resource$Folders$Locations$Insighttypes$Insights
-
-### Community 2464 - "node_modules_googleapis_build_src_apis_tagmanager_0byy8kb._.js"
-Cohesion: 0.22
-Nodes (3): Resource$Accounts, Resource$Accounts$Containers$Reauthorize_environments, tagmanager()
-
-### Community 2475 - "parseSetCookie"
-Cohesion: 0.22
-Nodes (8): compact(), constructor(), parseCookie(), parsePriority(), parseSameSite(), parseSetCookie(), splitCookiesString(), toNodeOutgoingHttpHeaders()
-
-### Community 2477 - "parseSetCookie"
-Cohesion: 0.22
-Nodes (8): compact(), constructor(), parseCookie(), parsePriority(), parseSameSite(), parseSetCookie(), splitCookiesString(), toNodeOutgoingHttpHeaders()
-
-### Community 2478 - "DiagComponentLogger"
-Cohesion: 0.29
-Nodes (4): DiagComponentLogger, initializeCacheHandlers(), logProxy(), setCacheHandler()
-
-### Community 2479 - "prefixedLog"
-Cohesion: 0.20
-Nodes (10): error(), errorOnce(), event(), info(), prefixedLog(), ready(), trace(), wait() (+2 more)
-
-### Community 2481 - "parseSetCookie"
-Cohesion: 0.22
-Nodes (8): compact(), constructor(), parseCookie(), parsePriority(), parseSameSite(), parseSetCookie(), splitCookiesString(), toNodeOutgoingHttpHeaders()
-
-### Community 2483 - "_regenerator"
-Cohesion: 0.24
-Nodes (7): AsyncIterator(), f(), n(), _regenerator(), f(), GeneratorFunctionPrototype(), i()
-
-### Community 2484 - "_typeof"
-Cohesion: 0.22
-Nodes (10): _createClass(), _defineProperties(), _defineProperty(), _getRequireWildcardCache(), _interopRequireWildcard(), _possibleConstructorReturn(), _regeneratorValues(), toPrimitive() (+2 more)
-
-### Community 2485 - "Table"
-Cohesion: 0.22
-Nodes (3): CellHookData(), HookData(), Table()
-
-### Community 2486 - "_regenerator"
-Cohesion: 0.24
-Nodes (7): AsyncIterator(), f(), n(), _regenerator(), f(), GeneratorFunctionPrototype(), i()
-
-### Community 2488 - "Resource$Divisions"
-Cohesion: 0.20
-Nodes (3): civicinfo(), Resource$Divisions, Resource$Elections
-
-### Community 2498 - ".constructor"
-Cohesion: 0.20
-Nodes (3): Resource$Data$Ga, Resource$Data$Mcf, Resource$Data$Realtime
-
-### Community 2567 - "node_modules_googleapis_build_src_apis_datamigration_1jd8npn._.js"
-Cohesion: 0.24
-Nodes (3): datamigration(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2587 - "node_modules_googleapis_build_src_apis_dns_02cxo0k._.js"
-Cohesion: 0.24
-Nodes (3): dns(), Resource$Dnskeys, Resource$Projects
-
-### Community 2591 - ".constructor"
-Cohesion: 0.20
-Nodes (3): Resource$Projects$Locations, Resource$Projects$Locations$Global, Resource$Projects$Locations$Global$Memberships
-
-### Community 2602 - "node_modules_googleapis_build_src_apis_migrationcenter_1scin4o._.js"
-Cohesion: 0.24
-Nodes (3): migrationcenter(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2614 - "Resource$Folders$Locations$Insighttypes$Insights"
-Cohesion: 0.20
-Nodes (3): Resource$Folders$Locations, Resource$Folders$Locations$Insighttypes, Resource$Folders$Locations$Insighttypes$Insights
-
-### Community 2624 - "node_modules_googleapis_build_src_apis_tagmanager_0ifexu7._.js"
-Cohesion: 0.22
-Nodes (3): Resource$Accounts, Resource$Accounts$Containers$Reauthorize_environments, tagmanager()
-
-### Community 2631 - "CSSParsedDeclaration"
-Cohesion: 0.22
-Nodes (3): CSSParsedDeclaration(), ElementContainer(), IFrameElementContainer()
-
-### Community 2634 - "createDetachedRouteCacheEntry"
-Cohesion: 0.22
-Nodes (10): attachInvalidationListener(), createDetachedRouteCacheEntry(), createMetadataRouteTree(), deprecated_createOptimisticRouteTree(), deprecated_requestOptimisticRouteCacheEntry(), fulfillRouteCacheEntry(), getCurrentRouteCacheVersion(), readOrCreateRouteCacheEntry() (+2 more)
-
-### Community 2635 - "discoverKnownRoutePart"
-Cohesion: 0.22
-Nodes (10): createEmptyPart(), discoverDynamicChild(), discoverKnownRoute(), discoverKnownRoutePart(), handleMismatchDueToRewrite(), matchKnownRoute(), matchKnownRoutePart(), readPattern() (+2 more)
-
-### Community 2636 - "getEntryWithFallbackImpl"
-Cohesion: 0.22
-Nodes (10): deleteFromCacheMap(), deleteMapEntry(), dropRef(), getEntryWithFallbackImpl(), getFromCacheMap(), getOrInitialize(), isValueExpired(), lazilyEvictIfNeeded() (+2 more)
-
-### Community 2637 - "VaryParamsAccumulator"
-Cohesion: 0.20
-Nodes (6): accumulateRootVaryParam(), accumulateVaryParam(), createResponseVaryParamsAccumulator(), createVaryParamsAccumulator(), getRootParamsVaryParamsAccumulator(), VaryParamsAccumulator
-
-### Community 2638 - "createDetachedRouteCacheEntry"
-Cohesion: 0.22
-Nodes (10): attachInvalidationListener(), createDetachedRouteCacheEntry(), createMetadataRouteTree(), deprecated_createOptimisticRouteTree(), deprecated_requestOptimisticRouteCacheEntry(), fulfillRouteCacheEntry(), getCurrentRouteCacheVersion(), readOrCreateRouteCacheEntry() (+2 more)
-
-### Community 2639 - "discoverKnownRoutePart"
-Cohesion: 0.22
-Nodes (10): createEmptyPart(), discoverDynamicChild(), discoverKnownRoute(), discoverKnownRoutePart(), handleMismatchDueToRewrite(), matchKnownRoute(), matchKnownRoutePart(), readPattern() (+2 more)
-
-### Community 2640 - "getEntryWithFallbackImpl"
-Cohesion: 0.22
-Nodes (10): deleteFromCacheMap(), deleteMapEntry(), dropRef(), getEntryWithFallbackImpl(), getFromCacheMap(), getOrInitialize(), isValueExpired(), lazilyEvictIfNeeded() (+2 more)
-
-### Community 2642 - "VaryParamsAccumulator"
-Cohesion: 0.20
-Nodes (6): accumulateRootVaryParam(), accumulateVaryParam(), createResponseVaryParamsAccumulator(), createVaryParamsAccumulator(), getRootParamsVaryParamsAccumulator(), VaryParamsAccumulator
-
-### Community 2643 - "prefixedLog"
-Cohesion: 0.20
-Nodes (10): error(), errorOnce(), event(), info(), prefixedLog(), ready(), trace(), wait() (+2 more)
-
-### Community 2644 - "_regenerator"
-Cohesion: 0.24
-Nodes (7): AsyncIterator(), f(), n(), _regenerator(), f(), GeneratorFunctionPrototype(), i()
-
-### Community 2645 - "_typeof"
-Cohesion: 0.22
-Nodes (10): _createClass(), _defineProperties(), _defineProperty(), _getRequireWildcardCache(), _interopRequireWildcard(), _possibleConstructorReturn(), _regeneratorValues(), toPrimitive() (+2 more)
-
-### Community 2647 - "Table"
-Cohesion: 0.22
-Nodes (3): CellHookData(), HookData(), Table()
-
-### Community 2648 - "CSSParsedDeclaration"
-Cohesion: 0.22
-Nodes (3): CSSParsedDeclaration(), ElementContainer(), IFrameElementContainer()
-
-### Community 2649 - "Router"
-Cohesion: 0.20
-Nodes (8): AppRouter(), copyNextJsInternalHistoryState(), createLayoutSegmentPromises(), createNestedLayoutNavigationPromises(), createRootNavigationPromises(), Head(), HistoryUpdater(), Router()
-
-### Community 2650 - "discoverKnownRoutePart"
-Cohesion: 0.22
-Nodes (10): createEmptyPart(), discoverDynamicChild(), discoverKnownRoute(), discoverKnownRoutePart(), handleMismatchDueToRewrite(), matchKnownRoute(), matchKnownRoutePart(), readPattern() (+2 more)
-
-### Community 2651 - "getEntryWithFallbackImpl"
-Cohesion: 0.22
-Nodes (10): deleteFromCacheMap(), deleteMapEntry(), dropRef(), getEntryWithFallbackImpl(), getFromCacheMap(), getOrInitialize(), isValueExpired(), lazilyEvictIfNeeded() (+2 more)
-
-### Community 2653 - "performWorkUntilDeadline"
-Cohesion: 0.40
-Nodes (10): advanceTimers(), compare(), handleTimeout(), peek(), performWorkUntilDeadline(), pop(), push(), requestHostTimeout() (+2 more)
-
-### Community 2654 - ""./dist/compiled/zod/index.cjs""
-Cohesion: 0.29
-Nodes (8): "./dist/compiled/zod/index.cjs"(), eb(), eo(), ev(), n(), p(), R(), z()
-
-### Community 2655 - "profile/page.js"
-Cohesion: 0.36
-Nodes (7): f(), g(), h(), i(), j(), k(), n()
-
-### Community 2657 - "P"
-Cohesion: 0.29
-Nodes (3): ar(), d(), P()
-
-### Community 2658 - "2f0b94e8.c640c86c6c16f5bc.js"
-Cohesion: 0.29
-Nodes (6): eB(), eO(), eu(), t2(), t5(), tT()
-
-### Community 2659 - "ef"
-Cohesion: 0.33
-Nodes (5): ec(), ed(), ef(), J(), K()
-
 ### Community 2660 - "LocalDistillTests"
-Cohesion: 0.27
+Cohesion: 0.24
 Nodes (3): FailClosedLiveTests, LocalDistillTests, _profile()
-
-### Community 2667 - "Resource$Projects$Locations$Workloadidentitypools"
-Cohesion: 0.22
-Nodes (3): Resource$Projects$Locations$Workloadidentitypools, Resource$Projects$Locations$Workloadidentitypools$Openid, Resource$Projects$Locations$Workloadidentitypools$WellKnown
-
-### Community 2685 - "node_modules_googleapis_build_src_apis_authorizedbuyersmarketplace_02ahhzm._.js"
-Cohesion: 0.33
-Nodes (5): authorizedbuyersmarketplace(), Resource$Bidders, Resource$Buyers, Resource$Curators, Resource$Mediaplanners
-
-### Community 2699 - "Resource$Locations$Tagbindingcollections"
-Cohesion: 0.22
-Nodes (3): Resource$Locations, Resource$Locations$Effectivetagbindingcollections, Resource$Locations$Tagbindingcollections
-
-### Community 2786 - "node_modules_googleapis_build_src_apis_metastore_1_-4u93._.js"
-Cohesion: 0.28
-Nodes (3): metastore(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2790 - "node_modules_googleapis_build_src_apis_networkconnectivity_0okk-g9._.js"
-Cohesion: 0.28
-Nodes (3): networkconnectivity(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2795 - "node_modules_googleapis_build_src_apis_networkservices_0rnl0hc._.js"
-Cohesion: 0.25
-Nodes (3): networkservices(), Resource$Projects, Resource$Projects$Locations$Edgecachekeysets
-
-### Community 2802 - "node_modules_googleapis_build_src_apis_redis_1sfxuke._.js"
-Cohesion: 0.28
-Nodes (3): redis(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2804 - "node_modules_googleapis_build_src_apis_secretmanager_0d5kf5q._.js"
-Cohesion: 0.28
-Nodes (3): Resource$Projects, Resource$Projects$Locations, secretmanager()
-
-### Community 2810 - "node_modules_googleapis_build_src_apis_tpu_0b5smlb._.js"
-Cohesion: 0.28
-Nodes (3): Resource$Projects, Resource$Projects$Locations, tpu()
-
-### Community 2814 - "node_modules_googleapis_build_src_apis_vmwareengine_0lwrgac._.js"
-Cohesion: 0.28
-Nodes (3): Resource$Projects, Resource$Projects$Locations, vmwareengine()
-
-### Community 2821 - "addErrorContext"
-Cohesion: 0.36
-Nodes (9): addErrorContext(), getPendingClientSyncDynamicError(), resolveInstantStack(), trackAllowedDynamicAccess(), trackDynamicHoleInNavigation(), trackDynamicHoleInRuntimeShell(), trackDynamicHoleInStaticShell(), trackOutletSuspenseAboveBody() (+1 more)
-
-### Community 2822 - "FakeAsyncLocalStorage"
-Cohesion: 0.22
-Nodes (3): bindSnapshot(), createAsyncLocalStorage(), FakeAsyncLocalStorage
-
-### Community 2824 - "addErrorContext"
-Cohesion: 0.36
-Nodes (9): addErrorContext(), getPendingClientSyncDynamicError(), resolveInstantStack(), trackAllowedDynamicAccess(), trackDynamicHoleInNavigation(), trackDynamicHoleInRuntimeShell(), trackDynamicHoleInStaticShell(), trackOutletSuspenseAboveBody() (+1 more)
-
-### Community 2825 - "FakeAsyncLocalStorage"
-Cohesion: 0.22
-Nodes (3): bindSnapshot(), createAsyncLocalStorage(), FakeAsyncLocalStorage
-
-### Community 2828 - "addErrorContext"
-Cohesion: 0.36
-Nodes (9): addErrorContext(), getPendingClientSyncDynamicError(), resolveInstantStack(), trackAllowedDynamicAccess(), trackDynamicHoleInNavigation(), trackDynamicHoleInRuntimeShell(), trackDynamicHoleInStaticShell(), trackOutletSuspenseAboveBody() (+1 more)
-
-### Community 2829 - "FakeAsyncLocalStorage"
-Cohesion: 0.22
-Nodes (3): bindSnapshot(), createAsyncLocalStorage(), FakeAsyncLocalStorage
-
-### Community 2832 - "_next"
-Cohesion: 0.33
-Nodes (8): asyncGeneratorStep(), _asyncToGenerator(), _next(), _throw(), _regeneratorDefine(), o(), _regeneratorRuntime(), a()
-
-### Community 2838 - "Resource$Projects$Locations$Workloadidentitypools"
-Cohesion: 0.22
-Nodes (3): Resource$Projects$Locations$Workloadidentitypools, Resource$Projects$Locations$Workloadidentitypools$Openid, Resource$Projects$Locations$Workloadidentitypools$WellKnown
-
-### Community 2856 - "node_modules_googleapis_build_src_apis_authorizedbuyersmarketplace_11dz559._.js"
-Cohesion: 0.33
-Nodes (5): authorizedbuyersmarketplace(), Resource$Bidders, Resource$Buyers, Resource$Curators, Resource$Mediaplanners
-
-### Community 2870 - "Resource$Locations$Tagbindingcollections"
-Cohesion: 0.22
-Nodes (3): Resource$Locations, Resource$Locations$Effectivetagbindingcollections, Resource$Locations$Tagbindingcollections
-
-### Community 2957 - "node_modules_googleapis_build_src_apis_metastore_0kttbrv._.js"
-Cohesion: 0.28
-Nodes (3): metastore(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2961 - "node_modules_googleapis_build_src_apis_networkconnectivity_193tz-l._.js"
-Cohesion: 0.28
-Nodes (3): networkconnectivity(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2966 - "node_modules_googleapis_build_src_apis_networkservices_04p6jzb._.js"
-Cohesion: 0.25
-Nodes (3): networkservices(), Resource$Projects, Resource$Projects$Locations$Edgecachekeysets
-
-### Community 2973 - "node_modules_googleapis_build_src_apis_redis_15kb10b._.js"
-Cohesion: 0.28
-Nodes (3): redis(), Resource$Projects, Resource$Projects$Locations
-
-### Community 2975 - "node_modules_googleapis_build_src_apis_secretmanager_19jo4mo._.js"
-Cohesion: 0.28
-Nodes (3): Resource$Projects, Resource$Projects$Locations, secretmanager()
-
-### Community 2981 - "node_modules_googleapis_build_src_apis_tpu_04-cnp2._.js"
-Cohesion: 0.28
-Nodes (3): Resource$Projects, Resource$Projects$Locations, tpu()
-
-### Community 2985 - "node_modules_googleapis_build_src_apis_vmwareengine_1gtux-2._.js"
-Cohesion: 0.28
-Nodes (3): Resource$Projects, Resource$Projects$Locations, vmwareengine()
-
-### Community 2990 - "ar"
-Cohesion: 0.39
-Nodes (9): ar(), br(), nr(), pr(), sr(), ur(), wr(), xr() (+1 more)
-
-### Community 2991 - "applyAxisDelta"
-Cohesion: 0.25
-Nodes (9): applyAxisDelta(), applyBoxDelta(), applyPointDelta(), applyTreeDeltas(), resolveAxisTranslate(), scalePoint(), transformAxis(), transformBox() (+1 more)
-
-### Community 2993 - "addErrorContext"
-Cohesion: 0.36
-Nodes (9): addErrorContext(), getPendingClientSyncDynamicError(), resolveInstantStack(), trackAllowedDynamicAccess(), trackDynamicHoleInNavigation(), trackDynamicHoleInRuntimeShell(), trackDynamicHoleInStaticShell(), trackOutletSuspenseAboveBody() (+1 more)
-
-### Community 2994 - "FakeAsyncLocalStorage"
-Cohesion: 0.22
-Nodes (3): bindSnapshot(), createAsyncLocalStorage(), FakeAsyncLocalStorage
-
-### Community 2995 - "UrlNode"
-Cohesion: 0.33
-Nodes (3): getSortedRouteObjects(), getSortedRoutes(), UrlNode
-
-### Community 2996 - "addErrorContext"
-Cohesion: 0.36
-Nodes (9): addErrorContext(), getPendingClientSyncDynamicError(), resolveInstantStack(), trackAllowedDynamicAccess(), trackDynamicHoleInNavigation(), trackDynamicHoleInRuntimeShell(), trackDynamicHoleInStaticShell(), trackOutletSuspenseAboveBody() (+1 more)
-
-### Community 2997 - "addErrorContext"
-Cohesion: 0.36
-Nodes (9): addErrorContext(), getPendingClientSyncDynamicError(), resolveInstantStack(), trackAllowedDynamicAccess(), trackDynamicHoleInNavigation(), trackDynamicHoleInRuntimeShell(), trackDynamicHoleInStaticShell(), trackOutletSuspenseAboveBody() (+1 more)
-
-### Community 2998 - "parseSetCookie"
-Cohesion: 0.25
-Nodes (7): compact(), constructor(), parseCookie(), parsePriority(), parseSameSite(), parseSetCookie(), splitCookiesString()
-
-### Community 2999 - "OuterLayoutRouter"
-Cohesion: 0.22
-Nodes (9): createLayoutSegmentPromises(), createNestedLayoutNavigationPromises(), createRootNavigationPromises(), getBoundaryDebugNameFromSegment(), InnerLayoutRouter(), isVirtualLayout(), LoadingBoundary(), OuterLayoutRouter() (+1 more)
-
-### Community 3002 - "addErrorContext"
-Cohesion: 0.36
-Nodes (9): addErrorContext(), getPendingClientSyncDynamicError(), resolveInstantStack(), trackAllowedDynamicAccess(), trackDynamicHoleInNavigation(), trackDynamicHoleInRuntimeShell(), trackDynamicHoleInStaticShell(), trackOutletSuspenseAboveBody() (+1 more)
-
-### Community 3003 - "FakeAsyncLocalStorage"
-Cohesion: 0.22
-Nodes (3): bindSnapshot(), createAsyncLocalStorage(), FakeAsyncLocalStorage
-
-### Community 3004 - "collectMetadata"
-Cohesion: 0.22
-Nodes (9): collectMetadata(), collectStaticImagesFiles(), collectViewport(), createSegmentProps(), getDefinedMetadata(), getDefinedViewport(), resolveMetadataItemsImpl(), resolveStaticMetadata() (+1 more)
-
-### Community 3005 - "wrapDeps"
-Cohesion: 0.28
-Nodes (9): asyncModule(), asyncResult(), handleAsyncDependencies(), fnQueue(), createPromise(), isAsyncModuleExt(), isPromise(), resolveQueue() (+1 more)
-
-### Community 3006 - "wrapDeps"
-Cohesion: 0.28
-Nodes (9): asyncModule(), asyncResult(), handleAsyncDependencies(), fnQueue(), createPromise(), isAsyncModuleExt(), isPromise(), resolveQueue() (+1 more)
-
-### Community 3007 - "_objectSpread"
-Cohesion: 0.22
-Nodes (9): apiBaseUrl(), BroadcastChannel(), fetchData(), formatError(), hasErrorProperty(), now(), _objectSpread(), ownKeys() (+1 more)
-
-### Community 3008 - "_next"
-Cohesion: 0.33
-Nodes (8): asyncGeneratorStep(), _asyncToGenerator(), _next(), _throw(), _regeneratorDefine(), o(), _regeneratorRuntime(), a()
-
-### Community 3009 - "applyAxisDelta"
-Cohesion: 0.25
-Nodes (9): applyAxisDelta(), applyBoxDelta(), applyPointDelta(), applyTreeDeltas(), resolveAxisTranslate(), scalePoint(), transformAxis(), transformBox() (+1 more)
-
-### Community 3011 - "getValueDescriptorExpectingObjectForWarning"
-Cohesion: 0.39
-Nodes (9): getCrossOriginStringAs(), getValueDescriptorExpectingEnumForWarning(), getValueDescriptorExpectingObjectForWarning(), preconnect(), prefetchDNS(), preinit(), preinitModule(), preload() (+1 more)
-
-### Community 3012 - "wrapDeps"
-Cohesion: 0.28
-Nodes (9): asyncModule(), asyncResult(), handleAsyncDependencies(), fnQueue(), createPromise(), isAsyncModuleExt(), isPromise(), resolveQueue() (+1 more)
-
-### Community 3013 - "bq"
-Cohesion: 0.31
-Nodes (4): bq, br(), bt(), bx()
-
-### Community 3015 - "bq"
-Cohesion: 0.31
-Nodes (4): bq, br(), bt(), bx()
-
-### Community 3016 - "coordinator/page-6deb01f5ddff5747.js"
-Cohesion: 0.28
-Nodes (3): l(), o(), u()
-
-### Community 3017 - "instructor/page-6deb01f5ddff5747.js"
-Cohesion: 0.28
-Nodes (3): l(), o(), u()
 
 ### Community 3018 - "iconify_gen.sh"
 Cohesion: 0.42
 Nodes (8): CURL_OPTS, generate_icon(), list_collections(), preview_icon(), require_value(), search_icons(), iconify_gen.sh script, usage()
-
-### Community 3028 - "node_modules_googleapis_build_src_apis_alloydb_1wuu4hf._.js"
-Cohesion: 0.32
-Nodes (3): alloydb(), Resource$Projects, Resource$Projects$Locations
-
-### Community 3047 - ".constructor"
-Cohesion: 0.25
-Nodes (3): Resource$Folders$Locations, Resource$Folders$Locations$Dbfindingsummaries, Resource$Folders$Locations$Dbframeworkcompliancesummaries
-
-### Community 3048 - ".constructor"
-Cohesion: 0.25
-Nodes (3): Resource$Projects$Locations, Resource$Projects$Locations$Dbfindingsummaries, Resource$Projects$Locations$Dbframeworkcompliancesummaries
-
-### Community 3109 - "node_modules_googleapis_build_src_apis_firebaseappcheck_0a4bbhn._.js"
-Cohesion: 0.32
-Nodes (3): firebaseappcheck(), Resource$Jwks, Resource$Projects
-
-### Community 3151 - "ResponseCache"
-Cohesion: 0.43
-Nodes (3): createCacheKey(), extractInvocationID(), ResponseCache
-
-### Community 3152 - "draftMode"
-Cohesion: 0.29
-Nodes (4): createDraftModeWithDevWarnings(), createOrGetCachedDraftMode(), draftMode(), trackDynamicDraftMode()
-
-### Community 3153 - "stringifyCookie"
-Cohesion: 0.29
-Nodes (8): createRuntimePrefetchTransformStream(), processChunk(), delete(), normalizeCookie(), replace(), set(), stringifyCookie(), toString()
-
-### Community 3157 - "stringifyCookie"
-Cohesion: 0.29
-Nodes (8): createRuntimePrefetchTransformStream(), processChunk(), delete(), normalizeCookie(), replace(), set(), stringifyCookie(), toString()
-
-### Community 3159 - "ResponseCache"
-Cohesion: 0.43
-Nodes (3): createCacheKey(), extractInvocationID(), ResponseCache
-
-### Community 3160 - "stringifyCookie"
-Cohesion: 0.29
-Nodes (8): createRuntimePrefetchTransformStream(), processChunk(), delete(), normalizeCookie(), replace(), set(), stringifyCookie(), toString()
-
-### Community 3164 - "_typeof"
-Cohesion: 0.29
-Nodes (8): _createClass(), _defineProperties(), _defineProperty(), _possibleConstructorReturn(), _regeneratorValues(), toPrimitive(), toPropertyKey(), _typeof()
-
-### Community 3173 - "node_modules_googleapis_build_src_apis_alloydb_1ltlfrr._.js"
-Cohesion: 0.32
-Nodes (3): alloydb(), Resource$Projects, Resource$Projects$Locations
-
-### Community 3192 - ".constructor"
-Cohesion: 0.25
-Nodes (3): Resource$Folders$Locations, Resource$Folders$Locations$Dbfindingsummaries, Resource$Folders$Locations$Dbframeworkcompliancesummaries
-
-### Community 3193 - ".constructor"
-Cohesion: 0.25
-Nodes (3): Resource$Projects$Locations, Resource$Projects$Locations$Dbfindingsummaries, Resource$Projects$Locations$Dbframeworkcompliancesummaries
-
-### Community 3254 - "node_modules_googleapis_build_src_apis_firebaseappcheck_20n5jph._.js"
-Cohesion: 0.32
-Nodes (3): firebaseappcheck(), Resource$Jwks, Resource$Projects
-
-### Community 3296 - "createAnimationState"
-Cohesion: 0.29
-Nodes (7): checkVariantsDidChange(), createAnimateFunction(), createAnimationState(), animateChanges(), setActive(), createState(), createTypeState()
-
-### Community 3298 - "ResponseCache"
-Cohesion: 0.43
-Nodes (3): createCacheKey(), extractInvocationID(), ResponseCache
-
-### Community 3300 - "draftMode"
-Cohesion: 0.29
-Nodes (4): createDraftModeWithDevWarnings(), createOrGetCachedDraftMode(), draftMode(), trackDynamicDraftMode()
-
-### Community 3303 - "ResponseCache"
-Cohesion: 0.43
-Nodes (3): createCacheKey(), extractInvocationID(), ResponseCache
-
-### Community 3304 - "getSocialImageMetadataBaseFallback"
-Cohesion: 0.25
-Nodes (8): createLocalMetadataBase(), getPreviewDeploymentUrl(), getProductionDeploymentUrl(), getSocialImageMetadataBaseFallback(), isFilePattern(), resolveAbsoluteUrlWithPathname(), resolveRelativeUrl(), resolveUrl()
-
-### Community 3307 - "createAnimationState"
-Cohesion: 0.29
-Nodes (7): checkVariantsDidChange(), createAnimateFunction(), createAnimationState(), animateChanges(), setActive(), createState(), createTypeState()
-
-### Community 3310 - "createDetachedRouteCacheEntry"
-Cohesion: 0.29
-Nodes (8): attachInvalidationListener(), createDetachedRouteCacheEntry(), deprecated_createOptimisticRouteTree(), deprecated_requestOptimisticRouteCacheEntry(), getCurrentRouteCacheVersion(), readOrCreateRouteCacheEntry(), readRouteCacheEntry(), writeRouteIntoCache()
-
-### Community 3311 - ""./src/next-devtools/dev-overlay/components/instant-navs/instant-nav-cookie.ts""
-Cohesion: 0.39
-Nodes (6): "./src/next-devtools/dev-overlay/components/instant-navs/instant-nav-cookie.ts"(), d(), f(), i(), l(), u()
-
-### Community 3312 - "3999.js"
-Cohesion: 0.43
-Nodes (6): g(), h(), i(), j(), k(), l()
-
-### Community 3314 - "iZ"
-Cohesion: 0.32
-Nodes (3): el(), es(), iZ
-
-### Community 3316 - "3899.d4d0ae202f418161.js"
-Cohesion: 0.39
-Nodes (4): c(), f(), h, i()
-
-### Community 3317 - "7338-847065ac50747637.js"
-Cohesion: 0.50
-Nodes (5): i(), n(), v(), x(), y()
 
 ### Community 3319 - "opencode.json"
 Cohesion: 0.25
@@ -10495,229 +3465,9 @@ Nodes (7): default_agent, instructions, permission, mcp_*, $schema, skills, path
 Cohesion: 0.43
 Nodes (6): count_obs(), date_ago(), extract_field(), scan_dir_to_json(), scan.sh script, sort_nul_file()
 
-### Community 3462 - "node_modules_googleapis_build_src_apis_documentai_0-bjy7q._.js"
-Cohesion: 0.38
-Nodes (3): documentai(), Resource$Operations, Resource$Projects
-
-### Community 3566 - "checkSigCryptoKey"
-Cohesion: 0.43
-Nodes (7): checkEncCryptoKey(), checkSigCryptoKey(), checkUsage(), getHashLength(), getNamedCurve(), isAlgorithm(), unusable()
-
-### Community 3568 - "checkSigCryptoKey"
-Cohesion: 0.43
-Nodes (7): checkEncCryptoKey(), checkSigCryptoKey(), checkUsage(), getHashLength(), getNamedCurve(), isAlgorithm(), unusable()
-
-### Community 3570 - "NoopMetric"
-Cohesion: 0.29
-Nodes (4): NoopCounterMetric, NoopHistogramMetric, NoopMetric, NoopUpDownCounterMetric
-
-### Community 3572 - "getNamedParametrizedRoute"
-Cohesion: 0.33
-Nodes (7): buildGetSafeRouteKey(), getNamedMiddlewareRegex(), getNamedParametrizedRoute(), getNamedRouteRegex(), getParametrizedRoute(), getRouteRegex(), getSafeKeyFromSegment()
-
-### Community 3573 - "webstreamToUint8Array"
-Cohesion: 0.29
-Nodes (7): concatUint8Arrays(), nodestreamToUint8Array(), streamToBuffer(), streamToChunks(), streamToUint8Array(), webstreamToUint8Array(), webToReadable()
-
-### Community 3575 - "NoopMetric"
-Cohesion: 0.29
-Nodes (4): NoopCounterMetric, NoopHistogramMetric, NoopMetric, NoopUpDownCounterMetric
-
-### Community 3577 - "webstreamToUint8Array"
-Cohesion: 0.29
-Nodes (7): concatUint8Arrays(), nodestreamToUint8Array(), streamToBuffer(), streamToChunks(), streamToUint8Array(), webstreamToUint8Array(), webToReadable()
-
-### Community 3578 - "NoopMetric"
-Cohesion: 0.29
-Nodes (4): NoopCounterMetric, NoopHistogramMetric, NoopMetric, NoopUpDownCounterMetric
-
-### Community 3581 - ".secretForAlg"
-Cohesion: 0.29
-Nodes (3): clientAssertion(), defaults(), getSearchParams()
-
-### Community 3724 - "node_modules_googleapis_build_src_apis_documentai_1wsh_jg._.js"
-Cohesion: 0.38
-Nodes (3): documentai(), Resource$Operations, Resource$Projects
-
-### Community 3828 - "checkSigCryptoKey"
-Cohesion: 0.43
-Nodes (7): checkEncCryptoKey(), checkSigCryptoKey(), checkUsage(), getHashLength(), getNamedCurve(), isAlgorithm(), unusable()
-
-### Community 3830 - "Qt"
-Cohesion: 0.43
-Nodes (6): Qt(), B(), E(), M(), O(), q()
-
-### Community 3831 - "calcLength"
-Cohesion: 0.29
-Nodes (7): calcAxisDelta(), calcBoxDelta(), calcLength(), calcRelativeAxis(), calcRelativeAxisPosition(), calcRelativeBox(), calcRelativePosition()
-
-### Community 3833 - "getImgProps"
-Cohesion: 0.33
-Nodes (7): generateImgAttrs(), getImgProps(), getInt(), getWidths(), isStaticImageData(), isStaticImport(), isStaticRequire()
-
-### Community 3836 - "SegmentBoundaryTriggerNode"
-Cohesion: 0.29
-Nodes (7): ErrorSegmentNode(), LoadingSegmentNode(), NotFoundSegmentNode(), SegmentBoundaryTriggerNode(), SegmentTrieNode(), SegmentViewNode(), useSegmentState()
-
-### Community 3839 - "NoopMetric"
-Cohesion: 0.29
-Nodes (4): NoopCounterMetric, NoopHistogramMetric, NoopMetric, NoopUpDownCounterMetric
-
-### Community 3841 - "webstreamToUint8Array"
-Cohesion: 0.29
-Nodes (7): concatUint8Arrays(), nodestreamToUint8Array(), streamToBuffer(), streamToChunks(), streamToUint8Array(), webstreamToUint8Array(), webToReadable()
-
-### Community 3842 - "getCsrfToken"
-Cohesion: 0.29
-Nodes (7): getCsrfToken(), getProviders(), getSession(), SessionProvider(), signIn(), signOut(), useOnline()
-
-### Community 3843 - "calcLength"
-Cohesion: 0.29
-Nodes (7): calcAxisDelta(), calcBoxDelta(), calcLength(), calcRelativeAxis(), calcRelativeAxisPosition(), calcRelativeBox(), calcRelativePosition()
-
-### Community 3849 - "SegmentBoundaryTriggerNode"
-Cohesion: 0.29
-Nodes (7): ErrorSegmentNode(), LoadingSegmentNode(), NotFoundSegmentNode(), SegmentBoundaryTriggerNode(), SegmentTrieNode(), SegmentViewNode(), useSegmentState()
-
-### Community 3851 - "n"
-Cohesion: 0.67
-Nodes (7): "./dist/compiled/scheduler/cjs/scheduler.production.js"(), a(), k(), n(), o(), r(), T()
-
-### Community 3852 - ""./src/next-devtools/dev-overlay.browser.tsx""
-Cohesion: 0.38
-Nodes (4): "./src/next-devtools/dev-overlay.browser.tsx"(), m(), w(), x()
-
-### Community 3853 - ""./src/next-devtools/dev-overlay/components/copy-button/index.tsx""
-Cohesion: 0.57
-Nodes (7): "./src/next-devtools/dev-overlay/components/copy-button/index.tsx"(), c(), d(), f(), l(), s(), u()
-
-### Community 3854 - ""./src/next-devtools/dev-overlay/icons/file.tsx""
-Cohesion: 0.52
-Nodes (7): "./src/next-devtools/dev-overlay/icons/file.tsx"(), a(), c(), i(), l(), s(), u()
-
-### Community 3855 - ""./src/next-devtools/shared/stack-frame.ts""
-Cohesion: 0.43
-Nodes (6): "./src/next-devtools/shared/stack-frame.ts"(), a(), i(), l(), o(), s()
-
-### Community 3856 - "createBoundServerReference"
-Cohesion: 0.38
-Nodes (7): createBoundServerReference(), action(), createFakeServerFunction(), createServerReference(), parseStackLocation(), registerBoundServerReference(), registerServerReference()
-
-### Community 3858 - "4582.js"
-Cohesion: 0.38
-Nodes (4): e(), f(), h(), j()
-
-### Community 3859 - "eY"
-Cohesion: 0.43
-Nodes (5): eY(), E(), M(), O(), q()
-
 ### Community 3862 - "detect-project.sh"
 Cohesion: 0.52
 Nodes (6): _clv2_detect_project(), _clv2_main_worktree_root(), _clv2_normalize_remote_url(), _clv2_resolve_python_cmd(), _clv2_update_project_registry(), detect-project.sh script
-
-### Community 3864 - "MultipartParser"
-Cohesion: 0.47
-Nodes (3): _fileName(), MultipartParser, toFormData()
-
-### Community 3957 - "NoopObservableMetric"
-Cohesion: 0.33
-Nodes (4): NoopObservableCounterMetric, NoopObservableGaugeMetric, NoopObservableMetric, NoopObservableUpDownCounterMetric
-
-### Community 3958 - "handleFetch"
-Cohesion: 0.33
-Nodes (6): buildProxyRequest(), buildResponse(), getTestStack(), handleFetch(), interceptFetch(), passthroughFetch()
-
-### Community 3960 - "createCacheBustingSearchParamInput"
-Cohesion: 0.33
-Nodes (6): computeCacheBustingSearchParam(), computeCacheBustingSearchParamFromInput(), computeLegacyCacheBustingSearchParam(), createCacheBustingSearchParamInput(), encodeCacheBustingSearchParam(), normalizeCacheBustingInput()
-
-### Community 3962 - "NoopObservableMetric"
-Cohesion: 0.33
-Nodes (4): NoopObservableCounterMetric, NoopObservableGaugeMetric, NoopObservableMetric, NoopObservableUpDownCounterMetric
-
-### Community 3965 - "NoopObservableMetric"
-Cohesion: 0.33
-Nodes (4): NoopObservableCounterMetric, NoopObservableGaugeMetric, NoopObservableMetric, NoopObservableUpDownCounterMetric
-
-### Community 3966 - "matchesInterviewFilters"
-Cohesion: 0.40
-Nodes (6): activeSelections(), facultyMatches(), fuzzyMatch(), isActiveFilter(), isWildcard(), matchesInterviewFilters()
-
-### Community 3967 - "createInterviewAssignment"
-Cohesion: 0.33
-Nodes (6): createInterviewAssignment(), deleteInterviewAssignment(), ensureAssignmentsTab(), fetchInterviewAssignments(), invalidateInterviewAssignmentsCache(), parseScopeList()
-
-### Community 3968 - "numberedColumns"
-Cohesion: 0.40
-Nodes (6): highestNumberedIndex(), kindPattern(), maxColumnNumber(), nextDayName(), nextTaskName(), numberedColumns()
-
-### Community 3970 - "MultipartParser"
-Cohesion: 0.47
-Nodes (3): _fileName(), MultipartParser, toFormData()
-
-### Community 4061 - "spring"
-Cohesion: 0.47
-Nodes (6): approximateRoot(), calcAngularFreq(), findSpring(), getSpringOptions(), isSpringType(), spring()
-
-### Community 4063 - "postponeWithTracking"
-Cohesion: 0.33
-Nodes (6): assertPostpone(), createPostponeReason(), markCurrentScopeAsDynamic(), Postpone(), postponeWithTracking(), useDynamicRouteParams()
-
-### Community 4064 - "createCacheBustingSearchParamInput"
-Cohesion: 0.33
-Nodes (6): computeCacheBustingSearchParam(), computeCacheBustingSearchParamFromInput(), computeLegacyCacheBustingSearchParam(), createCacheBustingSearchParamInput(), encodeCacheBustingSearchParam(), normalizeCacheBustingInput()
-
-### Community 4065 - "postponeWithTracking"
-Cohesion: 0.33
-Nodes (6): assertPostpone(), createPostponeReason(), markCurrentScopeAsDynamic(), Postpone(), postponeWithTracking(), useDynamicRouteParams()
-
-### Community 4066 - "postponeWithTracking"
-Cohesion: 0.33
-Nodes (6): assertPostpone(), createPostponeReason(), markCurrentScopeAsDynamic(), Postpone(), postponeWithTracking(), useDynamicRouteParams()
-
-### Community 4067 - "createCacheBustingSearchParamInput"
-Cohesion: 0.33
-Nodes (6): computeCacheBustingSearchParam(), computeCacheBustingSearchParamFromInput(), computeLegacyCacheBustingSearchParam(), createCacheBustingSearchParamInput(), encodeCacheBustingSearchParam(), normalizeCacheBustingInput()
-
-### Community 4068 - "stringifyCookie"
-Cohesion: 0.40
-Nodes (6): delete(), normalizeCookie(), replace(), set(), stringifyCookie(), toString()
-
-### Community 4072 - "filterStackFrameDEV"
-Cohesion: 0.33
-Nodes (6): bundlerFindSourceMapURL(), filterStackFrameDEV(), findApplicableSourceMapPayload(), findSourceMapPayload(), findSourceMapURLDEV(), sourceMapIgnoreListsEverything()
-
-### Community 4073 - "createCacheBustingSearchParamInput"
-Cohesion: 0.33
-Nodes (6): computeCacheBustingSearchParam(), computeCacheBustingSearchParamFromInput(), computeLegacyCacheBustingSearchParam(), createCacheBustingSearchParamInput(), encodeCacheBustingSearchParam(), normalizeCacheBustingInput()
-
-### Community 4075 - "installCompressedModuleFactories"
-Cohesion: 0.40
-Nodes (6): applyModuleFactoryName(), installCompressedModuleFactories(), isJs(), loadChunkAsync(), loadRuntimeChunk(), loadRuntimeChunkPath()
-
-### Community 4076 - "installCompressedModuleFactories"
-Cohesion: 0.40
-Nodes (6): applyModuleFactoryName(), installCompressedModuleFactories(), isJs(), loadChunkAsync(), loadRuntimeChunk(), loadRuntimeChunkPath()
-
-### Community 4080 - "createCacheBustingSearchParamInput"
-Cohesion: 0.33
-Nodes (6): computeCacheBustingSearchParam(), computeCacheBustingSearchParamFromInput(), computeLegacyCacheBustingSearchParam(), createCacheBustingSearchParamInput(), encodeCacheBustingSearchParam(), normalizeCacheBustingInput()
-
-### Community 4081 - "coercePrefetchableUrl"
-Cohesion: 0.40
-Nodes (6): coercePrefetchableUrl(), createPrefetchURL(), mountFormInstance(), mountLinkInstance(), observeVisibility(), unmountPrefetchableInstance()
-
-### Community 4084 - "recursivelyFlushAsyncActWork"
-Cohesion: 0.53
-Nodes (6): act(), aggregateErrors(), enqueueTask(), flushActQueue(), popActScope(), recursivelyFlushAsyncActWork()
-
-### Community 4085 - "addValueToProperties"
-Cohesion: 0.47
-Nodes (6): addObjectDiffToProperties(), addObjectToProperties(), addValueToProperties(), getArrayKind(), logComponentErrored(), readReactElementTypeof()
-
-### Community 4089 - "4003-e58a7a66a1a23b6e.js"
-Cohesion: 0.53
-Nodes (4): b(), h(), p(), u()
 
 ### Community 4090 - "export-pdf.sh"
 Cohesion: 0.53
@@ -10727,129 +3477,9 @@ Nodes (4): err(), info(), ok(), export-pdf.sh script
 Cohesion: 0.53
 Nodes (4): extract_field(), get_mtime(), scan_dir_to_json(), scan-skills.sh script
 
-### Community 4156 - "ReadonlyRequestCookiesError"
-Cohesion: 0.40
-Nodes (3): areCookiesMutableInCurrentPhase(), ensureCookiesAreStillMutable(), ReadonlyRequestCookiesError
-
-### Community 4157 - "createWriterFromResponse"
-Cohesion: 0.40
-Nodes (4): createWriterFromResponse(), isAbortError(), pipeNodeReadableToNodeResponse(), pipeToNodeResponse()
-
-### Community 4161 - "ReadonlyRequestCookiesError"
-Cohesion: 0.40
-Nodes (3): areCookiesMutableInCurrentPhase(), ensureCookiesAreStillMutable(), ReadonlyRequestCookiesError
-
-### Community 4162 - "parseDestination"
-Cohesion: 0.50
-Nodes (5): compileNonPath(), escapeSegment(), parseDestination(), prepareDestination(), unescapeSegments()
-
-### Community 4163 - "createWriterFromResponse"
-Cohesion: 0.40
-Nodes (4): createWriterFromResponse(), isAbortError(), pipeNodeReadableToNodeResponse(), pipeToNodeResponse()
-
-### Community 4166 - "parseAppRouteImpl"
-Cohesion: 0.40
-Nodes (5): normalizeEncodedDynamicPlaceholder(), parseAppRouteImpl(), parseAppRouteSegment(), parseAppRouteWithSlots(), parseNormalizedAppRoute()
-
-### Community 4170 - "createWriterFromResponse"
-Cohesion: 0.40
-Nodes (4): createWriterFromResponse(), isAbortError(), pipeNodeReadableToNodeResponse(), pipeToNodeResponse()
-
-### Community 4174 - "readRoundHeaders"
-Cohesion: 0.50
-Nodes (5): addRoundColumnAction(), generateStructureAction(), readRoundHeaders(), removeRoundColumnAction(), structureAuthError()
-
-### Community 4233 - "analyseComplexValue"
-Cohesion: 0.50
-Nodes (5): analyseComplexValue(), buildTransformer(), createTransformer(), getAnimatableNone(), parseComplexValue()
-
-### Community 4234 - "has2DTranslate"
-Cohesion: 0.40
-Nodes (5): has2DTranslate(), hasScale(), hasTransform(), is2DTranslate(), isIdentityScale()
-
-### Community 4235 - "observeVisibility"
-Cohesion: 0.50
-Nodes (5): coercePrefetchableUrl(), mountFormInstance(), mountLinkInstance(), observeVisibility(), unmountPrefetchableInstance()
-
-### Community 4236 - "reduceComponents"
-Cohesion: 0.40
-Nodes (5): defaultHead(), Head(), onlyReactElement(), reduceComponents(), unique()
-
-### Community 4237 - "defaultLoader"
-Cohesion: 0.40
-Nodes (5): defaultLoader(), hasLocalMatch(), hasRemoteMatch(), matchLocalPattern(), matchRemotePattern()
-
-### Community 4238 - "createWriterFromResponse"
-Cohesion: 0.40
-Nodes (4): createWriterFromResponse(), isAbortError(), pipeNodeReadableToNodeResponse(), pipeToNodeResponse()
-
-### Community 4239 - "ReadonlyRequestCookiesError"
-Cohesion: 0.40
-Nodes (3): areCookiesMutableInCurrentPhase(), ensureCookiesAreStillMutable(), ReadonlyRequestCookiesError
-
-### Community 4241 - "ReadonlyRequestCookiesError"
-Cohesion: 0.40
-Nodes (3): areCookiesMutableInCurrentPhase(), ensureCookiesAreStillMutable(), ReadonlyRequestCookiesError
-
-### Community 4242 - "observeVisibility"
-Cohesion: 0.50
-Nodes (5): coercePrefetchableUrl(), mountFormInstance(), mountLinkInstance(), observeVisibility(), unmountPrefetchableInstance()
-
-### Community 4247 - "ReadonlyRequestCookiesError"
-Cohesion: 0.40
-Nodes (3): areCookiesMutableInCurrentPhase(), ensureCookiesAreStillMutable(), ReadonlyRequestCookiesError
-
-### Community 4248 - "createWriterFromResponse"
-Cohesion: 0.40
-Nodes (4): createWriterFromResponse(), isAbortError(), pipeNodeReadableToNodeResponse(), pipeToNodeResponse()
-
-### Community 4249 - "parseAppRouteImpl"
-Cohesion: 0.40
-Nodes (5): normalizeEncodedDynamicPlaceholder(), parseAppRouteImpl(), parseAppRouteSegment(), parseAppRouteWithSlots(), parseNormalizedAppRoute()
-
-### Community 4251 - "I"
-Cohesion: 0.50
-Nodes (3): Decompress(), I(), k()
-
-### Community 4253 - "analyseComplexValue"
-Cohesion: 0.50
-Nodes (5): analyseComplexValue(), buildTransformer(), createTransformer(), getAnimatableNone(), parseComplexValue()
-
-### Community 4254 - "MotionDOMComponent"
-Cohesion: 0.40
-Nodes (5): createMotionComponent(), MotionDOMComponent(), getProjectionFunctionality(), useLayoutId(), useStrictMode()
-
-### Community 4255 - "defaultLoader"
-Cohesion: 0.40
-Nodes (5): defaultLoader(), hasLocalMatch(), hasRemoteMatch(), matchLocalPattern(), matchRemotePattern()
-
-### Community 4259 - "has2DTranslate"
-Cohesion: 0.40
-Nodes (5): has2DTranslate(), hasScale(), hasTransform(), is2DTranslate(), isIdentityScale()
-
-### Community 4261 - "runAction"
-Cohesion: 0.50
-Nodes (5): createMutableActionQueue(), dispatchAction(), runAction(), handleResult(), runRemainingActions()
-
-### Community 4264 - "pingInvalidationListeners"
-Cohesion: 0.40
-Nodes (5): invalidateEntirePrefetchCache(), invalidateRouteCacheEntries(), invalidateSegmentCacheEntries(), notifyInvalidationListener(), pingInvalidationListeners()
-
-### Community 4265 - ""./src/next-devtools/dev-overlay/components/errors/error-overlay-footer/error-overlay-footer.tsx""
-Cohesion: 0.70
-Nodes (5): "./src/next-devtools/dev-overlay/components/errors/error-overlay-footer/error-overlay-footer.tsx"(), c(), d(), i(), s()
-
-### Community 4266 - ""./src/next-devtools/dev-overlay/components/errors/error-overlay-pagination/error-overlay-pagination.tsx""
-Cohesion: 0.60
-Nodes (4): "./src/next-devtools/dev-overlay/components/errors/error-overlay-pagination/error-overlay-pagination.tsx"(), i(), l(), s()
-
-### Community 4267 - ""./src/next-devtools/dev-overlay/components/instant/unrendered-segment-info.tsx""
-Cohesion: 0.70
-Nodes (5): "./src/next-devtools/dev-overlay/components/instant/unrendered-segment-info.tsx"(), c(), d(), l(), u()
-
-### Community 4268 - "c"
-Cohesion: 1.00
-Nodes (5): "./src/next-devtools/dev-overlay/utils/get-error-by-type.ts"(), c(), d(), l(), u()
+### Community 4096 - "test_timeline_export.py"
+Cohesion: 0.11
+Nodes (4): EDLTests, FCPXMLTests, TimebaseTests, WriteTimelineTests
 
 ### Community 4271 - "cpp-build-resolver"
 Cohesion: 0.40
@@ -10967,337 +3597,29 @@ Nodes (3): process_dir(), quick-diff.sh script, sort_nul_file()
 Cohesion: 0.40
 Nodes (4): interface, default_prompt, display_name, short_description
 
-### Community 4358 - "abortOnSynchronousDynamicDataAccess"
-Cohesion: 0.67
-Nodes (4): abortAndThrowOnSynchronousRequestDataAccess(), abortOnSynchronousDynamicDataAccess(), abortOnSynchronousPlatformIOAccess(), createPrerenderInterruptedError()
-
-### Community 4360 - "ResponseAborted"
-Cohesion: 0.67
-Nodes (3): createAbortController(), ResponseAborted, signalFromNodeResponse()
-
-### Community 4365 - "addRequestMeta"
-Cohesion: 0.67
-Nodes (4): addRequestMeta(), getRequestMeta(), removeRequestMeta(), setRequestMeta()
-
-### Community 4367 - "ResponseAborted"
-Cohesion: 0.67
-Nodes (3): createAbortController(), ResponseAborted, signalFromNodeResponse()
-
-### Community 4371 - "abortOnSynchronousDynamicDataAccess"
-Cohesion: 0.67
-Nodes (4): abortAndThrowOnSynchronousRequestDataAccess(), abortOnSynchronousDynamicDataAccess(), abortOnSynchronousPlatformIOAccess(), createPrerenderInterruptedError()
-
-### Community 4373 - "ResponseAborted"
-Cohesion: 0.67
-Nodes (3): createAbortController(), ResponseAborted, signalFromNodeResponse()
-
-### Community 4378 - "buildGradeMap"
-Cohesion: 0.50
-Nodes (4): buildGradeMap(), isSyncablePhone(), isUsableGrade(), normalizeSyncPhone()
-
-### Community 4379 - "findHeader"
-Cohesion: 0.50
-Nodes (3): findHeader(), getStudentCareerAction(), lowered()
-
-### Community 4437 - "createResizeObserver"
-Cohesion: 0.50
-Nodes (4): createResizeObserver(), notifyAll(), notifyTarget(), resizeElement()
-
-### Community 4438 - "removeAxisDelta"
-Cohesion: 0.50
-Nodes (4): removeAxisDelta(), removeAxisTransforms(), removeBoxTransforms(), removePointDelta()
-
-### Community 4439 - "abortOnSynchronousDynamicDataAccess"
-Cohesion: 0.67
-Nodes (4): abortAndThrowOnSynchronousRequestDataAccess(), abortOnSynchronousDynamicDataAccess(), abortOnSynchronousPlatformIOAccess(), createPrerenderInterruptedError()
-
-### Community 4440 - "computeChangedPathImpl"
-Cohesion: 0.67
-Nodes (4): computeChangedPath(), computeChangedPathImpl(), extractPathFromFlightRouterState(), normalizeSegments()
-
-### Community 4441 - "LinkComponent"
-Cohesion: 0.50
-Nodes (3): formatStringOrUrl(), getFetchStrategyFromPrefetchIntent(), LinkComponent()
-
-### Community 4443 - "ResponseAborted"
-Cohesion: 0.67
-Nodes (3): createAbortController(), ResponseAborted, signalFromNodeResponse()
-
-### Community 4446 - "abortOnSynchronousDynamicDataAccess"
-Cohesion: 0.67
-Nodes (4): abortAndThrowOnSynchronousRequestDataAccess(), abortOnSynchronousDynamicDataAccess(), abortOnSynchronousPlatformIOAccess(), createPrerenderInterruptedError()
-
-### Community 4447 - "abortOnSynchronousDynamicDataAccess"
-Cohesion: 0.67
-Nodes (4): abortAndThrowOnSynchronousRequestDataAccess(), abortOnSynchronousDynamicDataAccess(), abortOnSynchronousPlatformIOAccess(), createPrerenderInterruptedError()
-
-### Community 4448 - "trackMissingSampleError"
-Cohesion: 0.50
-Nodes (4): assertRootParamInSamples(), getExpectedSampleTracking(), trackMissingSampleError(), trackMissingSampleErrorAndThrow()
-
-### Community 4449 - "computeChangedPathImpl"
-Cohesion: 0.67
-Nodes (4): computeChangedPath(), computeChangedPathImpl(), extractPathFromFlightRouterState(), normalizeSegments()
-
-### Community 4450 - "getBotType"
-Cohesion: 0.67
-Nodes (4): getBotType(), isBot(), isDomBotUA(), isHtmlLimitedBotUA()
-
-### Community 4454 - "abortOnSynchronousDynamicDataAccess"
-Cohesion: 0.67
-Nodes (4): abortAndThrowOnSynchronousRequestDataAccess(), abortOnSynchronousDynamicDataAccess(), abortOnSynchronousPlatformIOAccess(), createPrerenderInterruptedError()
-
-### Community 4455 - "trackMissingSampleError"
-Cohesion: 0.50
-Nodes (4): assertRootParamInSamples(), getExpectedSampleTracking(), trackMissingSampleError(), trackMissingSampleErrorAndThrow()
-
-### Community 4457 - "ResponseAborted"
-Cohesion: 0.67
-Nodes (3): createAbortController(), ResponseAborted, signalFromNodeResponse()
-
-### Community 4458 - "createPrerenderPathname"
-Cohesion: 0.50
-Nodes (4): createPrerenderPathname(), createRenderPathname(), createServerPathnameForMetadata(), makeErroringPathname()
-
-### Community 4459 - "getBotType"
-Cohesion: 0.67
-Nodes (4): getBotType(), isBot(), isDomBotUA(), isHtmlLimitedBotUA()
-
-### Community 4460 - "resolveImages"
-Cohesion: 0.50
-Nodes (4): getFieldsByOgType(), resolveAndValidateImage(), resolveImages(), resolveProps()
-
-### Community 4466 - "createResizeObserver"
-Cohesion: 0.50
-Nodes (4): createResizeObserver(), notifyAll(), notifyTarget(), resizeElement()
-
-### Community 4469 - "removeAxisDelta"
-Cohesion: 0.50
-Nodes (4): removeAxisDelta(), removeAxisTransforms(), removeBoxTransforms(), removePointDelta()
-
-### Community 4471 - "decorateDevError"
-Cohesion: 0.50
-Nodes (4): coerceError(), decorateDevError(), setOwnerStack(), setOwnerStackIfAvailable()
-
-### Community 4472 - "getBotType"
-Cohesion: 0.67
-Nodes (4): getBotType(), isBot(), isDomBotUA(), isHtmlLimitedBotUA()
-
-### Community 4473 - "handleGlobalErrors"
-Cohesion: 0.50
-Nodes (4): handleClientError(), handleGlobalErrors(), onUnhandledError(), onUnhandledRejection()
-
-### Community 4474 - "computeChangedPathImpl"
-Cohesion: 0.67
-Nodes (4): computeChangedPath(), computeChangedPathImpl(), extractPathFromFlightRouterState(), normalizeSegments()
-
-### Community 4475 - "d9"
-Cohesion: 0.67
-Nodes (3): d9(), r(), t()
-
-### Community 4477 - ""./src/build/webpack/loaders/devtool/devtool-style-inject.js""
-Cohesion: 0.83
-Nodes (4): "./src/build/webpack/loaders/devtool/devtool-style-inject.js"(), n(), r(), t()
-
-### Community 4478 - ""./src/next-devtools/dev-overlay/components/code-frame/code-frame.tsx""
-Cohesion: 0.83
-Nodes (4): "./src/next-devtools/dev-overlay/components/code-frame/code-frame.tsx"(), d(), f(), p()
-
-### Community 4480 - "a"
-Cohesion: 0.83
-Nodes (4): "./src/next-devtools/dev-overlay/components/errors/dev-tools-indicator/utils.ts"(), a(), i(), s()
-
-### Community 4481 - ""./src/next-devtools/dev-overlay/container/runtime-error/error-aggregate-errors.tsx""
-Cohesion: 0.83
-Nodes (4): "./src/next-devtools/dev-overlay/container/runtime-error/error-aggregate-errors.tsx"(), d(), f(), u()
-
-### Community 4482 - ""./src/next-devtools/shared/react-19-hydration-error.ts""
-Cohesion: 0.83
-Nodes (4): "./src/next-devtools/shared/react-19-hydration-error.ts"(), i(), l(), s()
-
-### Community 4486 - "ca"
-Cohesion: 0.67
-Nodes (4): ci(), ca(), n(), t()
-
-### Community 4487 - "r2"
-Cohesion: 0.50
-Nodes (4): r2(), h(), p(), r5()
-
-### Community 4488 - "page-94f97857d02c4d0e.js"
-Cohesion: 1.00
-Nodes (3): A(), j(), k()
-
 ### Community 4490 - "start-observer.sh"
 Cohesion: 0.83
 Nodes (3): start-observer.sh script, stop_observer_if_running(), write_guard_sentinel()
 
-### Community 4570 - "logDisallowedDynamicError"
-Cohesion: 1.00
-Nodes (3): logDisallowedDynamicError(), throwIfDisallowedDynamic(), throwIfSyncIOUsed()
-
-### Community 4574 - "toInternalRequest"
-Cohesion: 0.67
-Nodes (3): AuthHandler(), getBody(), toInternalRequest()
-
-### Community 4575 - "getDerivedEncryptionKey"
-Cohesion: 0.67
-Nodes (3): decode(), encode(), getDerivedEncryptionKey()
-
-### Community 4576 - "NextAuth"
-Cohesion: 0.67
-Nodes (3): NextAuth(), NextAuthApiHandler(), NextAuthRouteHandler()
-
-### Community 4581 - "blockCount"
-Cohesion: 0.67
-Nodes (3): blockCount(), dayCount(), taskCount()
-
-### Community 4582 - "invalidateFinalizedRoundsCache"
-Cohesion: 0.67
-Nodes (3): invalidateFinalizedRoundsCache(), removeFinalizedRound(), upsertFinalizedRound()
-
-### Community 4583 - "resume"
-Cohesion: 1.00
-Nodes (3): AsyncGenerator(), resume(), settle()
-
-### Community 4653 - "fillInFallbackFlightRouterStateImpl"
-Cohesion: 0.67
-Nodes (3): createInitialRSCPayloadFromFallbackPrerender(), fillInFallbackFlightRouterState(), fillInFallbackFlightRouterStateImpl()
-
-### Community 4654 - "loadGetInitialProps"
-Cohesion: 0.67
-Nodes (3): getDisplayName(), isResSent(), loadGetInitialProps()
-
-### Community 4655 - "logDisallowedDynamicError"
-Cohesion: 1.00
-Nodes (3): logDisallowedDynamicError(), throwIfDisallowedDynamic(), throwIfSyncIOUsed()
-
-### Community 4656 - "stripClientOnlyDataFromFlightRouterState"
-Cohesion: 0.67
-Nodes (3): prepareFlightRouterStateForRequest(), stripClientOnlyDataFromFlightRouterState(), stripClientOnlyDataFromSegment()
-
-### Community 4657 - "logDisallowedDynamicError"
-Cohesion: 1.00
-Nodes (3): logDisallowedDynamicError(), throwIfDisallowedDynamic(), throwIfSyncIOUsed()
-
-### Community 4660 - "fillInFallbackFlightRouterStateImpl"
-Cohesion: 0.67
-Nodes (3): createInitialRSCPayloadFromFallbackPrerender(), fillInFallbackFlightRouterState(), fillInFallbackFlightRouterStateImpl()
-
-### Community 4661 - "logDisallowedDynamicError"
-Cohesion: 1.00
-Nodes (3): logDisallowedDynamicError(), throwIfDisallowedDynamic(), throwIfSyncIOUsed()
-
-### Community 4662 - "stripClientOnlyDataFromFlightRouterState"
-Cohesion: 0.67
-Nodes (3): prepareFlightRouterStateForRequest(), stripClientOnlyDataFromFlightRouterState(), stripClientOnlyDataFromSegment()
-
-### Community 4669 - "loadGetInitialProps"
-Cohesion: 0.67
-Nodes (3): getDisplayName(), isResSent(), loadGetInitialProps()
-
-### Community 4670 - "logDisallowedDynamicError"
-Cohesion: 1.00
-Nodes (3): logDisallowedDynamicError(), throwIfDisallowedDynamic(), throwIfSyncIOUsed()
-
-### Community 4673 - "moduleContext"
-Cohesion: 1.00
-Nodes (3): moduleContext(), moduleContext(), parseRequest()
-
-### Community 4674 - "moduleContext"
-Cohesion: 1.00
-Nodes (3): moduleContext(), moduleContext(), parseRequest()
-
-### Community 4676 - "loadGetInitialProps"
-Cohesion: 0.67
-Nodes (3): getDisplayName(), isResSent(), loadGetInitialProps()
-
-### Community 4678 - "encodeToFilesystemAndURLSafeString"
-Cohesion: 0.67
-Nodes (3): appendSegmentRequestKeyPart(), createSegmentRequestKeyPart(), encodeToFilesystemAndURLSafeString()
-
-### Community 4679 - "formatWebpackMessages"
-Cohesion: 0.67
-Nodes (3): formatMessage(), formatWebpackMessages(), isLikelyASyntaxError()
-
-### Community 4680 - "getProperError"
-Cohesion: 0.67
-Nodes (3): getProperError(), isError(), safeStringifyLite()
-
-### Community 4681 - "visit"
-Cohesion: 0.67
-Nodes (3): classifySegment(), getActiveRoutePaths(), visit()
-
-### Community 4682 - "convertFlightRouterStateToRouteTree"
-Cohesion: 0.67
-Nodes (3): convertFlightRouterStateToRouteTree(), convertReusedFlightRouterStateToRouteTree(), convertRootFlightRouterStateToRouteTree()
-
-### Community 4683 - "fillInFallbackFlightRouterStateImpl"
-Cohesion: 0.67
-Nodes (3): createInitialRSCPayloadFromFallbackPrerender(), fillInFallbackFlightRouterState(), fillInFallbackFlightRouterStateImpl()
-
-### Community 4684 - "stripClientOnlyDataFromFlightRouterState"
-Cohesion: 0.67
-Nodes (3): prepareFlightRouterStateForRequest(), stripClientOnlyDataFromFlightRouterState(), stripClientOnlyDataFromSegment()
-
-### Community 4685 - ""./dist/compiled/anser/index.js""
-Cohesion: 1.00
-Nodes (3): "./dist/compiled/anser/index.js"(), e(), n()
-
-### Community 4686 - ""../../node_modules/.pnpm/style-loader@4.0.0_webpack@5.98.0_@swc+core@1.11.24_@swc+helpers@0.5.23__esbuild@0.25.9_/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js""
-Cohesion: 1.00
-Nodes (3): "../../node_modules/.pnpm/style-loader@4.0.0_webpack@5.98.0_@swc+core@1.11.24_@swc+helpers@0.5.23__esbuild@0.25.9_/node_modules/style-loader/dist/runtime/injectStylesIntoStyleTag.js"(), n(), r()
-
-### Community 4687 - ""./src/next-devtools/dev-overlay/components/call-stack/call-stack.tsx""
-Cohesion: 1.00
-Nodes (3): "./src/next-devtools/dev-overlay/components/call-stack/call-stack.tsx"(), i(), l()
-
-### Community 4688 - ""./src/next-devtools/dev-overlay/components/instant/instant-guidance-data.ts""
-Cohesion: 1.00
-Nodes (3): "./src/next-devtools/dev-overlay/components/instant/instant-guidance-data.ts"(), C(), E()
-
-### Community 4689 - ""./src/next-devtools/dev-overlay/components/version-staleness-info/version-staleness-info.tsx""
-Cohesion: 1.00
-Nodes (3): "./src/next-devtools/dev-overlay/components/version-staleness-info/version-staleness-info.tsx"(), i(), s()
-
-### Community 4690 - ""./src/next-devtools/dev-overlay/container/runtime-error/component-stack-pseudo-html.tsx""
-Cohesion: 1.00
-Nodes (3): "./src/next-devtools/dev-overlay/container/runtime-error/component-stack-pseudo-html.tsx"(), i(), s()
-
-### Community 4691 - ""./src/next-devtools/dev-overlay/container/runtime-error/error-cause.tsx""
-Cohesion: 1.00
-Nodes (3): "./src/next-devtools/dev-overlay/container/runtime-error/error-cause.tsx"(), d(), u()
-
-### Community 4692 - ""./src/next-devtools/dev-overlay/container/runtime-error/index.tsx""
-Cohesion: 1.00
-Nodes (3): "./src/next-devtools/dev-overlay/container/runtime-error/index.tsx"(), d(), f()
-
-### Community 4694 - ""./src/next-devtools/dev-overlay/utils/use-open-in-editor.ts""
-Cohesion: 1.00
-Nodes (3): "./src/next-devtools/dev-overlay/utils/use-open-in-editor.ts"(), a(), o()
-
-### Community 4695 - ""./src/shared/lib/request-insights.ts""
-Cohesion: 1.00
-Nodes (3): "./src/shared/lib/request-insights.ts"(), n(), o()
-
 ## Knowledge Gaps
-- **77 isolated node(s):** `RFC-1950`, `RFC-1951`, `RFC-1952`, `RFC-4180`, `RFC-7232` (+72 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 65047 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **3343 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **17 isolated node(s):** `CLV2_PYTHON_CMD`, `PROJECT_ID_ENV`, `PROJECT_NAME_ENV`, `TIMESTAMP`, `AppKit` (+12 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7507 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `A` connect `A` to `page-d0a558374f2a780b.js`, `c`, `node_modules_next_0155gsv._.js`, `node_modules_13anq5z._.js`, `$`, `i`, `"./src/next-devtools/dev-overlay-ux.ts"`, `4826.js`, `ad`, `E`, `"./src/next-devtools/dev-overlay/components/errors/error-overlay-pagination/error-overlay-pagination.tsx"`, `at`, `7882-1671d144bf460571.js`, `1396.js`, `3794-6cecce02b123eb1f.js`, `webpack-runtime.js`, `.constructor`, `e`, `tr`, `.next-verify/server/middleware.js`, `5902.b0e33ede5de3b13c.js`, `c`, `ah`, `y`, `"./dist/compiled/zod/index.cjs"`, `n`, `2008-3729fd5a55f47b30.js`, `f`, `node_modules_0ckel08._.js`, `h`, `E`, `s6`, `c`, `s`, `l`, `s`?**
-  _High betweenness centrality (0.153) - this node is a cross-community bridge._
-- **What connects `RFC-1950`, `RFC-1951`, `RFC-1952` to the rest of the system?**
-  _77 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `node_modules_googleapis_build_src_apis_0-br0ef._.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.004050981303513736 - nodes in this community are weakly interconnected._
-- **Why does `Resource$Indexing$Datasources$Items` connect `Resource$Indexing$Datasources$Items` to `node_modules_googleapis_build_src_apis_1dqlr3n._.js`?**
-  _High betweenness centrality (0.085) - this node is a cross-community bridge._
-- **Should `node_modules_googleapis_build_src_apis_1dqlr3n._.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.004277900861800833 - nodes in this community are weakly interconnected._
-- **Why does `parse()` connect `Resource$Indexing$Datasources$Items` to `node_modules_07_8boq._.js`?**
-  _High betweenness centrality (0.085) - this node is a cross-community bridge._
-- **Should `.constructor` be split into smaller, more focused modules?**
-  _Cohesion score 0.0033444816053511705 - nodes in this community are weakly interconnected._
+- **Why does `verify()` connect `sys` to `Quick Reference: Kotlin Idioms`, `CHANGELOG.md`, `Best Practices`, `numpy`, `cli.py`, `pathlib`?**
+  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `pgDocumentsEnabled()` (e.g. with `Current task (2026-12-30) — multi-instance cutover hardening ("fix everything" pass)` and `⚠️ Working-tree status`) actually correct?**
+  _`pgDocumentsEnabled()` has 4 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `CLV2_PYTHON_CMD`, `PROJECT_ID_ENV`, `PROJECT_NAME_ENV` to the rest of the system?**
+  _17 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `getRequiredSession` be split into smaller, more focused modules?**
+  _Cohesion score 0.0476365868631062 - nodes in this community are weakly interconnected._
+- **Why does `Command Center Cockpit Overhaul — Login, Admin Tabs, Classroom/Grades/Interviews (2026-12-17)` connect `CHANGELOG.md` to `sys`?**
+  _High betweenness centrality (0.098) - this node is a cross-community bridge._
+- **Are the 3 inferred relationships involving `getCollection()` (e.g. with `DB Migration — COMPLETE (2026-12-15)` and `DB Migration — Layer 1: embedded database (2026-12-15)`) actually correct?**
+  _`getCollection()` has 3 INFERRED edges - model-reasoned connections that need verification._
+- **Should `react` be split into smaller, more focused modules?**
+  _Cohesion score 0.04688712932774414 - nodes in this community are weakly interconnected._
