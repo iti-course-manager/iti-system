@@ -33,7 +33,9 @@ export type SystemUser = {
 
 /**
  * Test/seed accounts exempt from profile requirements (name/phone/ID).
- * Compared lowercased/trimmed, matching the email normalization.
+ * Any @iti.local account is treated as a test account (non-permanent; can be
+ * deleted/created by a system admin). The 4 defaults are auto-seeded only on
+ * first bootstrap when the user store is empty.
  */
 export const TEST_ACCOUNT_EMAILS: ReadonlySet<string> = new Set([
   "admin@iti.local",
@@ -43,7 +45,8 @@ export const TEST_ACCOUNT_EMAILS: ReadonlySet<string> = new Set([
 ]);
 
 export function isTestAccount(email: string): boolean {
-  return TEST_ACCOUNT_EMAILS.has(email.toLowerCase().trim());
+  const e = email.toLowerCase().trim();
+  return TEST_ACCOUNT_EMAILS.has(e) || e.endsWith("@iti.local");
 }
 
 /** Client-safe projection: everything except password hash + reset tokens. */

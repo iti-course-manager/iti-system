@@ -4,8 +4,19 @@ import type { UserRole } from "@/lib/types";
 import { getSystemUserFromDb, getSystemUsers } from "@/lib/users";
 import { avatarUrlFor } from "@/lib/userProfile";
 import { checkRateLimitAsync, effectiveIpLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
-import { customPermissionsForRoleCode } from "@/lib/roleStore";
+import { customPermissionsForRoleCode, getRoleDefinition } from "@/lib/roleStore";
 import { resolveEffectivePermissions } from "@/lib/permissions";
+
+async function baseRolePermissionsFor(role: string | undefined | null): Promise<string[] | undefined> {
+  const clean = String(role || "").trim().toLowerCase();
+  if (!clean || clean === "system_admin") return undefined;
+  try {
+    const def = await getRoleDefinition(clean);
+    return def?.permissions;
+  } catch {
+    return undefined;
+  }
+}
 import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
@@ -75,7 +86,7 @@ export const authOptions: NextAuthOptions = {
           accentColor: user.accentColor,
           customRoleCode: user.customRoleCode ?? null,
           customPermissions,
-          permissions: resolveEffectivePermissions({ role: user.role, customPermissions }),
+          permissions: resolveEffectivePermissions({ role: user.role, customPermissions, baseRolePermissions: await baseRolePermissionsFor(user.role) }),
           pwFingerprint: user.passwordHash.slice(-12),
           sessionVersion: Number(user.sessionVersion ?? 0) || 0,
         };
@@ -173,6 +184,7 @@ export const authOptions: NextAuthOptions = {
               customPermissions: fresh.customRoleCode
                 ? await customPermissionsForRoleCode(fresh.customRoleCode).catch(() => fresh.customPermissions ?? [])
                 : fresh.customPermissions ?? [],
+              baseRolePermissions: await baseRolePermissionsFor(fresh.role),
             });
           }
           token.revalidatedAt = Date.now();

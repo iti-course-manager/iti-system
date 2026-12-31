@@ -29,18 +29,20 @@ npm run dev                  # http://localhost:3000
 
 ## Test accounts
 
-Seeded on first run (profile requirements exempt):
+The 4 defaults below are auto-seeded only on first bootstrap (empty user store),
+with default password `1234` (or `TEST_ACCOUNTS_DEFAULT_PASSWORD`).
+**System admin must change these passwords after first login/setup.** They are
+not permanent — a system admin can delete them and create more test accounts
+(any `@iti.local` account is treated as a test account / profile-exempt).
 
-| Email | Role | Password |
+| Email | Role | Default password |
 |---|---|---|
-| `admin@iti.local` | admin | `ADMIN_PASSWORD` |
-| `system@iti.local` | system_admin | set by an admin |
-| `instructor@iti.local` | instructor | set by an admin |
-| `coordinator@iti.local` | coordinator | set by an admin |
+| `admin@iti.local` | admin | `1234` (or `TEST_ACCOUNTS_DEFAULT_PASSWORD`) |
+| `system@iti.local` | system_admin | `1234` (or `TEST_ACCOUNTS_DEFAULT_PASSWORD`) |
+| `instructor@iti.local` | instructor | `1234` (or `TEST_ACCOUNTS_DEFAULT_PASSWORD`) |
+| `coordinator@iti.local` | coordinator | `1234` (or `TEST_ACCOUNTS_DEFAULT_PASSWORD`) |
 
-Only the admin is auto-seeded; every other account (including the test
-ones above) must be created by an admin via System Users, with passwords
-set at creation time.
+Existing accounts are never overwritten.
 
 ## How it works
 

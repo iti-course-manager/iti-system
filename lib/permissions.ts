@@ -100,20 +100,25 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
 };
 
 /**
- * Effective permissions = base-role defaults ∪ custom-role grants.
+ * Effective permissions = base-role permissions ∪ custom-role grants.
  * `system_admin` always has every permission. Unknown roles get none.
- * When `sessionPermissions` is provided (resolved at sign-in / revalidation)
- * it is intersected with the catalog — callers should prefer resolving
- * server-side from the DB for sensitive actions.
+ * For built-in roles (except system_admin), `baseRolePermissions` may come from
+ * a DB role_definition override (managed by system_admin); defaults are used
+ * when no override is provided.
  */
 export function resolveEffectivePermissions(input: {
   role: string | undefined | null;
   customPermissions?: readonly string[] | null;
   sessionPermissions?: readonly string[] | null;
+  baseRolePermissions?: readonly string[] | null;
 }): PermissionKey[] {
   const role = String(input.role || "").trim().toLowerCase();
   if (role === "system_admin") return [...ALL_PERMISSION_KEYS];
-  const base = new Set<PermissionKey>(DEFAULT_ROLE_PERMISSIONS[role] ?? []);
+  const base = new Set<PermissionKey>(
+    input.baseRolePermissions !== undefined && input.baseRolePermissions !== null
+      ? normalizePermissionKeys(input.baseRolePermissions)
+      : (DEFAULT_ROLE_PERMISSIONS[role] ?? [])
+  );
   const hasCustom = input.customPermissions !== undefined && input.customPermissions !== null;
   for (const key of normalizePermissionKeys(input.customPermissions)) base.add(key);
   if (!hasCustom && input.sessionPermissions !== undefined && input.sessionPermissions !== null) {

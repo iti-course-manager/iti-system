@@ -10,6 +10,82 @@ import bcrypt from "bcryptjs";
 import type { SystemUser } from "@/lib/userProfile";
 import { resolveEffectivePermissions } from "@/lib/permissions";
 
+async function rolePermsMap(): Promise<Record<string, string[]>> {
+  try {
+    const { listRoleDefinitions } = await import("@/lib/roleStore");
+    const defs = await listRoleDefinitions();
+    return Object.fromEntries(defs.map((d) => [d.code, d.permissions]));
+  } catch {
+    return {};
+  }
+}
+
+function applyRolePermissionOverrides(users: SystemUser[], permsByRole: Record<string, string[]>): SystemUser[] {
+  return users.map((u) => {
+    const role = String(u.role || "").trim().toLowerCase();
+    if (role === "system_admin") return u;
+    const baseRolePermissions = permsByRole[role];
+    if (!baseRolePermissions) return u;
+    return {
+      ...u,
+      permissions: resolveEffectivePermissions({
+        role,
+        customPermissions: u.customPermissions ?? [],
+        baseRolePermissions,
+      }),
+    };
+  });
+}
+
+const DEFAULT_TEST_ACCOUNT_PASSWORD = process.env.TEST_ACCOUNTS_DEFAULT_PASSWORD || "1234";
+
+const TEST_ACCOUNT_DEFAULTS: Array<Pick<SystemUser, "email" | "role" | "name">> = [
+  { email: "admin@iti.local", role: "admin", name: "Admin" },
+  { email: "system@iti.local", role: "system_admin", name: "System Admin" },
+  { email: "instructor@iti.local", role: "instructor", name: "Instructor" },
+  { email: "coordinator@iti.local", role: "coordinator", name: "Coordinator" },
+];
+
+async function ensureTestAccounts(existing: SystemUser[]): Promise<SystemUser[]> {
+  const byEmail = new Set(existing.map((u) => u.email.toLowerCase().trim()));
+  const missing = TEST_ACCOUNT_DEFAULTS.filter((t) => !byEmail.has(t.email));
+  if (missing.length === 0) return existing;
+
+  const passwordHash = await bcrypt.hash(DEFAULT_TEST_ACCOUNT_PASSWORD, 10);
+  const created: SystemUser[] = [];
+  for (const t of missing) {
+    const user: SystemUser = {
+      email: t.email,
+      passwordHash,
+      role: t.role as SystemUser["role"],
+      assignedRounds: undefined,
+      name: t.name,
+      phone: "",
+      nationalId: "",
+      avatar: "",
+      theme: "dark",
+      animationsEnabled: true,
+      accentColor: "#E30613",
+      customRoleCode: null,
+      customPermissions: [],
+      permissions: resolveEffectivePermissions({ role: t.role, customPermissions: [] }),
+      sessionVersion: 0,
+      rowIndex: -1,
+    };
+    try {
+      await upsertSystemUserInDb(user);
+      created.push(user);
+    } catch (e) {
+      console.error(`Failed to seed test account ${t.email}:`, e);
+    }
+  }
+  if (created.length > 0) {
+    invalidateUsersCache();
+    return [...existing, ...created];
+  }
+  return existing;
+}
+
 export type { SystemUser };
 
 /**
@@ -75,12 +151,17 @@ export const getSystemUsers = cache(async (): Promise<SystemUser[]> => {
     usersCache = { data: fromDb, ts: Date.now() };
     return fromDb;
   }
-  const users = await fetchSystemUsers();
+  let users = await fetchSystemUsers();
   if (users.length > 0) {
     usersCache = { data: users, ts: Date.now() };
     void migrateUsersFromSheetsToDb().catch((e) =>
       console.error("Failed to populate users DB from Sheets:", e),
     );
+  } else {
+    // First-time bootstrap only: seed default test accounts when store is empty.
+    // They are NOT permanent — a system admin can delete or replace them.
+    users = await ensureTestAccounts([]);
+    if (users.length > 0) usersCache = { data: users, ts: Date.now() };
   }
   return users;
 });
@@ -282,7 +363,8 @@ export async function getSystemUsersFromDb(): Promise<SystemUser[]> {
       if (ka !== kb) return ka - kb;
       return String(a.email || "").localeCompare(String(b.email || ""));
     });
-    return docs.map(dbUserToSystemUser);
+    const users = docs.map(dbUserToSystemUser);
+    return applyRolePermissionOverrides(users, await rolePermsMap());
   } catch (error) {
     console.error("Error getting system users from DB:", error);
     return [];
@@ -299,7 +381,10 @@ export async function getSystemUserFromDb(email: string): Promise<SystemUser | n
     const doc = pgDocumentsEnabled()
       ? await getDocument("users", key)
       : (((await getDb()).getCollection("users").findOne({ email: key } as never) as Record<string, unknown> | null) ?? null);
-    return doc ? dbUserToSystemUser(doc) : null;
+    if (!doc) return null;
+    const user = dbUserToSystemUser(doc);
+    const [resolved] = applyRolePermissionOverrides([user], await rolePermsMap());
+    return resolved ?? user;
   } catch (error) {
     console.error("Error getting system user from DB:", error);
     return null;

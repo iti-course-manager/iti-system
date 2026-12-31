@@ -139,11 +139,12 @@ export async function updateRoleDefinition(
 ): Promise<{ success: boolean; error?: string }> {
   const clean = String(code || "").trim().toLowerCase();
   const isBuiltin = (BUILTIN_ROLE_CODES as readonly string[]).includes(clean);
+  const isSystemAdminRole = clean === "system_admin";
   if (pgDocumentsEnabled()) {
     const doc = (await listDocuments("role_definitions")).find((d) => String(d.code || "") === clean) as Record<string, unknown> | undefined;
     if (!doc) return { success: false, error: "Role not found." };
-    if ((isBuiltin || Boolean(doc.isSystem)) && patch.permissions !== undefined) {
-      return { success: false, error: "Built-in role permissions cannot be modified." };
+    if (isSystemAdminRole && patch.permissions !== undefined) {
+      return { success: false, error: "System admin role permissions cannot be modified." };
     }
     if (patch.name !== undefined) doc.name = String(patch.name).trim().slice(0, 80) || String(doc.name);
     if (patch.description !== undefined) doc.description = String(patch.description).slice(0, 240);
@@ -153,9 +154,11 @@ export async function updateRoleDefinition(
     doc.updatedAt = nowIso();
     await upsertDocument("role_definitions", clean, doc);
     if (patch.permissions !== undefined) {
-      const users = await listDocuments("users");
-      for (const u of users.filter((d) => String(d.customRoleCode || "") === clean)) {
-        await upsertDocument("users", String(u.email || "").toLowerCase().trim(), { ...u, customPermissions: normalizePermissionKeys(patch.permissions) });
+      if (!isBuiltin) {
+        const users = await listDocuments("users");
+        for (const u of users.filter((d) => String(d.customRoleCode || "") === clean)) {
+          await upsertDocument("users", String(u.email || "").toLowerCase().trim(), { ...u, customPermissions: normalizePermissionKeys(patch.permissions) });
+        }
       }
       const { invalidateUsersCache } = await import("@/lib/users");
       invalidateUsersCache();
@@ -165,8 +168,8 @@ export async function updateRoleDefinition(
   const col = await getCollection("role_definitions");
   const doc = col.findOne({ code: clean } as object) as Record<string, unknown> | null;
   if (!doc) return { success: false, error: "Role not found." };
-  if ((isBuiltin || Boolean(doc.isSystem)) && patch.permissions !== undefined) {
-    return { success: false, error: "Built-in role permissions cannot be modified." };
+  if (isSystemAdminRole && patch.permissions !== undefined) {
+    return { success: false, error: "System admin role permissions cannot be modified." };
   }
   if (patch.name !== undefined) doc.name = String(patch.name).trim().slice(0, 80) || String(doc.name);
   if (patch.description !== undefined) doc.description = String(patch.description).slice(0, 240);
@@ -175,13 +178,15 @@ export async function updateRoleDefinition(
   }
   doc.updatedAt = nowIso();
   await saveDb();
-  // Refresh permission snapshots on holder user docs.
+  // Refresh permission snapshots on holder user docs (custom roles only).
   if (patch.permissions !== undefined) {
-    const users = await getCollection("users");
-    for (const u of users.find({ customRoleCode: clean } as object) as Record<string, unknown>[]) {
-      u.customPermissions = normalizePermissionKeys(patch.permissions);
+    if (!isBuiltin) {
+      const users = await getCollection("users");
+      for (const u of users.find({ customRoleCode: clean } as object) as Record<string, unknown>[]) {
+        u.customPermissions = normalizePermissionKeys(patch.permissions);
+      }
+      await saveDb();
     }
-    await saveDb();
     const { invalidateUsersCache } = await import("@/lib/users");
     invalidateUsersCache();
   }

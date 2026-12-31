@@ -148,14 +148,15 @@ export function RolesClient({
 
       {initialRoles.map((role) => {
         const draft = draftFor(role);
-        const isLockedBuiltin = role.isSystem;
+        const isSystemAdminRole = role.code === "system_admin";
+        const isLockedBuiltin = isSystemAdminRole;
         return (
           <section key={role.code} className="glass-panel space-y-3 p-5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-mono text-sm font-bold text-[var(--text)]">{role.code}</h3>
               {role.isSystem && (
                 <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
-                  System role (read-only permissions)
+                  {isSystemAdminRole ? "System role (locked)" : "System role (editable by system admin)"}
                 </span>
               )}
               <span className="text-xs text-[var(--muted)]">{role.permissions.length} permissions</span>
@@ -215,17 +216,19 @@ export function RolesClient({
                 >
                   <Save className="h-3.5 w-3.5" /> Save role
                 </button>
-                <button
-                  type="button"
-                  disabled={isPending}
-                  className="btn-ghost h-9 px-3 text-xs text-rose-300"
-                  onClick={() => {
-                    if (!window.confirm(`Delete custom role "${role.code}"? Users assigned to it will lose those extra permissions.`)) return;
-                    run(() => deleteRoleAction(role.code), "Role deleted.");
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
-                </button>
+                {!role.isSystem && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    className="btn-ghost h-9 px-3 text-xs text-rose-300"
+                    onClick={() => {
+                      if (!window.confirm(`Delete custom role "${role.code}"? Users assigned to it will lose those extra permissions.`)) return;
+                      run(() => deleteRoleAction(role.code), "Role deleted.");
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </button>
+                )}
               </div>
             )}
           </section>

@@ -3,19 +3,19 @@ import { findMatchingSystemUser } from "@/lib/userStudentMatch";
 
 const STAFF = [
   {
-    email: "ahmed@iti.local",
+    email: "ahmed@example.com",
     phone: "01012345678",
     nationalId: "30101011234567",
     name: "Ahmed",
   },
   {
-    email: "sara@iti.local",
+    email: "sara@example.com",
     phone: "+20 111 222 3333",
     nationalId: "",
     name: "Sara",
   },
   {
-    email: "mona@iti.local",
+    email: "mona@example.com",
     phone: "",
     nationalId: "29901011234561",
     name: "Mona",
@@ -27,9 +27,9 @@ describe("findMatchingSystemUser", () => {
     const found = findMatchingSystemUser(STAFF, {
       nationalId: "301-0101-1234-567",
       phone: "01112223333",
-      emails: ["sara@iti.local"],
+      emails: ["sara@example.com"],
     });
-    expect(found?.email).toBe("ahmed@iti.local");
+    expect(found?.email).toBe("ahmed@example.com");
   });
 
   it("falls back to normalized Egyptian phone when National ID is missing or unmatched", () => {
@@ -37,21 +37,21 @@ describe("findMatchingSystemUser", () => {
       nationalId: "",
       phone: "01112223333",
     });
-    expect(found?.email).toBe("sara@iti.local");
+    expect(found?.email).toBe("sara@example.com");
   });
 
   it("falls back to case-insensitive email match when ID and phone do not match", () => {
     const found = findMatchingSystemUser(STAFF, {
-      emails: ["  MONA@ITI.LOCAL  "],
+      emails: ["  MONA@EXAMPLE.COM  "],
     });
-    expect(found?.email).toBe("mona@iti.local");
+    expect(found?.email).toBe("mona@example.com");
   });
 
   it("refuses phone or email matches when both sides hold different 14-digit National IDs", () => {
     const found = findMatchingSystemUser(STAFF, {
       nationalId: "30202021234568",
       phone: "01012345678",
-      emails: ["ahmed@iti.local", "mona@iti.local"],
+      emails: ["ahmed@example.com", "mona@example.com"],
     });
     expect(found).toBeNull();
   });
@@ -59,8 +59,8 @@ describe("findMatchingSystemUser", () => {
   it("skips test accounts and refuses ambiguous duplicate phone matches", () => {
     const withDupes = [
       { email: "instructor@iti.local", phone: "01500001111", nationalId: "30501011234561", name: "Test" },
-      { email: "dup1@iti.local", phone: "01288889999", nationalId: "", name: "Dup 1" },
-      { email: "dup2@iti.local", phone: "+20 128 888 9999", nationalId: "", name: "Dup 2" },
+      { email: "dup1@example.com", phone: "01288889999", nationalId: "", name: "Dup 1" },
+      { email: "dup2@example.com", phone: "+20 128 888 9999", nationalId: "", name: "Dup 2" },
     ];
     expect(
       findMatchingSystemUser(withDupes, { nationalId: "30501011234561", phone: "01500001111" }),
@@ -75,7 +75,7 @@ describe("findMatchingSystemUser", () => {
       findMatchingSystemUser(STAFF, {
         nationalId: "39901011234569",
         phone: "01599999999",
-        emails: ["nobody@iti.local"],
+        emails: ["nobody@example.com"],
       }),
     ).toBeNull();
   });

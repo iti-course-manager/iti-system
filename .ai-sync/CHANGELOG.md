@@ -28,6 +28,11 @@
 - **Validation:** `npm test` (85 files / 726 tests), `npx tsc --noEmit`, and `npx eslint` on touched files.
 - Files: `next.config.ts`, `components/layout/header.tsx`, `app/(dashboard)/admin/live-board/live-board-client.tsx`, `.ai-sync/ACTIVE_STATE.md`, `.ai-sync/CHANGELOG.md`.
 
+## 2026-12-31 — Test account defaults + editable system role permissions
+- **Test accounts:** `lib/users.ts` auto-seeds the 4 default test accounts (`admin@iti.local`, `system@iti.local`, `instructor@iti.local`, `coordinator@iti.local`) only on first bootstrap when the user store is empty, with default password `1234` (override via `TEST_ACCOUNTS_DEFAULT_PASSWORD`). They are not permanent: system admin can delete them and create more test accounts. `lib/userProfile.ts` treats any `@iti.local` account as a test account (profile-exempt). Existing accounts are never overwritten. Documented in `README.md` and `.env.example`.
+- **System role permissions editable (except system_admin):** `lib/roleStore.ts` allows system_admin to update permissions for built-in roles except `system_admin`. `lib/permissions.ts` supports `baseRolePermissions` override; `lib/users.ts` + `lib/auth.ts` resolve built-in role permissions from role definitions so changes take effect. `app/(dashboard)/admin/roles/roles-client.tsx` unlocks editing for non-system_admin system roles while keeping delete system-role blocked.
+- **Validation:** `npx tsc --noEmit` clean; `npm run lint` (touched files) clean; `npm test` green (87 files, 732 tests).
+- Files: `lib/users.ts`, `lib/roleStore.ts`, `lib/permissions.ts`, `lib/auth.ts`, `app/(dashboard)/admin/roles/roles-client.tsx`, `README.md`, `.env.example`, `.ai-sync/ACTIVE_STATE.md`, `.ai-sync/CHANGELOG.md`.
 ## 2026-12-30 — Interview schedule: auto people count (no manual capacity)
 - `app/(dashboard)/interviews/schedule/page.tsx`: computes slot people count automatically from registration rows (matched by normalized course + round); no capacity limit.
 - `app/(dashboard)/interviews/schedule-client.tsx`: removed manual Capacity input and manual "Set booked" action; table shows auto People count only.
