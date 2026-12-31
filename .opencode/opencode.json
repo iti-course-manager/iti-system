@@ -304,6 +304,83 @@
         "edit": true,
         "bash": true
       }
+    },
+    "code-explorer": {
+      "description": "Deeply analyzes existing codebase features by tracing execution paths, mapping architecture layers, patterns, and dependencies.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/code-explorer.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    },
+    "code-architect": {
+      "description": "Designs feature architectures by analyzing existing codebase patterns and producing actionable implementation blueprints.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/code-architect.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    },
+    "code-simplifier": {
+      "description": "Simplifies recently modified code for clarity and maintainability while preserving behavior.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/code-simplifier.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": true,
+        "edit": true
+      }
+    },
+    "comment-analyzer": {
+      "description": "Analyzes code comments for accuracy, completeness, and long-term maintainability.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/comment-analyzer.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    },
+    "pr-test-analyzer": {
+      "description": "Reviews PR test coverage quality and completeness; identifies critical behavioral coverage gaps.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/pr-test-analyzer.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    },
+    "silent-failure-hunter": {
+      "description": "Finds silent failures, weak catch blocks, and inadequate error handling in code changes.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/silent-failure-hunter.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
+    },
+    "type-design-analyzer": {
+      "description": "Analyzes type/interface design for invariants, encapsulation, and enforcement quality.",
+      "mode": "subagent",
+      "prompt": "{file:prompts/agents/type-design-analyzer.txt}",
+      "tools": {
+        "read": true,
+        "bash": true,
+        "write": false,
+        "edit": false
+      }
     }
   },
   "command": {
@@ -438,9 +515,42 @@
     "projects": {
       "description": "List known projects and instinct stats",
       "template": "{file:commands/projects.md}\n\n$ARGUMENTS"
+    },
+    "commit": {
+      "description": "Create a git commit from current changes",
+      "template": "{file:commands/commit.md}\n\n$ARGUMENTS"
+    },
+    "commit-push-pr": {
+      "description": "Commit, push branch, and open a PR",
+      "template": "{file:commands/commit-push-pr.md}\n\n$ARGUMENTS"
+    },
+    "clean-gone": {
+      "description": "Clean up local branches deleted on remote ([gone])",
+      "template": "{file:commands/clean-gone.md}\n\n$ARGUMENTS"
+    },
+    "feature-dev": {
+      "description": "Guided feature development workflow (discovery, exploration, architecture, implementation, review)",
+      "template": "{file:commands/feature-dev.md}\n\n$ARGUMENTS"
+    },
+    "review-pr": {
+      "description": "Comprehensive PR review using specialized subagents",
+      "template": "{file:commands/review-pr.md}\n\n$ARGUMENTS"
     }
   },
   "permission": {
     "mcp_*": "ask"
+  },
+  "mcp": {
+    "freellmapi": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "freellmapi",
+        "mcp"
+      ],
+      "enabled": true,
+      "timeout": 10000
+    }
   }
 }
