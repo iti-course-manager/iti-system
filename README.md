@@ -1,6 +1,6 @@
 # ITI Course Manager
 
-Next.js 16 course-management dashboard. **DB-primary** (local LokiJS at `data/iti.db.json`, gitignored) with **Google Sheets backup/sync** via service account (`googleapis`). Login via next-auth credentials with four roles: `system_admin` > `admin` > `instructor` > `coordinator`.
+Next.js 16 course-management dashboard. **DB-primary** with **Google Sheets backup/sync** via service account (`googleapis`). The live data backend is env-gated by `DATA_BACKEND`: `lokijs` (default — embedded LokiJS at `data/iti.db.json`, gitignored) or `postgres` (Drizzle/Postgres, with Redis for shared rate limits/locks/pubsub and S3-compatible uploads; see `.env.example` and `docker-compose.dev.yml` for a local Postgres + Redis + S3-mock stack). Login via next-auth credentials with four roles: `system_admin` > `admin` > `instructor` > `coordinator`.
 
 ## Quick start
 
@@ -26,6 +26,9 @@ npm run dev                  # http://localhost:3000
 | `GOOGLE_PRIVATE_KEY` | Private key, keep `\n` escaped |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seed admin (created on first run) |
 | `COURSE_ROSTER_SHEET_ID` | Optional second spreadsheet for roster stats |
+| `DATA_BACKEND` | `lokijs` (default) or `postgres` (multi-instance cutover) |
+| `DATABASE_URL` / `REDIS_URL` | Postgres / Redis URLs (required when `DATA_BACKEND=postgres`) |
+| `S3_BUCKET` / `S3_ENDPOINT` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | S3-compatible uploads (optional; local disk otherwise) |
 
 ## Test accounts
 

@@ -28,6 +28,14 @@
 - **Validation:** `npm test` (85 files / 726 tests), `npx tsc --noEmit`, and `npx eslint` on touched files.
 - Files: `next.config.ts`, `components/layout/header.tsx`, `app/(dashboard)/admin/live-board/live-board-client.tsx`, `.ai-sync/ACTIVE_STATE.md`, `.ai-sync/CHANGELOG.md`.
 
+## 2026-12-31 — Docs stale-reference fixes
+- `README.md`: DB backend now described as env-gated (`DATA_BACKEND=lokijs|postgres`, Drizzle/Redis/S3, `docker-compose.dev.yml`); added `DATA_BACKEND`/`DATABASE_URL`/`REDIS_URL`/`S3_*` env rows.
+- `.ai-sync/ARCHITECTURE.md`: Database table no longer claims “No SQL/ORM” (env-gated LokiJS/Postgres); uploads/local-infra notes corrected (S3-compatible, `adobe/s3mock`); SystemUsers row notes `@iti.local` test accounts (seeded first bootstrap, password `1234`) and editable built-in role permissions except `system_admin`.
+- `.ai-sync/ACTIVE_STATE.md`: “immutable built-in roles” (2026-12-30) marked superseded; skill-prune entry updated to committed/pushed `fbcdafe`. Also restored `.ai-sync/` after it was found moved to `.agents/.ai-sync/`.
+- `SYSTEM_FEATURES_REPORT.md`: `/interviews/schedule` capacity/booking wording replaced with auto people-count (no manual capacity).
+- `docs/db-migration-plan.md` + `docs/spec-implementation-plan.md`: status headers annotated as superseded/historical.
+- Files: `README.md`, `.ai-sync/ARCHITECTURE.md`, `.ai-sync/ACTIVE_STATE.md`, `.ai-sync/CHANGELOG.md`, `SYSTEM_FEATURES_REPORT.md`, `docs/db-migration-plan.md`, `docs/spec-implementation-plan.md`.
+
 ## 2026-12-31 — Skill prune to recommended set
 - Moved 299 unused `.opencode/skills/*` (other stacks, verticals, ECC/meta bloat, duplicate clusters, one-offs) to reversible archive `~/.agents/skills-archive/iti-system-prune-2026-12-31/opencode-skills/`; kept 44 core skills. Archived 9 global Strix duplicates in `~/.agents/skills/` (repo `.agents/skills/` copy kept; global now only `agent-reach`, `microsoft-foundry`).
 - Added 6 repo-specific skills: `nextjs-16-app-router`, `drizzle-postgres`, `iti-sheets-postgres-sync`, `nextauth-security`, `tailwind-v4`, `vitest-testing`. Final project skills: 50 (`.opencode/skills/`) + 9 (`.agents/skills/` Strix).

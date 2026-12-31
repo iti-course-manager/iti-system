@@ -1,6 +1,6 @@
 # ITI Course Manager — Spec Implementation Plan
 
-> **Status:** planning only. No production code has been changed for this plan.
+> **Status:** historical plan (2026-12-02) — phases below have since been implemented; capacity/scheduling expectations were later superseded by auto people-count with no manual capacity (2026-12-31).
 > **Authored:** 2026-12-02.
 > **Scope:** the 8 functional areas supplied by the user, plus the existing
 > dashboard/analytics constraints.

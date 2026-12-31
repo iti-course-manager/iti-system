@@ -54,7 +54,7 @@
 - `/coordinator` — coordinator dashboard (scoped/read-oriented).
 - `/instructor` — instructor dashboard (own assignments/rounds).
 - `/interviews` — applicant triage, interview verdicts, round allocation, interview assignments, quiz grade sync, exam launch.
-- `/interviews/schedule` — interview slot creation/capacity/booking/status view.
+- `/interviews/schedule` — interview slot creation/status view; people count is auto-computed from registrations (no manual capacity/limit).
 - `/interviews/exam` — exam launch form + supervised kiosk flow (system-admin gated launch surface).
 - `/courses` — course directory.
 - `/courses/[slug]` — course profile (description/syllabus/files/links, rounds, reports, interview-required/auto-accept config).

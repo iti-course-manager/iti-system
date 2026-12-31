@@ -1,6 +1,6 @@
 # DB Migration Plan — ITI Course Manager
 
-**Status:** PLAN ONLY — no production code changed. Awaiting your review/approval before implementation.
+**Status:** SUPERSEDED (2026-12-31) — implemented as env-gated **Postgres/Drizzle** (`DATA_BACKEND=postgres`, `lib/server/db/*`, `docker-compose.dev.yml`) with LokiJS retained as the default; the SQLite recommendation below was not adopted. Kept as historical plan.
 
 **Proposed architecture:** Keep Google Sheets as a synchronized mirror, but make a **normal database** the single source of truth for all live reads and writes. A bidirectional sync (manual button + periodic 2:00 AM job) keeps Sheets in sync. Admin & system_admin only control the sync.
 
