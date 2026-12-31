@@ -28,7 +28,15 @@
 - **Validation:** `npm test` (85 files / 726 tests), `npx tsc --noEmit`, and `npx eslint` on touched files.
 - Files: `next.config.ts`, `components/layout/header.tsx`, `app/(dashboard)/admin/live-board/live-board-client.tsx`, `.ai-sync/ACTIVE_STATE.md`, `.ai-sync/CHANGELOG.md`.
 
-## 2026-12-31 — OpenCode tooling setup\n- Installed/adapted EGM skills for OpenCode (.opencode/skills/egm* + support dirs), installed Strix skills (.agents/skills/*), added FreeLLMAPI MCP config in .opencode/opencode.json, installed Agent Reach (official) locally, and adapted Anthropic skill packs + converted commit/feature-dev/review-pr commands/agents.\n\n## 2026-12-31 — Test account defaults + editable system role permissions
+## 2026-12-31 — Skill prune to recommended set
+- Moved 299 unused `.opencode/skills/*` (other stacks, verticals, ECC/meta bloat, duplicate clusters, one-offs) to reversible archive `~/.agents/skills-archive/iti-system-prune-2026-12-31/opencode-skills/`; kept 44 core skills. Archived 9 global Strix duplicates in `~/.agents/skills/` (repo `.agents/skills/` copy kept; global now only `agent-reach`, `microsoft-foundry`).
+- Added 6 repo-specific skills: `nextjs-16-app-router`, `drizzle-postgres`, `iti-sheets-postgres-sync`, `nextauth-security`, `tailwind-v4`, `vitest-testing`. Final project skills: 50 (`.opencode/skills/`) + 9 (`.agents/skills/` Strix).
+- Verified all `.opencode/opencode.json` instruction-referenced skill files still exist. Not committed.
+
+## 2026-12-31 — OpenCode tooling setup
+- Installed/adapted EGM skills for OpenCode (.opencode/skills/egm* + support dirs), installed Strix skills (.agents/skills/*), added FreeLLMAPI MCP config in .opencode/opencode.json, installed Agent Reach (official) locally, and adapted Anthropic skill packs + converted commit/feature-dev/review-pr commands/agents.
+
+## 2026-12-31 — Test account defaults + editable system role permissions
 - **Test accounts:** `lib/users.ts` auto-seeds the 4 default test accounts (`admin@iti.local`, `system@iti.local`, `instructor@iti.local`, `coordinator@iti.local`) only on first bootstrap when the user store is empty, with default password `1234` (override via `TEST_ACCOUNTS_DEFAULT_PASSWORD`). They are not permanent: system admin can delete them and create more test accounts. `lib/userProfile.ts` treats any `@iti.local` account as a test account (profile-exempt). Existing accounts are never overwritten. Documented in `README.md` and `.env.example`.
 - **System role permissions editable (except system_admin):** `lib/roleStore.ts` allows system_admin to update permissions for built-in roles except `system_admin`. `lib/permissions.ts` supports `baseRolePermissions` override; `lib/users.ts` + `lib/auth.ts` resolve built-in role permissions from role definitions so changes take effect. `app/(dashboard)/admin/roles/roles-client.tsx` unlocks editing for non-system_admin system roles while keeping delete system-role blocked.
 - **Validation:** `npx tsc --noEmit` clean; `npm run lint` (touched files) clean; `npm test` green (87 files, 732 tests).
